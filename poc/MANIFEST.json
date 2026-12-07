@@ -1,0 +1,613 @@
+{
+  "product": "RevenueWatch",
+  "kind": "refactored source PoC",
+  "created_at": "2026-12-04T18:54:55.571136+00:00",
+  "private_runtime_data_included": false,
+  "files": [
+    {
+      "path": ".env.example",
+      "bytes": 662,
+      "sha256": "96428db27bf0186a164b424aa5792da0537036eb4d4b9b24601023fd65806c56"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 293,
+      "sha256": "089f4f7a99eeaeefbb748edcc9f8b5fdda3ba404f0e939b7110ce4516c92c1bf"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 2833,
+      "sha256": "8923f6bca03dc8f14bfc2619a568bbf3a3f16e7c134b05a29b3b822cef8beed6"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6588,
+      "sha256": "3bbd02928962f5d291214a452150be4c1457d9afbe7b03361d97e8c67e5cd951"
+    },
+    {
+      "path": "SPEC.md",
+      "bytes": 14961,
+      "sha256": "25ccac6217981aadacd1d8958731de2446b651ec2b66168c5d36c9127ac52c63"
+    },
+    {
+      "path": "admob_analytics.py",
+      "bytes": 168,
+      "sha256": "f3c89b30444dd342b97342f2249b492ae1ac13ebec0446800b06d33555939524"
+    },
+    {
+      "path": "analytics.py",
+      "bytes": 176,
+      "sha256": "a660bb2757e7041a91f0babcf6a697eb02fa9a178c4c1468132fb33903d50739"
+    },
+    {
+      "path": "app.py",
+      "bytes": 363,
+      "sha256": "45d68d9f23a82fbca5bfc79c7fc72c41fd4810240557ea6d0c989023cf7b83ea"
+    },
+    {
+      "path": "data/PROVENANCE.json",
+      "bytes": 359,
+      "sha256": "85bd629a3d1354551749f892e549fc69a3bd742a3f84472e8dbba4e141cabc8e"
+    },
+    {
+      "path": "data/admob_monthly.csv",
+      "bytes": 2523,
+      "sha256": "baef41bf5f899517a5ca2369c7c44cd894bf2ce71019528d140ef30dbf404d81"
+    },
+    {
+      "path": "docs/ADMOB_OAUTH.md",
+      "bytes": 7817,
+      "sha256": "d9a6ec31f47fd17cf2a378229b1d7e564d515c6ca9ffbc3d40700b15a2ab8dec"
+    },
+    {
+      "path": "docs/API.md",
+      "bytes": 8732,
+      "sha256": "403f9a777f08a0e64778be2cb52e630fdfb2be1c052132d04c5c5efaa3b20de0"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "bytes": 7543,
+      "sha256": "dae421c3111809f6eb96b9564903649c48b9251bf04b3a67723522df0ff47792"
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "bytes": 8824,
+      "sha256": "267e947fd33eb9b121a768a8c84b32e65f56ff07b2660645c02ba90f0e89326f"
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "bytes": 4364,
+      "sha256": "eb6c4e89e364d33ab753f05bdee4001f7875dce8de8c846d718b66bfed388cdc"
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "bytes": 4489,
+      "sha256": "41fabdcd9126a6d6d69a2aec399b607f04b52298cb1002b4f86d7b2978922b57"
+    },
+    {
+      "path": "moneta/__init__.py",
+      "bytes": 103,
+      "sha256": "f99298312904b800ef40fb63c377db1ce5aafde68566fcb09289178f5f7cfcf9"
+    },
+    {
+      "path": "moneta/admob.py",
+      "bytes": 6369,
+      "sha256": "5ad04aab2aea58c9095123ae33e8cf9dc4f51af17aad242e48ec85953cab7c7d"
+    },
+    {
+      "path": "moneta/analytics.py",
+      "bytes": 8152,
+      "sha256": "babb0a2e4b49b36fa36e10d2fef1e93522359c11da941a95edf48444cde70776"
+    },
+    {
+      "path": "moneta/config.py",
+      "bytes": 1164,
+      "sha256": "d08b0c2529871e3805f94c2974c01998d8a8ddc1da292aebec364f14d9becf5f"
+    },
+    {
+      "path": "moneta/net_model.py",
+      "bytes": 2397,
+      "sha256": "503c17fca9879cbbb8addc0961c692a9dc08ac441e5ad136db88cd36b56d128b"
+    },
+    {
+      "path": "moneta/periods.py",
+      "bytes": 2625,
+      "sha256": "8e65be83395f4bafb373b3d783eacdfc95dbc6ca81cb21169199615cb64b46b6"
+    },
+    {
+      "path": "moneta/providers/__init__.py",
+      "bytes": 45,
+      "sha256": "c1c2e604a92d159fc102f0d3f839df304a7ce5b1e8b4c740e0d3fbb71d8bbc8c"
+    },
+    {
+      "path": "moneta/providers/revenuecat.py",
+      "bytes": 8278,
+      "sha256": "b452f0696306ef07f22c5a4b8198c18ad171af38fc4b69714c22cfcfa46136d1"
+    },
+    {
+      "path": "moneta/security.py",
+      "bytes": 1940,
+      "sha256": "a6b2246ffebe270d1a740ab15af11cde45e27efc61e87b493d8ec0f11771876c"
+    },
+    {
+      "path": "moneta/services/__init__.py",
+      "bytes": 46,
+      "sha256": "60ca732ceab002c41510cebd252ea5b135039c21edcc4cb942cedd13a8ea303e"
+    },
+    {
+      "path": "moneta/services/overview.py",
+      "bytes": 7469,
+      "sha256": "26226b105564df3148f48dbc39bc5ad1ec803e1de07f49bfefe5f12da7e40a8f"
+    },
+    {
+      "path": "moneta/sync.py",
+      "bytes": 15381,
+      "sha256": "3587a0add7f1f1d063529fd67dd3aeb1122a4d39f7f97884710bfb8fbaa2ce62"
+    },
+    {
+      "path": "moneta/transactions.py",
+      "bytes": 13221,
+      "sha256": "59ca6d0ec8af44b4e4a11ae27a28c01cc94ef3eef2aa8745cf1d50e62b850754"
+    },
+    {
+      "path": "moneta/web.py",
+      "bytes": 18056,
+      "sha256": "5ad666ef6753604bfc2169c8291881712e2e8322feca2693f8689fcffdabca88"
+    },
+    {
+      "path": "net_model.py",
+      "bytes": 176,
+      "sha256": "defbd5e8f0240a35b0dfad13b85a12999fb595c60cf5c6512e8dc26eb416d0f4"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 428,
+      "sha256": "1e076648c3a5bb4f1bc9fc208dfa156bc23d00b038065c11a4bd74b7ebd26f59"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 30,
+      "sha256": "dd852c4eb7557daf3fd4991608bd898a6c530b3e8f08085d8e0d10b82672dded"
+    },
+    {
+      "path": "scripts/build_package.py",
+      "bytes": 6727,
+      "sha256": "83538e2bda30ab6352587069333820042c6dcd9ffd8a18858cd9ae9e1b648de4"
+    },
+    {
+      "path": "scripts/design_revenuewatch_logos.py",
+      "bytes": 6912,
+      "sha256": "242528169f2692677b8c2b7d821483d609f0b327ba1418cde1207621a270cc6b"
+    },
+    {
+      "path": "scripts/verify_release.py",
+      "bytes": 6889,
+      "sha256": "0c1a1d7c49ad13056bbfb8f18526f1e10adaa1a5698d7611504d6fdc227c9820"
+    },
+    {
+      "path": "static/app.js",
+      "bytes": 2316,
+      "sha256": "44cd322c0694a989bb736baf6472444691b3352150d04638be00b41501054632"
+    },
+    {
+      "path": "static/branding/revenuewatch/01-signal-mark.svg",
+      "bytes": 564,
+      "sha256": "303c94d0b76a2072a67d6b5158fc2e586b37a8ab6450f4ccf04a74cbba5c7d0b"
+    },
+    {
+      "path": "static/branding/revenuewatch/01-signal-mono.svg",
+      "bytes": 564,
+      "sha256": "1c14aef84708aa106c25e604c568fcbdb3dedd99b439f4a2f7f0ee7a29c15679"
+    },
+    {
+      "path": "static/branding/revenuewatch/01-signal.png",
+      "bytes": 670023,
+      "sha256": "803e0941069d31b2bef2aeb6ed8d7309da3e6e82dfce2b1c0b9a25ae88439be1"
+    },
+    {
+      "path": "static/branding/revenuewatch/01-signal.svg",
+      "bytes": 805,
+      "sha256": "2bd4a1e514d2d62002e9033a7be6dfc1b3d5e91fdeceb070c252b86c043bd2ac"
+    },
+    {
+      "path": "static/branding/revenuewatch/02-confluence-mark.svg",
+      "bytes": 617,
+      "sha256": "c13b72fa721620712eeb282cb11da047e492693cc11c6820f76db60e40251ca4"
+    },
+    {
+      "path": "static/branding/revenuewatch/02-confluence-mono.svg",
+      "bytes": 617,
+      "sha256": "bbd7a9a0c19a80083411fad3589874074a2aa1ef9e84094e4e8a46c28c86f475"
+    },
+    {
+      "path": "static/branding/revenuewatch/02-confluence.png",
+      "bytes": 664184,
+      "sha256": "f892c580fd5f41e6742959bd349327b797bb34220d1a23e86998f2177ef117df"
+    },
+    {
+      "path": "static/branding/revenuewatch/02-confluence.svg",
+      "bytes": 858,
+      "sha256": "c0ea201820c2ad1f1fc843d8f9a3dc0f5a27573e3a040f619f089f5015d92e4b"
+    },
+    {
+      "path": "static/branding/revenuewatch/03-monogram-mark.svg",
+      "bytes": 452,
+      "sha256": "c5a2fe2e2fbb737079212b9b352a549ac812ec4863631737dc10795a9f2d5f35"
+    },
+    {
+      "path": "static/branding/revenuewatch/03-monogram-mono.svg",
+      "bytes": 452,
+      "sha256": "859c2a995f6d8f97ce740fc344ec009cda5fad7037b614db91caadcdbc57e104"
+    },
+    {
+      "path": "static/branding/revenuewatch/03-monogram.png",
+      "bytes": 632062,
+      "sha256": "af9bf75fad3bc08a51e7a3f0ac1f6d64fd4ae17c67a77dd7650a35da78be1555"
+    },
+    {
+      "path": "static/branding/revenuewatch/03-monogram.svg",
+      "bytes": 693,
+      "sha256": "b87c6ac48c9f0f0763bdc8f38334af3054d5777f021ee1eed876d161356a416a"
+    },
+    {
+      "path": "static/branding/revenuewatch/04-observer-mark.svg",
+      "bytes": 507,
+      "sha256": "bf533bbdd6773ee26e5a1c73ae7eef383e7f91501459a19df99a9129a77d79b4"
+    },
+    {
+      "path": "static/branding/revenuewatch/04-observer-mono.svg",
+      "bytes": 507,
+      "sha256": "38512a20a639db802a491919594928c90ca3643e10af0ef1d1beea6562cf3217"
+    },
+    {
+      "path": "static/branding/revenuewatch/04-observer.png",
+      "bytes": 660536,
+      "sha256": "0195c2470338db58e963fac65e14debdb5d70da92354b92171dbb3816fcf740e"
+    },
+    {
+      "path": "static/branding/revenuewatch/04-observer.svg",
+      "bytes": 748,
+      "sha256": "c46c4bac3f5ce8a6536d01adfd978ac2089b675d0469c0996b5486cefe708db1"
+    },
+    {
+      "path": "static/branding/revenuewatch/05-fold-mark.svg",
+      "bytes": 379,
+      "sha256": "6a1d2ad147005d1e66f2e7be23b4ee34f539b9b0a65f13b19d48b17d8d7d3986"
+    },
+    {
+      "path": "static/branding/revenuewatch/05-fold-mono.svg",
+      "bytes": 379,
+      "sha256": "bcbfd9c5488e376b6518ab1307e76bb13241385999b7bd2a4a8034f6e5a58c43"
+    },
+    {
+      "path": "static/branding/revenuewatch/05-fold.png",
+      "bytes": 631217,
+      "sha256": "84c855a5008f403c8c04bf6ca6f4c428dcc57a006d56ae347f52f31899e10f7b"
+    },
+    {
+      "path": "static/branding/revenuewatch/05-fold.svg",
+      "bytes": 620,
+      "sha256": "9ec6b9f0ff4b2637d39643a53a91a03afe5b0aa8107dd62df606346051de9f8b"
+    },
+    {
+      "path": "static/branding/revenuewatch/README.md",
+      "bytes": 770,
+      "sha256": "813cd262c206824bfdd2d13a219f73edb84e62c2d5aac0c14280c7d6173925a5"
+    },
+    {
+      "path": "static/branding/revenuewatch/app-icon.png",
+      "bytes": 669850,
+      "sha256": "18731cc0d4f3829446d50b86e9496487750cfbdc86fc9e43abea239c9c7e6678"
+    },
+    {
+      "path": "static/branding/revenuewatch/gallery-mobile.png",
+      "bytes": 62071,
+      "sha256": "21297e0a858864aeb0285c2a3cd7373ef46e8e8e3569f466f69bbdf1d9b663a2"
+    },
+    {
+      "path": "static/branding/revenuewatch/index.html",
+      "bytes": 4679,
+      "sha256": "2863b40f4e5244a577607b22e695244bb754f8759adf2fd49e62e0476a90e27c"
+    },
+    {
+      "path": "static/branding/revenuewatch/logo-mark.svg",
+      "bytes": 492,
+      "sha256": "60cccdcd83ba53f020eac6bf2911f507cbea2e853df2af946a7912cf1ca19873"
+    },
+    {
+      "path": "static/branding/revenuewatch/logo.svg",
+      "bytes": 733,
+      "sha256": "008420b3b10a36769a46573874f380375a07e91a85f1a0a6aeee0e3e645a7fb4"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04a-pure-mark.svg",
+      "bytes": 492,
+      "sha256": "60cccdcd83ba53f020eac6bf2911f507cbea2e853df2af946a7912cf1ca19873"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04a-pure-mono.svg",
+      "bytes": 492,
+      "sha256": "84d15a3f68b8ea7a76bde58edc6a84c22fa8c427336a7ff1b947ed13bd24dcf2"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04a-pure.png",
+      "bytes": 669850,
+      "sha256": "18731cc0d4f3829446d50b86e9496487750cfbdc86fc9e43abea239c9c7e6678"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04a-pure.svg",
+      "bytes": 733,
+      "sha256": "008420b3b10a36769a46573874f380375a07e91a85f1a0a6aeee0e3e645a7fb4"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04b-focus-mark.svg",
+      "bytes": 574,
+      "sha256": "da2f655c6dcf1bc70bcf03af509159c5abe4737798b2b331fb3a149806e5f3e4"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04b-focus-mono.svg",
+      "bytes": 574,
+      "sha256": "77c5ff40927258d814275cdde5963f15cc28c729cbbb73b9a632e3c8e1a32bda"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04b-focus.png",
+      "bytes": 673995,
+      "sha256": "dd38916a2b3147674ed63955ecb8abb250efd12908bf3f850c1b8b7e17ddf1a4"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04b-focus.svg",
+      "bytes": 815,
+      "sha256": "c9a7b44f7db273de84a62840ca591817e2d532ab6f013cb868bf3787d6185c91"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04c-pulse-mark.svg",
+      "bytes": 495,
+      "sha256": "33233dfb4e9ca1c9dbd4336c9c8662f1b0fa173f763173521f1d50ad44a8841f"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04c-pulse-mono.svg",
+      "bytes": 495,
+      "sha256": "0a33cf54aa12e6ad4f362c85cd256d174bf708fad34df5422682caa14eb20024"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04c-pulse.png",
+      "bytes": 671141,
+      "sha256": "24845b2819c9172cf5e7b7cf92099faadb0db2b7d8c7131f5b4f55305e1a4021"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04c-pulse.svg",
+      "bytes": 736,
+      "sha256": "0b57a9c0aea421a50ae46a6c034715c1b22d37f40cbbf3526c47e0042b2768fa"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04d-open-mark.svg",
+      "bytes": 498,
+      "sha256": "7d029c0da5b040c72abe18e587b80a8e3c2d4248d50414317ac9d57a90be9da4"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04d-open-mono.svg",
+      "bytes": 498,
+      "sha256": "9f671f6e5fe8b95d489ea0c0d3aeb86e3a997c53c63cd8ec6b4ba3782b092247"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04d-open.png",
+      "bytes": 666667,
+      "sha256": "98b5134918bc38cb53423a7c42e458dfbce506870b96cb7c3687a4e796bedfa0"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04d-open.svg",
+      "bytes": 739,
+      "sha256": "06aa1add6b51135440d35acf93df46f33ab577696845348ebb1e6ffbe21bc4ac"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04e-bold-mark.svg",
+      "bytes": 329,
+      "sha256": "f7b3968f251fa863ea03233ed16903e08ae6cbae6254c77b4bbff14bf1ffdc97"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04e-bold-mono.svg",
+      "bytes": 329,
+      "sha256": "a2b9f1dbc36a05177c47b8fd725417fc04cc04113490f37b175ef773a19260e7"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04e-bold.png",
+      "bytes": 607806,
+      "sha256": "42af72145c6262bd2e612195190008a07f23a4bddd920edd272c2505aed25eb2"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/04e-bold.svg",
+      "bytes": 570,
+      "sha256": "0519761a30808d45bd60f4f9dc31ee3a53ab2336603610d0f23795861ae0a5ad"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/README.md",
+      "bytes": 675,
+      "sha256": "a85a81fc08b960d9bed987b2b9453861aa84f17c984300d78b47916f3fcd3951"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/index.html",
+      "bytes": 6672,
+      "sha256": "09d11988e795d91b65fed3f11ff2fd23f0c65903354bfc60cce1827997f1a920"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/options.json",
+      "bytes": 625,
+      "sha256": "1dfc6bed95384aafadfcc293f108d36137ebcba6e670872dd12eff2ec1507e00"
+    },
+    {
+      "path": "static/branding/revenuewatch/observer-variations/revenuewatch-observer-variations.png",
+      "bytes": 155124,
+      "sha256": "0d9a7af7a3f39f991e97da599e536205ea996a29c8574365193a493ccb5dea0e"
+    },
+    {
+      "path": "static/branding/revenuewatch/options.json",
+      "bytes": 657,
+      "sha256": "2fef80d56fd70a98c57138de0b5f8ee5dccc7f7a93291a7b7c1f3290e814bf0d"
+    },
+    {
+      "path": "static/branding/revenuewatch/revenuewatch-logo-options.png",
+      "bytes": 177474,
+      "sha256": "e98265bae5ed1547d16107fba216be41b5fde437ee33536d1e75f9d878fc27e6"
+    },
+    {
+      "path": "static/branding/revenuewatch/selected-logo.json",
+      "bytes": 253,
+      "sha256": "70375955efc20129861b52d68043575cc6b252f040aaecdf547b253de74d10d7"
+    },
+    {
+      "path": "static/dark-glass.css",
+      "bytes": 19279,
+      "sha256": "fdfa7c2c9658de3604fc917ed3efa38df4a843000a4a1b56141e43418c87bb9e"
+    },
+    {
+      "path": "static/index.html",
+      "bytes": 13651,
+      "sha256": "d09722bc55d0f6ed5a7a2a2228e16d8dd918df681174830e6d9060f70f6a2d88"
+    },
+    {
+      "path": "static/js/charts/chart.js",
+      "bytes": 7858,
+      "sha256": "b11e933311b9983998b0bb209a4cf75ac6a7f58ea8561c93f7663de1369d18fa"
+    },
+    {
+      "path": "static/js/core/api.js",
+      "bytes": 2507,
+      "sha256": "b7ba5a6c72ff6ce90b5e9caae7d18a9f366970c61d98a2201b384bb71c4a7247"
+    },
+    {
+      "path": "static/js/core/dom.js",
+      "bytes": 395,
+      "sha256": "b34d2e9749031f923e741ec239eabcb1a79082ee7e3a2cc4c81ec0f206d2758d"
+    },
+    {
+      "path": "static/js/core/format.js",
+      "bytes": 3466,
+      "sha256": "7bd13a45b26186cd25b97968fa7eafc9bb54bf0cf00f0d77fbcc9f082e32b7fe"
+    },
+    {
+      "path": "static/js/core/metrics.js",
+      "bytes": 1427,
+      "sha256": "d8e11b39105332444f437587ca370881a9f4be883e42a5d408695cc0f78e224e"
+    },
+    {
+      "path": "static/js/core/state.js",
+      "bytes": 1540,
+      "sha256": "1983b70a8cc56ccc97cf41a75c45abf8bf806f341694daa0c02959bd539fdf4b"
+    },
+    {
+      "path": "static/js/features/overview.js",
+      "bytes": 8822,
+      "sha256": "4fc61f21589fbb711f829713a4579a09915d43ec8afd07c7f5d0dcf4da110a4c"
+    },
+    {
+      "path": "static/js/features/settings.js",
+      "bytes": 3181,
+      "sha256": "6171536e329a57eb4f7ae0f490f948f292758bbf0f30a33377a90c9042dc37f1"
+    },
+    {
+      "path": "static/js/features/transaction-detail.js",
+      "bytes": 6291,
+      "sha256": "052921a6600b2247f93a6ad5f49388408b60fdb45f2ddeac6060e880a95aa00f"
+    },
+    {
+      "path": "static/js/features/transaction-ui.js",
+      "bytes": 1486,
+      "sha256": "57c26544f62f1d57bf8f2ce09260f891be0855a052cc98876a83678cbb97d64e"
+    },
+    {
+      "path": "static/js/features/transactions.js",
+      "bytes": 9021,
+      "sha256": "38713d2e84f1b347dc6a7e65669259e6a2685e1cf2ccdc42349a8337fa1fcf65"
+    },
+    {
+      "path": "static/js/tests/core.test.mjs",
+      "bytes": 6435,
+      "sha256": "a6980ea24a22053bff35a96947bc5b674ddf525c8adcead355a02ab07961bfc2"
+    },
+    {
+      "path": "static/js/tests/features.test.mjs",
+      "bytes": 4438,
+      "sha256": "22be89f875b1cad93efaccf82dd0acb7bb401f6e6e8caee72173cb76be2c7159"
+    },
+    {
+      "path": "static/platform/NOTICE.md",
+      "bytes": 517,
+      "sha256": "ea8e6f2fc513e4fdb93039999e20267ac4e027e20798fad884cc21a33b2343f5"
+    },
+    {
+      "path": "static/platform/android.svg",
+      "bytes": 1084,
+      "sha256": "ff571c5e21163f07dd7176d4670411344f55409d36eb6346b402210ad7c02c4b"
+    },
+    {
+      "path": "static/platform/apple.svg",
+      "bytes": 650,
+      "sha256": "2a1509dccd25e6d2bc7a11a8e52941077e1a48555e192ce638699b9f083c2a7c"
+    },
+    {
+      "path": "sync_transactions.py",
+      "bytes": 238,
+      "sha256": "2218e2f460dfc42a4dc558a072950ea13c618b61b5acbbda6f0a4cbf7dd4d9f5"
+    },
+    {
+      "path": "tests/__init__.py",
+      "bytes": 46,
+      "sha256": "60ca732ceab002c41510cebd252ea5b135039c21edcc4cb942cedd13a8ea303e"
+    },
+    {
+      "path": "tests/test_active_customers.py",
+      "bytes": 5151,
+      "sha256": "0cad61e0f489fa40ece6f9e4f2b489c5cb9073302227da78674c6fe72dcc9f47"
+    },
+    {
+      "path": "tests/test_admob.py",
+      "bytes": 3281,
+      "sha256": "5d49de612cf9a03874523f8b22e68cd115a8217d54d740fa423631009b954c71"
+    },
+    {
+      "path": "tests/test_analytics.py",
+      "bytes": 3799,
+      "sha256": "9e5d697d61d971f6709e34f9653c7c159884ac84d1334e1ec9b4ee25628fc4a1"
+    },
+    {
+      "path": "tests/test_app.py",
+      "bytes": 3871,
+      "sha256": "8e1db99f2b562d9be05b2a442f4ec7d4f580c0ddd1aa43965e624733d28ff9f4"
+    },
+    {
+      "path": "tests/test_branding.py",
+      "bytes": 6161,
+      "sha256": "598d2ff2513e37f164fbe6efffce9e5984b2bc24968210af4fc2cd3a2b4a5560"
+    },
+    {
+      "path": "tests/test_lazy_loading.py",
+      "bytes": 5070,
+      "sha256": "4754eb707295f9e14cca0af5a10097060e97b95661daa638df33d5ab5fbe79ff"
+    },
+    {
+      "path": "tests/test_net_model.py",
+      "bytes": 5618,
+      "sha256": "ad603a03033ccf8122ef6c61ab401d38900c8a997e51e2755807f5a2cc86b356"
+    },
+    {
+      "path": "tests/test_portability.py",
+      "bytes": 9439,
+      "sha256": "4796ce9031771db7607ae482a617dee604090072057d467b1eef1e52d4cdfe58"
+    },
+    {
+      "path": "tests/test_transaction_routes.py",
+      "bytes": 3148,
+      "sha256": "6021bf19525d08825b49c2a520795b7caa11d6c1ace62d28f8e0a1225000b384"
+    },
+    {
+      "path": "tests/test_transactions.py",
+      "bytes": 11631,
+      "sha256": "fc2f9e1c6a750ba0d80d12708d4bd8bedc86f3e475082c8856bb26586775a999"
+    },
+    {
+      "path": "transactions.py",
+      "bytes": 182,
+      "sha256": "3674b32e2ae81ea8f551fa735bc5c991ecb465f5466b266b0192244c26a2b0f0"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "revenuewatch-poc"
+version = "0.1.0"
+description = "RevenueWatch private read-only revenue cockpit"
+requires-python = ">=3.11"
+dependencies = ["Flask==3.1.1", "requests==2.32.3"]
+
+[project.scripts]
+revenuewatch-sync = "moneta.sync:main"
+moneta-sync = "moneta.sync:main"
+
+[tool.setuptools.packages.find]
+include = ["moneta*"]

@@ -1,0 +1,25 @@
+# Credentials and private/runtime data
+.env
+.env.*
+!.env.example
+*.env
+auth.json
+Zugang.txt
+index.json
+checkpoint.json
+known_payers.json
+status.json
+net-model.json
+*.jsonl
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+analytics-cache/
+*.zip
+*.tar.gz
+screenshots/

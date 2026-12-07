@@ -1,0 +1,32 @@
+[
+  {
+    "id": "01-signal",
+    "name": "Signal",
+    "accent": "#84e7cf",
+    "description": "Umsatzkurve trifft Watch-Ring."
+  },
+  {
+    "id": "02-confluence",
+    "name": "Confluence",
+    "accent": "#99c7ff",
+    "description": "Zwei Einnahmequellen. Ein Blick."
+  },
+  {
+    "id": "03-monogram",
+    "name": "Monogram",
+    "accent": "#b4abff",
+    "description": "RW als kompakte Signatur."
+  },
+  {
+    "id": "04-observer",
+    "name": "Observer",
+    "accent": "#84e7cf",
+    "description": "Die Einnahmen im Blick."
+  },
+  {
+    "id": "05-fold",
+    "name": "Fold",
+    "accent": "#edaa78",
+    "description": "Ein eigenständiges Watch-W."
+  }
+]

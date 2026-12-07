@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width,initial-scale=1" name="viewport"/>
+    <meta content="dark" name="color-scheme"/>
+    <meta content="#080d16" name="theme-color"/>
+    <title>RevenueWatch — Revenue Cockpit</title>
+    <link href="/assets/dark-glass.css?v=7" rel="stylesheet"/>
+    <link rel="icon" type="image/svg+xml" href="/assets/branding/revenuewatch/logo.svg?v=04a"/>
+    <link rel="apple-touch-icon" href="/logo-options/app-icon.png?v=04a"/>
+    <script src="/assets/app.js?v=6" type="module">
+    </script>
+  </head>
+  <body>
+    <aside aria-label="Hauptnavigation" class="sidebar">
+      <a aria-label="RevenueWatch" class="brand" href="#"><img class="brand-icon" src="/assets/branding/revenuewatch/logo.svg?v=04a" alt="" aria-hidden="true" width="34" height="34"/>RevenueWatch</a>
+      <span class="brand-sub">SMARTDEER · REVENUE</span>
+      <nav aria-label="Auswertungen" class="nav" role="tablist">
+        <button aria-controls="admob" aria-label="Admob Overview" aria-selected="false" data-view="admob" id="tab-admob" role="tab">
+          <span class="desktop-label">Admob Overview</span>
+          <span aria-hidden="true" class="mobile-label">AdMob</span>
+        </button>
+        <button aria-controls="revenuecat" aria-label="RevenueCat Overview" aria-selected="false" data-view="revenuecat" id="tab-revenuecat" role="tab">
+          <span class="desktop-label">RevenueCat Overview</span>
+          <span aria-hidden="true" class="mobile-label">RevenueCat</span>
+        </button>
+        <button aria-controls="transactions" aria-label="RevenueCat Transaktionen" aria-selected="false" data-view="transactions" id="tab-transactions" role="tab">
+          <span class="desktop-label">RevenueCat Transaktionen</span>
+          <span aria-hidden="true" class="mobile-label">Transaktionen</span>
+        </button>
+        <button aria-controls="settings" aria-label="Settings" aria-selected="false" data-view="settings" id="tab-settings" role="tab">
+          <span class="desktop-label">Settings</span>
+          <span aria-hidden="true" class="mobile-label">Settings</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        Privater Arbeitsbereich
+        <br/>
+        <small>Nur lesender Zugriff</small>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <span class="topbar-brand">
+          <img class="brand-icon" src="/assets/branding/revenuewatch/logo.svg?v=04a" alt="" aria-hidden="true" width="34" height="34"/>
+          SmartDeer
+          <span class="muted">/ RevenueWatch</span>
+        </span>
+        <span class="muted">EUR</span>
+      </header>
+      <section aria-labelledby="tab-admob" class="view" hidden="" id="admob" role="tabpanel">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">WERBUNG</div>
+            <h1>AdMob</h1>
+            <p class="muted" id="admob-coverage">Monatsimport</p>
+          </div>
+          <div class="actions">
+            <label>
+              Zeitraum
+              <select id="admob-period">
+              </select>
+            </label>
+            <a class="btn" download="" id="admob-export">CSV</a>
+          </div>
+        </div>
+        <div aria-live="polite" class="metrics" id="admob-summary">
+        </div>
+        <p class="status" id="admob-summary-status" role="status">
+        </p>
+        <article class="analytics-card" id="admob-card">
+          <div class="chart-toolbar">
+            <label>
+              Kennzahl
+              <select id="admob-metric">
+              </select>
+            </label>
+            <span class="muted">Monatswerte</span>
+          </div>
+          <div class="chart-heading">
+            <h2 id="admob-chart-title">Zeitverlauf</h2>
+            <span class="muted" id="admob-unit">
+            </span>
+          </div>
+          <p class="status" id="admob-chart-context">
+          </p>
+          <div aria-busy="false" class="analytics-chart" id="admob-chart">
+          </div>
+          <div class="chart-footer">
+            <p class="status" id="admob-chart-status" role="status">
+            </p>
+            <button class="btn" id="admob-retry">Neu laden</button>
+          </div>
+        </article>
+      </section>
+      <section aria-labelledby="tab-revenuecat" class="view" hidden="" id="revenuecat" role="tabpanel">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">ABONNEMENTS</div>
+            <h1>RevenueCat</h1>
+            <p class="muted" id="revenuecat-coverage">EUR · Abonnements</p>
+          </div>
+          <div class="actions">
+            <label>
+              Zeitraum
+              <select id="revenuecat-period">
+              </select>
+            </label>
+            <a class="btn" download="" id="revenuecat-export">CSV</a>
+          </div>
+        </div>
+        <div aria-live="polite" class="metrics" id="revenuecat-summary">
+        </div>
+        <p class="status" id="revenuecat-summary-status" role="status">
+        </p>
+        <article class="analytics-card" id="revenuecat-card">
+          <div class="chart-toolbar">
+            <label>
+              Kennzahl
+              <select id="revenuecat-metric">
+              </select>
+            </label>
+            <div aria-label="RevenueCat Auflösung" class="segmented" role="group">
+              <button aria-pressed="false" data-aggregation="d">Tag</button>
+              <button aria-pressed="false" data-aggregation="w">Woche</button>
+              <button aria-pressed="false" data-aggregation="m">Monat</button>
+            </div>
+          </div>
+          <div class="chart-heading">
+            <h2 id="revenuecat-chart-title">Zeitverlauf</h2>
+            <span class="muted" id="revenuecat-unit">
+            </span>
+          </div>
+          <p class="status" id="revenuecat-chart-context">
+          </p>
+          <div aria-busy="false" class="analytics-chart" id="revenuecat-chart">
+          </div>
+          <div class="chart-footer">
+            <p class="status" id="revenuecat-chart-status" role="status">
+            </p>
+            <button class="btn" id="revenuecat-retry">Neu laden</button>
+          </div>
+        </article>
+      </section>
+      <section aria-labelledby="tab-transactions" class="view" hidden="" id="transactions" role="tabpanel">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">REVENUECAT</div>
+            <h1>Transaktionen</h1>
+          </div>
+        </div>
+        <div aria-label="Einzelumsätze filtern" class="tx-filters" role="search">
+          <label>
+            Kaufzeitraum · UTC
+            <select id="tx-period">
+              <option value="recent">Letzte 30 Tage inkl. heute</option>
+              <option value="today">Heute</option>
+              <option value="month">Dieser Monat inkl. heute</option>
+              <optgroup id="tx-months" label="Längere Zeiträume">
+              </optgroup>
+            </select>
+          </label>
+          <label class="tx-search">
+            Kunde oder Produkt
+            <input autocomplete="off" id="tx-q" placeholder="Kunden-ID oder Produkt suchen" type="search"/>
+          </label>
+          <label>
+            Store
+            <select id="tx-store">
+              <option value="all">Alle Stores</option>
+            </select>
+          </label>
+          <label>
+            Ereignis
+            <select id="tx-type">
+              <option value="all">Alle Ereignisse</option>
+            </select>
+          </label>
+          <label>
+            Land · ISO
+            <select id="tx-country">
+              <option value="all">Alle Länder</option>
+            </select>
+          </label>
+        </div>
+        <div class="tx-meta">
+          <div>
+            <p id="tx-period-label">Letzte 30 Tage inkl. heute · UTC</p>
+            <p id="tx-sync">Letzter Indexstand: nicht bekannt</p>
+          </div>
+          <button class="btn" id="tx-reload">Neu laden</button>
+        </div>
+        <div class="banner" id="tx-coverage" role="status">Die Abdeckung des Kaufindex wird geprüft.</div>
+        <div class="tx-summary">
+          <strong id="tx-sum">—</strong>
+          <span id="tx-count">Indexierte, gefilterte Käufe</span>
+        </div>
+        <details class="ledger-info">
+          <summary>Abdeckung &amp; Währungen</summary>
+          <p>Neu laden liest den vorhandenen Index, startet keine Synchronisierung. Der Index ist kein Echtzeitfeed und nicht vollständig. EUR-Summen enthalten nur bekannte EUR-Werte; keine Währungsumrechnung. Tages- und Gesamtsummen gelten für den gefilterten Index, nicht für den vollständigen Projektumsatz.</p>
+        </details>
+        <p class="tx-note" id="tx-message">
+        </p>
+        <div class="banner" hidden="" id="tx-error" role="alert">
+          <span id="tx-error-text">
+          </span>
+          <button class="btn" id="tx-retry">Erneut laden</button>
+        </div>
+        <p class="loading-text" hidden="" id="tx-loading" role="status">Käufe werden geladen …</p>
+        <div aria-busy="false" id="tx-list">
+        </div>
+        <div class="tx-state" hidden="" id="tx-empty">
+          <strong>Keine erfassten Käufe für diese Auswahl.</strong>
+          Zeitraum oder Filter ändern. Ein leerer Index ist kein Nachweis für fehlenden Umsatz.
+        </div>
+        <div class="tx-pagination">
+          <p id="tx-page-info" role="status">
+          </p>
+          <button class="btn" hidden="" id="tx-more">Weitere Käufe laden</button>
+        </div>
+      </section>
+      <section aria-labelledby="tab-settings" class="view" hidden="" id="settings" role="tabpanel">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">MONETA</div>
+            <h1>Settings</h1>
+          </div>
+          <button class="btn" id="settings-reload">Neu laden</button>
+        </div>
+        <p class="status" id="settings-status" role="status">
+        </p>
+        <section class="panel net-settings">
+          <h2>Brutto → Netto</h2>
+          <form id="net-form">
+            <fieldset disabled="" id="net-fields">
+              <label>
+                MwSt. (%)
+                <input id="net-vat" inputmode="decimal" max="100" min="0" required="" step="0.01" type="number"/>
+              </label>
+              <label>
+                Store-Gebühr (%)
+                <input id="net-fee" inputmode="decimal" max="100" min="0" required="" step="0.01" type="number"/>
+              </label>
+              <button class="btn" id="net-save" type="submit">Speichern</button>
+            </fieldset>
+            <p class="status" id="net-formula">
+            </p>
+            <p class="status" id="net-status" role="status">
+            </p>
+          </form>
+        </section>
+        <div class="panel" id="settings-data">
+        </div>
+        <div class="panel information">
+          <details>
+            <summary>Netto-Modell</summary>
+            <p>RevenueCat: Brutto ÷ (1 + MwSt. %) × (1 − Store-Gebühr %). Prozentsätze oben einstellbar. Modell, keine Auszahlung. Originalbeträge und Provider-Proceeds bleiben unverändert.</p>
+          </details>
+          <details>
+            <summary>Kennzahlen &amp; Zeiträume</summary>
+            <p>Aktive Kunden: eindeutige Nutzer mit RevenueCat-SDK-Aktivität, auch ohne Kauf. Kachel: aktuell letzte 28 Tage; Grafik: tägliche Werte der letzten 28 abgeschlossenen Tage. Ältere Werte sind laut RevenueCat nicht zuverlässig und werden nicht gezeigt. MRR und aktive Abos sind Bestandswerte am Periodenende. Neue Nutzer sind erstmals erfasste RevenueCat-Kunden, keine Installationen. Churn ist die native Rate je Auflösung, kein Mittel aus Tagesraten.</p>
+            <p>30-Tage-ARPU: realisierter Umsatz an Tag 0–30 je Neukundenkohorte. Nur ausgereifte Kohorten; externe AdMob-Importe nicht enthalten. Fehlende Werte bleiben Lücken.</p>
+            <p>RevenueCat: vollständige Kalendermonate oder explizit gewählter Kurzzeitraum. AdMob: native Monatsimporte, an den letzten Importmonat gebunden. Keine Vermischung von Zeiträumen; eCPM und Raten werden aus Summen gewichtet.</p>
+          </details>
+          <details>
+            <summary>Transaktionsindex &amp; Währungen</summary>
+            <p>Kein Echtzeitfeed. Der veröffentlichte Index ist unvollständig; auch ein leerer Filter beweist keinen fehlenden Umsatz. Neu laden liest nur den bestehenden Index. EUR-Summen berücksichtigen nur bekannte EUR-Beträge. Originalwährungen werden nicht umgerechnet.</p>
+          </details>
+          <details>
+            <summary>Zugriff &amp; Anzeige</summary>
+            <p>Nur lesender Zugriff im privaten LAN. Zugangsdaten bleiben serverseitig. Dieser Browser speichert nur Tab, Kennzahl, Zeitraum und RevenueCat-Auflösung. API-Antworten werden fünf Minuten im Arbeitsspeicher gehalten.</p>
+          </details>
+        </div>
+      </section>
+      <footer>RevenueWatch · SmartDeer</footer>
+    </main>
+    <div class="backdrop" hidden="" id="tx-backdrop">
+      <section aria-labelledby="tx-detail-title" aria-modal="true" class="drawer tx-drawer" id="tx-drawer" role="dialog" tabindex="-1">
+        <div class="drawer-top">
+          <div class="eyebrow" style="margin:0">RevenueCat · Kaufdetails</div>
+          <button aria-label="Kaufdetails schließen" class="close" id="tx-close">×</button>
+        </div>
+        <h2 id="tx-detail-title">Ein Kauf im Detail.</h2>
+        <div aria-live="polite" id="tx-detail">
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "product": "RevenueWatch",
+  "selection": "04A",
+  "name": "Observer Pure",
+  "source": "observer-variations/04a-pure.svg",
+  "logo": "logo.svg",
+  "mark": "logo-mark.svg",
+  "icon": "app-icon.png",
+  "accent": "#84e7cf",
+  "background": "#080d16"
+}

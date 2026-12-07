@@ -1,0 +1,32 @@
+[
+  {
+    "id": "04a-pure",
+    "label": "04A",
+    "name": "Pure",
+    "description": "Klarer, leichter, nah am Original."
+  },
+  {
+    "id": "04b-focus",
+    "label": "04B",
+    "name": "Focus",
+    "description": "Eine runde Diagramm-Pupille."
+  },
+  {
+    "id": "04c-pulse",
+    "label": "04C",
+    "name": "Pulse",
+    "description": "Die Umsatzkurve im Blick."
+  },
+  {
+    "id": "04d-open",
+    "label": "04D",
+    "name": "Open",
+    "description": "Offene Kontur, ruhige Geometrie."
+  },
+  {
+    "id": "04e-bold",
+    "label": "04E",
+    "name": "Bold",
+    "description": "Kräftige Fläche, negative Balken."
+  }
+]
