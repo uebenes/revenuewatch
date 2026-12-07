@@ -1,0 +1,81 @@
+# Spec Delta: data-sync
+
+## Purpose
+
+Legt fest, wann und wie RevenueWatch Daten von RevenueCat und AdMob aktualisiert, damit die Anzeige aktuell ist, Rate-Limits eingehalten werden und Fehler nachvollziehbar bleiben.
+
+## ADDED Requirements
+
+### Requirement: Stale-while-revalidate beim Öffnen
+Beim Öffnen eines Bereichs MUST die App zuerst die gecachten Daten anzeigen und, wenn diese älter als die Frische-Grenze sind, im Hintergrund aktualisieren. Die Frische-Grenze beträgt 15 Minuten für RevenueCat-Kennzahlen und 60 Minuten für AdMob-Berichte.
+
+#### Scenario: Veraltete Daten beim Öffnen
+- **GIVEN** die RevenueCat-Daten sind 30 Minuten alt
+- **WHEN** der Nutzer den Bereich RevenueCat öffnet
+- **THEN** zeigt die App sofort die gecachten Werte und aktualisiert sie anschließend ohne blockierende Ladeanzeige
+
+#### Scenario: Frische Daten
+- **GIVEN** die AdMob-Daten sind 10 Minuten alt
+- **WHEN** der Nutzer den Bereich AdMob öffnet
+- **THEN** stellt die App keine neue Anfrage an AdMob
+
+### Requirement: Nur benötigte Daten laden
+Die App MUST nur die Daten des aktiven Bereichs und der gewählten Kennzahl abrufen. Inaktive Bereiche und nicht gewählte Kennzahlen MUST NOT vorsorglich geladen werden. Ausgenommen ist der geplante Hintergrund-Sync.
+
+#### Scenario: Kennzahl wechseln
+- **WHEN** der Nutzer in RevenueCat von Bruttoumsatz zu MRR wechselt
+- **THEN** wird nur die MRR-Datenquelle abgerufen, und die unveränderte Zusammenfassung wird nicht erneut geladen
+
+### Requirement: Manuelle Aktualisierung
+Jeder Datenbereich MUST eine manuelle Aktualisierung per Pull-to-Refresh anbieten, die die Frische-Grenze ignoriert, Rate-Limits aber weiterhin einhält.
+
+#### Scenario: Pull-to-Refresh
+- **WHEN** der Nutzer im Bereich AdMob nach unten zieht
+- **THEN** ruft die App die aktuellen Berichtsdaten ab und aktualisiert den Stand
+
+### Requirement: Veraltete Antworten überschreiben keine neue Auswahl
+Trifft eine Antwort für eine nicht mehr aktuelle Auswahl ein (anderer Zeitraum, andere Kennzahl), MUST die App sie verwerfen oder nur cachen, aber nicht anzeigen.
+
+#### Scenario: Schneller Zeitraumwechsel
+- **WHEN** der Nutzer erst 12 Monate und sofort danach 3 Monate wählt und die Antwort für 12 Monate zuletzt eintrifft
+- **THEN** zeigt die App die Daten für 3 Monate
+
+### Requirement: Rate-Limits und Wiederholungen
+Die App MUST die Rate-Limits der Anbieter einhalten (RevenueCat-Charts/Metrics höchstens 25 Anfragen pro Minute über alle Aufrufer). Bei HTTP 429 und 5xx MUST sie Retry-After beachten und mit begrenztem exponentiellem Backoff höchstens dreimal wiederholen.
+
+#### Scenario: HTTP 429
+- **WHEN** RevenueCat mit 429 und Retry-After: 10 antwortet
+- **THEN** wartet die App mindestens 10 Sekunden vor der nächsten Anfrage an diesen Endpunkt
+
+### Requirement: Keine endlosen Wiederholungen bei Autorisierungsfehlern
+Bei Autorisierungsfehlern (HTTP 401/403, Google invalid_grant) MUST die App automatische Wiederholungen für diese Quelle einstellen und den Zustand „Erneut verbinden erforderlich“ anzeigen.
+
+#### Scenario: Widerrufener Key
+- **WHEN** RevenueCat mit HTTP 401 antwortet
+- **THEN** stoppt die App weitere automatische RevenueCat-Abrufe und zeigt in Bereich und Einstellungen „Key ungültig – erneut verbinden“
+
+### Requirement: Hintergrund-Aktualisierung
+Die App MUST eine optionale, standardmäßig aktivierte Hintergrund-Aktualisierung anbieten, die über die Plattformmechanismen höchstens etwa stündlich RevenueCat-Zusammenfassungen und neue AdMob-Tage abruft. Die App MUST korrekt funktionieren, auch wenn das Betriebssystem Hintergrundläufe verzögert oder auslässt.
+
+#### Scenario: Hintergrundlauf ausgelassen
+- **GIVEN** das Betriebssystem hat seit zwei Tagen keinen Hintergrundlauf ausgeführt
+- **WHEN** der Nutzer die App öffnet
+- **THEN** aktualisiert die App nach der Stale-while-revalidate-Regel im Vordergrund
+
+#### Scenario: Hintergrund-Aktualisierung abgeschaltet
+- **WHEN** der Nutzer die Hintergrund-Aktualisierung in den Einstellungen deaktiviert
+- **THEN** führt die App keine Abrufe mehr durch, während sie nicht im Vordergrund ist
+
+### Requirement: Keine automatische Vollaufnahme
+Die App MUST NOT beim Start oder im Hintergrund automatisch einen vollständigen Transaktions-Full-Sync starten.
+
+#### Scenario: App-Start
+- **WHEN** die App startet
+- **THEN** wird kein Full-Sync der Transaktionen ausgelöst
+
+### Requirement: Sync-Status je Quelle
+Die Einstellungen MUST je Quelle den Sync-Status zeigen: letzter erfolgreicher Abruf, letzter Fehler (Fehlerklasse, Zeitpunkt) und ob gerade synchronisiert wird.
+
+#### Scenario: Status nach Fehler
+- **WHEN** der letzte AdMob-Abruf wegen eines Netzwerkfehlers fehlschlug
+- **THEN** zeigen die Einstellungen „Letzter Fehler: Netzwerk, <Zeitpunkt>“ und den letzten erfolgreichen Abruf
