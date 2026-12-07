@@ -52,6 +52,17 @@ Der heutige Tag und Tage innerhalb der Korrekturfrist MUST als vorläufig gekenn
 - **WHEN** die Kurve den heutigen Tag enthält
 - **THEN** ist dieser Punkt als vorläufig markiert
 
+### Requirement: Nur ausgewählte Apps auswerten
+Alle Kennzahlen, Kacheln, Kurven und Exporte des Bereichs AdMob MUST ausschließlich die vom Nutzer ausgewählten Apps (siehe admob-connection) enthalten. Die App MUST die Tageswerte aller Apps des Kontos speichern, damit eine geänderte Auswahl ohne erneuten Abruf wirkt. Die Anzahl der einbezogenen Apps MUST im Bereich sichtbar sein.
+
+#### Scenario: App abgewählt
+- **WHEN** der Nutzer eine App aus der Auswahl entfernt
+- **THEN** sinken Einnahmen und Impressionen sofort um die Werte dieser App, ohne API-Aufruf
+
+#### Scenario: Anzeige des Umfangs
+- **WHEN** der Nutzer den Bereich AdMob öffnet
+- **THEN** sieht er, wie viele Apps einbezogen sind, z. B. „2 von 4 Apps“
+
 ### Requirement: Kennzahlen
 Der Bereich AdMob MUST genau eine dieser Kennzahlen gleichzeitig als Kurve zeigen: Werbeeinnahmen, eCPM, Impressionen, Anfragen, Match Rate, Show Rate, CTR, Einnahmen Android, Einnahmen iOS.
 

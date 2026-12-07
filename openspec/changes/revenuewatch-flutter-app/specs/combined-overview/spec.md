@@ -7,7 +7,7 @@ Bietet eine gemeinsame Umsatzsicht aus RevenueCat-Abo-Umsatz und AdMob-Werbeeinn
 ## ADDED Requirements
 
 ### Requirement: Gesamtumsatz als gestapelte Kurve
-Der Bereich Gesamt MUST für den gewählten Zeitraum eine gestapelte Kurve aus Abo-Umsatz (RevenueCat) und Werbeeinnahmen (AdMob) sowie deren Summe zeigen. Die Auflösungen Tag, Woche und Monat MUST verfügbar sein.
+Der Bereich Gesamt MUST für den gewählten Zeitraum eine gestapelte Kurve aus Abo-Umsatz (RevenueCat) und Werbeeinnahmen (AdMob, nur ausgewählte Apps) sowie deren Summe zeigen. Die Auflösungen Tag, Woche und Monat MUST verfügbar sein.
 
 #### Scenario: Beide Quellen verbunden
 - **WHEN** RevenueCat und AdMob verbunden sind und der Nutzer 6 Monate mit Monatsauflösung wählt

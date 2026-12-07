@@ -39,6 +39,26 @@ Nach der Anmeldung MUST die App die zugänglichen AdMob-Publisher-Konten abrufen
 - **WHEN** genau ein Publisher-Konto gefunden wird
 - **THEN** zeigt die App Publisher-ID, Währung und Zeitzone zur Bestätigung
 
+### Requirement: Auswahl der einbezogenen Apps
+Nach der Kontobestätigung MUST die App alle AdMob-Apps des Publisher-Kontos mit Name, Plattform und App-ID auflisten und den Nutzer die einzubeziehenden Apps wählen lassen, standardmäßig alle. Die Zuordnung MUST über die App-ID erfolgen, nicht über Namen. Die Auswahl MUST in den Einstellungen jederzeit änderbar sein.
+
+#### Scenario: Mehrere Apps im Konto
+- **GIVEN** das AdMob-Konto enthält vier Apps, das RevenueCat-Projekt betrifft nur zwei davon
+- **WHEN** der Nutzer beim Verbinden nur diese zwei Apps auswählt
+- **THEN** berücksichtigen der Bereich AdMob und die Gesamtsicht ausschließlich die Werte dieser zwei Apps
+
+#### Scenario: Auswahl später ändern
+- **WHEN** der Nutzer in den Einstellungen eine weitere App hinzunimmt
+- **THEN** zeigen AdMob-Bereich und Gesamtsicht die Werte inklusive dieser App, ohne dass bereits gespeicherte Tageswerte erneut abgerufen werden müssen
+
+#### Scenario: Neue App im Konto
+- **WHEN** im AdMob-Konto eine App hinzukommt, die bei der Auswahl noch nicht existierte
+- **THEN** wird sie nicht automatisch einbezogen, und die Einstellungen weisen auf die neue, nicht ausgewählte App hin
+
+#### Scenario: Keine App ausgewählt
+- **WHEN** der Nutzer die Auswahl aller Apps aufhebt
+- **THEN** lässt die App das Speichern nicht zu und verlangt mindestens eine App
+
 ### Requirement: Erste echte Datenantwort prüfen
 Die App MUST eine Verbindung erst als „verbunden“ kennzeichnen, wenn ein erster echter Berichtsabruf erfolgreich war.
 
@@ -72,7 +92,7 @@ Die App MUST „AdMob trennen“ anbieten. Dabei MUST sie die Autorisierung bei 
 - **THEN** löscht die App die lokalen Tokens und meldet „Lokal getrennt – Widerruf bei Google nicht bestätigt“ mit einem Link zur Google-Kontoverwaltung
 
 ### Requirement: Verbindungsstatus
-Die Einstellungen MUST für AdMob Verbindungsstatus, Publisher-ID, Kontowährung, Reporting-Zeitzone, letzten erfolgreichen Abruf und letzten vollständigen Berichtstag zeigen.
+Die Einstellungen MUST für AdMob Verbindungsstatus, Publisher-ID, ausgewählte Apps, Kontowährung, Reporting-Zeitzone, letzten erfolgreichen Abruf und letzten vollständigen Berichtstag zeigen.
 
 #### Scenario: Status ansehen
 - **WHEN** der Nutzer die AdMob-Einstellungen öffnet

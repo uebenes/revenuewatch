@@ -71,20 +71,21 @@
 
 - [ ] 9.1 Google-Autorisierung gemäß Spike-Ergebnis (1.6): interaktiv beim Verbinden, still danach, Scope-Prüfung, Abbruch ohne Fehlerzustand; Tests mit Fake-Auth-Client für Erfolg, Abbruch und abgewählten Scope
 - [ ] 9.2 Publisher-Konto abrufen, bestätigen/auswählen, Währung und Zeitzone speichern, „verbunden“ erst nach erstem erfolgreichem Bericht; Tests für kein Konto und 403 beim ersten Bericht
+- [ ] 9.5 App-Auswahl: AdMob-Apps des Kontos abrufen (Name, Plattform, App-ID), Auswahl beim Verbinden (Standard alle, mindestens eine) und in den Einstellungen änderbar, Hinweis auf neue nicht ausgewählte Apps; Widget- und Repository-Tests
 - [ ] 9.3 Token-Erneuerung, Widerrufserkennung (`invalid_grant`) mit Stopp der Abrufe, Kontowechsel-Warnung mit Datenverwurf, Trennen mit `disconnect()` inklusive ehrlicher Meldung bei Offline-Widerruf; Unit-Tests der Zustandsmaschine
-- [ ] 9.4 AdMob-Einstellungsseite (Status, Publisher-ID, Währung, Zeitzone, letzter Abruf, letzter vollständiger Tag, Neuverbinden, Trennen); Widget-Test
+- [ ] 9.4 AdMob-Einstellungsseite (Status, Publisher-ID, ausgewählte Apps, Währung, Zeitzone, letzter Abruf, letzter vollständiger Tag, Neuverbinden, Trennen); Widget-Test
 
 ## 10. AdMob-Berichte
 
 - [ ] 10.1 AdMob-API-Client für `networkReport:generate` (DATE/APP/PLATFORM, fünf Metriken, currencyCode) mit Streaming-Parser für Header/Row/Footer und Prüfung von Währung und Zeitzone; Unit-Tests mit Fixture-Antworten inklusive abweichender Währung
 - [ ] 10.2 Upsert in `admob_daily`, erneuter Abruf der letzten 7 Tage, vorläufige Kennzeichnung; Test, dass Wiederholung keine Dubletten erzeugt und Korrekturen übernommen werden
 - [ ] 10.3 Backfill bis 24 Monate rückwärts in Monatsblöcken mit Cursor, Fortschritt und Fortsetzen; Kennzeichnung nicht verfügbarer Zeiträume; Test für Unterbrechung und junges Konto
-- [ ] 10.4 Bereich AdMob: neun Kennzahlen, Zeiträume und Auflösungen lokal aus Tageswerten, Kacheln inklusive Plattformaufteilung, Zeitzone und Verzögerungshinweis; Test, dass ein Auflösungswechsel keinen API-Aufruf auslöst
+- [ ] 10.4 Bereich AdMob: neun Kennzahlen, Zeiträume und Auflösungen lokal aus Tageswerten, Kacheln inklusive Plattformaufteilung, Zeitzone und Verzögerungshinweis, Filter auf ausgewählte Apps mit Anzeige „x von y Apps“; Tests, dass Auflösungs- und App-Auswahlwechsel keinen API-Aufruf auslösen
 - [ ] 10.5 Fehlerbehandlung (429, Netzwerk, leerer Bericht löscht nichts, veraltet-Kennzeichnung); Unit-Tests
 
 ## 11. Gesamtsicht
 
-- [ ] 11.1 Zusammenführung RevenueCat-Umsatz und AdMob-Einnahmen nach Kalenderdatum je Auflösung, Summe nur bei beiden Anteilen und gleicher Währung, sonst „unvollständig“; Unit-Tests für fehlenden AdMob-Tag und Währungsabweichung
+- [ ] 11.1 Zusammenführung RevenueCat-Umsatz und AdMob-Einnahmen (nur ausgewählte Apps) nach Kalenderdatum je Auflösung, Summe nur bei beiden Anteilen und gleicher Währung, sonst „unvollständig“; Unit-Tests für fehlenden AdMob-Tag und Währungsabweichung
 - [ ] 11.2 Bereich Gesamt: gestapelte Kurve, Brutto-/Netto-Umschalter für den Abo-Anteil, Kacheln (Gesamt, Anteile, Werbeanteil %, Vorperiodenveränderung nur bei vollständiger Vorperiode), Hinweise zu gemischter Basis und Zeitzone, Zustand „nur eine Quelle“; Widget-Tests
 
 ## 12. Synchronisierung und Hintergrund

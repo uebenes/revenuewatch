@@ -8,6 +8,12 @@ schema: spec-driven
 #   context: |
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
+context: |
+  Alle OpenSpec-Artefakte und die Projektdokumentation (z. B. app/docs/*.md) auf Deutsch schreiben.
+  Normative Schlüsselwörter in Specs bleiben MUST/SHALL, Szenario-Schritte WHEN/THEN/GIVEN/AND.
+  poc/ ist der validierte Python-PoC und dient nur als fachliche Referenz; dort nichts ändern.
+  Die Flutter-App (nur iOS und Android) liegt unter app/. Kein eigenes Backend.
+  Annahmen über externe APIs (RevenueCat v2, AdMob API, Google-Autorisierung) vor dem Festschreiben gegen aktuelle Dokumentation bzw. Live-Tests prüfen.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

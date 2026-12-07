@@ -128,7 +128,7 @@ Zuerst `accounts.list`, danach `networkReport:generate` mit:
 
 Die Antwort ist ein JSON-Array aus Header-, Row- und Footer-Objekten, das inkrementell geparst wird. Die Antwortwährung und die Zeitzone stehen im Header bzw. Footer und werden geprüft.
 
-Backfill rückwärts in Monatsblöcken bis 24 Monate, Cursor in `admob_sync_state`. Bei jedem Abruf werden die letzten 7 Tage neu geladen. Persistiert wird per Upsert auf den Schlüssel (publisher, app, platform, date). Wochen und Monate werden lokal per SQL aus Summen der Zählwerte berechnet, Quoten erst danach. Die Gewichtungsfunktionen liegen in `domain/metrics.dart`, portiert aus `poc/moneta/admob.py`.
+Backfill rückwärts in Monatsblöcken bis 24 Monate, Cursor in `admob_sync_state`. Bei jedem Abruf werden die letzten 7 Tage neu geladen. Persistiert wird per Upsert auf den Schlüssel (publisher, app, platform, date). Gespeichert werden immer alle Apps des Kontos; die App-Auswahl des Nutzers liegt in `settings` (bzw. einer Tabelle `admob_apps` mit app_id, name, platform, selected) und wirkt erst als Filter in den Abfragen. Eine geänderte Auswahl braucht deshalb keinen erneuten Abruf. Wochen und Monate werden lokal per SQL aus Summen der Zählwerte berechnet, Quoten erst danach. Die Gewichtungsfunktionen liegen in `domain/metrics.dart`, portiert aus `poc/moneta/admob.py`.
 
 ### D9 Gesamtsicht und Zeitzonen
 
