@@ -71,9 +71,9 @@
 
 - [ ] 9.1 Google-Autorisierung gemäß Spike-Ergebnis (1.6): interaktiv beim Verbinden, still danach, Scope-Prüfung, Abbruch ohne Fehlerzustand; Tests mit Fake-Auth-Client für Erfolg, Abbruch und abgewählten Scope
 - [ ] 9.2 Publisher-Konto abrufen, bestätigen/auswählen, Währung und Zeitzone speichern, „verbunden“ erst nach erstem erfolgreichem Bericht; Tests für kein Konto und 403 beim ersten Bericht
-- [ ] 9.5 App-Auswahl: AdMob-Apps des Kontos abrufen (Name, Plattform, App-ID), Auswahl beim Verbinden (Standard alle, mindestens eine) und in den Einstellungen änderbar, Hinweis auf neue nicht ausgewählte Apps; Widget- und Repository-Tests
-- [ ] 9.3 Token-Erneuerung, Widerrufserkennung (`invalid_grant`) mit Stopp der Abrufe, Kontowechsel-Warnung mit Datenverwurf, Trennen mit `disconnect()` inklusive ehrlicher Meldung bei Offline-Widerruf; Unit-Tests der Zustandsmaschine
-- [ ] 9.4 AdMob-Einstellungsseite (Status, Publisher-ID, ausgewählte Apps, Währung, Zeitzone, letzter Abruf, letzter vollständiger Tag, Neuverbinden, Trennen); Widget-Test
+- [ ] 9.3 App-Auswahl: AdMob-Apps des Kontos abrufen (Name, Plattform, App-ID), Auswahl beim Verbinden (Standard alle, mindestens eine) und in den Einstellungen änderbar, Hinweis auf neue nicht ausgewählte Apps; Widget- und Repository-Tests
+- [ ] 9.4 Token-Erneuerung, Widerrufserkennung (`invalid_grant`) mit Stopp der Abrufe, Kontowechsel-Warnung mit Datenverwurf, Trennen mit `disconnect()` inklusive ehrlicher Meldung bei Offline-Widerruf; Unit-Tests der Zustandsmaschine
+- [ ] 9.5 AdMob-Einstellungsseite (Status, Publisher-ID, ausgewählte Apps, Währung, Zeitzone, letzter Abruf, letzter vollständiger Tag, Neuverbinden, Trennen); Widget-Test
 
 ## 10. AdMob-Berichte
 
