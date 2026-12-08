@@ -38,7 +38,13 @@
   "periodDays30": "Last 30 days",
   "periodDays90": "Last 90 days",
   "periodMonths": "Last {count} months",
-  "@periodMonths": {"placeholders": {"count": {"type": "int"}}},
+  "@periodMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "resolutionDay": "Day",
   "resolutionWeek": "Week",
   "resolutionMonth": "Month",
@@ -80,7 +86,13 @@
   "metricInfo": "About this metric",
   "window28": "28-day window",
   "excludedPoints": "{count, plural, =1{1 incomplete period excluded} other{{count} incomplete periods excluded}}",
-  "@excludedPoints": {"placeholders": {"count": {"type": "int"}}},
+  "@excludedPoints": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chartError": "Could not load the chart.",
   "chartSemantics": "{metric}, {start} to {end}. Minimum {min}, maximum {max}, latest {last}.",
   "chartPoint": "{date}: {value}",
@@ -136,9 +148,27 @@
   "filterAllCountries": "All countries",
   "searchHint": "Product, customer or transaction ID",
   "dayHeader": "{count, plural, =1{1 payment} other{{count} payments}} · {sum}",
-  "@dayHeader": {"placeholders": {"count": {"type": "int"}, "sum": {"type": "String"}}},
+  "@dayHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
   "totalHeader": "{count, plural, =1{1 payment} other{{count} payments}} in total · {sum}",
-  "@totalHeader": {"placeholders": {"count": {"type": "int"}, "sum": {"type": "String"}}},
+  "@totalHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
   "otherCurrencyPlus": "+ {amount}",
   "noTransactions": "No transactions for this filter",
   "loadMore": "Load more",
@@ -278,5 +308,122 @@
   "feedbackSubject": "RevenueWatch feedback",
   "csvDemoNote": "DEMO – synthetic data",
   "unitPercent": "Percent",
-  "unitCount": "Count"
+  "unitCount": "Count",
+  "networkError": "No connection to the server. Please try again.",
+  "@networkError": {
+    "description": "Generic network error"
+  },
+  "showKey": "Show key",
+  "@showKey": {
+    "description": "Toggle to reveal API key"
+  },
+  "hideKey": "Hide key",
+  "@hideKey": {
+    "description": "Toggle to hide API key"
+  },
+  "paste": "Paste",
+  "@paste": {
+    "description": "Paste from clipboard"
+  },
+  "rcConnectedTo": "Connected to {project}",
+  "@rcConnectedTo": {
+    "description": "RevenueCat project after successful check",
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "confirm": "Confirm",
+  "@confirm": {
+    "description": "Confirm button"
+  },
+  "admobSignIn": "Sign in with Google",
+  "@admobSignIn": {
+    "description": "Start Google authorization"
+  },
+  "admobChooseAccount": "AdMob account",
+  "@admobChooseAccount": {
+    "description": "Heading for publisher account choice"
+  },
+  "admobNoApps": "There are no apps in this AdMob account yet.",
+  "@admobNoApps": {
+    "description": "Account has no apps"
+  },
+  "admobAuthFailed": "Google sign-in failed. Please try again.",
+  "@admobAuthFailed": {
+    "description": "Google sign-in error"
+  },
+  "admobFirstReport": "Loading the first report …",
+  "@admobFirstReport": {
+    "description": "Progress while verifying with first report"
+  },
+  "admobPermissionMissingBody": "Google sign-in worked, but AdMob refused access to the reports. Check that this Google account has access to the AdMob account.",
+  "@admobPermissionMissingBody": {
+    "description": "403 on first report"
+  },
+  "admobSettingsTitle": "AdMob",
+  "@admobSettingsTitle": {
+    "description": "AdMob settings page title"
+  },
+  "rcSettingsTitle": "RevenueCat",
+  "@rcSettingsTitle": {
+    "description": "RevenueCat settings page title"
+  },
+  "statusLabel": "Status",
+  "@statusLabel": {
+    "description": "Connection status label"
+  },
+  "includedApps": "Included apps",
+  "@includedApps": {
+    "description": "Settings row for app selection"
+  },
+  "lastCompleteDayLabel": "Last complete day",
+  "@lastCompleteDayLabel": {
+    "description": "Label in AdMob settings"
+  },
+  "newBadge": "New",
+  "@newBadge": {
+    "description": "Badge for newly discovered app"
+  },
+  "disconnected": "Disconnected",
+  "@disconnected": {
+    "description": "Snackbar after disconnect"
+  },
+  "googleNotConfigured": "Google sign-in is not configured in this build (client ID missing).",
+  "@googleNotConfigured": {
+    "description": "Developer configuration missing"
+  },
+  "saved": "Saved",
+  "@saved": {
+    "description": "Snackbar after saving"
+  },
+  "filterCurrentMonth": "This month",
+  "@filterCurrentMonth": {
+    "description": "Transactions filter: current month including today"
+  },
+  "txNotFound": "This transaction is no longer in the index.",
+  "@txNotFound": {
+    "description": "Detail page when row disappeared"
+  },
+  "txStore": "Store",
+  "@txStore": {
+    "description": "Detail label for the store"
+  },
+  "txType": "Event type",
+  "@txType": {
+    "description": "Detail label for event type"
+  },
+  "txPaymentStatus": "Payment status",
+  "@txPaymentStatus": {
+    "description": "Detail label"
+  },
+  "txAmount": "Amount",
+  "@txAmount": {
+    "description": "Detail label for original amount"
+  },
+  "txReportAmount": "Amount in report currency",
+  "@txReportAmount": {
+    "description": "Detail label"
+  }
 }

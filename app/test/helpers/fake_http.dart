@@ -20,6 +20,9 @@ class FakeAdapter implements HttpClientAdapter {
   /// Optionaler dynamischer Handler; hat Vorrang, wenn er eine Antwort liefert.
   FakeReply? Function(RequestOptions options)? handler;
 
+  /// Optional: Antwort zurückhalten, bis die gelieferte Future fertig ist.
+  Future<void>? Function(RequestOptions options)? hold;
+
   void on(bool Function(Uri uri) match, FakeReply reply) => _routes.add((match, reply));
 
   void path(String pathPart, FakeReply reply) => on((u) => u.path.contains(pathPart), reply);
@@ -34,6 +37,7 @@ class FakeAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    await hold?.call(options);
     final uri = options.uri;
     FakeReply? reply = handler?.call(options);
     if (reply == null) {

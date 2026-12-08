@@ -20,11 +20,11 @@
 
 ## 3. Lokalisierung
 
-- [ ] 3.1 `flutter gen-l10n` mit `app_en.arb` als Referenz und ARB-Dateien für de, fr, es, pt_BR, it, nl, pl, tr, ja, ko, zh_Hans einrichten; Build erzeugt alle Locales
-- [ ] 3.2 Locale-Auflösung (Systemsprache, pt_* → pt_BR, zh_* → zh_Hans bzw. Englisch für zh_Hant, Fallback Englisch) und manuelle Sprachwahl in den Einstellungen; Unit-Tests für die Auflösungsregeln
-- [ ] 3.3 CI-Skript, das fehlende Schlüssel und abweichende Platzhalter zwischen ARB-Dateien erkennt und den Build fehlschlagen lässt; Test mit absichtlich fehlendem Schlüssel
+- [x] 3.1 `flutter gen-l10n` mit `app_en.arb` als Referenz und ARB-Dateien für de, fr, es, pt_BR, it, nl, pl, tr, ja, ko, zh_Hans einrichten; Build erzeugt alle Locales
+- [x] 3.2 Locale-Auflösung (Systemsprache, pt_* → pt_BR, zh_* → zh_Hans bzw. Englisch für zh_Hant, Fallback Englisch) und manuelle Sprachwahl in den Einstellungen; Unit-Tests für die Auflösungsregeln
+- [x] 3.3 CI-Skript, das fehlende Schlüssel und abweichende Platzhalter zwischen ARB-Dateien erkennt und den Build fehlschlagen lässt; Test mit absichtlich fehlendem Schlüssel
 - [x] 3.4 Formatierer für Währung (expliziter Code), Zahlen, Prozent und Datum je Locale; Unit-Tests für de/en/ja inklusive „1.234,50 €“ und „€1,234.50“
-- [ ] 3.5 Fachbegriff-Glossar (MRR, eCPM, Match Rate …) und Übersetzungsprozess in `app/docs/LOCALIZATION.md` dokumentieren
+- [x] 3.5 Fachbegriff-Glossar (MRR, eCPM, Match Rate …) und Übersetzungsprozess in `app/docs/LOCALIZATION.md` dokumentieren
 
 ## 4. Persistenz, Secrets und Domain-Logik
 
@@ -48,75 +48,75 @@
 
 - [x] 6.1 Repository-Schnittstellen für RevenueCat-Übersicht/Kennzahlen, Transaktionen und AdMob definieren und Riverpod-Override für Demo vs. Echt einrichten; Test, dass im Demo-Modus kein Netzwerk-Client instanziiert wird
 - [x] 6.2 Deterministischer Demodaten-Generator (24 Monate, Lücken, vorläufige Tage, Erstattungen, EUR/USD/JPY, alle Ereignistypen) im Speicher; Unit-Test identischer Ausgaben bei gleichem Datum
-- [ ] 6.3 Dauerhafte DEMO-Kennzeichnung in allen Bereichen und Demo starten/beenden ohne Berührung echter Daten; Widget-Test, dass echte Cache-Daten nach Demo-Ende unverändert sind
+- [x] 6.3 Dauerhafte DEMO-Kennzeichnung in allen Bereichen und Demo starten/beenden ohne Berührung echter Daten; Widget-Test, dass echte Cache-Daten nach Demo-Ende unverändert sind
 
 ## 7. RevenueCat-Verbindung und -Übersicht
 
 - [x] 7.1 RevenueCat-API-Client (dio, Host-/Pfad-/Projekt-Allowlist, keine Redirects, Rate-Limiter 25/min, Retry mit Retry-After, Fehlerklassen); Unit-Tests mit Mock-Adapter für fremden next_page-Host, 429 und 401
-- [ ] 7.2 Verbinden-Dialog mit Anleitung zum Read-only-Key, Formatprüfung (SDK-Key abweisen), Projektabruf, Projektauswahl, maskierter Anzeige, Berichtswährung, Trennen (Daten behalten/löschen) und Projektwechsel mit Datenverwurf; Widget- und Repository-Tests
-- [ ] 7.3 Chart-Abruf und Persistenz der acht Kennzahlen (Measure-Zuordnung wie PoC, native Auflösung, unvollständige Punkte/unreife Kohorten ausschließen, Prozent nicht ×100); Unit-Tests mit Fixture-JSON je Kennzahl
-- [ ] 7.4 Übersichtskacheln (Brutto, Netto, MRR, Abos, aktive Kunden 28 Tage aus `/metrics/overview`) getrennt von der Kurve gecacht; Test, dass ein Kurvenfehler die Kacheln nicht entfernt
-- [ ] 7.5 Bereich RevenueCat: Kennzahl-, Zeitraum- und Auflösungswahl, Sonderfall Aktive Kunden (28 Tage, nur Tag, vorherige Auflösung wiederherstellen), Kennzahlbeschreibungen, Datenstand; Widget-Tests für die Aktive-Kunden-Regel und den Monatsersten
-- [ ] 7.6 Optionale Live-Tests (`--dart-define=LIVE_TESTS=true`) für alle Kennzahl-/Auflösungskombinationen bis 24 Monate gegen ein echtes Projekt; Ausführung in `app/docs/TESTING.md` dokumentiert
+- [x] 7.2 Verbinden-Dialog mit Anleitung zum Read-only-Key, Formatprüfung (SDK-Key abweisen), Projektabruf, Projektauswahl, maskierter Anzeige, Berichtswährung, Trennen (Daten behalten/löschen) und Projektwechsel mit Datenverwurf; Widget- und Repository-Tests
+- [x] 7.3 Chart-Abruf und Persistenz der acht Kennzahlen (Measure-Zuordnung wie PoC, native Auflösung, unvollständige Punkte/unreife Kohorten ausschließen, Prozent nicht ×100); Unit-Tests mit Fixture-JSON je Kennzahl
+- [x] 7.4 Übersichtskacheln (Brutto, Netto, MRR, Abos, aktive Kunden 28 Tage aus `/metrics/overview`) getrennt von der Kurve gecacht; Test, dass ein Kurvenfehler die Kacheln nicht entfernt
+- [x] 7.5 Bereich RevenueCat: Kennzahl-, Zeitraum- und Auflösungswahl, Sonderfall Aktive Kunden (28 Tage, nur Tag, vorherige Auflösung wiederherstellen), Kennzahlbeschreibungen, Datenstand; Widget-Tests für die Aktive-Kunden-Regel und den Monatsersten
+- [x] 7.6 Optionale Live-Tests (`--dart-define=LIVE_TESTS=true`) für alle Kennzahl-/Auflösungskombinationen bis 24 Monate gegen ein echtes Projekt; Ausführung in `app/docs/TESTING.md` dokumentiert
 
 ## 8. RevenueCat-Transaktionen
 
 - [x] 8.1 Normalisierung, Production-Filter, Event-Match nur explizit und Dedupe nach (Store, Transaktions-ID) aus `poc/moneta/transactions.py` portieren; PoC-Testfälle als Dart-Unit-Tests
 - [x] 8.2 Quick-Sync (bekannte zahlende, aktive und neue Kunden, Request-Budget) mit DB-Lock inkl. Lease; Unit-Test, dass ein zweiter Sync bei aktivem Lock nicht startet
 - [x] 8.3 Full-Sync im Vordergrund mit Fortschritt, Abbrechen, Checkpoint pro Seite, Pause bei Hintergrund und Fortsetzen; Test, der nach simuliertem Abbruch ab Checkpoint fortsetzt und erst bei Abschluss „vollständig geprüft“ setzt
-- [ ] 8.4 Liste nach UTC-Kauftag mit Tagessummen, Zeilen (Produkt, Originalbetrag, Store-Icon, Land, Ereignis-Badge mit Text, Status), Filtern, Suche und Pagination aus der DB; Summen über alle gefilterten Zeilen, Fremdwährungen separat; DAO- und Widget-Tests
-- [ ] 8.5 Detailansicht (Kennungen, Zeiten, Originalkomponenten, Netto-Modell separat, Abo-Zustand, Indexstand; keine E-Mail/Attribute, keine Provider-Aktionen) und Abdeckungsanzeige; Widget-Test
+- [x] 8.4 Liste nach UTC-Kauftag mit Tagessummen, Zeilen (Produkt, Originalbetrag, Store-Icon, Land, Ereignis-Badge mit Text, Status), Filtern, Suche und Pagination aus der DB; Summen über alle gefilterten Zeilen, Fremdwährungen separat; DAO- und Widget-Tests
+- [x] 8.5 Detailansicht (Kennungen, Zeiten, Originalkomponenten, Netto-Modell separat, Abo-Zustand, Indexstand; keine E-Mail/Attribute, keine Provider-Aktionen) und Abdeckungsanzeige; Widget-Test
 
 ## 9. AdMob-Verbindung
 
-- [ ] 9.1 Google-Autorisierung gemäß Spike-Ergebnis (1.6): interaktiv beim Verbinden, still danach, Scope-Prüfung, Abbruch ohne Fehlerzustand; Tests mit Fake-Auth-Client für Erfolg, Abbruch und abgewählten Scope
-- [ ] 9.2 Publisher-Konto abrufen, bestätigen/auswählen, Währung und Zeitzone speichern, „verbunden“ erst nach erstem erfolgreichem Bericht; Tests für kein Konto und 403 beim ersten Bericht
-- [ ] 9.3 App-Auswahl: AdMob-Apps des Kontos abrufen (Name, Plattform, App-ID), Auswahl beim Verbinden (Standard alle, mindestens eine) und in den Einstellungen änderbar, Hinweis auf neue nicht ausgewählte Apps; Widget- und Repository-Tests
-- [ ] 9.4 Token-Erneuerung, Widerrufserkennung (`invalid_grant`) mit Stopp der Abrufe, Kontowechsel-Warnung mit Datenverwurf, Trennen mit `disconnect()` inklusive ehrlicher Meldung bei Offline-Widerruf; Unit-Tests der Zustandsmaschine
-- [ ] 9.5 AdMob-Einstellungsseite (Status, Publisher-ID, ausgewählte Apps, Währung, Zeitzone, letzter Abruf, letzter vollständiger Tag, Neuverbinden, Trennen); Widget-Test
+- [x] 9.1 Google-Autorisierung gemäß Spike-Ergebnis (1.6): interaktiv beim Verbinden, still danach, Scope-Prüfung, Abbruch ohne Fehlerzustand; Tests mit Fake-Auth-Client für Erfolg, Abbruch und abgewählten Scope
+- [x] 9.2 Publisher-Konto abrufen, bestätigen/auswählen, Währung und Zeitzone speichern, „verbunden“ erst nach erstem erfolgreichem Bericht; Tests für kein Konto und 403 beim ersten Bericht
+- [x] 9.3 App-Auswahl: AdMob-Apps des Kontos abrufen (Name, Plattform, App-ID), Auswahl beim Verbinden (Standard alle, mindestens eine) und in den Einstellungen änderbar, Hinweis auf neue nicht ausgewählte Apps; Widget- und Repository-Tests
+- [x] 9.4 Token-Erneuerung, Widerrufserkennung (`invalid_grant`) mit Stopp der Abrufe, Kontowechsel-Warnung mit Datenverwurf, Trennen mit `disconnect()` inklusive ehrlicher Meldung bei Offline-Widerruf; Unit-Tests der Zustandsmaschine
+- [x] 9.5 AdMob-Einstellungsseite (Status, Publisher-ID, ausgewählte Apps, Währung, Zeitzone, letzter Abruf, letzter vollständiger Tag, Neuverbinden, Trennen); Widget-Test
 
 ## 10. AdMob-Berichte
 
 - [x] 10.1 AdMob-API-Client für `networkReport:generate` (DATE/APP/PLATFORM, fünf Metriken, currencyCode) mit Streaming-Parser für Header/Row/Footer und Prüfung von Währung und Zeitzone; Unit-Tests mit Fixture-Antworten inklusive abweichender Währung
 - [x] 10.2 Upsert in `admob_daily`, erneuter Abruf der letzten 7 Tage, vorläufige Kennzeichnung; Test, dass Wiederholung keine Dubletten erzeugt und Korrekturen übernommen werden
-- [ ] 10.3 Backfill bis 24 Monate rückwärts in Monatsblöcken mit Cursor, Fortschritt und Fortsetzen; Kennzeichnung nicht verfügbarer Zeiträume; Test für Unterbrechung und junges Konto
-- [ ] 10.4 Bereich AdMob: neun Kennzahlen, Zeiträume und Auflösungen lokal aus Tageswerten, Kacheln inklusive Plattformaufteilung, Zeitzone und Verzögerungshinweis, Filter auf ausgewählte Apps mit Anzeige „x von y Apps“; Tests, dass Auflösungs- und App-Auswahlwechsel keinen API-Aufruf auslösen
+- [x] 10.3 Backfill bis 24 Monate rückwärts in Monatsblöcken mit Cursor, Fortschritt und Fortsetzen; Kennzeichnung nicht verfügbarer Zeiträume; Test für Unterbrechung und junges Konto
+- [x] 10.4 Bereich AdMob: neun Kennzahlen, Zeiträume und Auflösungen lokal aus Tageswerten, Kacheln inklusive Plattformaufteilung, Zeitzone und Verzögerungshinweis, Filter auf ausgewählte Apps mit Anzeige „x von y Apps“; Tests, dass Auflösungs- und App-Auswahlwechsel keinen API-Aufruf auslösen
 - [x] 10.5 Fehlerbehandlung (429, Netzwerk, leerer Bericht löscht nichts, veraltet-Kennzeichnung); Unit-Tests
 
 ## 11. Gesamtsicht
 
-- [ ] 11.1 Zusammenführung RevenueCat-Umsatz und AdMob-Einnahmen (nur ausgewählte Apps) nach Kalenderdatum je Auflösung, Summe nur bei beiden Anteilen und gleicher Währung, sonst „unvollständig“; Unit-Tests für fehlenden AdMob-Tag und Währungsabweichung
-- [ ] 11.2 Bereich Gesamt: gestapelte Kurve, Brutto-/Netto-Umschalter für den Abo-Anteil, Kacheln (Gesamt, Anteile, Werbeanteil %, Vorperiodenveränderung nur bei vollständiger Vorperiode), Hinweise zu gemischter Basis und Zeitzone, Zustand „nur eine Quelle“; Widget-Tests
+- [x] 11.1 Zusammenführung RevenueCat-Umsatz und AdMob-Einnahmen (nur ausgewählte Apps) nach Kalenderdatum je Auflösung, Summe nur bei beiden Anteilen und gleicher Währung, sonst „unvollständig“; Unit-Tests für fehlenden AdMob-Tag und Währungsabweichung
+- [x] 11.2 Bereich Gesamt: gestapelte Kurve, Brutto-/Netto-Umschalter für den Abo-Anteil, Kacheln (Gesamt, Anteile, Werbeanteil %, Vorperiodenveränderung nur bei vollständiger Vorperiode), Hinweise zu gemischter Basis und Zeitzone, Zustand „nur eine Quelle“; Widget-Tests
 
 ## 12. Synchronisierung und Hintergrund
 
-- [ ] 12.1 Sync-Koordinator mit Stale-while-revalidate (15 min RevenueCat, 60 min AdMob), Laden nur der aktiven Auswahl, Pull-to-Refresh und Stopp bei Autorisierungsfehlern; Unit-Tests für Frische-Grenzen und das Verwerfen veralteter Antworten
-- [ ] 12.2 Offline-Erkennung und Hinweis „Offline – Stand“, Datenstand-Anzeige je Bereich, Sync-Status je Quelle in den Einstellungen; Widget-Tests im Flugmodus-Szenario (Fake-Connectivity)
-- [ ] 12.3 Hintergrund-Task mit workmanager (60 min, Netzwerk, ~25 s Budget, kein Full-Sync, Ein/Aus-Schalter); manueller Testlauf per Debug-Trigger auf iOS und Android, dokumentiert in `app/docs/TESTING.md`
+- [x] 12.1 Sync-Koordinator mit Stale-while-revalidate (15 min RevenueCat, 60 min AdMob), Laden nur der aktiven Auswahl, Pull-to-Refresh und Stopp bei Autorisierungsfehlern; Unit-Tests für Frische-Grenzen und das Verwerfen veralteter Antworten
+- [x] 12.2 Offline-Erkennung und Hinweis „Offline – Stand“, Datenstand-Anzeige je Bereich, Sync-Status je Quelle in den Einstellungen; Widget-Tests im Flugmodus-Szenario (Fake-Connectivity)
+- [x] 12.3 Hintergrund-Task mit workmanager (60 min, Netzwerk, ~25 s Budget, kein Full-Sync, Ein/Aus-Schalter); manueller Testlauf per Debug-Trigger auf iOS und Android, dokumentiert in `app/docs/TESTING.md`
 
 ## 13. Onboarding und Einstellungen
 
-- [ ] 13.1 Onboarding: Willkommen mit Datenschutzhinweis, Demo oder Verbinden, überspringbare Schritte (mindestens eine Quelle oder Demo), Abschluss in Gesamt mit sichtbarem Ladefortschritt, nur einmalig; Integrationstest beider Pfade
-- [ ] 13.2 Einstellungsseite: Verbindungen, Berichtswährung, Netto-Modell mit Validierung und sofortiger Wirkung, Sprache, Hintergrund-Sync, App-Sperre (local_auth, Sperre nach > 5 min, verdeckte App-Umschalter-Vorschau), Datenschutz-/Nutzungsbedingungen-Links, Alle Daten löschen; Widget-Tests
-- [ ] 13.3 Netto-Modell-Kennzeichnung („Modell“, Prozentsätze, kein Steuerrat) in Kachel, Kurve, Gesamtsicht und Details; Test, dass eine Änderung alle Ansichten ohne API-Aufruf aktualisiert
+- [x] 13.1 Onboarding: Willkommen mit Datenschutzhinweis, Demo oder Verbinden, überspringbare Schritte (mindestens eine Quelle oder Demo), Abschluss in Gesamt mit sichtbarem Ladefortschritt, nur einmalig; Integrationstest beider Pfade
+- [x] 13.2 Einstellungsseite: Verbindungen, Berichtswährung, Netto-Modell mit Validierung und sofortiger Wirkung, Sprache, Hintergrund-Sync, App-Sperre (local_auth, Sperre nach > 5 min, verdeckte App-Umschalter-Vorschau), Datenschutz-/Nutzungsbedingungen-Links, Alle Daten löschen; Widget-Tests
+- [x] 13.3 Netto-Modell-Kennzeichnung („Modell“, Prozentsätze, kein Steuerrat) in Kachel, Kurve, Gesamtsicht und Details; Test, dass eine Änderung alle Ansichten ohne API-Aufruf aktualisiert
 
 ## 14. Premium-Kauf
 
-- [ ] 14.1 purchases_flutter mit eigenem öffentlichen SDK-Key, anonymer App-User-ID und Entitlement `premium` einrichten, lokal zuletzt bekannten Status cachen; Unit-Test der Premium-Ermittlung offline
+- [x] 14.1 purchases_flutter mit eigenem öffentlichen SDK-Key, anonymer App-User-ID und Entitlement `premium` einrichten, lokal zuletzt bekannten Status cachen; Unit-Test der Premium-Ermittlung offline
 - [ ] 14.2 Kaufseite (lokalisierter Store-Preis, Einmalkauf-Erklärung, Kaufen, Wiederherstellen) mit Behandlung von Abbruch, Ausstehend und Fehlern; Sandbox-Kauf und Wiederherstellung auf iOS und Android manuell geprüft
-- [ ] 14.3 Sofortiges Entfernen des Banners nach Kauf über CustomerInfo-Listener; Widget-Test mit Fake-Purchases
+- [x] 14.3 Sofortiges Entfernen des Banners nach Kauf über CustomerInfo-Listener; Widget-Test mit Fake-Purchases
 
 ## 15. Werbung und Einwilligung
 
-- [ ] 15.1 UMP-Einwilligung nach dem Onboarding und vor der ersten Werbeanfrage, Datenschutzoptionen-Eintrag in den Einstellungen; Test mit UMP-Debug-Geografie EWR
+- [x] 15.1 UMP-Einwilligung nach dem Onboarding und vor der ersten Werbeanfrage, Datenschutzoptionen-Eintrag in den Einstellungen; Test mit UMP-Debug-Geografie EWR
 - [ ] 15.2 ATT unter iOS nach UMP nur für Free-Nutzer, Usage-Description lokalisiert; manuelle Prüfung von Zustimmung und Ablehnung
-- [ ] 15.3 Lazy-Initialisierung des Ads-SDK nur für Free-Nutzer, adaptiver verankerter Banner im Slot, Höhe 0 ohne geladenes Ad, keine Werbung auf Kaufseite/Onboarding/Dialogen, Test-Ads in Debug, Hinweis „Werbung entfernen“; Widget-Tests für Premium (kein SDK-Init) und Offline (kein Platz)
+- [x] 15.3 Lazy-Initialisierung des Ads-SDK nur für Free-Nutzer, adaptiver verankerter Banner im Slot, Höhe 0 ohne geladenes Ad, keine Werbung auf Kaufseite/Onboarding/Dialogen, Test-Ads in Debug, Hinweis „Werbung entfernen“; Widget-Tests für Premium (kein SDK-Init) und Offline (kein Platz)
 - [ ] 15.4 Privacy Labels (App Store) und Data Safety (Google Play) entsprechend Ads-SDK, RevenueCat-SDK und lokaler Datenhaltung ausfüllen; Angaben in `app/docs/PRIVACY.md` festhalten
 
 ## 16. Bewertungen und Feedback
 
-- [ ] 16.1 Bewertungslogik als reine Funktion (7 Tage, 5 Sitzungstage, echter Abruf, kein Demo, kein Sitzungsfehler, 120 Tage Abstand, max. 3 in 365 Tagen) mit Zählerpersistenz; Unit-Tests aller Bedingungen
-- [ ] 16.2 Auslösung nach positiven Momenten (erfolgreiche Aktualisierung mit neuen Daten, Full-Sync abgeschlossen, Premium gekauft) über `in_app_review`; „App bewerten“ und „Feedback senden“ (vorbereitete E-Mail ohne Finanzdaten) in den Einstellungen; Widget-Test mit Fake-Review-Client
+- [x] 16.1 Bewertungslogik als reine Funktion (7 Tage, 5 Sitzungstage, echter Abruf, kein Demo, kein Sitzungsfehler, 120 Tage Abstand, max. 3 in 365 Tagen) mit Zählerpersistenz; Unit-Tests aller Bedingungen
+- [x] 16.2 Auslösung nach positiven Momenten (erfolgreiche Aktualisierung mit neuen Daten, Full-Sync abgeschlossen, Premium gekauft) über `in_app_review`; „App bewerten“ und „Feedback senden“ (vorbereitete E-Mail ohne Finanzdaten) in den Einstellungen; Widget-Test mit Fake-Review-Client
 
 ## 17. Integration und Release-Abnahme
 

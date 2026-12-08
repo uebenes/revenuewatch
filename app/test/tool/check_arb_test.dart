@@ -38,6 +38,12 @@ void main() {
     expect(checkArbDirectory(dir), contains('Datei fehlt: app_ko.arb'));
   });
 
+  test('abweichende Basissprachen-Kopie schlägt fehl', () {
+    writeAll((l) => {'hello': 'Hi $l'});
+    File('${dir.path}/app_pt.arb').writeAsStringSync(jsonEncode({'@@locale': 'pt', 'hello': 'Olá'}));
+    expect(checkArbDirectory(dir), contains('app_pt.arb weicht von app_pt_BR.arb ab'));
+  });
+
   test('echte ARB-Dateien der App sind vollständig', () {
     expect(checkArbDirectory(Directory('lib/l10n')), isEmpty);
   });

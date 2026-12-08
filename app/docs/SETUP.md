@@ -34,8 +34,25 @@ Der Ordner `app/.secrets/` ist in `.gitignore` eingetragen.
 ```
 
 - Wird von `./do run/install/build` per `--dart-define-from-file` eingebunden.
-- `ADMOB_APP_ID_ANDROID` liest Gradle direkt. Leer: Googles offizielle **Test**-App-ID (nur Testanzeigen).
+- `ADMOB_APP_ID_ANDROID` liest Gradle direkt. Das ist die AdMob-App-ID **dieser** App für ihr eigenes
+  Werbebanner (AdMob → Apps → App-Einstellungen), Format `ca-app-pub-<16 Ziffern>~<10 Ziffern>`, also
+  **nicht** die RevenueCat-App-ID (`app…`). Leer oder ungültig: Googles offizielle **Test**-App-ID
+  (nur Testanzeigen); bei ungültigem Wert warnt Gradle. Für die Entwicklung leer lassen.
 - Enthält keine Geheimnisse (Client-IDs sind öffentlich), aber kontobezogene Werte.
+
+Optionale Schlüssel in derselben Datei (fehlt ein Wert, wird der zugehörige Eintrag nicht angezeigt):
+
+| Schlüssel | Wirkung |
+|---|---|
+| `PRIVACY_URL` | Link „Datenschutzerklärung“ in Onboarding und Einstellungen (Task 1.5) |
+| `TERMS_URL` | Link „Nutzungsbedingungen“ in Onboarding und Einstellungen |
+| `SUPPORT_EMAIL` | Eintrag „Feedback senden“ (vorbereitete Mail mit Version, Plattform, Sprache) |
+| `APP_STORE_ID` | numerische App-Store-ID; nötig, damit „App bewerten“ unter iOS die Store-Seite öffnet |
+| `APP_VERSION` | angezeigte Version (sonst `1.0.0`) |
+| `RC_SDK_KEY_ANDROID` / `RC_SDK_KEY_IOS` | öffentliche SDK-Keys (`goog_…`/`appl_…`) des **RevenueWatch-eigenen** RevenueCat-Projekts für den Premium-Kauf (Task 1.7). Fehlen sie, ist „Werbung entfernen“ ausgeblendet. Nicht mit dem Secret Key aus der Nutzerverbindung verwechseln. |
+| `ADMOB_BANNER_ANDROID` / `ADMOB_BANNER_IOS` | Banner-Ad-Unit-IDs dieser App. Debug-Builds nutzen immer Googles Test-Units. Release-Builds ohne Wert zeigen keine Werbung und fragen keine Einwilligung ab. |
+| `UMP_DEBUG_EEA` | `true`: Einwilligungsformular wie im EWR erzwingen (nur Testgeräte) |
+| `UMP_TEST_DEVICE` | Testgeräte-Hash für UMP (steht beim ersten Start im Log) |
 
 ### `app/.secrets/live_test.json` – nur für Live-Tests
 

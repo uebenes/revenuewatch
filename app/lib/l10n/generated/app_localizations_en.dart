@@ -917,4 +917,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unitCount => 'Count';
+
+  @override
+  String get networkError => 'No connection to the server. Please try again.';
+
+  @override
+  String get showKey => 'Show key';
+
+  @override
+  String get hideKey => 'Hide key';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String rcConnectedTo(String project) {
+    return 'Connected to $project';
+  }
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get admobSignIn => 'Sign in with Google';
+
+  @override
+  String get admobChooseAccount => 'AdMob account';
+
+  @override
+  String get admobNoApps => 'There are no apps in this AdMob account yet.';
+
+  @override
+  String get admobAuthFailed => 'Google sign-in failed. Please try again.';
+
+  @override
+  String get admobFirstReport => 'Loading the first report …';
+
+  @override
+  String get admobPermissionMissingBody =>
+      'Google sign-in worked, but AdMob refused access to the reports. Check that this Google account has access to the AdMob account.';
+
+  @override
+  String get admobSettingsTitle => 'AdMob';
+
+  @override
+  String get rcSettingsTitle => 'RevenueCat';
+
+  @override
+  String get statusLabel => 'Status';
+
+  @override
+  String get includedApps => 'Included apps';
+
+  @override
+  String get lastCompleteDayLabel => 'Last complete day';
+
+  @override
+  String get newBadge => 'New';
+
+  @override
+  String get disconnected => 'Disconnected';
+
+  @override
+  String get googleNotConfigured => 'Google sign-in is not configured in this build (client ID missing).';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get filterCurrentMonth => 'This month';
+
+  @override
+  String get txNotFound => 'This transaction is no longer in the index.';
+
+  @override
+  String get txStore => 'Store';
+
+  @override
+  String get txType => 'Event type';
+
+  @override
+  String get txPaymentStatus => 'Payment status';
+
+  @override
+  String get txAmount => 'Amount';
+
+  @override
+  String get txReportAmount => 'Amount in report currency';
 }

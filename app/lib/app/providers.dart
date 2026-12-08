@@ -34,7 +34,8 @@ class NetworkClientFactory {
   const NetworkClientFactory();
   RevenueCatClient revenueCat({required String apiKey, String? projectId}) =>
       RevenueCatClient(apiKey: apiKey, projectId: projectId);
-  AdMobClient adMob(TokenProvider token) => AdMobClient(token: token);
+  AdMobClient adMob(TokenProvider token, {TokenRejected? onTokenRejected}) =>
+      AdMobClient(token: token, onTokenRejected: onTokenRejected);
 }
 
 final networkClientFactoryProvider = Provider<NetworkClientFactory>((ref) => const NetworkClientFactory());
@@ -64,6 +65,26 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setSelection(AppArea area, AreaSelection selection) =>
       update((s) => s.copyWith(selections: {...s.selections, area: selection}));
 }
+
+/// Zähler für lokale Datenänderungen (z. B. App-Auswahl), damit Bereiche
+/// ihren Stand neu aus der DB lesen.
+class DataVersion extends Notifier<int> {
+  @override
+  int build() => 0;
+  void bump() => state++;
+}
+
+final dataVersionProvider = NotifierProvider<DataVersion, int>(DataVersion.new);
+
+/// Fortschritt des AdMob-Backfills in Prozent; null = läuft nicht.
+/// Wird vom AdMob-Bereich gesetzt und in „Gesamt“ angezeigt.
+class BackfillProgress extends Notifier<int?> {
+  @override
+  int? build() => null;
+  void set(int? percent) => state = percent;
+}
+
+final backfillProgressProvider = NotifierProvider<BackfillProgress, int?>(BackfillProgress.new);
 
 final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
 
@@ -135,7 +156,12 @@ final adMobRepositoryProvider = Provider<AdMobRepository?>((ref) {
     publisherId: publisher,
     sync: () async => AdMobSync(
       db: db,
-      client: ref.read(networkClientFactoryProvider).adMob(adMobTokenProvider(ref.read(adMobAuthProvider))),
+      client: ref
+          .read(networkClientFactoryProvider)
+          .adMob(
+            adMobTokenProvider(ref.read(adMobAuthProvider)),
+            onTokenRejected: adMobTokenRejected(ref.read(adMobAuthProvider)),
+          ),
       publisherId: publisher,
       currency: s.reportCurrency,
       clock: ref.read(clockProvider),

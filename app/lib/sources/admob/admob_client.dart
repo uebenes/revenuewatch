@@ -83,12 +83,17 @@ class NetworkReport {
 /// Liefert ein gültiges Access-Token oder wirft [SourceException] (auth).
 typedef TokenProvider = Future<String> Function();
 
+/// Meldet ein vom Server abgelehntes Token, damit das nächste [TokenProvider]-
+/// Ergebnis ein frisches ist.
+typedef TokenRejected = Future<void> Function(String token);
+
 class AdMobClient {
-  AdMobClient({required this.token, Dio? dio, Clock? clock, this.maxRetries = 3})
+  AdMobClient({required this.token, this.onTokenRejected, Dio? dio, Clock? clock, this.maxRetries = 3})
     : _dio = dio ?? _createDio(),
       _clock = clock ?? const SystemClock();
 
   final TokenProvider token;
+  final TokenRejected? onTokenRejected;
   final Dio _dio;
   final Clock _clock;
   final int maxRetries;
@@ -110,6 +115,7 @@ class AdMobClient {
     ResponseType? type,
     CancelToken? cancel,
   }) async {
+    var renewed = false;
     for (var attempt = 0; ; attempt++) {
       final access = await token();
       Response<T> r;
@@ -139,6 +145,13 @@ class AdMobClient {
       }
       final status = r.statusCode ?? 0;
       if (status == 200) return r;
+      // Abgelaufenes Access-Token: einmal verwerfen, still erneuern, wiederholen.
+      if (status == 401 && !renewed && onTokenRejected != null) {
+        renewed = true;
+        if (r.data is ResponseBody) await (r.data! as ResponseBody).stream.drain<void>();
+        await onTokenRejected!(access);
+        continue;
+      }
       final retryable = status == 429 || status >= 500;
       final retryAfter = _retryAfter(r.headers.value('retry-after'), attempt);
       if (retryable && attempt < maxRetries) {

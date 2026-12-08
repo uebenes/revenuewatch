@@ -7,6 +7,16 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
+import 'app_localizations_nl.dart';
+import 'app_localizations_pl.dart';
+import 'app_localizations_pt.dart';
+import 'app_localizations_tr.dart';
+import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -90,7 +100,22 @@ abstract class AppLocalizations {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('de')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('de'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('nl'),
+    Locale('pl'),
+    Locale('pt'),
+    Locale('pt', 'BR'),
+    Locale('tr'),
+    Locale('zh'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -1741,6 +1766,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Count'**
   String get unitCount;
+
+  /// Generic network error
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server. Please try again.'**
+  String get networkError;
+
+  /// Toggle to reveal API key
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get showKey;
+
+  /// Toggle to hide API key
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get hideKey;
+
+  /// Paste from clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// RevenueCat project after successful check
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {project}'**
+  String rcConnectedTo(String project);
+
+  /// Confirm button
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// Start Google authorization
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get admobSignIn;
+
+  /// Heading for publisher account choice
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob account'**
+  String get admobChooseAccount;
+
+  /// Account has no apps
+  ///
+  /// In en, this message translates to:
+  /// **'There are no apps in this AdMob account yet.'**
+  String get admobNoApps;
+
+  /// Google sign-in error
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in failed. Please try again.'**
+  String get admobAuthFailed;
+
+  /// Progress while verifying with first report
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the first report …'**
+  String get admobFirstReport;
+
+  /// 403 on first report
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in worked, but AdMob refused access to the reports. Check that this Google account has access to the AdMob account.'**
+  String get admobPermissionMissingBody;
+
+  /// AdMob settings page title
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob'**
+  String get admobSettingsTitle;
+
+  /// RevenueCat settings page title
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueCat'**
+  String get rcSettingsTitle;
+
+  /// Connection status label
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get statusLabel;
+
+  /// Settings row for app selection
+  ///
+  /// In en, this message translates to:
+  /// **'Included apps'**
+  String get includedApps;
+
+  /// Label in AdMob settings
+  ///
+  /// In en, this message translates to:
+  /// **'Last complete day'**
+  String get lastCompleteDayLabel;
+
+  /// Badge for newly discovered app
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newBadge;
+
+  /// Snackbar after disconnect
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get disconnected;
+
+  /// Developer configuration missing
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not configured in this build (client ID missing).'**
+  String get googleNotConfigured;
+
+  /// Snackbar after saving
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// Transactions filter: current month including today
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get filterCurrentMonth;
+
+  /// Detail page when row disappeared
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction is no longer in the index.'**
+  String get txNotFound;
+
+  /// Detail label for the store
+  ///
+  /// In en, this message translates to:
+  /// **'Store'**
+  String get txStore;
+
+  /// Detail label for event type
+  ///
+  /// In en, this message translates to:
+  /// **'Event type'**
+  String get txType;
+
+  /// Detail label
+  ///
+  /// In en, this message translates to:
+  /// **'Payment status'**
+  String get txPaymentStatus;
+
+  /// Detail label for original amount
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get txAmount;
+
+  /// Detail label
+  ///
+  /// In en, this message translates to:
+  /// **'Amount in report currency'**
+  String get txReportAmount;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -1752,19 +1945,64 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['de', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'tr', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when language+script codes are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.scriptCode) {
+          case 'Hans':
+            return AppLocalizationsZhHans();
+        }
+        break;
+      }
+  }
+
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'pt':
+      {
+        switch (locale.countryCode) {
+          case 'BR':
+            return AppLocalizationsPtBr();
+        }
+        break;
+      }
+  }
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'de':
       return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'it':
+      return AppLocalizationsIt();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
+    case 'nl':
+      return AppLocalizationsNl();
+    case 'pl':
+      return AppLocalizationsPl();
+    case 'pt':
+      return AppLocalizationsPt();
+    case 'tr':
+      return AppLocalizationsTr();
+    case 'zh':
+      return AppLocalizationsZh();
   }
 
   throw FlutterError(

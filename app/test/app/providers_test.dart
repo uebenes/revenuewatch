@@ -22,9 +22,9 @@ class CountingFactory extends NetworkClientFactory {
   }
 
   @override
-  AdMobClient adMob(TokenProvider token) {
+  AdMobClient adMob(TokenProvider token, {TokenRejected? onTokenRejected}) {
     created++;
-    return super.adMob(token);
+    return super.adMob(token, onTokenRejected: onTokenRejected);
   }
 }
 

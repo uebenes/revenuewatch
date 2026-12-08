@@ -51,14 +51,23 @@ flutter {
     source = "../.."
 }
 
-/** AdMob-App-ID: Gradle-Property, sonst `.secrets/app.json`, sonst Test-ID. */
+/** AdMob-App-ID: Gradle-Property, sonst `.secrets/app.json` (nur gültiges Format), sonst Test-ID. */
 fun admobAppId(): String {
+    val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
+    val admobIdPattern = Regex("""ca-app-pub-\d{16}~\d{10}""")
     (project.findProperty("ADMOB_APP_ID") as String?)?.takeIf { it.isNotBlank() }?.let { return it }
     val secrets = rootProject.file("../.secrets/app.json")
     if (secrets.exists()) {
         @Suppress("UNCHECKED_CAST")
         val json = groovy.json.JsonSlurper().parse(secrets) as Map<String, Any?>
-        (json["ADMOB_APP_ID_ANDROID"] as String?)?.takeIf { it.isNotBlank() }?.let { return it }
+        (json["ADMOB_APP_ID_ANDROID"] as String?)?.trim()?.takeIf { it.isNotBlank() }?.let { id ->
+            if (admobIdPattern.matches(id)) return id
+            // Ein ungültiger Wert lässt das AdMob-SDK beim App-Start abstürzen.
+            logger.warn(
+                "WARNUNG: ADMOB_APP_ID_ANDROID in .secrets/app.json ist keine AdMob-App-ID " +
+                    "(erwartet ca-app-pub-<16 Ziffern>~<10 Ziffern>) – verwende die Test-App-ID.",
+            )
+        }
     }
-    return "ca-app-pub-3940256099942544~3347511713"
+    return admobTestAppId
 }

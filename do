@@ -102,6 +102,20 @@ ensure_device() {
   fail "Emulator $emu ist nicht rechtzeitig gestartet"
 }
 
+# Wartet, bis das Gerät per adb erreichbar und Android fertig gebootet ist.
+wait_ready() {
+  local id="$1" state
+  for _ in $(seq 1 60); do
+    state="$(adb_cmd -s "$id" get-state 2>/dev/null | tr -d '\r' || true)"
+    if [[ "$state" == device ]] &&
+       [[ "$(adb_cmd -s "$id" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
+      return 0
+    fi
+    sleep 3
+  done
+  fail "Gerät $id ist nicht bereit (adb: ${state:-nicht gefunden}). Läuft der Emulator noch?"
+}
+
 # --- Befehle ----------------------------------------------------------------
 cmd_test() {
   local live=0 args=()
@@ -135,6 +149,7 @@ cmd_install() {
   info "Release-APK für $platform bauen"
   # shellcheck disable=SC2046
   flutter_cmd build apk --release --target-platform "$platform" $(config_args)
+  wait_ready "$id"
   info "Installiere auf $id (App-Daten bleiben erhalten)"
   local apk="$APP/build/app/outputs/flutter-apk/app-release.apk"
   if is_wsl && [[ "$(type -t flutter_cmd)" == function ]] && ! command -v adb >/dev/null 2>&1; then
@@ -147,6 +162,7 @@ cmd_install() {
 cmd_run() {
   local dev id
   dev="$(ensure_device)"; id="${dev%% *}"
+  wait_ready "$id"
   info "Starte App auf $id"
   # shellcheck disable=SC2046
   flutter_cmd run -d "$id" $(config_args) "$@"

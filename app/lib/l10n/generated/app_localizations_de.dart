@@ -920,4 +920,91 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get unitCount => 'Anzahl';
+
+  @override
+  String get networkError => 'Keine Verbindung zum Server. Bitte erneut versuchen.';
+
+  @override
+  String get showKey => 'Key anzeigen';
+
+  @override
+  String get hideKey => 'Key verbergen';
+
+  @override
+  String get paste => 'Einfügen';
+
+  @override
+  String rcConnectedTo(String project) {
+    return 'Verbunden mit $project';
+  }
+
+  @override
+  String get confirm => 'Bestätigen';
+
+  @override
+  String get admobSignIn => 'Mit Google anmelden';
+
+  @override
+  String get admobChooseAccount => 'AdMob-Konto';
+
+  @override
+  String get admobNoApps => 'In diesem AdMob-Konto gibt es noch keine Apps.';
+
+  @override
+  String get admobAuthFailed => 'Die Google-Anmeldung ist fehlgeschlagen. Bitte erneut versuchen.';
+
+  @override
+  String get admobFirstReport => 'Erster Bericht wird geladen …';
+
+  @override
+  String get admobPermissionMissingBody =>
+      'Die Google-Anmeldung hat geklappt, aber AdMob verweigert den Zugriff auf die Berichte. Prüfe, ob dieses Google-Konto Zugriff auf das AdMob-Konto hat.';
+
+  @override
+  String get admobSettingsTitle => 'AdMob';
+
+  @override
+  String get rcSettingsTitle => 'RevenueCat';
+
+  @override
+  String get statusLabel => 'Status';
+
+  @override
+  String get includedApps => 'Einbezogene Apps';
+
+  @override
+  String get lastCompleteDayLabel => 'Letzter vollständiger Tag';
+
+  @override
+  String get newBadge => 'Neu';
+
+  @override
+  String get disconnected => 'Getrennt';
+
+  @override
+  String get googleNotConfigured => 'Die Google-Anmeldung ist in diesem Build nicht eingerichtet (Client-ID fehlt).';
+
+  @override
+  String get saved => 'Gespeichert';
+
+  @override
+  String get filterCurrentMonth => 'Laufender Monat';
+
+  @override
+  String get txNotFound => 'Diese Transaktion ist nicht mehr im Index.';
+
+  @override
+  String get txStore => 'Store';
+
+  @override
+  String get txType => 'Ereignistyp';
+
+  @override
+  String get txPaymentStatus => 'Zahlungsstatus';
+
+  @override
+  String get txAmount => 'Betrag';
+
+  @override
+  String get txReportAmount => 'Betrag in Berichtswährung';
 }

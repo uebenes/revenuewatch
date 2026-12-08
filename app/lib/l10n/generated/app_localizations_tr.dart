@@ -1,0 +1,1010 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Turkish (`tr`).
+class AppLocalizationsTr extends AppLocalizations {
+  AppLocalizationsTr([String locale = 'tr']) : super(locale);
+
+  @override
+  String get appTitle => 'RevenueWatch';
+
+  @override
+  String get tabCombined => 'Toplam';
+
+  @override
+  String get tabRevenueCat => 'RevenueCat';
+
+  @override
+  String get tabAdMob => 'AdMob';
+
+  @override
+  String get tabTransactions => 'İşlemler';
+
+  @override
+  String get tabSettings => 'Ayarlar';
+
+  @override
+  String get demoBadge => 'DEMO';
+
+  @override
+  String get demoBanner => 'Demo modu – sentetik veriler';
+
+  @override
+  String notConnectedTitle(Object source) {
+    return '$source bağlı değil';
+  }
+
+  @override
+  String notConnectedBody(Object source) {
+    return 'Rakamlarınızı burada görmek için $source bağlayın.';
+  }
+
+  @override
+  String get connect => 'Bağla';
+
+  @override
+  String get retry => 'Tekrar dene';
+
+  @override
+  String get cancel => 'İptal';
+
+  @override
+  String get save => 'Kaydet';
+
+  @override
+  String get delete => 'Sil';
+
+  @override
+  String get close => 'Kapat';
+
+  @override
+  String get next => 'İleri';
+
+  @override
+  String get skip => 'Atla';
+
+  @override
+  String get done => 'Bitti';
+
+  @override
+  String asOf(Object time) {
+    return 'Durum: $time';
+  }
+
+  @override
+  String offlineAsOf(Object time) {
+    return 'Çevrimdışı – durum: $time';
+  }
+
+  @override
+  String get staleHint => 'Güncelleme başarısız – son kaydedilen veriler gösteriliyor';
+
+  @override
+  String get never => 'hiçbir zaman';
+
+  @override
+  String get loading => 'Yükleniyor …';
+
+  @override
+  String get notAvailable => 'mevcut değil';
+
+  @override
+  String get unknownValue => 'bilinmiyor';
+
+  @override
+  String get provisional => 'geçici';
+
+  @override
+  String get incomplete => 'eksik';
+
+  @override
+  String get noData => 'Bu dönem için veri yok';
+
+  @override
+  String get noDataAvailable => 'Veri yok';
+
+  @override
+  String get periodLabel => 'Dönem';
+
+  @override
+  String get metricLabel => 'Metrik';
+
+  @override
+  String get resolutionLabel => 'Çözünürlük';
+
+  @override
+  String get periodCurrentMonth => 'Bu ay, düne kadar';
+
+  @override
+  String get periodLastMonth => 'Geçen ay';
+
+  @override
+  String get periodDays30 => 'Son 30 gün';
+
+  @override
+  String get periodDays90 => 'Son 90 gün';
+
+  @override
+  String periodMonths(int count) {
+    return 'Son $count ay';
+  }
+
+  @override
+  String get resolutionDay => 'Gün';
+
+  @override
+  String get resolutionWeek => 'Hafta';
+
+  @override
+  String get resolutionMonth => 'Ay';
+
+  @override
+  String dateRange(Object end, Object start) {
+    return '$start – $end';
+  }
+
+  @override
+  String get metricGross => 'Brüt gelir';
+
+  @override
+  String get metricNet => 'Net (model)';
+
+  @override
+  String get metricNewCustomers => 'Yeni müşteriler';
+
+  @override
+  String get metricActiveCustomers => 'Aktif müşteriler';
+
+  @override
+  String get metricMrr => 'MRR';
+
+  @override
+  String get metricSubscriptions => 'Aktif ücretli abonelikler';
+
+  @override
+  String get metricChurn => 'Kayıp oranı';
+
+  @override
+  String get metricArpu => 'Kullanıcı başına gelir';
+
+  @override
+  String get descGross =>
+      'İadeler sonrası abonelik ve satın alma gelirleri, rapor para biriminde, RevenueCat\'in bildirdiği şekliyle.';
+
+  @override
+  String get descNet =>
+      'Tahmin: brüt ÷ (1 + KDV) × (1 − mağaza komisyonu), kayıtlı yüzdelerinizle. Ödeme değildir ve vergi tavsiyesi değildir.';
+
+  @override
+  String get descNewCustomers =>
+      'Kohort tarihine göre yeni kaydedilen RevenueCat müşterileri. Yükleme sayısı değildir ve yalnızca ödeme yapan kullanıcılar değildir.';
+
+  @override
+  String get descActiveCustomers =>
+      'Satın almadan bağımsız olarak günlük RevenueCat SDK etkinliği olan benzersiz müşteriler. Yalnızca son 28 tam gün güvenilir şekilde mevcuttur.';
+
+  @override
+  String get descMrr =>
+      'Her dönemin sonundaki aylık yinelenen gelir. Stok değeridir – dönemler boyunca asla toplanmaz.';
+
+  @override
+  String get descSubscriptions =>
+      'Her dönemin sonundaki aktif ücretli abonelikler. Stok değeridir; iptal edilen abonelikler erişim bitene kadar aktif kalır.';
+
+  @override
+  String get descChurn =>
+      'Ücretli aboneliklerdeki net kayıp ÷ dönem başındaki aktif abonelikler × 100. RevenueCat\'in gün, hafta veya ay için kendi oranı – asla günlük oranların ortalaması değildir.';
+
+  @override
+  String get descArpu =>
+      'Yeni müşteri kohortuna göre 30 günlük ARPU: yeni müşteri başına 0–30. günlerdeki gelir. Olgunlaşmamış kohortlar hariç tutulur.';
+
+  @override
+  String get metricAdRevenue => 'Reklam geliri';
+
+  @override
+  String get metricEcpm => 'eCPM';
+
+  @override
+  String get metricImpressions => 'Gösterimler';
+
+  @override
+  String get metricRequests => 'Reklam istekleri';
+
+  @override
+  String get metricMatchRate => 'Eşleşme oranı';
+
+  @override
+  String get metricShowRate => 'Gösterim oranı';
+
+  @override
+  String get metricCtr => 'TO';
+
+  @override
+  String get metricAndroidRevenue => 'Android geliri';
+
+  @override
+  String get metricIosRevenue => 'iOS geliri';
+
+  @override
+  String get descAdRevenue => 'Seçili uygulamaların tahmini AdMob kazançları. Mağaza komisyonu veya KDV düşülmez.';
+
+  @override
+  String get descEcpm => 'Dönem toplamlarından hesaplanan 1.000 gösterim başına kazanç (gösterimlere göre ağırlıklı).';
+
+  @override
+  String get descImpressions => 'Gerçekten sunulan reklam gösterimleri.';
+
+  @override
+  String get descRequests => 'Reklam isteği sayısı.';
+
+  @override
+  String get descMatchRate =>
+      'Eşleşen istekler ÷ reklam istekleri × 100, toplamlardan hesaplanır – asla oranların ortalaması değildir.';
+
+  @override
+  String get descShowRate => 'Gösterimler ÷ eşleşen istekler × 100.';
+
+  @override
+  String get descCtr => 'Tıklamalar ÷ gösterimler × 100.';
+
+  @override
+  String get descAndroidRevenue => 'Seçili Android uygulamalarının tahmini AdMob kazançları.';
+
+  @override
+  String get descIosRevenue => 'Seçili iOS uygulamalarının tahmini AdMob kazançları.';
+
+  @override
+  String get metricInfo => 'Bu metrik hakkında';
+
+  @override
+  String get window28 => '28 günlük pencere';
+
+  @override
+  String excludedPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eksik dönem hariç tutuldu',
+      one: '1 eksik dönem hariç tutuldu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartError => 'Grafik yüklenemedi.';
+
+  @override
+  String chartSemantics(Object end, Object last, Object max, Object metric, Object min, Object start) {
+    return '$metric, $start – $end. Minimum $min, maksimum $max, son $last.';
+  }
+
+  @override
+  String chartPoint(Object date, Object value) {
+    return '$date: $value';
+  }
+
+  @override
+  String get exportCsv => 'CSV dışa aktar';
+
+  @override
+  String get tileGross => 'Brüt gelir';
+
+  @override
+  String get tileNet => 'Net (model)';
+
+  @override
+  String get tileMrr => 'Güncel MRR';
+
+  @override
+  String get tileSubscriptions => 'Aktif abonelikler';
+
+  @override
+  String get tileActiveCustomers => 'Aktif müşteriler (28 gün)';
+
+  @override
+  String get tileAdRevenue => 'Reklam geliri';
+
+  @override
+  String get tileEcpm => 'eCPM';
+
+  @override
+  String get tileImpressions => 'Gösterimler';
+
+  @override
+  String tilePlatformSplit(Object android, Object ios) {
+    return 'Android $android · iOS $ios';
+  }
+
+  @override
+  String get tileTotal => 'Toplam gelir';
+
+  @override
+  String get tileSubscriptionShare => 'Abonelikler';
+
+  @override
+  String get tileAdShare => 'Reklamlar';
+
+  @override
+  String get tileAdSharePercent => 'Reklam payı';
+
+  @override
+  String get tileChange => 'önceki döneme göre';
+
+  @override
+  String netModelLabel(Object fee, Object vat) {
+    return 'Model · KDV %$vat · mağaza komisyonu %$fee';
+  }
+
+  @override
+  String get netModelDisclaimer => 'Tahmin – ödeme değildir ve vergi tavsiyesi değildir.';
+
+  @override
+  String appsIncluded(Object selected, Object total) {
+    return '$total uygulamadan $selected tanesi';
+  }
+
+  @override
+  String get admobDelay => 'AdMob verileri birkaç saat gecikmeyle gelir; son günler geçicidir.';
+
+  @override
+  String admobTimezone(Object tz) {
+    return 'Rapor günleri $tz saat diliminde';
+  }
+
+  @override
+  String backfillProgress(Object percent) {
+    return 'Geçmiş yükleniyor … %$percent';
+  }
+
+  @override
+  String lastCompleteDay(Object date) {
+    return 'Son tam gün: $date';
+  }
+
+  @override
+  String currencyMismatch(Object currency) {
+    return 'AdMob tutarları rapor para birimi yerine $currency olarak iletti.';
+  }
+
+  @override
+  String get newAppsHint => 'AdMob hesabınızdaki yeni uygulamalar henüz dahil değil.';
+
+  @override
+  String historyUnavailable(Object date) {
+    return '$date öncesi için veri yok';
+  }
+
+  @override
+  String get mixedBasisHint =>
+      'Toplam = kaydedilen abonelik geliri + tahmini reklam geliri. Karma temel, ödeme değildir.';
+
+  @override
+  String tzHint(Object tz) {
+    return 'AdMob günleri $tz, RevenueCat günleri UTC';
+  }
+
+  @override
+  String get connectAdMobHint => 'Reklam gelirini dahil etmek için AdMob\'u bağlayın';
+
+  @override
+  String get connectRcHint => 'Abonelik gelirini dahil etmek için RevenueCat\'i bağlayın';
+
+  @override
+  String currencyDiffers(Object adCurrency, Object rcCurrency) {
+    return 'AdMob tutarları $adCurrency, abonelikler $rcCurrency – toplam oluşturulmaz.';
+  }
+
+  @override
+  String get basisGross => 'Brüt';
+
+  @override
+  String get basisNet => 'Net model';
+
+  @override
+  String get firstLoad => 'Verileriniz ilk kez yükleniyor …';
+
+  @override
+  String get seriesSubscriptions => 'Abonelikler';
+
+  @override
+  String get seriesAds => 'Reklamlar';
+
+  @override
+  String txCoverageComplete(Object time) {
+    return 'Tamamen kontrol edildi · $time';
+  }
+
+  @override
+  String get txCoveragePartial => 'Eksik olabilir – tam senkronizasyon önerilir';
+
+  @override
+  String txLastQuick(Object time) {
+    return 'Son hızlı senkronizasyon: $time';
+  }
+
+  @override
+  String get quickSync => 'Hızlı senkronizasyon';
+
+  @override
+  String get fullSync => 'Tam senkronizasyon';
+
+  @override
+  String get fullSyncResume => 'Tam senkronizasyona devam et';
+
+  @override
+  String get fullSyncResumeHint => 'Bir tam senkronizasyon yarıda kaldı.';
+
+  @override
+  String syncProgress(Object done, Object total) {
+    return '$total müşteriden $done tanesi kontrol edildi';
+  }
+
+  @override
+  String get syncRunning => 'Senkronize ediliyor …';
+
+  @override
+  String get filterToday => 'Bugün';
+
+  @override
+  String get filter7 => '7 gün';
+
+  @override
+  String get filter30 => '30 gün';
+
+  @override
+  String get filterAllStores => 'Tüm mağazalar';
+
+  @override
+  String get filterAllTypes => 'Tüm türler';
+
+  @override
+  String get filterAllCountries => 'Tüm ülkeler';
+
+  @override
+  String get searchHint => 'Ürün, müşteri veya işlem kimliği';
+
+  @override
+  String dayHeader(int count, String sum) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ödeme', one: '1 ödeme');
+    return '$_temp0 · $sum';
+  }
+
+  @override
+  String totalHeader(int count, String sum) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ödeme', one: '1 ödeme');
+    return 'Toplam $_temp0 · $sum';
+  }
+
+  @override
+  String otherCurrencyPlus(Object amount) {
+    return '+ $amount';
+  }
+
+  @override
+  String get noTransactions => 'Bu filtre için işlem yok';
+
+  @override
+  String get loadMore => 'Daha fazla yükle';
+
+  @override
+  String get eventRenewal => 'Yenileme';
+
+  @override
+  String get eventInitial => 'İlk satın alma';
+
+  @override
+  String get eventOneTime => 'Tek seferlik satın alma';
+
+  @override
+  String get eventChange => 'Ürün değişikliği';
+
+  @override
+  String get eventRefund => 'İade';
+
+  @override
+  String get eventUnknown => 'Bilinmiyor';
+
+  @override
+  String get statusPaid => 'Ödendi';
+
+  @override
+  String get statusRefunded => 'İade edildi';
+
+  @override
+  String get statusUnknown => 'Durum bilinmiyor';
+
+  @override
+  String get storeApple => 'App Store';
+
+  @override
+  String get storeGoogle => 'Google Play';
+
+  @override
+  String get storeOther => 'Diğer mağaza';
+
+  @override
+  String get txDetailTitle => 'İşlem';
+
+  @override
+  String get txIdentifiers => 'Kimlikler';
+
+  @override
+  String get txId => 'İşlem kimliği';
+
+  @override
+  String get txCustomer => 'Müşteri (takma adlı)';
+
+  @override
+  String get txProduct => 'Ürün';
+
+  @override
+  String get txSubscription => 'Abonelik kimliği';
+
+  @override
+  String get txPurchasedAt => 'Satın alındı';
+
+  @override
+  String get txExpiresAt => 'Sona eriyor';
+
+  @override
+  String get txEvent => 'Olay';
+
+  @override
+  String get txCountry => 'Ülke';
+
+  @override
+  String get txComponents => 'Sağlayıcı tutarları (orijinal para birimi)';
+
+  @override
+  String get txGross => 'Brüt';
+
+  @override
+  String get txTax => 'Vergi';
+
+  @override
+  String get txCommission => 'Komisyon';
+
+  @override
+  String get txProceeds => 'Hasılat';
+
+  @override
+  String get txNetModel => 'Net model';
+
+  @override
+  String get txNetModelUnavailable => 'Yalnızca rapor para birimindeki tutarlar için';
+
+  @override
+  String get txSubscriptionState => 'Abonelik (güncel durum)';
+
+  @override
+  String get txSubStatus => 'Durum';
+
+  @override
+  String get txAutoRenew => 'Otomatik yenileme';
+
+  @override
+  String get txAccess => 'Erişim sağlar';
+
+  @override
+  String get yes => 'Evet';
+
+  @override
+  String get no => 'Hayır';
+
+  @override
+  String txIndexAsOf(Object time) {
+    return 'Dizin durumu: $time';
+  }
+
+  @override
+  String get settingsConnections => 'Bağlantılar';
+
+  @override
+  String get settingsDisplay => 'Görünüm ve hesaplama';
+
+  @override
+  String get settingsPrivacy => 'Gizlilik ve güvenlik';
+
+  @override
+  String get settingsAbout => 'Hakkında';
+
+  @override
+  String get rcConnectTitle => 'RevenueCat\'i bağla';
+
+  @override
+  String get rcKeyLabel => 'Gizli API anahtarı (v2)';
+
+  @override
+  String get rcGuide =>
+      'RevenueCat\'te Project settings → API keys bölümünü açın ve Charts & metrics, Customer information ve Project configuration için salt okunur erişime sahip yeni bir gizli anahtar (API v2) oluşturun. Anahtar yalnızca cihazınızın güvenli depolamasında saklanır ve yalnızca api.revenuecat.com adresine gönderilir.';
+
+  @override
+  String get rcKeyEmpty => 'Lütfen bir anahtar girin.';
+
+  @override
+  String get rcKeyPublic =>
+      'Bu, herkese açık bir SDK anahtarı. RevenueWatch gizli bir API anahtarına (v2) ihtiyaç duyar.';
+
+  @override
+  String get rcKeyFormat => 'Bu, gizli bir API anahtarına (v2) benzemiyor.';
+
+  @override
+  String get rcKeyInvalid => 'Anahtar geçersiz veya yetkisiz';
+
+  @override
+  String get rcNoProjects => 'Bu anahtar hiçbir projeye erişemiyor.';
+
+  @override
+  String get rcChooseProject => 'Proje seçin';
+
+  @override
+  String get rcProjectSwitchWarn => 'Başka bir projeye geçmek önceki projenin tüm verilerini siler.';
+
+  @override
+  String get rcCheck => 'Anahtarı kontrol et';
+
+  @override
+  String get rcDisconnect => 'RevenueCat bağlantısını kes';
+
+  @override
+  String get rcDisconnectBody =>
+      'Anahtar kaldırılacak. Önbellekteki RevenueCat verileri ve işlem dizini geçmiş veri olarak saklansın mı?';
+
+  @override
+  String get disconnectKeep => 'Verileri sakla';
+
+  @override
+  String get disconnectDelete => 'Verileri sil';
+
+  @override
+  String get historicalBadge => 'Bağlantı kesildi – geçmiş veriler';
+
+  @override
+  String get rcReauth => 'Anahtar geçersiz – yeniden bağlayın';
+
+  @override
+  String get reconnect => 'Yeniden bağla';
+
+  @override
+  String get project => 'Proje';
+
+  @override
+  String get apiKey => 'API anahtarı';
+
+  @override
+  String get reportCurrency => 'Rapor para birimi';
+
+  @override
+  String get reportCurrencyHint =>
+      'RevenueCat rakamları bu para biriminde istenir. Değiştirmek verileri yeniden yükler.';
+
+  @override
+  String get admobConnectTitle => 'AdMob\'u bağla';
+
+  @override
+  String get admobConnectBody =>
+      'Google ile oturum açın ve AdMob raporlarına salt okunur erişime izin verin. RevenueWatch\'a şifre girilmez.';
+
+  @override
+  String get admobScopeDenied => 'Reklam gelirinizi göstermek için AdMob raporlarına erişim gerekir.';
+
+  @override
+  String get admobNoAccount => 'Bu Google hesabı için AdMob hesabı bulunamadı';
+
+  @override
+  String admobConfirm(Object currency, Object id, Object tz) {
+    return 'Yayıncı $id · $currency · $tz';
+  }
+
+  @override
+  String get admobChooseApps => 'Dahil edilecek uygulamalar';
+
+  @override
+  String get admobMinOneApp => 'En az bir uygulama seçin';
+
+  @override
+  String get admobPermissionMissing => 'İzin eksik';
+
+  @override
+  String get admobReauth => 'AdMob erişiminin süresi doldu – yeniden bağlayın';
+
+  @override
+  String admobAccountSwitch(Object id) {
+    return 'Bu Google hesabı başka bir AdMob hesabına ($id) ait. Mevcut AdMob verileri değiştirilsin mi?';
+  }
+
+  @override
+  String get admobReplace => 'Verileri değiştir';
+
+  @override
+  String get admobLocalDisconnect => 'Yerel olarak bağlantı kesildi – Google\'da iptal onaylanmadı';
+
+  @override
+  String get googlePermissions => 'Google hesabı izinlerini aç';
+
+  @override
+  String get admobDisconnect => 'AdMob bağlantısını kes';
+
+  @override
+  String get admobDisconnectBody =>
+      'Erişim Google\'da iptal edilecek. Önbellekteki AdMob verileri geçmiş veri olarak saklansın mı?';
+
+  @override
+  String get publisherId => 'Yayıncı kimliği';
+
+  @override
+  String get currency => 'Para birimi';
+
+  @override
+  String get timezone => 'Saat dilimi';
+
+  @override
+  String get lastFetch => 'Son alım';
+
+  @override
+  String lastError(Object kind, Object time) {
+    return 'Son hata: $kind, $time';
+  }
+
+  @override
+  String get statusConnected => 'Bağlı';
+
+  @override
+  String get statusNotConnected => 'Bağlı değil';
+
+  @override
+  String get errAuth => 'Yetkilendirme';
+
+  @override
+  String get errForbidden => 'İzin';
+
+  @override
+  String get errRateLimit => 'Geçici olarak çok fazla istek';
+
+  @override
+  String get errNetwork => 'Ağ';
+
+  @override
+  String get errServer => 'Sunucu';
+
+  @override
+  String get errInvalid => 'Geçersiz yanıt';
+
+  @override
+  String get errUnknown => 'Bilinmiyor';
+
+  @override
+  String get netModelTitle => 'Net model';
+
+  @override
+  String get vatLabel => 'KDV (%)';
+
+  @override
+  String get feeLabel => 'Mağaza komisyonu (%)';
+
+  @override
+  String get invalidPercent => '0 ile 100 arasında bir değer girin';
+
+  @override
+  String get language => 'Dil';
+
+  @override
+  String get systemLanguage => 'Sistem dili';
+
+  @override
+  String get backgroundRefresh => 'Arka planda yenileme';
+
+  @override
+  String get backgroundRefreshDesc => 'Sistem izin verdiğinde yaklaşık saatte bir';
+
+  @override
+  String get appLock => 'Uygulama kilidi';
+
+  @override
+  String get appLockDesc => 'Face ID, parmak izi veya cihaz kodu iste';
+
+  @override
+  String get privacyPolicy => 'Gizlilik politikası';
+
+  @override
+  String get terms => 'Kullanım koşulları';
+
+  @override
+  String get deleteAll => 'Tüm yerel verileri sil';
+
+  @override
+  String get deleteAllBody =>
+      'Önbellekteki verileri, işlem dizinini, senkronizasyon durumlarını ve tüm erişim anahtarlarını kaldırır. Premium etkin kalır.';
+
+  @override
+  String get demoStart => 'Demoyu gör';
+
+  @override
+  String get demoEnd => 'Gerçek verileri bağla';
+
+  @override
+  String get demoActive => 'Demo modu etkin';
+
+  @override
+  String get premium => 'Premium';
+
+  @override
+  String get removeAds => 'Reklamları kaldır';
+
+  @override
+  String get rateApp => 'Uygulamayı değerlendir';
+
+  @override
+  String get sendFeedback => 'Geri bildirim gönder';
+
+  @override
+  String get adPrivacyOptions => 'Reklam gizlilik seçenekleri';
+
+  @override
+  String get syncStatus => 'Senkronizasyon durumu';
+
+  @override
+  String get welcomeTitle => 'Tüm uygulama gelirleriniz bir bakışta';
+
+  @override
+  String get welcomeBody =>
+      'RevenueCat abonelikleri ve AdMob reklam gelirleri – birleşik, salt okunur ve çevrimdışı kullanılabilir.';
+
+  @override
+  String get noBackend => 'Kendi sunucumuz yok – verileriniz cihazınızda kalır.';
+
+  @override
+  String get onboardingRcBody => 'RevenueCat projenizi salt okunur gizli bir anahtarla bağlayın.';
+
+  @override
+  String get onboardingAdBody => 'AdMob hesabınızı Google ile oturum açarak bağlayın.';
+
+  @override
+  String get onboardingNeedOne => 'En az bir kaynak bağlayın veya demoyu görün.';
+
+  @override
+  String get premiumTitle => 'RevenueWatch Premium';
+
+  @override
+  String get premiumBody =>
+      'Tek seferlik satın alma, süresiz geçerli. Tüm reklamları kaldırır ve geliştirmeyi destekler. Tüm özellikler ücretsiz kalır.';
+
+  @override
+  String buy(Object price) {
+    return '$price karşılığında satın al';
+  }
+
+  @override
+  String get restorePurchases => 'Satın alımları geri yükle';
+
+  @override
+  String get purchasePending => 'Satın alma beklemede';
+
+  @override
+  String get purchaseThanks => 'Teşekkürler! Premium etkin.';
+
+  @override
+  String get nothingToRestore => 'Satın alma bulunamadı';
+
+  @override
+  String get purchaseError => 'Satın alma tamamlanamadı. Lütfen daha sonra tekrar deneyin.';
+
+  @override
+  String get premiumActive => 'Premium etkin – teşekkürler!';
+
+  @override
+  String get priceUnavailable => 'Fiyat şu anda kullanılamıyor';
+
+  @override
+  String get lockedTitle => 'RevenueWatch kilitli';
+
+  @override
+  String get unlock => 'Kilidi aç';
+
+  @override
+  String get unlockReason => 'Gelirlerinizi görmek için kilidi açın';
+
+  @override
+  String get feedbackSubject => 'RevenueWatch geri bildirimi';
+
+  @override
+  String get csvDemoNote => 'DEMO – sentetik veriler';
+
+  @override
+  String get unitPercent => 'Yüzde';
+
+  @override
+  String get unitCount => 'Adet';
+
+  @override
+  String get networkError => 'Sunucuya bağlantı yok. Lütfen tekrar deneyin.';
+
+  @override
+  String get showKey => 'Anahtarı göster';
+
+  @override
+  String get hideKey => 'Anahtarı gizle';
+
+  @override
+  String get paste => 'Yapıştır';
+
+  @override
+  String rcConnectedTo(String project) {
+    return '$project projesine bağlı';
+  }
+
+  @override
+  String get confirm => 'Onayla';
+
+  @override
+  String get admobSignIn => 'Google ile oturum aç';
+
+  @override
+  String get admobChooseAccount => 'AdMob hesabı';
+
+  @override
+  String get admobNoApps => 'Bu AdMob hesabında henüz uygulama yok.';
+
+  @override
+  String get admobAuthFailed => 'Google ile oturum açma başarısız. Lütfen tekrar deneyin.';
+
+  @override
+  String get admobFirstReport => 'İlk rapor yükleniyor …';
+
+  @override
+  String get admobPermissionMissingBody =>
+      'Google ile oturum açma başarılı oldu ancak AdMob raporlara erişimi reddetti. Bu Google hesabının AdMob hesabına erişimi olduğunu kontrol edin.';
+
+  @override
+  String get admobSettingsTitle => 'AdMob';
+
+  @override
+  String get rcSettingsTitle => 'RevenueCat';
+
+  @override
+  String get statusLabel => 'Durum';
+
+  @override
+  String get includedApps => 'Dahil edilen uygulamalar';
+
+  @override
+  String get lastCompleteDayLabel => 'Son tam gün';
+
+  @override
+  String get newBadge => 'Yeni';
+
+  @override
+  String get disconnected => 'Bağlantı kesildi';
+
+  @override
+  String get googleNotConfigured => 'Bu sürümde Google ile oturum açma yapılandırılmamış (istemci kimliği eksik).';
+
+  @override
+  String get saved => 'Kaydedildi';
+
+  @override
+  String get filterCurrentMonth => 'Bu ay';
+
+  @override
+  String get txNotFound => 'Bu işlem artık dizinde değil.';
+
+  @override
+  String get txStore => 'Mağaza';
+
+  @override
+  String get txType => 'Olay türü';
+
+  @override
+  String get txPaymentStatus => 'Ödeme durumu';
+
+  @override
+  String get txAmount => 'Tutar';
+
+  @override
+  String get txReportAmount => 'Rapor para birimindeki tutar';
+}

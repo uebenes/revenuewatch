@@ -5,6 +5,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+/// gen-l10n verlangt zu pt_BR/zh_Hans eine Basissprache; sie ist eine Kopie.
+const baseLocaleCopies = [('pt', 'pt_BR'), ('zh', 'zh_Hans')];
+
 const expectedLocales = ['en', 'de', 'fr', 'es', 'pt_BR', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh_Hans'];
 
 final _placeholder = RegExp(r'\{([A-Za-z_][A-Za-z0-9_]*)[,}]');
@@ -43,6 +46,15 @@ List<String> checkArbDirectory(Directory dir) {
       }
       if ((other[k]! as String).trim().isEmpty) errors.add('$locale: leerer Text in $k');
     }
+  }
+
+  // Basissprachen für gen-l10n sind Kopien der Regionalsprache (LOCALIZATION.md).
+  for (final (base, region) in baseLocaleCopies) {
+    final f = File('${dir.path}/app_$base.arb');
+    if (!f.existsSync()) continue;
+    final a = (jsonDecode(f.readAsStringSync()) as Map)..remove('@@locale');
+    final b = load(region)..remove('@@locale');
+    if (jsonEncode(a) != jsonEncode(b)) errors.add('app_$base.arb weicht von app_$region.arb ab');
   }
   return errors;
 }

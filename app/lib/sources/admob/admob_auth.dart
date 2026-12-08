@@ -5,15 +5,20 @@
 /// hält Access-Tokens nur im Speicher.
 library;
 
+import 'dart:io';
+
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/errors.dart';
 import '../../core/log.dart';
 import 'admob_client.dart';
 
-enum AuthOutcome { authorized, cancelled, scopeDenied, failed }
+enum AuthOutcome { authorized, cancelled, scopeDenied, failed, notConfigured }
 
 abstract class AdMobAuth {
+  /// Client-IDs für diese Plattform vorhanden (Build-Konfiguration).
+  bool get configured;
+
   /// Interaktive Anmeldung und Autorisierung des Reporting-Scopes.
   Future<AuthOutcome> connect();
 
@@ -45,7 +50,11 @@ class GoogleAdMobAuth implements AdMobAuth {
       _init ??= GoogleSignIn.instance.initialize(clientId: clientId, serverClientId: serverClientId);
 
   @override
+  bool get configured => Platform.isIOS ? clientId != null : serverClientId != null;
+
+  @override
   Future<AuthOutcome> connect() async {
+    if (!configured) return AuthOutcome.notConfigured;
     try {
       await _ready();
       final account = await GoogleSignIn.instance.authenticate(scopeHint: _scopes);
@@ -59,6 +68,9 @@ class GoogleAdMobAuth implements AdMobAuth {
       }
       AppLog.error('Google-Autorisierung', e.code);
       return AuthOutcome.failed;
+    } catch (e) {
+      AppLog.error('Google-Autorisierung', e.runtimeType);
+      return AuthOutcome.failed;
     }
   }
 
@@ -66,11 +78,19 @@ class GoogleAdMobAuth implements AdMobAuth {
   Future<String?> silentToken() async {
     await _ready();
     try {
+      // null: Interaktion nötig, d. h. Autorisierung widerrufen oder abgelaufen.
       final authz = await GoogleSignIn.instance.authorizationClient.authorizationForScopes(_scopes);
       return authz?.accessToken;
     } on GoogleSignInException catch (e) {
       AppLog.error('Stille Google-Autorisierung', e.code);
-      return null;
+      // Konfigurationsfehler sind endgültig, alles andere (z. B. kein Netz)
+      // vorübergehend: dann kein „Erneut verbinden“.
+      if (e.code == GoogleSignInExceptionCode.clientConfigurationError ||
+          e.code == GoogleSignInExceptionCode.providerConfigurationError ||
+          e.code == GoogleSignInExceptionCode.userMismatch) {
+        return null;
+      }
+      throw const SourceException(ErrorKind.network, source: DataSource.adMob);
     }
   }
 
@@ -98,6 +118,15 @@ class GoogleAdMobAuth implements AdMobAuth {
     return revoked;
   }
 }
+
+/// Rückmeldung abgelehnter Tokens an das System-SDK.
+TokenRejected adMobTokenRejected(AdMobAuth auth) => (token) async {
+  try {
+    await auth.invalidate(token);
+  } catch (e) {
+    AppLog.error('Token verwerfen', e.runtimeType);
+  }
+};
 
 /// Token-Quelle für den AdMob-Client: ohne stilles Token ist ein erneutes
 /// Verbinden nötig ([ErrorKind.auth]).

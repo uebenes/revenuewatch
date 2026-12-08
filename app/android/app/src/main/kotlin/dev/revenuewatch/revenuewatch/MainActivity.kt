@@ -1,5 +1,6 @@
 package dev.revenuewatch.revenuewatch
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity: von local_auth (App-Sperre) für den Biometrie-Dialog benötigt.
+class MainActivity : FlutterFragmentActivity()

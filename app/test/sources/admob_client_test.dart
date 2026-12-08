@@ -118,4 +118,50 @@ void main() {
     );
     expect(http.requests, isEmpty);
   });
+  group('Token-Erneuerung', tokenRenewalTests);
+}
+
+void tokenRenewalTests() {
+  late FakeAdapter http;
+  setUp(() => http = FakeAdapter());
+
+  test('401: Token verwerfen, still erneuern, einmal wiederholen', () async {
+    var issued = 0;
+    final rejected = <String>[];
+    final client = AdMobClient(
+      token: () async => 'token-${++issued}',
+      onTokenRejected: (t) async => rejected.add(t),
+      dio: fakeDio(http),
+      clock: FakeClock(),
+    );
+    http.sequence('/v1/accounts', [
+      const FakeReply(401, {'error': 'expired'}),
+      const FakeReply(200, {
+        'account': [
+          {'publisherId': 'pub-1', 'currencyCode': 'EUR', 'reportingTimeZone': 'Europe/Berlin'},
+        ],
+      }),
+    ]);
+    final accounts = await client.listAccounts();
+    expect(accounts.single.publisherId, 'pub-1');
+    expect(rejected, ['token-1']);
+    expect([for (final r in http.requests) r.headers['Authorization']], ['Bearer token-1', 'Bearer token-2']);
+  });
+
+  test('401 auch mit frischem Token: Widerruf (auth), keine weiteren Versuche', () async {
+    var rejectedCount = 0;
+    final client = AdMobClient(
+      token: () async => 'token',
+      onTokenRejected: (_) async => rejectedCount++,
+      dio: fakeDio(http),
+      clock: FakeClock(),
+    );
+    http.path('/v1/accounts', const FakeReply(401, {'error': 'invalid_grant'}));
+    await expectLater(
+      client.listAccounts(),
+      throwsA(isA<SourceException>().having((e) => e.kind, 'kind', ErrorKind.auth)),
+    );
+    expect(rejectedCount, 1);
+    expect(http.requests, hasLength(2));
+  });
 }

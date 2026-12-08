@@ -4,7 +4,12 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/admob/admob_screen.dart';
+import '../features/combined/combined_screen.dart';
 import '../features/common/common_widgets.dart';
+import '../features/revenuecat/revenuecat_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/transactions/transactions_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'providers.dart';
 import 'settings.dart';
@@ -29,7 +34,11 @@ class AreaTab extends ConsumerWidget {
         source: 'RevenueCat / AdMob',
         onConnect: openSettings,
       ),
-      _ => const SizedBox.shrink(),
+      AppArea.settings => const SettingsScreen(),
+      AppArea.revenueCat => const RevenueCatScreen(),
+      AppArea.adMob => const AdMobScreen(),
+      AppArea.combined => const CombinedScreen(),
+      AppArea.transactions => const TransactionsScreen(),
     };
     return Scaffold(
       appBar: RwAppBar(title: area == AppArea.settings ? l.tabSettings : null),
