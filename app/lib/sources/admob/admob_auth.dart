@@ -29,15 +29,20 @@ abstract class AdMobAuth {
 }
 
 class GoogleAdMobAuth implements AdMobAuth {
-  GoogleAdMobAuth({this.clientId});
+  GoogleAdMobAuth({this.clientId, this.serverClientId});
 
-  /// iOS-Client-ID per `--dart-define=GOOGLE_IOS_CLIENT_ID`; Android nutzt die
-  /// über SHA-1 registrierte Konfiguration.
+  /// iOS-Client-ID (`GOOGLE_IOS_CLIENT_ID`, nur iOS).
   final String? clientId;
+
+  /// Web-Client-ID (`GOOGLE_SERVER_CLIENT_ID`); auf Android von
+  /// google_sign_in 7 verlangt. Der Android-Client selbst wird über
+  /// Paketname + SHA-1 in der Google Cloud registriert.
+  final String? serverClientId;
   static const _scopes = [adMobScope];
   Future<void>? _init;
 
-  Future<void> _ready() => _init ??= GoogleSignIn.instance.initialize(clientId: clientId);
+  Future<void> _ready() =>
+      _init ??= GoogleSignIn.instance.initialize(clientId: clientId, serverClientId: serverClientId);
 
   @override
   Future<AuthOutcome> connect() async {

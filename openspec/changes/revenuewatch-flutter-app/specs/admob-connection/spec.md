@@ -18,14 +18,14 @@ Die App MUST AdMob über die native Google-Anmeldung bzw. -Autorisierung der Pla
 - **THEN** bleibt AdMob unverbunden, und die App zeigt keinen Fehlerzustand, sondern wieder „Verbinden“
 
 ### Requirement: Minimaler Scope
-Die App MUST nur den lesenden Reporting-Scope `https://www.googleapis.com/auth/admob.report` anfordern. Weitere Scopes MUST NOT angefordert werden, solange keine konkrete Funktion sie benötigt.
+Die App MUST nur den lesenden Scope `https://www.googleapis.com/auth/admob.readonly` anfordern. Er ist für den Abruf der App-Liste des Kontos (`accounts.apps.list`) erforderlich und deckt zugleich Konto und Berichte ab; Zahlungs- und Kampagnendaten umfasst er nicht. Weitere Scopes MUST NOT angefordert werden, solange keine konkrete Funktion sie benötigt.
 
 #### Scenario: Zustimmungsdialog
 - **WHEN** Google den Zustimmungsdialog zeigt
-- **THEN** wird nur der Zugriff auf AdMob-Berichte angefragt
+- **THEN** wird nur der lesende Zugriff auf AdMob-Daten angefragt
 
 #### Scenario: Teilweise Zustimmung
-- **WHEN** der Nutzer den Reporting-Scope im Dialog abwählt
+- **WHEN** der Nutzer den AdMob-Scope im Dialog abwählt
 - **THEN** speichert die App keine Verbindung und erklärt, dass der Berichtszugriff erforderlich ist
 
 ### Requirement: Genau ein Publisher-Konto

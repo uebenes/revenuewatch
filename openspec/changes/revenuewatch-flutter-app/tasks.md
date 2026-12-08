@@ -5,9 +5,9 @@
 - [ ] 1.1 Flutter-Projekt unter `app/` anlegen (iOS und Android, Org-/Bundle-ID-Platzhalter, min. iOS 15 / Android API 24); prüfen, dass `flutter run` auf Emulator und Simulator ein leeres Gerüst startet
 - [x] 1.2 Abhängigkeiten aufnehmen (riverpod, drift/sqlite3_flutter_libs, flutter_secure_storage, dio, google_sign_in ≥ 7, google_mobile_ads, purchases_flutter, in_app_review, workmanager, local_auth, intl, share_plus) und Lints (`flutter_lints`, strikte Analyse) konfigurieren; `flutter analyze` läuft ohne Befunde
 - [ ] 1.3 CI-Pipeline (z. B. GitHub Actions) für `flutter analyze`, `flutter test` und Debug-Builds beider Plattformen einrichten; ein Testlauf auf einem Branch ist grün
-- [ ] 1.4 Google-Cloud-Projekt mit aktivierter AdMob API, OAuth-Consent-Screen (Scope `admob.report`) und nativen OAuth-Clients für iOS und Android (SHA-1 von Debug- und Release-Signatur) anlegen; Konfiguration ohne Secrets unter `app/docs/SETUP.md` dokumentieren
+- [ ] 1.4 Google-Cloud-Projekt mit aktivierter AdMob API, OAuth-Consent-Screen (Scope `admob.readonly`), nativen OAuth-Clients für iOS und Android (SHA-1 von Debug- und Release-Signatur) und Web-Client (`serverClientId`) anlegen; Konfiguration ohne Secrets unter `app/docs/SETUP.md` dokumentieren
 - [ ] 1.5 Datenschutzerklärung und Nutzungsbedingungen (mindestens DE/EN) als statische Seite veröffentlichen und die Google-Verifizierung des Consent-Screens beantragen; URLs in `app/docs/SETUP.md` festhalten
-- [ ] 1.6 Spike Google-Autorisierung: mit google_sign_in v7 `admob.report` autorisieren, `accounts.list` abrufen und stille Erneuerung nach Token-Ablauf auf iOS und Android über mindestens drei Tage nachweisen; Ergebnis und ggf. Wechsel auf den AppAuth-Fallback unter iOS in `design.md` (D5) festhalten
+- [ ] 1.6 Spike Google-Autorisierung: mit google_sign_in v7 `admob.readonly` autorisieren, `accounts.list` abrufen und stille Erneuerung nach Token-Ablauf auf iOS und Android über mindestens drei Tage nachweisen; Ergebnis und ggf. Wechsel auf den AppAuth-Fallback unter iOS in `design.md` (D5) festhalten
 - [ ] 1.7 RevenueWatch-eigenes RevenueCat-Projekt (Produkt `revenuewatch_premium`, Entitlement `premium`) sowie AdMob-App mit Banner-Ad-Units für iOS und Android anlegen; IDs als `--dart-define`-Konfiguration dokumentieren, Test-Ad-Units für Debug
 
 ## 2. App-Shell und Gestaltung

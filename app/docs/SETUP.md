@@ -1,0 +1,104 @@
+# Einrichtung für Entwicklung und Tests
+
+## Entwicklerbefehle (`./do` im Repo-Wurzelverzeichnis)
+
+| Befehl | Wirkung |
+|---|---|
+| `./do test` | Alle Unit- und Widget-Tests mit Coverage (`app/coverage/lcov.info`), Ausgabe der Zeilenabdeckung ohne generierten Code |
+| `./do test --live` | Zusätzlich Live-Tests gegen echte APIs (Zugangsdaten aus `app/.secrets/live_test.json`) |
+| `./do test test/domain` | Nur einen Ordner/eine Datei testen (weitere Argumente gehen an `flutter test`) |
+| `./do install` | Release-APK für die Architektur des Emulators bauen und installieren; App-Daten bleiben erhalten |
+| `./do run` | App im Emulator starten (Debug, Hot Reload); `./do run --release` für einen Release-Lauf |
+| `./do build` | Universelle Release-APK bauen → `app/build/app/outputs/flutter-apk/app-release.apk` |
+
+Läuft kein Emulator, startet das Skript den ersten verfügbaren (anderer per `RW_EMULATOR=<id> ./do run`).
+Unter WSL wird automatisch das Windows-Flutter verwendet.
+
+**Emulator-Speicher:** Die Debug-APK ist rund 150 MB groß. Meldet `./do run`
+`INSTALL_FAILED_INSUFFICIENT_STORAGE`, im Android Studio Device Manager beim Emulator
+„Edit → Advanced Settings → Internal Storage“ auf mindestens 8 GB stellen oder „Wipe Data“ ausführen.
+Bis dahin funktionieren `./do install` und `./do run --release` (ca. 24 MB).
+
+## Lokale Konfiguration (nie einchecken)
+
+Der Ordner `app/.secrets/` ist in `.gitignore` eingetragen.
+
+### `app/.secrets/app.json` – App-Konfiguration
+
+```json
+{
+  "GOOGLE_SERVER_CLIENT_ID": "1234-abc.apps.googleusercontent.com",
+  "GOOGLE_IOS_CLIENT_ID": "1234-def.apps.googleusercontent.com",
+  "ADMOB_APP_ID_ANDROID": ""
+}
+```
+
+- Wird von `./do run/install/build` per `--dart-define-from-file` eingebunden.
+- `ADMOB_APP_ID_ANDROID` liest Gradle direkt. Leer: Googles offizielle **Test**-App-ID (nur Testanzeigen).
+- Enthält keine Geheimnisse (Client-IDs sind öffentlich), aber kontobezogene Werte.
+
+### `app/.secrets/live_test.json` – nur für Live-Tests
+
+```json
+{
+  "RC_API_KEY": "sk_…",
+  "RC_PROJECT_ID": ""
+}
+```
+
+- Hier den RevenueCat-Secret-Key (API v2, nur Lesen) für Tests eintragen. `RC_PROJECT_ID` darf leer
+  bleiben, wenn der Key nur ein Projekt sieht.
+- Die Datei wird **nur** von den Live-Tests gelesen und nie in eine App-Version eingebaut.
+- In der App selbst wird der Key über „Einstellungen → RevenueCat verbinden“ eingegeben und landet nur
+  im sicheren Speicher des Geräts.
+
+### iOS: `app/ios/Flutter/Local.xcconfig`
+
+```
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.1234-def
+ADMOB_APP_ID = ca-app-pub-…~…
+```
+
+`GOOGLE_REVERSED_CLIENT_ID` ist die iOS-Client-ID in umgekehrter Schreibweise (URL-Schema für die
+Google-Anmeldung). Ohne Datei gelten Platzhalter bzw. die AdMob-Test-App-ID.
+
+## Google Cloud für die AdMob-Verbindung
+
+Die App liest AdMob-Daten per OAuth mit dem Scope `https://www.googleapis.com/auth/admob.readonly`
+(nur Lesen; nötig für die App-Liste und ausreichend für Konto und Berichte; keine Zahlungs- oder
+Kampagnendaten).
+
+1. **Projekt anlegen** unter <https://console.cloud.google.com/> (z. B. „RevenueWatch“).
+2. **AdMob API aktivieren:** APIs & Dienste → Bibliothek → „AdMob API“ → Aktivieren.
+3. **OAuth-Zustimmungsbildschirm** (Google Auth Platform → Branding/Zielgruppe):
+   - Nutzertyp **Extern**, Status **Testing**.
+   - App-Name „RevenueWatch“, Support-E-Mail, Entwicklerkontakt.
+   - Unter **Data Access** den Scope `…/auth/admob.readonly` hinzufügen. Die Konsole zeigt dort, ob
+     der Scope als „sensitive“ gilt; das ist für die spätere Veröffentlichung relevant.
+   - Unter **Zielgruppe → Testnutzer** das Google-Konto eintragen, dem dein AdMob-Konto gehört.
+4. **OAuth-Clients** (Google Auth Platform → Clients → Client erstellen):
+   - **Android:** Paketname `dev.revenuewatch.revenuewatch`, SHA-1 der Signatur.
+     Debug-Keystore dieses Rechners:
+     `8C:F1:23:FA:0F:E3:29:84:2E:92:38:75:98:43:F5:03:BA:52:4C:99`
+     (Release-Builds sind derzeit ebenfalls mit dem Debug-Schlüssel signiert. Sobald ein eigener
+     Release-Schlüssel bzw. Play App Signing genutzt wird, dessen SHA-1 als weiteren Android-Client
+     eintragen.)
+   - **Webanwendung:** ohne Weiterleitungs-URIs. Die Client-ID als `GOOGLE_SERVER_CLIENT_ID` in
+     `app/.secrets/app.json` eintragen (google_sign_in 7 verlangt sie unter Android als
+     `serverClientId`; ein Client-Secret wird **nicht** verwendet).
+   - **iOS** (erst für iOS-Builds nötig): Bundle-ID `dev.revenuewatch.revenuewatch`. Client-ID als
+     `GOOGLE_IOS_CLIENT_ID`, umgekehrte Form als `GOOGLE_REVERSED_CLIENT_ID` (siehe oben).
+5. SHA-1 eines Keystores selbst ermitteln:
+   `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
+
+**Wichtig im Status „Testing“:** Google lässt Autorisierungen von Testnutzern nach **7 Tagen**
+ablaufen. Die App meldet dann „AdMob-Zugriff abgelaufen – erneut verbinden“; das ist im Testbetrieb
+normal. Höchstens 100 Testnutzer. Für den öffentlichen Store-Betrieb muss der
+Zustimmungsbildschirm veröffentlicht und ggf. von Google geprüft werden (Task 17.x).
+
+## RevenueCat
+
+Im RevenueCat-Dashboard unter Projekteinstellungen → API keys einen **Secret API key (v2)** mit
+ausschließlich Lesezugriff auf *Charts & metrics*, *Customer information* und *Project
+configuration* anlegen. Für Tests in `app/.secrets/live_test.json` eintragen, in der App über den
+Verbinden-Dialog.

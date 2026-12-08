@@ -41,6 +41,20 @@ class FakeAccount {
   }
 }
 
+FakeReply appsReply(List<(String, String, String)> apps) => FakeReply(200, {
+  'apps': [
+    for (final (id, platform, name) in apps)
+      {
+        'name': 'accounts/pub-1/apps/x',
+        'appId': id,
+        'platform': platform,
+        'manualAppInfo': {'displayName': '$name (manuell)'},
+        'linkedAppInfo': {'appStoreId': 'com.example', 'displayName': name},
+        'appApprovalState': 'APPROVED',
+      },
+  ],
+});
+
 void main() {
   late AppDatabase db;
   late FakeAdapter http;
@@ -54,6 +68,7 @@ void main() {
     clock = FakeClock(DateTime.utc(2026, 8, 15, 12));
     account = FakeAccount(DateTime.utc(2025, 12, 10));
     http.handler = account.handle;
+    http.path('/apps', appsReply([(androidApp, 'ANDROID', 'Puzzle Pro')]));
     sync = AdMobSync(
       db: db,
       client: AdMobClient(token: () async => 't', dio: fakeDio(http), clock: clock),
@@ -165,5 +180,65 @@ void main() {
     expect(todayInZone('America/Los_Angeles', DateTime.utc(2026, 8, 15, 3)), DateTime.utc(2026, 8, 14));
     expect(todayInZone('Europe/Berlin', DateTime.utc(2026, 8, 14, 23)), DateTime.utc(2026, 8, 15));
     expect(todayInZone('Invalid/Zone', DateTime.utc(2026, 8, 14, 23)), DateTime.utc(2026, 8, 14));
+  });
+
+  group('App-Liste (accounts.apps.list)', () {
+    test('Erstverbindung: alle Apps mit Store-Namen ausgewählt, Scope admob.readonly', () async {
+      http.path('/apps', appsReply([(androidApp, 'ANDROID', 'Puzzle Pro'), (iosApp, 'IOS', 'Puzzle iOS')]));
+      await sync.refreshRecent();
+      final apps = await db.select(db.admobApps).get();
+      expect(apps.map((a) => (a.appId, a.name, a.platform, a.selected, a.acknowledged)), {
+        (androidApp, 'Puzzle Pro', 'Android', true, true),
+        (iosApp, 'Puzzle iOS', 'iOS', true, true),
+      });
+      expect(adMobScope, 'https://www.googleapis.com/auth/admob.readonly');
+      final req = http.requests.firstWhere((r) => r.uri.path.endsWith('/apps'));
+      expect(req.uri.path, '/v1/accounts/pub-1/apps');
+    });
+
+    test('Später hinzugekommene App: nicht ausgewählt, Hinweis offen', () async {
+      await sync.refreshRecent();
+      http.path('/apps', appsReply([(androidApp, 'ANDROID', 'Puzzle Pro'), (iosApp, 'IOS', 'Neu')]));
+      await sync.refreshRecent();
+      final neu = await (db.select(db.admobApps)..where((t) => t.appId.equals(iosApp))).getSingle();
+      expect(neu.selected, isFalse);
+      expect(neu.acknowledged, isFalse);
+      expect(neu.name, 'Neu');
+    });
+
+    test('Name aus manualAppInfo, wenn nicht verknüpft; Pagination ohne Endlosschleife', () async {
+      final h = FakeAdapter();
+      h.sequence('/apps', [
+        const FakeReply(200, {
+          'apps': [
+            {
+              'appId': 'ca-app-pub-1~1',
+              'platform': 'ANDROID',
+              'manualAppInfo': {'displayName': 'Manuell'},
+            },
+          ],
+          'nextPageToken': 'p2',
+        }),
+        const FakeReply(200, {
+          'apps': [
+            {'appId': 'ca-app-pub-1~2', 'platform': 'IOS'},
+          ],
+          'nextPageToken': 'p2',
+        }),
+      ]);
+      final client = AdMobClient(token: () async => 't', dio: fakeDio(h), clock: clock);
+      final apps = await client.listApps('pub-1');
+      expect(apps.map((a) => (a.appId, a.name, a.platform)), [
+        ('ca-app-pub-1~1', 'Manuell', 'Android'),
+        ('ca-app-pub-1~2', 'ca-app-pub-1~2', 'iOS'),
+      ]);
+      expect(() => client.listApps('pub-1/../x'), throwsA(isA<SourceException>()));
+    });
+
+    test('403 beim App-Abruf (Scope fehlt) wird als Fehler gespeichert', () async {
+      http.path('/apps', const FakeReply(403, {}));
+      await expectLater(sync.refreshRecent(), throwsA(isA<SourceException>()));
+      expect((await sync.state())!.lastError, isNotNull);
+    });
   });
 }

@@ -2,13 +2,16 @@
 ///
 /// Endpunkte (gegen die aktuelle Referenz geprüft):
 /// - GET  /v1/accounts → `{account: [PublisherAccount], nextPageToken}`
+/// - GET  /v1/accounts/pub-…/apps → `{apps: [App], nextPageToken}`
+///   (App: appId, platform „ANDROID“/„IOS“, manualAppInfo.displayName,
+///   linkedAppInfo.displayName, appApprovalState)
 /// - POST /v1/{accounts/pub-…}/networkReport:generate → Stream aus
 ///   `{header}`, `{row}`…, `{footer}`; DATE als „YYYYMMDD“,
 ///   ESTIMATED_EARNINGS als `microsValue`.
 ///
-/// Scope ausschließlich `admob.report`. `accounts.apps.list` verlangt laut
-/// Referenz `admob.readonly`; die App-Liste wird deshalb aus den
-/// APP-/PLATFORM-Dimensionen der Berichte gebildet.
+/// Scope ausschließlich `admob.readonly`: laut Referenz nötig für
+/// `accounts.apps.list` und zugleich ausreichend für Konten und Berichte
+/// (keine Zahlungs- oder Kampagnendaten).
 library;
 
 import 'dart:async';
@@ -21,13 +24,24 @@ import '../../core/rate_limiter.dart';
 import '../../domain/periods.dart';
 
 const adMobHost = 'admob.googleapis.com';
-const adMobScope = 'https://www.googleapis.com/auth/admob.report';
+const adMobScope = 'https://www.googleapis.com/auth/admob.readonly';
 
 class PublisherAccount {
   const PublisherAccount({required this.publisherId, required this.currencyCode, required this.reportingTimeZone});
   final String publisherId;
   final String currencyCode;
   final String reportingTimeZone;
+}
+
+/// App aus `accounts.apps.list`.
+class AdMobAppInfo {
+  const AdMobAppInfo({required this.appId, required this.name, required this.platform, this.approvalState});
+  final String appId;
+  final String name;
+
+  /// „Android“ bzw. „iOS“ (wie die PLATFORM-Dimension der Berichte).
+  final String platform;
+  final String? approvalState;
 }
 
 class ReportRow {
@@ -174,6 +188,50 @@ class AdMobClient {
       if (pageToken != null && pageToken.isEmpty) pageToken = null;
     } while (pageToken != null);
     return accounts;
+  }
+
+  /// Alle Apps des Kontos (Name, Plattform, App-ID).
+  Future<List<AdMobAppInfo>> listApps(String publisherId) async {
+    if (!RegExp(r'^pub-\d+$').hasMatch(publisherId)) {
+      throw const SourceException(ErrorKind.unsafeRequest, source: DataSource.adMob);
+    }
+    final apps = <AdMobAppInfo>[];
+    final seenTokens = <String>{};
+    String? pageToken;
+    do {
+      final r = await _send<Object?>(
+        'GET',
+        '/v1/accounts/$publisherId/apps?pageSize=20000'
+            '${pageToken == null ? '' : '&pageToken=${Uri.encodeQueryComponent(pageToken)}'}',
+      );
+      final data = r.data is String ? jsonDecode(r.data! as String) : r.data;
+      if (data is! Map) throw const SourceException(ErrorKind.invalidResponse, source: DataSource.adMob);
+      for (final a in (data['apps'] as List?) ?? const []) {
+        if (a is! Map) continue;
+        final id = a['appId'];
+        if (id is! String || id.isEmpty) continue;
+        String? nameOf(Object? info) {
+          final n = info is Map ? info['displayName'] : null;
+          return n is String && n.trim().isNotEmpty ? n.trim() : null;
+        }
+
+        apps.add(
+          AdMobAppInfo(
+            appId: id,
+            name: nameOf(a['linkedAppInfo']) ?? nameOf(a['manualAppInfo']) ?? id,
+            platform: switch (a['platform']) {
+              'IOS' => 'iOS',
+              'ANDROID' => 'Android',
+              final Object? p => '$p',
+            },
+            approvalState: a['appApprovalState'] as String?,
+          ),
+        );
+      }
+      pageToken = data['nextPageToken'] as String?;
+      if (pageToken != null && (pageToken.isEmpty || !seenTokens.add(pageToken))) pageToken = null;
+    } while (pageToken != null);
+    return apps;
   }
 
   /// Netzwerkbericht je Tag, App und Plattform.

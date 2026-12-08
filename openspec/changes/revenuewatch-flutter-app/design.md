@@ -7,7 +7,8 @@ Ausgangspunkt ist der Python/Flask-PoC unter `poc/`. Er enthält die validierten
 Rahmenbedingungen:
 - Öffentliche App für iOS und Android, ein RevenueCat-Projekt und ein AdMob-Konto pro Installation.
 - RevenueCat REST API v2 mit Secret-Key vom Gerät; Rate-Limit für Charts/Metrics 25 Anfragen pro Minute (im PoC per 2,6-s-Taktung gelöst).
-- AdMob API v1 (`accounts.list`, `accounts.networkReport.generate`) mit OAuth-Scope `admob.report`.
+- AdMob API v1 (`accounts.list`, `accounts.apps.list`, `accounts.networkReport.generate`) mit OAuth-Scope `admob.readonly`. `accounts.apps.list` akzeptiert laut Referenz nur diesen Scope; `admob.report` allein reicht für die App-Liste nicht.
+- Solange der OAuth-Consent-Screen im Status „Testing“ ist, laufen Autorisierungen nach 7 Tagen ab (Google-Richtlinie, gilt für alle Scopes außer Name/E-Mail/Profil); höchstens 100 Testnutzer. Für den öffentlichen Betrieb muss die App veröffentlicht und ggf. von Google geprüft werden.
 - Google lässt für neue Android-OAuth-Clients keine Custom-Scheme-Redirects mehr zu; ohne Backend gibt es kein Client-Secret und keinen serverseitigen Code-Austausch.
 - Hintergrundausführung ist auf iOS (BGTaskScheduler) nicht planbar und auf Android durch Doze/WorkManager gedrosselt.
 
@@ -90,7 +91,7 @@ Die optionale App-Sperre verwendet `local_auth`. Für die Vorschau im App-Umscha
 
 ### D5 Google-Autorisierung ohne Backend: google_sign_in (v7)
 
-Das Paket `google_sign_in` ≥ 7 trennt Authentifizierung und Autorisierung. Für den Scope `admob.report` wird über `authorizationClient` ein Access-Token angefordert, beim ersten Mal interaktiv, danach still (`authorizationForScopes`). Unter Android läuft das über Credential Manager/AuthorizationClient (Google Play Services), unter iOS über das GoogleSignIn-SDK, das Refresh-Tokens selbst in der Keychain hält. Die App speichert selbst kein Refresh-Token. Access-Tokens hält sie nur im Speicher. Trennen ruft `disconnect()` auf, was den Zugriff bei Google widerruft, und zusätzlich `signOut()`.
+Das Paket `google_sign_in` ≥ 7 trennt Authentifizierung und Autorisierung. Für den Scope `admob.readonly` wird über `authorizationClient` ein Access-Token angefordert, beim ersten Mal interaktiv, danach still (`authorizationForScopes`). Unter Android läuft das über Credential Manager/AuthorizationClient (Google Play Services), unter iOS über das GoogleSignIn-SDK, das Refresh-Tokens selbst in der Keychain hält. Unter Android verlangt google_sign_in 7 zusätzlich die Client-ID eines Web-Clients als `serverClientId`; der Android-Client selbst wird über Paketname und SHA-1 registriert. Die App speichert selbst kein Refresh-Token. Access-Tokens hält sie nur im Speicher. Trennen ruft `disconnect()` auf, was den Zugriff bei Google widerruft, und zusätzlich `signOut()`.
 
 Ein Hintergrund-Sync ohne UI nutzt nur die stille Autorisierung. Schlägt sie fehl, wird der Lauf ausgelassen und beim nächsten Vordergrundstart erneut versucht. Erst bei eindeutigem Widerruf bzw. `invalid_grant` wird „Erneut verbinden“ gesetzt.
 
@@ -128,7 +129,7 @@ Zuerst `accounts.list`, danach `networkReport:generate` mit:
 
 Die Antwort ist ein JSON-Array aus Header-, Row- und Footer-Objekten, das inkrementell geparst wird. Die Antwortwährung und die Zeitzone stehen im Header bzw. Footer und werden geprüft.
 
-Backfill rückwärts in Monatsblöcken bis 24 Monate, Cursor in `admob_sync_state`. Bei jedem Abruf werden die letzten 7 Tage neu geladen. Persistiert wird per Upsert auf den Schlüssel (publisher, app, platform, date). Gespeichert werden immer alle Apps des Kontos; die App-Auswahl des Nutzers liegt in `settings` (bzw. einer Tabelle `admob_apps` mit app_id, name, platform, selected) und wirkt erst als Filter in den Abfragen. Eine geänderte Auswahl braucht deshalb keinen erneuten Abruf. Wochen und Monate werden lokal per SQL aus Summen der Zählwerte berechnet, Quoten erst danach. Die Gewichtungsfunktionen liegen in `domain/metrics.dart`, portiert aus `poc/moneta/admob.py`.
+Backfill rückwärts in Monatsblöcken bis 24 Monate, Cursor in `admob_sync_state`. Bei jedem Abruf werden die letzten 7 Tage neu geladen. Persistiert wird per Upsert auf den Schlüssel (publisher, app, platform, date). Die App-Liste (Name, Plattform, App-ID) kommt aus `accounts.apps.list` und wird bei jeder Aktualisierung abgeglichen; Apps, die nur noch in historischen Berichten vorkommen, werden aus den APP-/PLATFORM-Dimensionen ergänzt. Gespeichert werden immer alle Apps des Kontos; die App-Auswahl des Nutzers liegt in `settings` (bzw. einer Tabelle `admob_apps` mit app_id, name, platform, selected) und wirkt erst als Filter in den Abfragen. Eine geänderte Auswahl braucht deshalb keinen erneuten Abruf. Wochen und Monate werden lokal per SQL aus Summen der Zählwerte berechnet, Quoten erst danach. Die Gewichtungsfunktionen liegen in `domain/metrics.dart`, portiert aus `poc/moneta/admob.py`.
 
 ### D9 Gesamtsicht und Zeitzonen
 

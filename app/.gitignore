@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Lokale Zugangsdaten/Konfiguration (docs/SETUP.md) – nie einchecken
+/.secrets/
+/ios/Flutter/Local.xcconfig

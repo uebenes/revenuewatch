@@ -66,6 +66,7 @@ class AdMobSync {
     final today = await _today();
     final range = DateRange(today.subtract(const Duration(days: correctionDays - 1)), today);
     return _guard(() async {
+      await _syncApps();
       final r = await _fetchAndStore(range, today: today);
       final s = await state();
       await _updateState(
@@ -173,6 +174,41 @@ class AdMobSync {
   }
 
   /// Ruft den Bericht ab und schreibt ihn in einer Transaktion.
+  /// Gleicht die App-Liste mit `accounts.apps.list` ab. Erstauswahl: alle
+  /// Apps; später neu hinzugekommene Apps sind nicht ausgewählt und werden
+  /// als Hinweis angezeigt (acknowledged = false).
+  Future<void> _syncApps() async {
+    final apps = await client.listApps(publisherId);
+    await db.transaction(() async {
+      final existing = {
+        for (final a in await (db.select(db.admobApps)..where((t) => t.publisher.equals(publisherId))).get())
+          a.appId: a,
+      };
+      final initialized = existing.isNotEmpty || await db.getSetting('admob_apps_initialized:$publisherId') != null;
+      for (final a in apps) {
+        final known = existing[a.appId];
+        if (known == null) {
+          await db
+              .into(db.admobApps)
+              .insert(
+                AdmobAppsCompanion.insert(
+                  publisher: publisherId,
+                  appId: a.appId,
+                  name: a.name,
+                  platform: a.platform,
+                  selected: Value(!initialized),
+                  acknowledged: Value(!initialized),
+                ),
+              );
+        } else if (known.name != a.name || known.platform != a.platform) {
+          await (db.update(db.admobApps)..where((t) => t.publisher.equals(publisherId) & t.appId.equals(a.appId)))
+              .write(AdmobAppsCompanion(name: Value(a.name), platform: Value(a.platform)));
+        }
+      }
+      if (apps.isNotEmpty) await db.setSetting('admob_apps_initialized:$publisherId', '1');
+    });
+  }
+
   Future<AdMobSyncResult> _fetchAndStore(DateRange range, {required DateTime today, bool backfill = false}) async {
     final report = await client.networkReport(publisherId: publisherId, range: range, currency: currency);
     final now = clock.now().millisecondsSinceEpoch;
@@ -238,7 +274,7 @@ class AdMobSync {
             selected: autoSelect,
             acknowledged: autoSelect,
           );
-        } else if (known.name != r.appName && r.appName != r.appId) {
+        } else if (known.name == known.appId && r.appName != r.appId) {
           await (db.update(db.admobApps)..where((t) => t.publisher.equals(publisherId) & t.appId.equals(r.appId)))
               .write(AdmobAppsCompanion(name: Value(r.appName)));
         }

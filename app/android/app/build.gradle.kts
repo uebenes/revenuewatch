@@ -20,10 +20,9 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
-        // AdMob-App-ID: per `-PADMOB_APP_ID=...` setzen (docs/SETUP.md). Ohne Angabe
-        // wird Googles offizielle Test-App-ID verwendet (nur Testanzeigen).
-        manifestPlaceholders["admobAppId"] =
-            (project.findProperty("ADMOB_APP_ID") as String?) ?: "ca-app-pub-3940256099942544~3347511713"
+        // AdMob-App-ID aus `.secrets/app.json` (ADMOB_APP_ID_ANDROID) oder `-PADMOB_APP_ID=...`
+        // (docs/SETUP.md). Ohne Angabe: Googles offizielle Test-App-ID (nur Testanzeigen).
+        manifestPlaceholders["admobAppId"] = admobAppId()
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -50,4 +49,16 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+/** AdMob-App-ID: Gradle-Property, sonst `.secrets/app.json`, sonst Test-ID. */
+fun admobAppId(): String {
+    (project.findProperty("ADMOB_APP_ID") as String?)?.takeIf { it.isNotBlank() }?.let { return it }
+    val secrets = rootProject.file("../.secrets/app.json")
+    if (secrets.exists()) {
+        @Suppress("UNCHECKED_CAST")
+        val json = groovy.json.JsonSlurper().parse(secrets) as Map<String, Any?>
+        (json["ADMOB_APP_ID_ANDROID"] as String?)?.takeIf { it.isNotBlank() }?.let { return it }
+    }
+    return "ca-app-pub-3940256099942544~3347511713"
 }

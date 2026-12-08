@@ -1,5 +1,7 @@
 #include "Generated.xcconfig"
 
-// AdMob-App-ID (docs/SETUP.md). Standard: Googles offizielle Test-App-ID.
+// Standardwerte; eigene Werte in ios/Flutter/Local.xcconfig (nicht eingecheckt, docs/SETUP.md).
+// AdMob: Googles offizielle Test-App-ID.
 ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
-#include? "AdMob.xcconfig"
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.unset
+#include? "Local.xcconfig"

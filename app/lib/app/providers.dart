@@ -40,12 +40,13 @@ class NetworkClientFactory {
 final networkClientFactoryProvider = Provider<NetworkClientFactory>((ref) => const NetworkClientFactory());
 
 final adMobAuthProvider = Provider<AdMobAuth>(
-  (ref) => GoogleAdMobAuth(
-    clientId: const String.fromEnvironment('GOOGLE_IOS_CLIENT_ID').isEmpty
-        ? null
-        : const String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
-  ),
+  (ref) => GoogleAdMobAuth(clientId: _define(_iosClientId), serverClientId: _define(_serverClientId)),
 );
+
+// Aus `.secrets/app.json` per `--dart-define-from-file` (siehe ./do, docs/SETUP.md).
+const _iosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+const _serverClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+String? _define(String v) => v.isEmpty ? null : v;
 
 class SettingsController extends Notifier<AppSettings> {
   @override
