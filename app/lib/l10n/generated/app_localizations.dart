@@ -1,0 +1,1776 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('de')];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueWatch'**
+  String get appTitle;
+
+  /// No description provided for @tabCombined.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get tabCombined;
+
+  /// No description provided for @tabRevenueCat.
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueCat'**
+  String get tabRevenueCat;
+
+  /// No description provided for @tabAdMob.
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob'**
+  String get tabAdMob;
+
+  /// No description provided for @tabTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get tabTransactions;
+
+  /// No description provided for @tabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get tabSettings;
+
+  /// No description provided for @demoBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'DEMO'**
+  String get demoBadge;
+
+  /// No description provided for @demoBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo mode – synthetic data'**
+  String get demoBanner;
+
+  /// No description provided for @notConnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} not connected'**
+  String notConnectedTitle(Object source);
+
+  /// No description provided for @notConnectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {source} to see your figures here.'**
+  String notConnectedBody(Object source);
+
+  /// No description provided for @connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @asOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of {time}'**
+  String asOf(Object time);
+
+  /// No description provided for @offlineAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline – as of {time}'**
+  String offlineAsOf(Object time);
+
+  /// No description provided for @staleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed – showing last saved data'**
+  String get staleHint;
+
+  /// No description provided for @never.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get never;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading …'**
+  String get loading;
+
+  /// No description provided for @notAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'not available'**
+  String get notAvailable;
+
+  /// No description provided for @unknownValue.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown'**
+  String get unknownValue;
+
+  /// No description provided for @provisional.
+  ///
+  /// In en, this message translates to:
+  /// **'provisional'**
+  String get provisional;
+
+  /// No description provided for @incomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'incomplete'**
+  String get incomplete;
+
+  /// No description provided for @noData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data for this period'**
+  String get noData;
+
+  /// No description provided for @noDataAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No data available'**
+  String get noDataAvailable;
+
+  /// No description provided for @periodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get periodLabel;
+
+  /// No description provided for @metricLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric'**
+  String get metricLabel;
+
+  /// No description provided for @resolutionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get resolutionLabel;
+
+  /// No description provided for @periodCurrentMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month to yesterday'**
+  String get periodCurrentMonth;
+
+  /// No description provided for @periodLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get periodLastMonth;
+
+  /// No description provided for @periodDays30.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get periodDays30;
+
+  /// No description provided for @periodDays90.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 90 days'**
+  String get periodDays90;
+
+  /// No description provided for @periodMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count} months'**
+  String periodMonths(int count);
+
+  /// No description provided for @resolutionDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get resolutionDay;
+
+  /// No description provided for @resolutionWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get resolutionWeek;
+
+  /// No description provided for @resolutionMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get resolutionMonth;
+
+  /// No description provided for @dateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String dateRange(Object end, Object start);
+
+  /// No description provided for @metricGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross revenue'**
+  String get metricGross;
+
+  /// No description provided for @metricNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net (model)'**
+  String get metricNet;
+
+  /// No description provided for @metricNewCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'New customers'**
+  String get metricNewCustomers;
+
+  /// No description provided for @metricActiveCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Active customers'**
+  String get metricActiveCustomers;
+
+  /// No description provided for @metricMrr.
+  ///
+  /// In en, this message translates to:
+  /// **'MRR'**
+  String get metricMrr;
+
+  /// No description provided for @metricSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active paid subscriptions'**
+  String get metricSubscriptions;
+
+  /// No description provided for @metricChurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Churn rate'**
+  String get metricChurn;
+
+  /// No description provided for @metricArpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue per user'**
+  String get metricArpu;
+
+  /// No description provided for @descGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription and purchase revenue after refunds in the report currency, as reported by RevenueCat.'**
+  String get descGross;
+
+  /// No description provided for @descNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate: gross ÷ (1 + VAT) × (1 − store fee) with your saved percentages. Not a payout and not tax advice.'**
+  String get descNet;
+
+  /// No description provided for @descNewCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Newly recorded RevenueCat customers by cohort date. Not installs and not only paying users.'**
+  String get descNewCustomers;
+
+  /// No description provided for @descActiveCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique customers with RevenueCat SDK activity per day, regardless of purchases. Only the last 28 completed days are reliably available.'**
+  String get descActiveCustomers;
+
+  /// No description provided for @descMrr.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly recurring revenue at the end of each period. A stock value – never summed over periods.'**
+  String get descMrr;
+
+  /// No description provided for @descSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active paid subscriptions at the end of each period. A stock value; cancelled subscriptions stay active until access ends.'**
+  String get descSubscriptions;
+
+  /// No description provided for @descChurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Net loss of paid subscriptions ÷ active subscriptions at period start × 100. RevenueCat\'s native rate per day, week or month – never an average of daily rates.'**
+  String get descChurn;
+
+  /// No description provided for @descArpu.
+  ///
+  /// In en, this message translates to:
+  /// **'30-day ARPU by new-customer cohort: revenue on days 0–30 per new customer. Immature cohorts are excluded.'**
+  String get descArpu;
+
+  /// No description provided for @metricAdRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad revenue'**
+  String get metricAdRevenue;
+
+  /// No description provided for @metricEcpm.
+  ///
+  /// In en, this message translates to:
+  /// **'eCPM'**
+  String get metricEcpm;
+
+  /// No description provided for @metricImpressions.
+  ///
+  /// In en, this message translates to:
+  /// **'Impressions'**
+  String get metricImpressions;
+
+  /// No description provided for @metricRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad requests'**
+  String get metricRequests;
+
+  /// No description provided for @metricMatchRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Match rate'**
+  String get metricMatchRate;
+
+  /// No description provided for @metricShowRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Show rate'**
+  String get metricShowRate;
+
+  /// No description provided for @metricCtr.
+  ///
+  /// In en, this message translates to:
+  /// **'CTR'**
+  String get metricCtr;
+
+  /// No description provided for @metricAndroidRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue Android'**
+  String get metricAndroidRevenue;
+
+  /// No description provided for @metricIosRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue iOS'**
+  String get metricIosRevenue;
+
+  /// No description provided for @descAdRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated AdMob earnings of the selected apps. No store fees or VAT deductions.'**
+  String get descAdRevenue;
+
+  /// No description provided for @descEcpm.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings per 1,000 impressions, calculated from the totals of the period (weighted by impressions).'**
+  String get descEcpm;
+
+  /// No description provided for @descImpressions.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad impressions actually served.'**
+  String get descImpressions;
+
+  /// No description provided for @descRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of ad requests.'**
+  String get descRequests;
+
+  /// No description provided for @descMatchRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched requests ÷ ad requests × 100, calculated from totals – never an average of rates.'**
+  String get descMatchRate;
+
+  /// No description provided for @descShowRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Impressions ÷ matched requests × 100.'**
+  String get descShowRate;
+
+  /// No description provided for @descCtr.
+  ///
+  /// In en, this message translates to:
+  /// **'Clicks ÷ impressions × 100.'**
+  String get descCtr;
+
+  /// No description provided for @descAndroidRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated AdMob earnings of the selected Android apps.'**
+  String get descAndroidRevenue;
+
+  /// No description provided for @descIosRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated AdMob earnings of the selected iOS apps.'**
+  String get descIosRevenue;
+
+  /// No description provided for @metricInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'About this metric'**
+  String get metricInfo;
+
+  /// No description provided for @window28.
+  ///
+  /// In en, this message translates to:
+  /// **'28-day window'**
+  String get window28;
+
+  /// No description provided for @excludedPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 incomplete period excluded} other{{count} incomplete periods excluded}}'**
+  String excludedPoints(int count);
+
+  /// No description provided for @chartError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the chart.'**
+  String get chartError;
+
+  /// No description provided for @chartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{metric}, {start} to {end}. Minimum {min}, maximum {max}, latest {last}.'**
+  String chartSemantics(Object end, Object last, Object max, Object metric, Object min, Object start);
+
+  /// No description provided for @chartPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: {value}'**
+  String chartPoint(Object date, Object value);
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// No description provided for @tileGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross revenue'**
+  String get tileGross;
+
+  /// No description provided for @tileNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net (model)'**
+  String get tileNet;
+
+  /// No description provided for @tileMrr.
+  ///
+  /// In en, this message translates to:
+  /// **'MRR now'**
+  String get tileMrr;
+
+  /// No description provided for @tileSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active subscriptions'**
+  String get tileSubscriptions;
+
+  /// No description provided for @tileActiveCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Active customers (28 days)'**
+  String get tileActiveCustomers;
+
+  /// No description provided for @tileAdRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad revenue'**
+  String get tileAdRevenue;
+
+  /// No description provided for @tileEcpm.
+  ///
+  /// In en, this message translates to:
+  /// **'eCPM'**
+  String get tileEcpm;
+
+  /// No description provided for @tileImpressions.
+  ///
+  /// In en, this message translates to:
+  /// **'Impressions'**
+  String get tileImpressions;
+
+  /// No description provided for @tilePlatformSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Android {android} · iOS {ios}'**
+  String tilePlatformSplit(Object android, Object ios);
+
+  /// No description provided for @tileTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total revenue'**
+  String get tileTotal;
+
+  /// No description provided for @tileSubscriptionShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get tileSubscriptionShare;
+
+  /// No description provided for @tileAdShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads'**
+  String get tileAdShare;
+
+  /// No description provided for @tileAdSharePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad share'**
+  String get tileAdSharePercent;
+
+  /// No description provided for @tileChange.
+  ///
+  /// In en, this message translates to:
+  /// **'vs. previous period'**
+  String get tileChange;
+
+  /// No description provided for @netModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model · VAT {vat} % · store fee {fee} %'**
+  String netModelLabel(Object fee, Object vat);
+
+  /// No description provided for @netModelDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate – not a payout and not tax advice.'**
+  String get netModelDisclaimer;
+
+  /// No description provided for @appsIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{selected} of {total} apps'**
+  String appsIncluded(Object selected, Object total);
+
+  /// No description provided for @admobDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob data arrives with a delay of a few hours; recent days are provisional.'**
+  String get admobDelay;
+
+  /// No description provided for @admobTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Report days in {tz}'**
+  String admobTimezone(Object tz);
+
+  /// No description provided for @backfillProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading history … {percent} %'**
+  String backfillProgress(Object percent);
+
+  /// No description provided for @lastCompleteDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Last complete day: {date}'**
+  String lastCompleteDay(Object date);
+
+  /// No description provided for @currencyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob delivered amounts in {currency} instead of the report currency.'**
+  String currencyMismatch(Object currency);
+
+  /// No description provided for @newAppsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New apps in your AdMob account are not included yet.'**
+  String get newAppsHint;
+
+  /// No description provided for @historyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No data available before {date}'**
+  String historyUnavailable(Object date);
+
+  /// No description provided for @mixedBasisHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Total = booked subscription revenue + estimated ad revenue. Mixed basis, not a payout.'**
+  String get mixedBasisHint;
+
+  /// No description provided for @tzHint.
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob days in {tz}, RevenueCat days in UTC'**
+  String tzHint(Object tz);
+
+  /// No description provided for @connectAdMobHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect AdMob to include ad revenue'**
+  String get connectAdMobHint;
+
+  /// No description provided for @connectRcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect RevenueCat to include subscription revenue'**
+  String get connectRcHint;
+
+  /// No description provided for @currencyDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob amounts are in {adCurrency}, subscriptions in {rcCurrency} – no total is formed.'**
+  String currencyDiffers(Object adCurrency, Object rcCurrency);
+
+  /// No description provided for @basisGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross'**
+  String get basisGross;
+
+  /// No description provided for @basisNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net model'**
+  String get basisNet;
+
+  /// No description provided for @firstLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your data for the first time …'**
+  String get firstLoad;
+
+  /// No description provided for @seriesSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get seriesSubscriptions;
+
+  /// No description provided for @seriesAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads'**
+  String get seriesAds;
+
+  /// No description provided for @txCoverageComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully checked · {time}'**
+  String txCoverageComplete(Object time);
+
+  /// No description provided for @txCoveragePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Possibly incomplete – full sync recommended'**
+  String get txCoveragePartial;
+
+  /// No description provided for @txLastQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Last quick sync: {time}'**
+  String txLastQuick(Object time);
+
+  /// No description provided for @quickSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick sync'**
+  String get quickSync;
+
+  /// No description provided for @fullSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Full sync'**
+  String get fullSync;
+
+  /// No description provided for @fullSyncResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume full sync'**
+  String get fullSyncResume;
+
+  /// No description provided for @fullSyncResumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A full sync was interrupted.'**
+  String get fullSyncResumeHint;
+
+  /// No description provided for @syncProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} customers checked'**
+  String syncProgress(Object done, Object total);
+
+  /// No description provided for @syncRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing …'**
+  String get syncRunning;
+
+  /// No description provided for @filterToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get filterToday;
+
+  /// No description provided for @filter7.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get filter7;
+
+  /// No description provided for @filter30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get filter30;
+
+  /// No description provided for @filterAllStores.
+  ///
+  /// In en, this message translates to:
+  /// **'All stores'**
+  String get filterAllStores;
+
+  /// No description provided for @filterAllTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get filterAllTypes;
+
+  /// No description provided for @filterAllCountries.
+  ///
+  /// In en, this message translates to:
+  /// **'All countries'**
+  String get filterAllCountries;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Product, customer or transaction ID'**
+  String get searchHint;
+
+  /// No description provided for @dayHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}} · {sum}'**
+  String dayHeader(int count, String sum);
+
+  /// No description provided for @totalHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 payment} other{{count} payments}} in total · {sum}'**
+  String totalHeader(int count, String sum);
+
+  /// No description provided for @otherCurrencyPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {amount}'**
+  String otherCurrencyPlus(Object amount);
+
+  /// No description provided for @noTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions for this filter'**
+  String get noTransactions;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMore;
+
+  /// No description provided for @eventRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewal'**
+  String get eventRenewal;
+
+  /// No description provided for @eventInitial.
+  ///
+  /// In en, this message translates to:
+  /// **'First purchase'**
+  String get eventInitial;
+
+  /// No description provided for @eventOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchase'**
+  String get eventOneTime;
+
+  /// No description provided for @eventChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Product change'**
+  String get eventChange;
+
+  /// No description provided for @eventRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get eventRefund;
+
+  /// No description provided for @eventUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get eventUnknown;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get statusRefunded;
+
+  /// No description provided for @statusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get statusUnknown;
+
+  /// No description provided for @storeApple.
+  ///
+  /// In en, this message translates to:
+  /// **'App Store'**
+  String get storeApple;
+
+  /// No description provided for @storeGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play'**
+  String get storeGoogle;
+
+  /// No description provided for @storeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other store'**
+  String get storeOther;
+
+  /// No description provided for @txDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get txDetailTitle;
+
+  /// No description provided for @txIdentifiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Identifiers'**
+  String get txIdentifiers;
+
+  /// No description provided for @txId.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID'**
+  String get txId;
+
+  /// No description provided for @txCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer (pseudonymised)'**
+  String get txCustomer;
+
+  /// No description provided for @txProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get txProduct;
+
+  /// No description provided for @txSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription ID'**
+  String get txSubscription;
+
+  /// No description provided for @txPurchasedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchased'**
+  String get txPurchasedAt;
+
+  /// No description provided for @txExpiresAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get txExpiresAt;
+
+  /// No description provided for @txEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get txEvent;
+
+  /// No description provided for @txCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get txCountry;
+
+  /// No description provided for @txComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider amounts (original currency)'**
+  String get txComponents;
+
+  /// No description provided for @txGross.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross'**
+  String get txGross;
+
+  /// No description provided for @txTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get txTax;
+
+  /// No description provided for @txCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission'**
+  String get txCommission;
+
+  /// No description provided for @txProceeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Proceeds'**
+  String get txProceeds;
+
+  /// No description provided for @txNetModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Net model'**
+  String get txNetModel;
+
+  /// No description provided for @txNetModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for amounts in the report currency'**
+  String get txNetModelUnavailable;
+
+  /// No description provided for @txSubscriptionState.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription (current snapshot)'**
+  String get txSubscriptionState;
+
+  /// No description provided for @txSubStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get txSubStatus;
+
+  /// No description provided for @txAutoRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-renewal'**
+  String get txAutoRenew;
+
+  /// No description provided for @txAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Grants access'**
+  String get txAccess;
+
+  /// No description provided for @yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// No description provided for @no.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get no;
+
+  /// No description provided for @txIndexAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Index as of {time}'**
+  String txIndexAsOf(Object time);
+
+  /// No description provided for @settingsConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get settingsConnections;
+
+  /// No description provided for @settingsDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display & calculation'**
+  String get settingsDisplay;
+
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & security'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @rcConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect RevenueCat'**
+  String get rcConnectTitle;
+
+  /// No description provided for @rcKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret API key (v2)'**
+  String get rcKeyLabel;
+
+  /// No description provided for @rcGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information and Project configuration. The key is stored only in your device\'s secure storage and is sent only to api.revenuecat.com.'**
+  String get rcGuide;
+
+  /// No description provided for @rcKeyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a key.'**
+  String get rcKeyEmpty;
+
+  /// No description provided for @rcKeyPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a public SDK key. RevenueWatch needs a secret API key (v2).'**
+  String get rcKeyPublic;
+
+  /// No description provided for @rcKeyFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not look like a secret API key (v2).'**
+  String get rcKeyFormat;
+
+  /// No description provided for @rcKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Key invalid or without permission'**
+  String get rcKeyInvalid;
+
+  /// No description provided for @rcNoProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'This key cannot access any project.'**
+  String get rcNoProjects;
+
+  /// No description provided for @rcChooseProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose project'**
+  String get rcChooseProject;
+
+  /// No description provided for @rcProjectSwitchWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching to another project deletes all data of the previous project.'**
+  String get rcProjectSwitchWarn;
+
+  /// No description provided for @rcCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check key'**
+  String get rcCheck;
+
+  /// No description provided for @rcDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect RevenueCat'**
+  String get rcDisconnect;
+
+  /// No description provided for @rcDisconnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The key will be removed. Keep the cached RevenueCat data and transaction index as historical data?'**
+  String get rcDisconnectBody;
+
+  /// No description provided for @disconnectKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep data'**
+  String get disconnectKeep;
+
+  /// No description provided for @disconnectDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete data'**
+  String get disconnectDelete;
+
+  /// No description provided for @historicalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected – historical data'**
+  String get historicalBadge;
+
+  /// No description provided for @rcReauth.
+  ///
+  /// In en, this message translates to:
+  /// **'Key invalid – reconnect'**
+  String get rcReauth;
+
+  /// No description provided for @reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get reconnect;
+
+  /// No description provided for @project.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get project;
+
+  /// No description provided for @apiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get apiKey;
+
+  /// No description provided for @reportCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Report currency'**
+  String get reportCurrency;
+
+  /// No description provided for @reportCurrencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueCat figures are requested in this currency. Changing it reloads them.'**
+  String get reportCurrencyHint;
+
+  /// No description provided for @admobConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect AdMob'**
+  String get admobConnectTitle;
+
+  /// No description provided for @admobConnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google and allow read-only access to AdMob reports. No password is entered in RevenueWatch.'**
+  String get admobConnectBody;
+
+  /// No description provided for @admobScopeDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to AdMob reports is required to show your ad revenue.'**
+  String get admobScopeDenied;
+
+  /// No description provided for @admobNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No AdMob account found for this Google account'**
+  String get admobNoAccount;
+
+  /// No description provided for @admobConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Publisher {id} · {currency} · {tz}'**
+  String admobConfirm(Object currency, Object id, Object tz);
+
+  /// No description provided for @admobChooseApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps to include'**
+  String get admobChooseApps;
+
+  /// No description provided for @admobMinOneApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one app'**
+  String get admobMinOneApp;
+
+  /// No description provided for @admobPermissionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission missing'**
+  String get admobPermissionMissing;
+
+  /// No description provided for @admobReauth.
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob access expired – reconnect'**
+  String get admobReauth;
+
+  /// No description provided for @admobAccountSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'This Google account belongs to another AdMob account ({id}). Replace the existing AdMob data?'**
+  String admobAccountSwitch(Object id);
+
+  /// No description provided for @admobReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace data'**
+  String get admobReplace;
+
+  /// No description provided for @admobLocalDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected locally – revocation at Google not confirmed'**
+  String get admobLocalDisconnect;
+
+  /// No description provided for @googlePermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google account permissions'**
+  String get googlePermissions;
+
+  /// No description provided for @admobDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect AdMob'**
+  String get admobDisconnect;
+
+  /// No description provided for @admobDisconnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Access will be revoked at Google. Keep the cached AdMob data as historical data?'**
+  String get admobDisconnectBody;
+
+  /// No description provided for @publisherId.
+  ///
+  /// In en, this message translates to:
+  /// **'Publisher ID'**
+  String get publisherId;
+
+  /// No description provided for @currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get currency;
+
+  /// No description provided for @timezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get timezone;
+
+  /// No description provided for @lastFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Last fetch'**
+  String get lastFetch;
+
+  /// No description provided for @lastError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last error: {kind}, {time}'**
+  String lastError(Object kind, Object time);
+
+  /// No description provided for @statusConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get statusConnected;
+
+  /// No description provided for @statusNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get statusNotConnected;
+
+  /// No description provided for @errAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization'**
+  String get errAuth;
+
+  /// No description provided for @errForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission'**
+  String get errForbidden;
+
+  /// No description provided for @errRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporarily too many requests'**
+  String get errRateLimit;
+
+  /// No description provided for @errNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get errNetwork;
+
+  /// No description provided for @errServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get errServer;
+
+  /// No description provided for @errInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid response'**
+  String get errInvalid;
+
+  /// No description provided for @errUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get errUnknown;
+
+  /// No description provided for @netModelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Net model'**
+  String get netModelTitle;
+
+  /// No description provided for @vatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT (%)'**
+  String get vatLabel;
+
+  /// No description provided for @feeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Store fee (%)'**
+  String get feeLabel;
+
+  /// No description provided for @invalidPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value between 0 and 100'**
+  String get invalidPercent;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @systemLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'System language'**
+  String get systemLanguage;
+
+  /// No description provided for @backgroundRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Background refresh'**
+  String get backgroundRefresh;
+
+  /// No description provided for @backgroundRefreshDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'About hourly, when the system allows it'**
+  String get backgroundRefreshDesc;
+
+  /// No description provided for @appLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLock;
+
+  /// No description provided for @appLockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Require Face ID, fingerprint or device code'**
+  String get appLockDesc;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get terms;
+
+  /// No description provided for @deleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all local data'**
+  String get deleteAll;
+
+  /// No description provided for @deleteAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes cached data, the transaction index, sync states and all access keys. Premium stays active.'**
+  String get deleteAllBody;
+
+  /// No description provided for @demoStart.
+  ///
+  /// In en, this message translates to:
+  /// **'View demo'**
+  String get demoStart;
+
+  /// No description provided for @demoEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect real data'**
+  String get demoEnd;
+
+  /// No description provided for @demoActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo mode is active'**
+  String get demoActive;
+
+  /// No description provided for @premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get premium;
+
+  /// No description provided for @removeAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove ads'**
+  String get removeAds;
+
+  /// No description provided for @rateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate app'**
+  String get rateApp;
+
+  /// No description provided for @sendFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get sendFeedback;
+
+  /// No description provided for @adPrivacyOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad privacy options'**
+  String get adPrivacyOptions;
+
+  /// No description provided for @syncStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync status'**
+  String get syncStatus;
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All your app revenue at a glance'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions from RevenueCat and ad revenue from AdMob – combined, read-only and offline-capable.'**
+  String get welcomeBody;
+
+  /// No description provided for @noBackend.
+  ///
+  /// In en, this message translates to:
+  /// **'No backend of our own – your data stays on your device.'**
+  String get noBackend;
+
+  /// No description provided for @onboardingRcBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your RevenueCat project with a read-only secret key.'**
+  String get onboardingRcBody;
+
+  /// No description provided for @onboardingAdBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your AdMob account via Google sign-in.'**
+  String get onboardingAdBody;
+
+  /// No description provided for @onboardingNeedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect at least one source or view the demo.'**
+  String get onboardingNeedOne;
+
+  /// No description provided for @premiumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueWatch Premium'**
+  String get premiumTitle;
+
+  /// No description provided for @premiumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchase, valid forever. Removes all ads and supports further development. All features stay free.'**
+  String get premiumBody;
+
+  /// No description provided for @buy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy for {price}'**
+  String buy(Object price);
+
+  /// No description provided for @restorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get restorePurchases;
+
+  /// No description provided for @purchasePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase pending'**
+  String get purchasePending;
+
+  /// No description provided for @purchaseThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! Premium is active.'**
+  String get purchaseThanks;
+
+  /// No description provided for @nothingToRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchase found'**
+  String get nothingToRestore;
+
+  /// No description provided for @purchaseError.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase could not be completed. Please try again later.'**
+  String get purchaseError;
+
+  /// No description provided for @premiumActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium active – thank you!'**
+  String get premiumActive;
+
+  /// No description provided for @priceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Price currently unavailable'**
+  String get priceUnavailable;
+
+  /// No description provided for @lockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueWatch is locked'**
+  String get lockedTitle;
+
+  /// No description provided for @unlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlock;
+
+  /// No description provided for @unlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock to view your revenue'**
+  String get unlockReason;
+
+  /// No description provided for @feedbackSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueWatch feedback'**
+  String get feedbackSubject;
+
+  /// No description provided for @csvDemoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'DEMO – synthetic data'**
+  String get csvDemoNote;
+
+  /// No description provided for @unitPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get unitPercent;
+
+  /// No description provided for @unitCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get unitCount;
+}
+
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>['de', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

@@ -1,0 +1,335 @@
+/// Deterministischer Demodaten-Generator (design.md D16, demo-mode).
+///
+/// Seed aus App-Version und UTC-Datum: dieselbe Version zeigt am selben Tag
+/// dieselben Werte. Daten liegen nur im Speicher, nie in der Datenbank.
+library;
+
+import 'dart:math' as math;
+
+import '../../domain/metrics.dart';
+import '../../domain/periods.dart';
+import '../../domain/rc_metrics.dart';
+import '../../domain/transactions.dart';
+
+/// Kleiner deterministischer PRNG (mulberry32).
+class DemoRandom {
+  DemoRandom(int seed) : _state = seed & 0xffffffff;
+  int _state;
+
+  double next() {
+    _state = (_state + 0x6D2B79F5) & 0xffffffff;
+    var t = _state;
+    t = _imul(t ^ (t >>> 15), t | 1);
+    t ^= t + _imul(t ^ (t >>> 7), t | 61);
+    t &= 0xffffffff;
+    return ((t ^ (t >>> 14)) & 0xffffffff) / 4294967296.0;
+  }
+
+  static int _imul(int a, int b) => (a * b) & 0xffffffff;
+
+  int nextInt(int max) => (next() * max).floor();
+
+  double gaussian() {
+    final u = math.max(next(), 1e-9);
+    final v = next();
+    return math.sqrt(-2 * math.log(u)) * math.cos(2 * math.pi * v);
+  }
+}
+
+int demoSeed(String appVersion, DateTime today) {
+  var h = 0x811c9dc5;
+  for (final c in '$appVersion|${isoDate(dateOnly(today))}'.codeUnits) {
+    h ^= c;
+    h = (h * 0x01000193) & 0xffffffff;
+  }
+  return h;
+}
+
+class DemoAdApp {
+  const DemoAdApp(this.appId, this.name, this.platform);
+  final String appId;
+  final String name;
+  final String platform;
+}
+
+class DemoAdRow {
+  const DemoAdRow(this.date, this.appId, this.platform, this.counts);
+  final DateTime date;
+  final String appId;
+  final String platform;
+  final AdCounts counts;
+}
+
+class DemoOverview {
+  const DemoOverview({
+    required this.mrr,
+    required this.activeSubscriptions,
+    required this.activeCustomers28d,
+    required this.revenue28d,
+  });
+  final double mrr;
+  final double activeSubscriptions;
+  final double activeCustomers28d;
+  final double revenue28d;
+}
+
+class DemoData {
+  DemoData({
+    required this.today,
+    required this.rcDaily,
+    required this.overview,
+    required this.transactions,
+    required this.adApps,
+    required this.adRows,
+    required this.adCoveredDays,
+    required this.adProvisionalDays,
+  });
+
+  final DateTime today;
+
+  /// Tägliche Rohreihen je Kennzahl (UTC-Tage, Lücken = fehlender Schlüssel).
+  final Map<RcMetric, Map<DateTime, double>> rcDaily;
+  final DemoOverview overview;
+  final List<TxRow> transactions;
+  final List<DemoAdApp> adApps;
+  final List<DemoAdRow> adRows;
+  final Set<DateTime> adCoveredDays;
+  final Set<DateTime> adProvisionalDays;
+
+  static const currency = 'EUR';
+  static const publisherId = 'pub-0000000000000000';
+  static const adTimeZone = 'America/Los_Angeles';
+
+  /// RevenueCat-Reihe in nativer Auflösung (wie die API: Summen für
+  /// Flussgrößen, Periodenende für Bestände, Rate je Periode).
+  List<SeriesPoint> rcSeries(RcMetric metric, DateRange range, Resolution resolution) {
+    final def = rcMetricDefs[metric]!;
+    final source = rcDaily[metric == RcMetric.net ? RcMetric.gross : metric]!;
+    final yesterday = today.subtract(const Duration(days: 1));
+    final points = <SeriesPoint>[];
+    for (final start in bucketsIn(range, resolution)) {
+      final end = switch (resolution) {
+        Resolution.day => start,
+        Resolution.week => start.add(const Duration(days: 6)),
+        Resolution.month => lastDayOfMonth(start),
+      };
+      // Unvollständige Randperioden (Ende nach gestern) liefert RevenueCat als incomplete.
+      if (end.isAfter(yesterday)) continue;
+      final days = daysIn(DateRange(start, end)).where(source.containsKey).toList();
+      if (days.isEmpty) continue;
+      double value;
+      switch (metric) {
+        case RcMetric.churn:
+          final rand = DemoRandom(start.millisecondsSinceEpoch ~/ 86400000);
+          final base = switch (resolution) {
+            Resolution.day => 0.16,
+            Resolution.week => 1.1,
+            Resolution.month => 4.3,
+          };
+          value = double.parse((base * (0.85 + rand.next() * 0.3)).toStringAsFixed(2));
+        case RcMetric.arpu:
+          if (!start.add(const Duration(days: 31)).isBefore(today)) continue;
+          value = days.map((d) => source[d]!).reduce((a, b) => a + b) / days.length;
+        default:
+          value = def.aggregate == RcAggregate.last || def.aggregate == RcAggregate.none
+              ? source[days.last]!
+              : days.map((d) => source[d]!).reduce((a, b) => a + b);
+      }
+      points.add(SeriesPoint(start, double.parse(value.toStringAsFixed(2))));
+    }
+    return points;
+  }
+
+  /// Tageswerte der gewählten Apps, summiert über Apps und Plattformen.
+  Map<DateTime, AdCounts> adDays(Set<String> selectedApps) {
+    final result = <DateTime, AdCounts>{for (final d in adCoveredDays) d: AdCounts.zero};
+    for (final r in adRows) {
+      if (!selectedApps.contains(r.appId)) continue;
+      final c = r.counts;
+      final platformCounts = AdCounts(
+        earningsMicros: c.earningsMicros,
+        androidMicros: r.platform == 'ANDROID' ? c.earningsMicros : 0,
+        iosMicros: r.platform == 'IOS' ? c.earningsMicros : 0,
+        impressions: c.impressions,
+        requests: c.requests,
+        matched: c.matched,
+        clicks: c.clicks,
+      );
+      result[r.date] = (result[r.date] ?? AdCounts.zero) + platformCounts;
+    }
+    return result;
+  }
+}
+
+DemoData generateDemoData({required String appVersion, required DateTime now}) {
+  final today = dateOnly(now);
+  final rand = DemoRandom(demoSeed(appVersion, today));
+  final start = addMonths(DateTime.utc(today.year, today.month, 1), -25);
+  final allDays = daysIn(DateRange(start, today.subtract(const Duration(days: 1)))).toList();
+  final n = allDays.length;
+
+  double season(DateTime d) => 1 + 0.12 * math.sin((d.month - 3) / 12 * 2 * math.pi) + (d.month == 12 ? 0.18 : 0);
+  double weekday(DateTime d) => d.weekday >= DateTime.saturday ? 1.22 : (d.weekday == DateTime.monday ? 0.92 : 1.0);
+
+  final gross = <DateTime, double>{};
+  final mrr = <DateTime, double>{};
+  final subs = <DateTime, double>{};
+  final newCustomers = <DateTime, double>{};
+  final arpu = <DateTime, double>{};
+  final activeCustomers = <DateTime, double>{};
+  // Zwei einzelne Lücken in der RevenueCat-Umsatzreihe.
+  final rcGaps = {allDays[n ~/ 3], allDays[n ~/ 3 + 1]};
+
+  for (var i = 0; i < n; i++) {
+    final d = allDays[i];
+    final growth = 1 + i / n * 1.4;
+    final noise = 1 + rand.gaussian() * 0.12;
+    final dayRevenue = math.max(0.0, 38 * growth * season(d) * weekday(d) * noise);
+    if (!rcGaps.contains(d)) gross[d] = double.parse(dayRevenue.toStringAsFixed(2));
+    mrr[d] = double.parse((620 * growth * (1 + rand.gaussian() * 0.01)).toStringAsFixed(2));
+    subs[d] = (140 * growth).roundToDouble();
+    newCustomers[d] = math.max(0, (22 * growth * weekday(d) * (1 + rand.gaussian() * 0.2)).roundToDouble());
+    arpu[d] = double.parse((1.15 + 0.25 * (i / n) + rand.gaussian() * 0.05).toStringAsFixed(2));
+    if (i >= n - 28) activeCustomers[d] = (1350 * growth * weekday(d) * (1 + rand.gaussian() * 0.04)).roundToDouble();
+  }
+
+  // AdMob: drei Apps (Android, iOS, eine Lite-App), Lücke von drei Tagen, vorläufige letzte 7 Tage.
+  const apps = [
+    DemoAdApp('ca-app-pub-0000000000000000~1000000001', 'Demo Tracker', 'ANDROID'),
+    DemoAdApp('ca-app-pub-0000000000000000~1000000002', 'Demo Tracker', 'IOS'),
+    DemoAdApp('ca-app-pub-0000000000000000~1000000003', 'Demo Lite', 'ANDROID'),
+  ];
+  final adRows = <DemoAdRow>[];
+  final covered = <DateTime>{};
+  final provisional = <DateTime>{};
+  final adDaysAll = daysIn(DateRange(addMonths(DateTime.utc(today.year, today.month, 1), -24), today)).toList();
+  final adGap = {for (var k = 0; k < 3; k++) adDaysAll[adDaysAll.length ~/ 2 + k]};
+  for (var i = 0; i < adDaysAll.length; i++) {
+    final d = adDaysAll[i];
+    if (adGap.contains(d)) continue;
+    covered.add(d);
+    if (!d.isBefore(today.subtract(const Duration(days: 6)))) provisional.add(d);
+    final partial = d == today ? 0.45 : 1.0;
+    for (final (idx, app) in apps.indexed) {
+      final scale = [1.0, 0.7, 0.25][idx] * (1 + i / adDaysAll.length * 0.9) * season(d) * partial;
+      final requests = math.max(0, (5200 * scale * (1 + rand.gaussian() * 0.08)).round());
+      final matched = (requests * (0.86 + rand.next() * 0.08)).round();
+      final impressions = (matched * (0.62 + rand.next() * 0.12)).round();
+      final clicks = (impressions * (0.008 + rand.next() * 0.006)).round();
+      final ecpm = (app.platform == 'IOS' ? 2.1 : 1.45) * (1 + rand.gaussian() * 0.1);
+      final micros = math.max(0, (impressions / 1000 * ecpm * 1e6).round());
+      adRows.add(
+        DemoAdRow(
+          d,
+          app.appId,
+          app.platform,
+          AdCounts(
+            earningsMicros: micros,
+            impressions: impressions,
+            requests: requests,
+            matched: matched,
+            clicks: clicks,
+          ),
+        ),
+      );
+    }
+  }
+
+  final transactions = _transactions(rand, today);
+  final last28 = gross.entries
+      .where((e) => !e.key.isBefore(today.subtract(const Duration(days: 28))))
+      .map((e) => e.value);
+  return DemoData(
+    today: today,
+    rcDaily: {
+      RcMetric.gross: gross,
+      RcMetric.newCustomers: newCustomers,
+      RcMetric.activeCustomers: activeCustomers,
+      RcMetric.mrr: mrr,
+      RcMetric.subscriptions: subs,
+      RcMetric.churn: {for (final d in allDays) d: 0},
+      RcMetric.arpu: arpu,
+    },
+    overview: DemoOverview(
+      mrr: mrr[allDays.last]!,
+      activeSubscriptions: subs[allDays.last]!,
+      activeCustomers28d: (activeCustomers.values.fold<double>(0, (a, b) => a + b) / 28 * 2.6).roundToDouble(),
+      revenue28d: double.parse(last28.fold<double>(0, (a, b) => a + b).toStringAsFixed(2)),
+    ),
+    transactions: transactions,
+    adApps: apps,
+    adRows: adRows,
+    adCoveredDays: covered,
+    adProvisionalDays: provisional,
+  );
+}
+
+List<TxRow> _transactions(DemoRandom rand, DateTime today) {
+  const products = [
+    ('demo.monthly', 4.99, 'EUR'),
+    ('demo.annual', 39.99, 'EUR'),
+    ('demo.monthly', 5.49, 'USD'),
+    ('demo.annual', 6000.0, 'JPY'),
+    ('demo.lifetime', 79.99, 'EUR'),
+  ];
+  const countries = ['DE', 'AT', 'CH', 'FR', 'US', 'GB', 'JP', 'NL', 'ES', 'IT'];
+  const stores = ['app_store', 'play_store'];
+  final rows = <TxRow>[];
+  for (var i = 0; i < 420; i++) {
+    final daysAgo = (math.pow(rand.next(), 1.6) * 400).floor();
+    final t = today.subtract(Duration(days: daysAgo, minutes: rand.nextInt(1440))).add(const Duration(hours: 0));
+    final purchased = daysAgo == 0 ? today.add(Duration(minutes: rand.nextInt(600))) : t;
+    final (product, price, currency) = products[rand.nextInt(products.length)];
+    final roll = rand.next();
+    final type = product == 'demo.lifetime'
+        ? TxType.nonRenewing
+        : roll < 0.55
+        ? TxType.renewal
+        : roll < 0.85
+        ? TxType.initialPurchase
+        : roll < 0.92
+        ? TxType.productChange
+        : TxType.unknown;
+    final refunded = rand.next() < 0.04;
+    final store = stores[rand.nextInt(2)];
+    final country = currency == 'JPY' ? 'JP' : (currency == 'USD' ? 'US' : countries[rand.nextInt(4)]);
+    final id = 'demo-${i.toString().padLeft(4, '0')}';
+    final tax = currency == 'EUR' ? double.parse((price - price / 1.19).toStringAsFixed(2)) : null;
+    final commission = double.parse((price * 0.15).toStringAsFixed(2));
+    rows.add(
+      TxRow(
+        publicId: publicTxId(store, id),
+        transactionId: id,
+        customerRef: 'customer_demo${(i % 97).toString().padLeft(3, '0')}',
+        product: product,
+        purchasedAt: purchased,
+        store: store,
+        type: refunded ? TxType.refund : type,
+        country: country,
+        amount: price,
+        currency: currency,
+        amountReport: currency == 'EUR' ? price : null,
+        reportCurrency: 'EUR',
+        status: refunded ? TxStatus.refunded : TxStatus.paid,
+        subscriptionId: 'demo-sub-${i % 97}',
+        expirationAt: product == 'demo.lifetime'
+            ? null
+            : purchased.add(Duration(days: product == 'demo.annual' ? 365 : 30)),
+        effectiveExpirationAt: null,
+        gross: price,
+        tax: tax,
+        commission: commission,
+        proceeds: double.parse((price - (tax ?? 0) - commission).toStringAsFixed(2)),
+        subscription: {
+          'status': daysAgo < 30 ? 'active' : 'expired',
+          'auto_renewal_status': daysAgo < 30 ? 'will_renew' : 'will_not_renew',
+          'gives_access': daysAgo < 30,
+        },
+        event: type == TxType.unknown ? null : {'type': txTypeCode(type)},
+        updatedAt: today,
+      ),
+    );
+  }
+  rows.sort((a, b) => b.purchasedAt.compareTo(a.purchasedAt));
+  return rows;
+}

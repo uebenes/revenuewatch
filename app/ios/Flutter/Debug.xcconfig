@@ -1,0 +1,5 @@
+#include "Generated.xcconfig"
+
+// AdMob-App-ID (docs/SETUP.md). Standard: Googles offizielle Test-App-ID.
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+#include? "AdMob.xcconfig"

@@ -1,0 +1,46 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/core/reset_service.dart';
+import 'package:revenuewatch/core/secret_store.dart';
+import 'package:revenuewatch/data/database.dart';
+
+void main() {
+  test('Alle lokalen Daten löschen: DB leer, Secrets weg, Onboarding zurückgesetzt, Premium bleibt', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final secrets = InMemorySecretStore()..values[SecretKey.revenueCatKey] = 'sk_test1234567890';
+    var signedOut = false;
+
+    await db.setSetting(onboardingDoneKey, '1');
+    await db.setSetting('net_model', '{"vat":19,"fee":15}');
+    await db.setSetting('premium_cached', 'true');
+    await db
+        .into(db.admobDaily)
+        .insert(
+          AdmobDailyCompanion.insert(
+            publisher: 'p',
+            appId: 'a',
+            platform: 'IOS',
+            date: '2026-08-01',
+            currency: 'EUR',
+            fetchedAt: 1,
+          ),
+        );
+    await db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: 'p', currency: 'EUR', fetchedAt: 1));
+
+    await ResetService(
+      db: db,
+      secrets: secrets,
+      signOuts: [() async => signedOut = true, () async => throw StateError('offline')],
+    ).resetAll();
+
+    expect(await db.select(db.admobDaily).get(), isEmpty);
+    expect(await db.select(db.rcOverview).get(), isEmpty);
+    expect(await db.getSetting(onboardingDoneKey), isNull);
+    expect(await db.getSetting('net_model'), isNull);
+    expect(await db.getSetting('premium_cached'), 'true');
+    expect(await db.getSetting('install_marker'), isNotNull);
+    expect(secrets.values, isEmpty);
+    expect(signedOut, isTrue);
+  });
+}

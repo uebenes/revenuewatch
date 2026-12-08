@@ -1,0 +1,187 @@
+/// RevenueCat-Kennzahlen und Chart-Reduktion, portiert aus
+/// `poc/moneta/analytics.py`. Measure-Namen zentral (design.md D6), bei
+/// Implementierung gegen die Live-API zu prüfen (Task 7.6).
+library;
+
+import 'metrics.dart' show MetricUnit;
+import 'periods.dart';
+
+enum RcMetric { gross, net, newCustomers, activeCustomers, mrr, subscriptions, churn, arpu }
+
+/// Wie eine Kennzahl über die Zeit zusammengefasst wird.
+enum RcAggregate { sum, last, none }
+
+class RcMetricDef {
+  const RcMetricDef({
+    required this.metric,
+    required this.chart,
+    required this.measure,
+    required this.unit,
+    required this.aggregate,
+    this.cohortMaturity = false,
+    this.selectors,
+  });
+
+  final RcMetric metric;
+  final String chart;
+  final String measure;
+  final MetricUnit unit;
+  final RcAggregate aggregate;
+  final bool cohortMaturity;
+  final Map<String, Object?>? selectors;
+}
+
+const rcMetricDefs = <RcMetric, RcMetricDef>{
+  RcMetric.gross: RcMetricDef(
+    metric: RcMetric.gross,
+    chart: 'revenue',
+    measure: 'Revenue',
+    unit: MetricUnit.currency,
+    aggregate: RcAggregate.sum,
+  ),
+  // Netto nutzt dieselbe Chart wie Brutto; das Modell wird lokal angewendet.
+  RcMetric.net: RcMetricDef(
+    metric: RcMetric.net,
+    chart: 'revenue',
+    measure: 'Revenue',
+    unit: MetricUnit.currency,
+    aggregate: RcAggregate.sum,
+  ),
+  RcMetric.newCustomers: RcMetricDef(
+    metric: RcMetric.newCustomers,
+    chart: 'customers_new',
+    measure: 'New Customers',
+    unit: MetricUnit.count,
+    aggregate: RcAggregate.sum,
+  ),
+  RcMetric.activeCustomers: RcMetricDef(
+    metric: RcMetric.activeCustomers,
+    chart: 'customers_active',
+    measure: 'Active Customers',
+    unit: MetricUnit.count,
+    aggregate: RcAggregate.none,
+  ),
+  RcMetric.mrr: RcMetricDef(
+    metric: RcMetric.mrr,
+    chart: 'mrr',
+    measure: 'MRR',
+    unit: MetricUnit.currency,
+    aggregate: RcAggregate.last,
+  ),
+  RcMetric.subscriptions: RcMetricDef(
+    metric: RcMetric.subscriptions,
+    chart: 'actives',
+    measure: 'Actives',
+    unit: MetricUnit.count,
+    aggregate: RcAggregate.last,
+  ),
+  RcMetric.churn: RcMetricDef(
+    metric: RcMetric.churn,
+    chart: 'churn',
+    measure: 'Churn Rate',
+    unit: MetricUnit.percent,
+    aggregate: RcAggregate.none,
+  ),
+  RcMetric.arpu: RcMetricDef(
+    metric: RcMetric.arpu,
+    chart: 'ltv_per_customer',
+    measure: 'Realized LTV (30 days) / Customer',
+    unit: MetricUnit.currency,
+    aggregate: RcAggregate.none,
+    cohortMaturity: true,
+    selectors: {'customer_lifetime': '30_days'},
+  ),
+};
+
+int rcResolutionCode(Resolution r) => switch (r) {
+  Resolution.day => 0,
+  Resolution.week => 1,
+  Resolution.month => 2,
+};
+
+class SeriesPoint {
+  const SeriesPoint(this.date, this.value, {this.incomplete = false, this.provisional = false});
+  final DateTime date;
+
+  /// null = unbekannt (Lücke).
+  final double? value;
+  final bool incomplete;
+  final bool provisional;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SeriesPoint &&
+      other.date == date &&
+      other.value == value &&
+      other.incomplete == incomplete &&
+      other.provisional == provisional;
+
+  @override
+  int get hashCode => Object.hash(date, value, incomplete, provisional);
+
+  @override
+  String toString() => 'SeriesPoint(${isoDate(date)}, $value${incomplete ? ', incomplete' : ''})';
+}
+
+class ChartFormatException implements Exception {
+  const ChartFormatException(this.message);
+  final String message;
+  @override
+  String toString() => 'ChartFormatException: $message';
+}
+
+/// Extrahiert die vollständigen Punkte eines Measures.
+///
+/// Unvollständige Punkte, Punkte außerhalb [range] und unreife Kohorten
+/// (≤ 31 Tage vor [today]) werden ausgeschlossen und gezählt. Prozentwerte
+/// werden unverändert übernommen (nicht × 100).
+({List<SeriesPoint> points, int excluded}) extractRcPoints(
+  Map<String, Object?> chart,
+  String measureName,
+  DateRange range, {
+  bool cohortMaturity = false,
+  required DateTime today,
+}) {
+  final measures = (chart['measures'] as List?) ?? const [];
+  final idx = measures.indexWhere((m) => m is Map && m['display_name'] == measureName);
+  if (idx < 0) throw ChartFormatException('Measure fehlt: $measureName');
+  final segmented = (chart['segments'] as List?)?.isNotEmpty ?? false;
+  final points = <SeriesPoint>[];
+  final seen = <DateTime>{};
+  var excluded = 0;
+  final todayDate = dateOnly(today);
+  for (final raw in (chart['values'] as List?) ?? const []) {
+    if (raw is! Map) continue;
+    if (((raw['measure'] as num?) ?? 0).toInt() != idx) continue;
+    if (segmented && ((raw['segment'] as num?) ?? 0).toInt() != 0) continue;
+    final cohort = raw['cohort'];
+    if (cohort is! num) throw const ChartFormatException('cohort fehlt');
+    final date = dateOnly(DateTime.fromMillisecondsSinceEpoch(cohort.toInt() * 1000, isUtc: true));
+    if (raw['incomplete'] == true || date.isBefore(range.start) || date.isAfter(range.end)) {
+      excluded++;
+      continue;
+    }
+    if (cohortMaturity && !date.add(const Duration(days: 31)).isBefore(todayDate)) {
+      excluded++;
+      continue;
+    }
+    final value = raw['value'];
+    if (value is! num || !value.isFinite) continue;
+    if (!seen.add(date)) throw const ChartFormatException('Doppelter Punkt');
+    points.add(SeriesPoint(date, value.toDouble()));
+  }
+  points.sort((a, b) => a.date.compareTo(b.date));
+  return (points: points, excluded: excluded);
+}
+
+/// Zusammenfassung über einen Zeitraum gemäß Kennzahltyp: Summe für
+/// Flussgrößen, letzter Wert für Bestände, sonst null (keine Mittelung).
+double? summarizeSeries(List<SeriesPoint> points, RcAggregate aggregate) {
+  final known = points.where((p) => p.value != null && !p.incomplete).toList();
+  if (known.isEmpty) return null;
+  return switch (aggregate) {
+    RcAggregate.sum => known.fold<double>(0, (s, p) => s + p.value!),
+    RcAggregate.last => known.last.value,
+    RcAggregate.none => known.last.value,
+  };
+}

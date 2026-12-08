@@ -3,7 +3,7 @@
 ## 1. Projekt-Setup und externe Konfiguration
 
 - [ ] 1.1 Flutter-Projekt unter `app/` anlegen (iOS und Android, Org-/Bundle-ID-Platzhalter, min. iOS 15 / Android API 24); prüfen, dass `flutter run` auf Emulator und Simulator ein leeres Gerüst startet
-- [ ] 1.2 Abhängigkeiten aufnehmen (riverpod, drift/sqlite3_flutter_libs, flutter_secure_storage, dio, google_sign_in ≥ 7, google_mobile_ads, purchases_flutter, in_app_review, workmanager, local_auth, intl, share_plus) und Lints (`flutter_lints`, strikte Analyse) konfigurieren; `flutter analyze` läuft ohne Befunde
+- [x] 1.2 Abhängigkeiten aufnehmen (riverpod, drift/sqlite3_flutter_libs, flutter_secure_storage, dio, google_sign_in ≥ 7, google_mobile_ads, purchases_flutter, in_app_review, workmanager, local_auth, intl, share_plus) und Lints (`flutter_lints`, strikte Analyse) konfigurieren; `flutter analyze` läuft ohne Befunde
 - [ ] 1.3 CI-Pipeline (z. B. GitHub Actions) für `flutter analyze`, `flutter test` und Debug-Builds beider Plattformen einrichten; ein Testlauf auf einem Branch ist grün
 - [ ] 1.4 Google-Cloud-Projekt mit aktivierter AdMob API, OAuth-Consent-Screen (Scope `admob.report`) und nativen OAuth-Clients für iOS und Android (SHA-1 von Debug- und Release-Signatur) anlegen; Konfiguration ohne Secrets unter `app/docs/SETUP.md` dokumentieren
 - [ ] 1.5 Datenschutzerklärung und Nutzungsbedingungen (mindestens DE/EN) als statische Seite veröffentlichen und die Google-Verifizierung des Consent-Screens beantragen; URLs in `app/docs/SETUP.md` festhalten
@@ -12,47 +12,47 @@
 
 ## 2. App-Shell und Gestaltung
 
-- [ ] 2.1 Midnight-Glass-Theme (Farben aus `poc/static/dark-glass.css`, Typografie, Glass-Flächen, Statusfarben mit Text/Icon) als `ThemeData` umsetzen; Golden-Test eines Beispielscreens
-- [ ] 2.2 Fünf-Tab-Navigation (Gesamt, RevenueCat, AdMob, Transaktionen, Einstellungen) mit Bannerslot zwischen Inhalt und Navigation sowie Wiederherstellung von Bereich, Kennzahl und Zeitraum umsetzen; Widget-Test für Start in Gesamt und Wiederherstellung
-- [ ] 2.3 Zustand „Quelle nicht verbunden“ mit Verbinden-Aktion als wiederverwendbares Widget; Widget-Test, dass keine Nullkurve gerendert wird
+- [x] 2.1 Midnight-Glass-Theme (Farben aus `poc/static/dark-glass.css`, Typografie, Glass-Flächen, Statusfarben mit Text/Icon) als `ThemeData` umsetzen; Golden-Test eines Beispielscreens
+- [x] 2.2 Fünf-Tab-Navigation (Gesamt, RevenueCat, AdMob, Transaktionen, Einstellungen) mit Bannerslot zwischen Inhalt und Navigation sowie Wiederherstellung von Bereich, Kennzahl und Zeitraum umsetzen; Widget-Test für Start in Gesamt und Wiederherstellung
+- [x] 2.3 Zustand „Quelle nicht verbunden“ mit Verbinden-Aktion als wiederverwendbares Widget; Widget-Test, dass keine Nullkurve gerendert wird
 - [ ] 2.4 App-Icons aus `logo.svg` (04A) erzeugen: iOS opak ohne Rundung, Android Adaptive Icon mit Vorder-/Hintergrund; Logo im App-Kopf als dekoratives Bild; visuelle Prüfung auf beiden Launchern
-- [ ] 2.5 Barrierefreiheit: 44-dp-Mindestziele, Textskalierung bis 200 %, „Bewegung reduzieren“, Semantik der Wortmarke; Widget-Tests mit `meetsGuideline` (Tap-Target, Kontrast) und Test bei 360 dp ohne Overflow
+- [x] 2.5 Barrierefreiheit: 44-dp-Mindestziele, Textskalierung bis 200 %, „Bewegung reduzieren“, Semantik der Wortmarke; Widget-Tests mit `meetsGuideline` (Tap-Target, Kontrast) und Test bei 360 dp ohne Overflow
 
 ## 3. Lokalisierung
 
 - [ ] 3.1 `flutter gen-l10n` mit `app_en.arb` als Referenz und ARB-Dateien für de, fr, es, pt_BR, it, nl, pl, tr, ja, ko, zh_Hans einrichten; Build erzeugt alle Locales
 - [ ] 3.2 Locale-Auflösung (Systemsprache, pt_* → pt_BR, zh_* → zh_Hans bzw. Englisch für zh_Hant, Fallback Englisch) und manuelle Sprachwahl in den Einstellungen; Unit-Tests für die Auflösungsregeln
 - [ ] 3.3 CI-Skript, das fehlende Schlüssel und abweichende Platzhalter zwischen ARB-Dateien erkennt und den Build fehlschlagen lässt; Test mit absichtlich fehlendem Schlüssel
-- [ ] 3.4 Formatierer für Währung (expliziter Code), Zahlen, Prozent und Datum je Locale; Unit-Tests für de/en/ja inklusive „1.234,50 €“ und „€1,234.50“
+- [x] 3.4 Formatierer für Währung (expliziter Code), Zahlen, Prozent und Datum je Locale; Unit-Tests für de/en/ja inklusive „1.234,50 €“ und „€1,234.50“
 - [ ] 3.5 Fachbegriff-Glossar (MRR, eCPM, Match Rate …) und Übersetzungsprozess in `app/docs/LOCALIZATION.md` dokumentieren
 
 ## 4. Persistenz, Secrets und Domain-Logik
 
-- [ ] 4.1 drift-Datenbank mit den Tabellen aus design.md D3, Schemaversion 1 und Schema-Export für Migrationstests; DAO-Tests mit In-Memory-SQLite
-- [ ] 4.2 Secret-Store-Wrapper auf flutter_secure_storage (iOS ThisDeviceOnly, Android Backup-Ausschluss) mit `install_marker`-Prüfung zum Löschen verwaister Einträge; Unit-Test mit Fake-Storage für Neuinstallations-Szenario
-- [ ] 4.3 Domain: Periodenberechnung (UTC, abgeschlossene Monate, laufender Monat bis gestern, 30/90 Tage) aus `poc/moneta/periods.py` portieren; PoC-Testfälle als Dart-Unit-Tests übernehmen
-- [ ] 4.4 Domain: gewichtete AdMob-Quoten und Aggregation Tag/Woche/Monat (unbekannt bei Division durch 0) aus `poc/moneta/admob.py` portieren; Unit-Tests für eCPM, Match/Show Rate, CTR über Wochen
-- [ ] 4.5 Domain: Netto-Modell (Validierung 0–100, Formel) aus `poc/moneta/net_model.py` portieren; Unit-Test 119 € → 85 € bei 19 %/15 % und Grenzwerte
-- [ ] 4.6 Fehlerklassen und sanitisiertes Logging (keine Keys, Header, Bodies); Unit-Test, dass Log-Ausgaben eines 401-Fehlers keinen Key enthalten
-- [ ] 4.7 „Alle lokalen Daten löschen“ (DB leeren, Secrets löschen, Onboarding zurücksetzen) als Service; Integrationstest gegen In-Memory-DB und Fake-Secret-Store
+- [x] 4.1 drift-Datenbank mit den Tabellen aus design.md D3, Schemaversion 1 und Schema-Export für Migrationstests; DAO-Tests mit In-Memory-SQLite
+- [x] 4.2 Secret-Store-Wrapper auf flutter_secure_storage (iOS ThisDeviceOnly, Android Backup-Ausschluss) mit `install_marker`-Prüfung zum Löschen verwaister Einträge; Unit-Test mit Fake-Storage für Neuinstallations-Szenario
+- [x] 4.3 Domain: Periodenberechnung (UTC, abgeschlossene Monate, laufender Monat bis gestern, 30/90 Tage) aus `poc/moneta/periods.py` portieren; PoC-Testfälle als Dart-Unit-Tests übernehmen
+- [x] 4.4 Domain: gewichtete AdMob-Quoten und Aggregation Tag/Woche/Monat (unbekannt bei Division durch 0) aus `poc/moneta/admob.py` portieren; Unit-Tests für eCPM, Match/Show Rate, CTR über Wochen
+- [x] 4.5 Domain: Netto-Modell (Validierung 0–100, Formel) aus `poc/moneta/net_model.py` portieren; Unit-Test 119 € → 85 € bei 19 %/15 % und Grenzwerte
+- [x] 4.6 Fehlerklassen und sanitisiertes Logging (keine Keys, Header, Bodies); Unit-Test, dass Log-Ausgaben eines 401-Fehlers keinen Key enthalten
+- [x] 4.7 „Alle lokalen Daten löschen“ (DB leeren, Secrets löschen, Onboarding zurücksetzen) als Service; Integrationstest gegen In-Memory-DB und Fake-Secret-Store
 
 ## 5. Chart-Komponente
 
-- [ ] 5.1 CustomPainter-Linienchart mit Lücken-Segmenten, Achsen und Einheiten sowie gestrichelten vorläufigen/unvollständigen Punkten; Golden-Tests mit Lücke und vorläufigem Punkt
-- [ ] 5.2 Gestapelte Flächenvariante für die Gesamtsicht (zwei Anteile, unvollständige Punkte markiert); Golden-Test
-- [ ] 5.3 Long-Press (450 ms) mit Markierungslinie, Datum/Wert oberhalb, Drag zum nächsten echten Punkt, Haptik, Aufräumen bei Loslassen/Abbruch/Tabwechsel; Widget-Tests für Long-Press, Drag über Lücke, kurzes Tippen und vertikales Scrollen in `ListView`
-- [ ] 5.4 Semantics: Zusammenfassung (Kennzahl, Zeitraum, Min, Max, letzter Wert) und Punktnavigation; Widget-Test mit `SemanticsTester`
-- [ ] 5.5 CSV-Export der angezeigten Kurve (Datum, Kennzahl, Wert, Einheit, Auflösung, Basis; leer bei unbekannt; DEMO-Kennzeichnung) über den System-Teilen-Dialog; Unit-Test des CSV-Inhalts
+- [x] 5.1 CustomPainter-Linienchart mit Lücken-Segmenten, Achsen und Einheiten sowie gestrichelten vorläufigen/unvollständigen Punkten; Golden-Tests mit Lücke und vorläufigem Punkt
+- [x] 5.2 Gestapelte Flächenvariante für die Gesamtsicht (zwei Anteile, unvollständige Punkte markiert); Golden-Test
+- [x] 5.3 Long-Press (450 ms) mit Markierungslinie, Datum/Wert oberhalb, Drag zum nächsten echten Punkt, Haptik, Aufräumen bei Loslassen/Abbruch/Tabwechsel; Widget-Tests für Long-Press, Drag über Lücke, kurzes Tippen und vertikales Scrollen in `ListView`
+- [x] 5.4 Semantics: Zusammenfassung (Kennzahl, Zeitraum, Min, Max, letzter Wert) und Punktnavigation; Widget-Test mit `SemanticsTester`
+- [x] 5.5 CSV-Export der angezeigten Kurve (Datum, Kennzahl, Wert, Einheit, Auflösung, Basis; leer bei unbekannt; DEMO-Kennzeichnung) über den System-Teilen-Dialog; Unit-Test des CSV-Inhalts
 
 ## 6. Demo-Modus
 
-- [ ] 6.1 Repository-Schnittstellen für RevenueCat-Übersicht/Kennzahlen, Transaktionen und AdMob definieren und Riverpod-Override für Demo vs. Echt einrichten; Test, dass im Demo-Modus kein Netzwerk-Client instanziiert wird
-- [ ] 6.2 Deterministischer Demodaten-Generator (24 Monate, Lücken, vorläufige Tage, Erstattungen, EUR/USD/JPY, alle Ereignistypen) im Speicher; Unit-Test identischer Ausgaben bei gleichem Datum
+- [x] 6.1 Repository-Schnittstellen für RevenueCat-Übersicht/Kennzahlen, Transaktionen und AdMob definieren und Riverpod-Override für Demo vs. Echt einrichten; Test, dass im Demo-Modus kein Netzwerk-Client instanziiert wird
+- [x] 6.2 Deterministischer Demodaten-Generator (24 Monate, Lücken, vorläufige Tage, Erstattungen, EUR/USD/JPY, alle Ereignistypen) im Speicher; Unit-Test identischer Ausgaben bei gleichem Datum
 - [ ] 6.3 Dauerhafte DEMO-Kennzeichnung in allen Bereichen und Demo starten/beenden ohne Berührung echter Daten; Widget-Test, dass echte Cache-Daten nach Demo-Ende unverändert sind
 
 ## 7. RevenueCat-Verbindung und -Übersicht
 
-- [ ] 7.1 RevenueCat-API-Client (dio, Host-/Pfad-/Projekt-Allowlist, keine Redirects, Rate-Limiter 25/min, Retry mit Retry-After, Fehlerklassen); Unit-Tests mit Mock-Adapter für fremden next_page-Host, 429 und 401
+- [x] 7.1 RevenueCat-API-Client (dio, Host-/Pfad-/Projekt-Allowlist, keine Redirects, Rate-Limiter 25/min, Retry mit Retry-After, Fehlerklassen); Unit-Tests mit Mock-Adapter für fremden next_page-Host, 429 und 401
 - [ ] 7.2 Verbinden-Dialog mit Anleitung zum Read-only-Key, Formatprüfung (SDK-Key abweisen), Projektabruf, Projektauswahl, maskierter Anzeige, Berichtswährung, Trennen (Daten behalten/löschen) und Projektwechsel mit Datenverwurf; Widget- und Repository-Tests
 - [ ] 7.3 Chart-Abruf und Persistenz der acht Kennzahlen (Measure-Zuordnung wie PoC, native Auflösung, unvollständige Punkte/unreife Kohorten ausschließen, Prozent nicht ×100); Unit-Tests mit Fixture-JSON je Kennzahl
 - [ ] 7.4 Übersichtskacheln (Brutto, Netto, MRR, Abos, aktive Kunden 28 Tage aus `/metrics/overview`) getrennt von der Kurve gecacht; Test, dass ein Kurvenfehler die Kacheln nicht entfernt
@@ -61,9 +61,9 @@
 
 ## 8. RevenueCat-Transaktionen
 
-- [ ] 8.1 Normalisierung, Production-Filter, Event-Match nur explizit und Dedupe nach (Store, Transaktions-ID) aus `poc/moneta/transactions.py` portieren; PoC-Testfälle als Dart-Unit-Tests
-- [ ] 8.2 Quick-Sync (bekannte zahlende, aktive und neue Kunden, Request-Budget) mit DB-Lock inkl. Lease; Unit-Test, dass ein zweiter Sync bei aktivem Lock nicht startet
-- [ ] 8.3 Full-Sync im Vordergrund mit Fortschritt, Abbrechen, Checkpoint pro Seite, Pause bei Hintergrund und Fortsetzen; Test, der nach simuliertem Abbruch ab Checkpoint fortsetzt und erst bei Abschluss „vollständig geprüft“ setzt
+- [x] 8.1 Normalisierung, Production-Filter, Event-Match nur explizit und Dedupe nach (Store, Transaktions-ID) aus `poc/moneta/transactions.py` portieren; PoC-Testfälle als Dart-Unit-Tests
+- [x] 8.2 Quick-Sync (bekannte zahlende, aktive und neue Kunden, Request-Budget) mit DB-Lock inkl. Lease; Unit-Test, dass ein zweiter Sync bei aktivem Lock nicht startet
+- [x] 8.3 Full-Sync im Vordergrund mit Fortschritt, Abbrechen, Checkpoint pro Seite, Pause bei Hintergrund und Fortsetzen; Test, der nach simuliertem Abbruch ab Checkpoint fortsetzt und erst bei Abschluss „vollständig geprüft“ setzt
 - [ ] 8.4 Liste nach UTC-Kauftag mit Tagessummen, Zeilen (Produkt, Originalbetrag, Store-Icon, Land, Ereignis-Badge mit Text, Status), Filtern, Suche und Pagination aus der DB; Summen über alle gefilterten Zeilen, Fremdwährungen separat; DAO- und Widget-Tests
 - [ ] 8.5 Detailansicht (Kennungen, Zeiten, Originalkomponenten, Netto-Modell separat, Abo-Zustand, Indexstand; keine E-Mail/Attribute, keine Provider-Aktionen) und Abdeckungsanzeige; Widget-Test
 
@@ -77,11 +77,11 @@
 
 ## 10. AdMob-Berichte
 
-- [ ] 10.1 AdMob-API-Client für `networkReport:generate` (DATE/APP/PLATFORM, fünf Metriken, currencyCode) mit Streaming-Parser für Header/Row/Footer und Prüfung von Währung und Zeitzone; Unit-Tests mit Fixture-Antworten inklusive abweichender Währung
-- [ ] 10.2 Upsert in `admob_daily`, erneuter Abruf der letzten 7 Tage, vorläufige Kennzeichnung; Test, dass Wiederholung keine Dubletten erzeugt und Korrekturen übernommen werden
+- [x] 10.1 AdMob-API-Client für `networkReport:generate` (DATE/APP/PLATFORM, fünf Metriken, currencyCode) mit Streaming-Parser für Header/Row/Footer und Prüfung von Währung und Zeitzone; Unit-Tests mit Fixture-Antworten inklusive abweichender Währung
+- [x] 10.2 Upsert in `admob_daily`, erneuter Abruf der letzten 7 Tage, vorläufige Kennzeichnung; Test, dass Wiederholung keine Dubletten erzeugt und Korrekturen übernommen werden
 - [ ] 10.3 Backfill bis 24 Monate rückwärts in Monatsblöcken mit Cursor, Fortschritt und Fortsetzen; Kennzeichnung nicht verfügbarer Zeiträume; Test für Unterbrechung und junges Konto
 - [ ] 10.4 Bereich AdMob: neun Kennzahlen, Zeiträume und Auflösungen lokal aus Tageswerten, Kacheln inklusive Plattformaufteilung, Zeitzone und Verzögerungshinweis, Filter auf ausgewählte Apps mit Anzeige „x von y Apps“; Tests, dass Auflösungs- und App-Auswahlwechsel keinen API-Aufruf auslösen
-- [ ] 10.5 Fehlerbehandlung (429, Netzwerk, leerer Bericht löscht nichts, veraltet-Kennzeichnung); Unit-Tests
+- [x] 10.5 Fehlerbehandlung (429, Netzwerk, leerer Bericht löscht nichts, veraltet-Kennzeichnung); Unit-Tests
 
 ## 11. Gesamtsicht
 

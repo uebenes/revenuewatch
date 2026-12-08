@@ -1,0 +1,278 @@
+/// Transaktionsindex: Speichern (dedupliziert), Filtern, Summen, Details.
+library;
+
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../domain/transactions.dart';
+import 'database.dart';
+
+class TxFilter {
+  const TxFilter({this.start, this.end, this.store, this.type, this.country, this.query = ''});
+
+  /// UTC-Kauftage (inklusive), ISO-Format.
+  final String? start;
+  final String? end;
+  final String? store;
+  final TxType? type;
+  final String? country;
+  final String query;
+
+  TxFilter copyWith({
+    String? start,
+    String? end,
+    String? Function()? store,
+    TxType? Function()? type,
+    String? Function()? country,
+    String? query,
+  }) => TxFilter(
+    start: start ?? this.start,
+    end: end ?? this.end,
+    store: store == null ? this.store : store(),
+    type: type == null ? this.type : type(),
+    country: country == null ? this.country : country(),
+    query: query ?? this.query,
+  );
+}
+
+/// Summe einer Gruppe: Anzahl, Summe in Berichtswährung (nur explizit
+/// gelieferte Beträge) und Fremdwährungsbeträge separat.
+class TxAggregate {
+  const TxAggregate({required this.count, required this.reportSum, required this.otherCurrencies});
+  final int count;
+
+  /// null, wenn keine Zeile einen Betrag in Berichtswährung hat.
+  final double? reportSum;
+
+  /// Währung → Summe der Beträge ohne Betrag in Berichtswährung.
+  final Map<String, double> otherCurrencies;
+}
+
+class TxDayGroup {
+  const TxDayGroup(this.date, this.aggregate);
+  final String date;
+  final TxAggregate aggregate;
+}
+
+class TxFacets {
+  const TxFacets({required this.stores, required this.countries, required this.types});
+  final List<String> stores;
+  final List<String> countries;
+  final List<TxType> types;
+}
+
+class TxDao {
+  TxDao(this.db, this.project);
+  final AppDatabase db;
+  final String project;
+
+  // ---- Mapping ----
+
+  static TxRow fromDb(RcTransaction t, RcTxDetail? d) {
+    final sub = t.subscriptionJson == null
+        ? <String, Object?>{}
+        : (jsonDecode(t.subscriptionJson!) as Map).cast<String, Object?>();
+    final event = d?.eventJson == null ? null : (jsonDecode(d!.eventJson!) as Map).cast<String, Object?>();
+    return TxRow(
+      publicId: t.publicId,
+      transactionId: t.transactionId,
+      customerRef: t.customerRef,
+      product: t.product,
+      purchasedAt: DateTime.parse(t.purchasedAt).toUtc(),
+      store: t.store,
+      type: txTypeFromCode(t.type),
+      country: t.country,
+      amount: t.amount,
+      currency: t.currency,
+      amountReport: t.amountReport,
+      reportCurrency: t.reportCurrency,
+      status: TxStatus.values.firstWhere((s) => s.name == t.status, orElse: () => TxStatus.unknown),
+      subscriptionId: t.subscriptionId,
+      expirationAt: t.expirationAt == null ? null : DateTime.parse(t.expirationAt!).toUtc(),
+      effectiveExpirationAt: d?.effectiveExpirationAt == null
+          ? null
+          : DateTime.parse(d!.effectiveExpirationAt!).toUtc(),
+      gross: d?.gross,
+      tax: d?.tax,
+      commission: d?.commission,
+      proceeds: d?.proceeds,
+      subscription: sub,
+      event: event,
+      updatedAt: DateTime.parse(t.updatedAt).toUtc(),
+    );
+  }
+
+  Future<TxRow?> byKey(String store, String transactionId) async {
+    final t =
+        await (db.select(db.rcTransactions)
+              ..where((r) => r.project.equals(project) & r.store.equals(store) & r.transactionId.equals(transactionId)))
+            .getSingleOrNull();
+    if (t == null) return null;
+    final d =
+        await (db.select(db.rcTxDetails)
+              ..where((r) => r.project.equals(project) & r.store.equals(store) & r.transactionId.equals(transactionId)))
+            .getSingleOrNull();
+    return fromDb(t, d);
+  }
+
+  Future<TxRow?> byPublicId(String publicId) async {
+    final t = await (db.select(
+      db.rcTransactions,
+    )..where((r) => r.project.equals(project) & r.publicId.equals(publicId))).getSingleOrNull();
+    if (t == null) return null;
+    return byKey(t.store, t.transactionId);
+  }
+
+  /// Speichert Zeilen; vorhandene werden gemäß Dedupe-Regeln zusammengeführt.
+  Future<void> upsertAll(Iterable<TxRow> rows) => db.transaction(() async {
+    for (final incoming in dedupeTransactions(rows)) {
+      final existing = await byKey(incoming.store, incoming.transactionId);
+      final row = existing == null ? incoming : dedupeTransactions([existing, incoming]).single;
+      await db
+          .into(db.rcTransactions)
+          .insertOnConflictUpdate(
+            RcTransactionsCompanion.insert(
+              project: project,
+              store: row.store,
+              transactionId: row.transactionId,
+              publicId: row.publicId,
+              customerRef: row.customerRef,
+              product: Value(row.product),
+              purchasedAt: row.purchasedAt.toIso8601String(),
+              date: row.date,
+              type: txTypeCode(row.type),
+              country: Value(row.country),
+              amount: Value(row.amount),
+              currency: Value(row.currency),
+              amountReport: Value(row.amountReport),
+              reportCurrency: Value(row.reportCurrency),
+              status: row.status.name,
+              subscriptionId: Value(row.subscriptionId),
+              expirationAt: Value(row.expirationAt?.toIso8601String()),
+              subscriptionJson: Value(jsonEncode(row.subscription)),
+              updatedAt: row.updatedAt.toIso8601String(),
+            ),
+          );
+      await db
+          .into(db.rcTxDetails)
+          .insertOnConflictUpdate(
+            RcTxDetailsCompanion.insert(
+              project: project,
+              store: row.store,
+              transactionId: row.transactionId,
+              currency: Value(row.currency),
+              gross: Value(row.gross),
+              tax: Value(row.tax),
+              commission: Value(row.commission),
+              proceeds: Value(row.proceeds),
+              eventJson: Value(row.event == null ? null : jsonEncode(row.event)),
+              effectiveExpirationAt: Value(row.effectiveExpirationAt?.toIso8601String()),
+            ),
+          );
+    }
+  });
+
+  // ---- Abfragen ----
+
+  Expression<bool> _where($RcTransactionsTable t, TxFilter f) {
+    Expression<bool> e = t.project.equals(project);
+    if (f.start != null) e = e & t.date.isBiggerOrEqualValue(f.start!);
+    if (f.end != null) e = e & t.date.isSmallerOrEqualValue(f.end!);
+    if (f.store != null) e = e & t.store.equals(f.store!);
+    if (f.type != null) e = e & t.type.equals(txTypeCode(f.type!));
+    if (f.country != null) e = e & t.country.equals(f.country!);
+    final q = f.query.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      final like = '%${q.replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
+      e =
+          e &
+          (t.product.lower().like(like, escapeChar: r'\') |
+              t.transactionId.lower().like(like, escapeChar: r'\') |
+              t.customerRef.lower().like(like, escapeChar: r'\') |
+              t.publicId.lower().like(like, escapeChar: r'\'));
+    }
+    return e;
+  }
+
+  /// Eine Seite der gefilterten Liste, neueste zuerst.
+  Future<List<TxRow>> page(TxFilter f, {int offset = 0, int limit = 50}) async {
+    final rows =
+        await (db.select(db.rcTransactions)
+              ..where((t) => _where(t, f))
+              ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt), (t) => OrderingTerm.desc(t.publicId)])
+              ..limit(limit, offset: offset))
+            .get();
+    return [for (final r in rows) fromDb(r, null)];
+  }
+
+  Stream<int> watchCount(TxFilter f) {
+    final c = db.rcTransactions.publicId.count();
+    final q = db.selectOnly(db.rcTransactions)
+      ..addColumns([c])
+      ..where(_where(db.rcTransactions, f));
+    return q.map((r) => r.read(c) ?? 0).watchSingle();
+  }
+
+  /// Tagesgruppen über alle gefilterten Zeilen (nicht nur geladene).
+  Future<List<TxDayGroup>> dayGroups(TxFilter f) async {
+    final t = db.rcTransactions;
+    final count = t.publicId.count();
+    final report = t.amountReport.sum();
+    final q = db.selectOnly(t)
+      ..addColumns([t.date, count, report])
+      ..where(_where(t, f))
+      ..groupBy([t.date])
+      ..orderBy([OrderingTerm.desc(t.date)]);
+    final base = await q.map((r) => (r.read(t.date)!, r.read(count) ?? 0, r.read(report))).get();
+    final others = await _otherCurrencies(f, byDay: true);
+    return [
+      for (final (date, n, sum) in base)
+        TxDayGroup(date, TxAggregate(count: n, reportSum: sum, otherCurrencies: others[date] ?? const {})),
+    ];
+  }
+
+  Future<TxAggregate> total(TxFilter f) async {
+    final t = db.rcTransactions;
+    final count = t.publicId.count();
+    final report = t.amountReport.sum();
+    final q = db.selectOnly(t)
+      ..addColumns([count, report])
+      ..where(_where(t, f));
+    final r = await q.getSingle();
+    final others = await _otherCurrencies(f, byDay: false);
+    return TxAggregate(count: r.read(count) ?? 0, reportSum: r.read(report), otherCurrencies: others[''] ?? const {});
+  }
+
+  Future<Map<String, Map<String, double>>> _otherCurrencies(TxFilter f, {required bool byDay}) async {
+    final t = db.rcTransactions;
+    final sum = t.amount.sum();
+    final q = db.selectOnly(t)
+      ..addColumns([if (byDay) t.date, t.currency, sum])
+      ..where(_where(t, f) & t.amountReport.isNull() & t.amount.isNotNull() & t.currency.isNotNull())
+      ..groupBy([if (byDay) t.date, t.currency]);
+    final result = <String, Map<String, double>>{};
+    for (final r in await q.get()) {
+      final key = byDay ? r.read(t.date)! : '';
+      (result[key] ??= {})[r.read(t.currency)!] = r.read(sum) ?? 0;
+    }
+    return result;
+  }
+
+  Future<TxFacets> facets() async {
+    final t = db.rcTransactions;
+    Future<List<String>> distinct(GeneratedColumn<String> c) async {
+      final q = db.selectOnly(t, distinct: true)
+        ..addColumns([c])
+        ..where(t.project.equals(project) & c.isNotNull())
+        ..orderBy([OrderingTerm.asc(c)]);
+      return q.map((r) => r.read(c)!).get();
+    }
+
+    return TxFacets(
+      stores: await distinct(t.store),
+      countries: await distinct(t.country),
+      types: (await distinct(t.type)).map(txTypeFromCode).toList(),
+    );
+  }
+}

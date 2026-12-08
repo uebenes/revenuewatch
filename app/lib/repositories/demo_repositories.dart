@@ -1,0 +1,165 @@
+/// Demo-Repositories: nur Speicher, kein Netzwerk, keine Datenbank (demo-mode).
+library;
+
+import 'package:dio/dio.dart';
+
+import '../data/tx_dao.dart';
+import '../domain/periods.dart';
+import '../domain/rc_metrics.dart';
+import '../domain/transactions.dart';
+import '../sources/demo/demo_generator.dart';
+import '../sources/revenuecat/tx_sync.dart';
+import 'repositories.dart';
+
+class DemoRevenueCatRepository implements RevenueCatRepository {
+  DemoRevenueCatRepository(this.data);
+  final DemoData data;
+
+  @override
+  Future<RcOverviewSnapshot?> cachedOverview() async => RcOverviewSnapshot(
+    currency: DemoData.currency,
+    fetchedAt: data.today,
+    mrr: data.overview.mrr,
+    activeSubscriptions: data.overview.activeSubscriptions,
+    activeCustomers28d: data.overview.activeCustomers28d,
+  );
+
+  @override
+  Future<void> fetchOverview() async {}
+
+  @override
+  Future<RcSeriesSnapshot?> cachedSeries(RcMetric metric, DateRange range, Resolution resolution) async {
+    final points = data.rcSeries(chartMetricFor(metric), range, resolution);
+    final expected = bucketsIn(range, resolution).length;
+    return RcSeriesSnapshot(
+      points: points,
+      excluded: (expected - points.length).clamp(0, expected),
+      fetchedAt: data.today,
+      currency: DemoData.currency,
+    );
+  }
+
+  @override
+  Future<void> fetchSeries(RcMetric metric, DateRange range, Resolution resolution) async {}
+}
+
+class DemoAdMobRepository implements AdMobRepository {
+  DemoAdMobRepository(this.data) : _selected = {for (final a in data.adApps) a.appId};
+  final DemoData data;
+  Set<String> _selected;
+
+  @override
+  Future<AdMobSnapshot> snapshot() async => AdMobSnapshot(
+    days: data.adDays(_selected),
+    provisional: data.adProvisionalDays,
+    apps: [
+      for (final a in data.adApps)
+        AdMobApp(
+          appId: a.appId,
+          name: a.name,
+          platform: a.platform,
+          selected: _selected.contains(a.appId),
+          acknowledged: true,
+        ),
+    ],
+    currency: DemoData.currency,
+    currencyMismatch: false,
+    timeZone: DemoData.adTimeZone,
+    lastOk: data.today,
+    lastCompleteDay: data.today.subtract(const Duration(days: 1)),
+    backfillDone: true,
+  );
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<bool> backfillStep() async => false;
+
+  @override
+  Future<void> setSelection(Set<String> appIds) async => _selected = {...appIds};
+}
+
+class DemoTransactionsRepository implements TransactionsRepository {
+  DemoTransactionsRepository(this.data);
+  final DemoData data;
+
+  Iterable<TxRow> _filter(TxFilter f) {
+    final q = f.query.trim().toLowerCase();
+    return data.transactions.where(
+      (t) =>
+          (f.start == null || t.date.compareTo(f.start!) >= 0) &&
+          (f.end == null || t.date.compareTo(f.end!) <= 0) &&
+          (f.store == null || t.store == f.store) &&
+          (f.type == null || t.type == f.type) &&
+          (f.country == null || t.country == f.country) &&
+          (q.isEmpty ||
+              [t.product, t.transactionId, t.customerRef, t.publicId].any((s) => s.toLowerCase().contains(q))),
+    );
+  }
+
+  static TxAggregate _aggregate(Iterable<TxRow> rows) {
+    double? sum;
+    final others = <String, double>{};
+    var n = 0;
+    for (final r in rows) {
+      n++;
+      if (r.amountReport != null) {
+        sum = (sum ?? 0) + r.amountReport!;
+      } else if (r.amount != null && r.currency != null) {
+        others[r.currency!] = (others[r.currency!] ?? 0) + r.amount!;
+      }
+    }
+    return TxAggregate(count: n, reportSum: sum, otherCurrencies: others);
+  }
+
+  @override
+  Future<List<TxRow>> page(TxFilter filter, {int offset = 0, int limit = 50}) async =>
+      _filter(filter).skip(offset).take(limit).toList();
+
+  @override
+  Future<List<TxDayGroup>> dayGroups(TxFilter filter) async {
+    final byDay = <String, List<TxRow>>{};
+    for (final r in _filter(filter)) {
+      (byDay[r.date] ??= []).add(r);
+    }
+    final keys = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+    return [for (final k in keys) TxDayGroup(k, _aggregate(byDay[k]!))];
+  }
+
+  @override
+  Future<TxAggregate> total(TxFilter filter) async => _aggregate(_filter(filter));
+
+  @override
+  Future<TxFacets> facets() async {
+    List<String> sorted(Iterable<String?> v) => v.whereType<String>().toSet().toList()..sort();
+    return TxFacets(
+      stores: sorted(data.transactions.map((t) => t.store)),
+      countries: sorted(data.transactions.map((t) => t.country)),
+      types: data.transactions.map((t) => t.type).toSet().toList()..sort((a, b) => a.index.compareTo(b.index)),
+    );
+  }
+
+  @override
+  Future<TxRow?> detail(String publicId) async {
+    for (final t in data.transactions) {
+      if (t.publicId == publicId) return t;
+    }
+    return null;
+  }
+
+  @override
+  Future<TxCoverage> coverage() async => TxCoverage(
+    lastQuick: data.today,
+    lastFull: data.today,
+    complete: true,
+    resumableFull: false,
+    fullDone: 0,
+    fullTotal: 0,
+    running: false,
+  );
+
+  @override
+  Future<TxSyncResult> sync(TxSyncMode mode, {CancelToken? cancel, void Function(TxSyncProgress)? onProgress}) async =>
+      const TxSyncResult(TxSyncOutcome.completed);
+}

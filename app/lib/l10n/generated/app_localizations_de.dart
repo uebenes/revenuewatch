@@ -1,0 +1,923 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get appTitle => 'RevenueWatch';
+
+  @override
+  String get tabCombined => 'Gesamt';
+
+  @override
+  String get tabRevenueCat => 'RevenueCat';
+
+  @override
+  String get tabAdMob => 'AdMob';
+
+  @override
+  String get tabTransactions => 'Transaktionen';
+
+  @override
+  String get tabSettings => 'Einstellungen';
+
+  @override
+  String get demoBadge => 'DEMO';
+
+  @override
+  String get demoBanner => 'Demo-Modus – synthetische Daten';
+
+  @override
+  String notConnectedTitle(Object source) {
+    return '$source nicht verbunden';
+  }
+
+  @override
+  String notConnectedBody(Object source) {
+    return 'Verbinde $source, um deine Zahlen hier zu sehen.';
+  }
+
+  @override
+  String get connect => 'Verbinden';
+
+  @override
+  String get retry => 'Erneut versuchen';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get save => 'Speichern';
+
+  @override
+  String get delete => 'Löschen';
+
+  @override
+  String get close => 'Schließen';
+
+  @override
+  String get next => 'Weiter';
+
+  @override
+  String get skip => 'Überspringen';
+
+  @override
+  String get done => 'Fertig';
+
+  @override
+  String asOf(Object time) {
+    return 'Stand: $time';
+  }
+
+  @override
+  String offlineAsOf(Object time) {
+    return 'Offline – Stand: $time';
+  }
+
+  @override
+  String get staleHint => 'Aktualisierung fehlgeschlagen – letzter gespeicherter Stand';
+
+  @override
+  String get never => 'nie';
+
+  @override
+  String get loading => 'Wird geladen …';
+
+  @override
+  String get notAvailable => 'nicht verfügbar';
+
+  @override
+  String get unknownValue => 'unbekannt';
+
+  @override
+  String get provisional => 'vorläufig';
+
+  @override
+  String get incomplete => 'unvollständig';
+
+  @override
+  String get noData => 'Keine Daten für diesen Zeitraum';
+
+  @override
+  String get noDataAvailable => 'Keine Daten verfügbar';
+
+  @override
+  String get periodLabel => 'Zeitraum';
+
+  @override
+  String get metricLabel => 'Kennzahl';
+
+  @override
+  String get resolutionLabel => 'Auflösung';
+
+  @override
+  String get periodCurrentMonth => 'Laufender Monat bis gestern';
+
+  @override
+  String get periodLastMonth => 'Letzter Monat';
+
+  @override
+  String get periodDays30 => 'Letzte 30 Tage';
+
+  @override
+  String get periodDays90 => 'Letzte 90 Tage';
+
+  @override
+  String periodMonths(int count) {
+    return 'Letzte $count Monate';
+  }
+
+  @override
+  String get resolutionDay => 'Tag';
+
+  @override
+  String get resolutionWeek => 'Woche';
+
+  @override
+  String get resolutionMonth => 'Monat';
+
+  @override
+  String dateRange(Object end, Object start) {
+    return '$start – $end';
+  }
+
+  @override
+  String get metricGross => 'Bruttoumsatz';
+
+  @override
+  String get metricNet => 'Netto (Modell)';
+
+  @override
+  String get metricNewCustomers => 'Neue Kunden';
+
+  @override
+  String get metricActiveCustomers => 'Aktive Kunden';
+
+  @override
+  String get metricMrr => 'MRR';
+
+  @override
+  String get metricSubscriptions => 'Aktive zahlende Abos';
+
+  @override
+  String get metricChurn => 'Churn-Rate';
+
+  @override
+  String get metricArpu => 'Umsatz pro Nutzer';
+
+  @override
+  String get descGross => 'Abo- und Kaufumsatz nach Erstattungen in der Berichtswährung, wie von RevenueCat gemeldet.';
+
+  @override
+  String get descNet =>
+      'Schätzung: Brutto ÷ (1 + USt.) × (1 − Store-Gebühr) mit deinen gespeicherten Prozentsätzen. Keine Auszahlung und keine Steuerberatung.';
+
+  @override
+  String get descNewCustomers =>
+      'Neu erfasste RevenueCat-Kunden nach Kohortendatum. Keine Installationen und nicht nur zahlende Nutzer.';
+
+  @override
+  String get descActiveCustomers =>
+      'Eindeutige Kunden mit RevenueCat-SDK-Aktivität je Tag, unabhängig vom Kauf. Nur die letzten 28 abgeschlossenen Tage sind zuverlässig verfügbar.';
+
+  @override
+  String get descMrr =>
+      'Monatlich wiederkehrender Umsatz am Ende jeder Periode. Bestandswert – nie über Perioden summiert.';
+
+  @override
+  String get descSubscriptions =>
+      'Aktive zahlende Abos am Ende jeder Periode. Bestandswert; gekündigte Abos bleiben bis zum Zugangsende aktiv.';
+
+  @override
+  String get descChurn =>
+      'Netto-Verlust zahlender Abos ÷ aktive Abos zu Periodenbeginn × 100. Native RevenueCat-Rate je Tag, Woche oder Monat – nie ein Mittel aus Tagesraten.';
+
+  @override
+  String get descArpu =>
+      '30-Tage-ARPU nach Neukundenkohorten: Umsatz an Tag 0–30 je neuem Kunden. Unreife Kohorten sind ausgeschlossen.';
+
+  @override
+  String get metricAdRevenue => 'Werbeeinnahmen';
+
+  @override
+  String get metricEcpm => 'eCPM';
+
+  @override
+  String get metricImpressions => 'Impressionen';
+
+  @override
+  String get metricRequests => 'Anzeigenanfragen';
+
+  @override
+  String get metricMatchRate => 'Match Rate';
+
+  @override
+  String get metricShowRate => 'Show Rate';
+
+  @override
+  String get metricCtr => 'CTR';
+
+  @override
+  String get metricAndroidRevenue => 'Einnahmen Android';
+
+  @override
+  String get metricIosRevenue => 'Einnahmen iOS';
+
+  @override
+  String get descAdRevenue =>
+      'Geschätzte AdMob-Einnahmen der ausgewählten Apps. Keine Store-Gebühren oder USt.-Abzüge.';
+
+  @override
+  String get descEcpm =>
+      'Einnahmen je 1.000 Impressionen, berechnet aus den Summen des Zeitraums (nach Impressionen gewichtet).';
+
+  @override
+  String get descImpressions => 'Tatsächlich ausgelieferte Anzeigenimpressionen.';
+
+  @override
+  String get descRequests => 'Anzahl der Anzeigenanfragen.';
+
+  @override
+  String get descMatchRate =>
+      'Passende Anfragen ÷ Anzeigenanfragen × 100, berechnet aus Summen – nie ein Mittel aus Quoten.';
+
+  @override
+  String get descShowRate => 'Impressionen ÷ passende Anfragen × 100.';
+
+  @override
+  String get descCtr => 'Klicks ÷ Impressionen × 100.';
+
+  @override
+  String get descAndroidRevenue => 'Geschätzte AdMob-Einnahmen der ausgewählten Android-Apps.';
+
+  @override
+  String get descIosRevenue => 'Geschätzte AdMob-Einnahmen der ausgewählten iOS-Apps.';
+
+  @override
+  String get metricInfo => 'Zu dieser Kennzahl';
+
+  @override
+  String get window28 => '28-Tage-Fenster';
+
+  @override
+  String excludedPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unvollständige Perioden ausgeschlossen',
+      one: '1 unvollständige Periode ausgeschlossen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartError => 'Die Kurve konnte nicht geladen werden.';
+
+  @override
+  String chartSemantics(Object end, Object last, Object max, Object metric, Object min, Object start) {
+    return '$metric, $start bis $end. Minimum $min, Maximum $max, letzter Wert $last.';
+  }
+
+  @override
+  String chartPoint(Object date, Object value) {
+    return '$date: $value';
+  }
+
+  @override
+  String get exportCsv => 'CSV exportieren';
+
+  @override
+  String get tileGross => 'Bruttoumsatz';
+
+  @override
+  String get tileNet => 'Netto (Modell)';
+
+  @override
+  String get tileMrr => 'MRR aktuell';
+
+  @override
+  String get tileSubscriptions => 'Aktive Abos';
+
+  @override
+  String get tileActiveCustomers => 'Aktive Kunden (28 Tage)';
+
+  @override
+  String get tileAdRevenue => 'Werbeeinnahmen';
+
+  @override
+  String get tileEcpm => 'eCPM';
+
+  @override
+  String get tileImpressions => 'Impressionen';
+
+  @override
+  String tilePlatformSplit(Object android, Object ios) {
+    return 'Android $android · iOS $ios';
+  }
+
+  @override
+  String get tileTotal => 'Gesamtumsatz';
+
+  @override
+  String get tileSubscriptionShare => 'Abos';
+
+  @override
+  String get tileAdShare => 'Werbung';
+
+  @override
+  String get tileAdSharePercent => 'Werbeanteil';
+
+  @override
+  String get tileChange => 'ggü. Vorperiode';
+
+  @override
+  String netModelLabel(Object fee, Object vat) {
+    return 'Modell · USt. $vat % · Store-Gebühr $fee %';
+  }
+
+  @override
+  String get netModelDisclaimer => 'Schätzung – keine Auszahlung und keine Steuerberatung.';
+
+  @override
+  String appsIncluded(Object selected, Object total) {
+    return '$selected von $total Apps';
+  }
+
+  @override
+  String get admobDelay => 'AdMob-Daten liegen mit einigen Stunden Verzögerung vor; die letzten Tage sind vorläufig.';
+
+  @override
+  String admobTimezone(Object tz) {
+    return 'Berichtstage in $tz';
+  }
+
+  @override
+  String backfillProgress(Object percent) {
+    return 'Historie wird geladen … $percent %';
+  }
+
+  @override
+  String lastCompleteDay(Object date) {
+    return 'Letzter vollständiger Tag: $date';
+  }
+
+  @override
+  String currencyMismatch(Object currency) {
+    return 'AdMob hat Beträge in $currency statt in der Berichtswährung geliefert.';
+  }
+
+  @override
+  String get newAppsHint => 'Neue Apps in deinem AdMob-Konto sind noch nicht einbezogen.';
+
+  @override
+  String historyUnavailable(Object date) {
+    return 'Vor dem $date sind keine Daten verfügbar';
+  }
+
+  @override
+  String get mixedBasisHint =>
+      'Gesamt = gebuchter Abo-Umsatz + geschätzte Werbeeinnahmen. Gemischte Basis, keine Auszahlung.';
+
+  @override
+  String tzHint(Object tz) {
+    return 'AdMob-Tage in $tz, RevenueCat-Tage in UTC';
+  }
+
+  @override
+  String get connectAdMobHint => 'AdMob verbinden, um Werbeeinnahmen einzubeziehen';
+
+  @override
+  String get connectRcHint => 'RevenueCat verbinden, um Abo-Umsätze einzubeziehen';
+
+  @override
+  String currencyDiffers(Object adCurrency, Object rcCurrency) {
+    return 'AdMob-Beträge liegen in $adCurrency, Abos in $rcCurrency vor – es wird keine Summe gebildet.';
+  }
+
+  @override
+  String get basisGross => 'Brutto';
+
+  @override
+  String get basisNet => 'Netto-Modell';
+
+  @override
+  String get firstLoad => 'Deine Daten werden zum ersten Mal geladen …';
+
+  @override
+  String get seriesSubscriptions => 'Abos';
+
+  @override
+  String get seriesAds => 'Werbung';
+
+  @override
+  String txCoverageComplete(Object time) {
+    return 'Vollständig geprüft · $time';
+  }
+
+  @override
+  String get txCoveragePartial => 'Möglicherweise unvollständig – Full-Sync empfohlen';
+
+  @override
+  String txLastQuick(Object time) {
+    return 'Letzter Quick-Sync: $time';
+  }
+
+  @override
+  String get quickSync => 'Quick-Sync';
+
+  @override
+  String get fullSync => 'Full-Sync';
+
+  @override
+  String get fullSyncResume => 'Full-Sync fortsetzen';
+
+  @override
+  String get fullSyncResumeHint => 'Ein Full-Sync wurde unterbrochen.';
+
+  @override
+  String syncProgress(Object done, Object total) {
+    return '$done von $total Kunden geprüft';
+  }
+
+  @override
+  String get syncRunning => 'Synchronisiert …';
+
+  @override
+  String get filterToday => 'Heute';
+
+  @override
+  String get filter7 => '7 Tage';
+
+  @override
+  String get filter30 => '30 Tage';
+
+  @override
+  String get filterAllStores => 'Alle Stores';
+
+  @override
+  String get filterAllTypes => 'Alle Typen';
+
+  @override
+  String get filterAllCountries => 'Alle Länder';
+
+  @override
+  String get searchHint => 'Produkt, Kunde oder Transaktions-ID';
+
+  @override
+  String dayHeader(int count, String sum) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count Zahlungen', one: '1 Zahlung');
+    return '$_temp0 · $sum';
+  }
+
+  @override
+  String totalHeader(int count, String sum) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count Zahlungen', one: '1 Zahlung');
+    return '$_temp0 insgesamt · $sum';
+  }
+
+  @override
+  String otherCurrencyPlus(Object amount) {
+    return '+ $amount';
+  }
+
+  @override
+  String get noTransactions => 'Keine Transaktionen für diesen Filter';
+
+  @override
+  String get loadMore => 'Mehr laden';
+
+  @override
+  String get eventRenewal => 'Verlängerung';
+
+  @override
+  String get eventInitial => 'Erstkauf';
+
+  @override
+  String get eventOneTime => 'Einmalkauf';
+
+  @override
+  String get eventChange => 'Produktwechsel';
+
+  @override
+  String get eventRefund => 'Erstattung';
+
+  @override
+  String get eventUnknown => 'Unbekannt';
+
+  @override
+  String get statusPaid => 'Bezahlt';
+
+  @override
+  String get statusRefunded => 'Erstattet';
+
+  @override
+  String get statusUnknown => 'Status unbekannt';
+
+  @override
+  String get storeApple => 'App Store';
+
+  @override
+  String get storeGoogle => 'Google Play';
+
+  @override
+  String get storeOther => 'Anderer Store';
+
+  @override
+  String get txDetailTitle => 'Transaktion';
+
+  @override
+  String get txIdentifiers => 'Kennungen';
+
+  @override
+  String get txId => 'Transaktions-ID';
+
+  @override
+  String get txCustomer => 'Kunde (pseudonymisiert)';
+
+  @override
+  String get txProduct => 'Produkt';
+
+  @override
+  String get txSubscription => 'Abo-ID';
+
+  @override
+  String get txPurchasedAt => 'Gekauft';
+
+  @override
+  String get txExpiresAt => 'Läuft ab';
+
+  @override
+  String get txEvent => 'Ereignis';
+
+  @override
+  String get txCountry => 'Land';
+
+  @override
+  String get txComponents => 'Anbieterbeträge (Originalwährung)';
+
+  @override
+  String get txGross => 'Brutto';
+
+  @override
+  String get txTax => 'Steuer';
+
+  @override
+  String get txCommission => 'Provision';
+
+  @override
+  String get txProceeds => 'Erlös';
+
+  @override
+  String get txNetModel => 'Netto-Modell';
+
+  @override
+  String get txNetModelUnavailable => 'Nur für Beträge in der Berichtswährung';
+
+  @override
+  String get txSubscriptionState => 'Abo (aktueller Stand)';
+
+  @override
+  String get txSubStatus => 'Status';
+
+  @override
+  String get txAutoRenew => 'Automatische Verlängerung';
+
+  @override
+  String get txAccess => 'Gewährt Zugang';
+
+  @override
+  String get yes => 'Ja';
+
+  @override
+  String get no => 'Nein';
+
+  @override
+  String txIndexAsOf(Object time) {
+    return 'Index-Stand: $time';
+  }
+
+  @override
+  String get settingsConnections => 'Verbindungen';
+
+  @override
+  String get settingsDisplay => 'Anzeige & Berechnung';
+
+  @override
+  String get settingsPrivacy => 'Datenschutz & Sicherheit';
+
+  @override
+  String get settingsAbout => 'Über';
+
+  @override
+  String get rcConnectTitle => 'RevenueCat verbinden';
+
+  @override
+  String get rcKeyLabel => 'Secret-API-Key (v2)';
+
+  @override
+  String get rcGuide =>
+      'Öffne in RevenueCat Projekteinstellungen → API keys und lege einen neuen Secret-Key (API v2) nur mit Lesezugriff auf Charts & Metrics, Kundeninformationen und Projektkonfiguration an. Der Key wird nur im sicheren Speicher deines Geräts abgelegt und nur an api.revenuecat.com gesendet.';
+
+  @override
+  String get rcKeyEmpty => 'Bitte einen Key eingeben.';
+
+  @override
+  String get rcKeyPublic => 'Das ist ein öffentlicher SDK-Key. RevenueWatch benötigt einen Secret-API-Key (v2).';
+
+  @override
+  String get rcKeyFormat => 'Das sieht nicht nach einem Secret-API-Key (v2) aus.';
+
+  @override
+  String get rcKeyInvalid => 'Key ungültig oder ohne Berechtigung';
+
+  @override
+  String get rcNoProjects => 'Mit diesem Key ist kein Projekt zugänglich.';
+
+  @override
+  String get rcChooseProject => 'Projekt wählen';
+
+  @override
+  String get rcProjectSwitchWarn => 'Ein Wechsel auf ein anderes Projekt löscht alle Daten des bisherigen Projekts.';
+
+  @override
+  String get rcCheck => 'Key prüfen';
+
+  @override
+  String get rcDisconnect => 'RevenueCat trennen';
+
+  @override
+  String get rcDisconnectBody =>
+      'Der Key wird entfernt. Sollen die gecachten RevenueCat-Daten und der Transaktionsindex als historischer Stand erhalten bleiben?';
+
+  @override
+  String get disconnectKeep => 'Daten behalten';
+
+  @override
+  String get disconnectDelete => 'Daten löschen';
+
+  @override
+  String get historicalBadge => 'Getrennt – historischer Stand';
+
+  @override
+  String get rcReauth => 'Key ungültig – erneut verbinden';
+
+  @override
+  String get reconnect => 'Erneut verbinden';
+
+  @override
+  String get project => 'Projekt';
+
+  @override
+  String get apiKey => 'API-Key';
+
+  @override
+  String get reportCurrency => 'Berichtswährung';
+
+  @override
+  String get reportCurrencyHint =>
+      'RevenueCat-Kennzahlen werden in dieser Währung angefordert. Ein Wechsel lädt sie neu.';
+
+  @override
+  String get admobConnectTitle => 'AdMob verbinden';
+
+  @override
+  String get admobConnectBody =>
+      'Melde dich mit Google an und erlaube den lesenden Zugriff auf AdMob-Berichte. In RevenueWatch wird kein Passwort eingegeben.';
+
+  @override
+  String get admobScopeDenied => 'Der Zugriff auf AdMob-Berichte ist nötig, um deine Werbeeinnahmen zu zeigen.';
+
+  @override
+  String get admobNoAccount => 'Kein AdMob-Konto für dieses Google-Konto gefunden';
+
+  @override
+  String admobConfirm(Object currency, Object id, Object tz) {
+    return 'Publisher $id · $currency · $tz';
+  }
+
+  @override
+  String get admobChooseApps => 'Einbezogene Apps';
+
+  @override
+  String get admobMinOneApp => 'Mindestens eine App auswählen';
+
+  @override
+  String get admobPermissionMissing => 'Berechtigung fehlt';
+
+  @override
+  String get admobReauth => 'AdMob-Zugriff abgelaufen – erneut verbinden';
+
+  @override
+  String admobAccountSwitch(Object id) {
+    return 'Dieses Google-Konto gehört zu einem anderen AdMob-Konto ($id). Bisherige AdMob-Daten ersetzen?';
+  }
+
+  @override
+  String get admobReplace => 'Daten ersetzen';
+
+  @override
+  String get admobLocalDisconnect => 'Lokal getrennt – Widerruf bei Google nicht bestätigt';
+
+  @override
+  String get googlePermissions => 'Google-Kontoberechtigungen öffnen';
+
+  @override
+  String get admobDisconnect => 'AdMob trennen';
+
+  @override
+  String get admobDisconnectBody =>
+      'Der Zugriff wird bei Google widerrufen. Sollen die gecachten AdMob-Daten als historischer Stand erhalten bleiben?';
+
+  @override
+  String get publisherId => 'Publisher-ID';
+
+  @override
+  String get currency => 'Währung';
+
+  @override
+  String get timezone => 'Zeitzone';
+
+  @override
+  String get lastFetch => 'Letzter Abruf';
+
+  @override
+  String lastError(Object kind, Object time) {
+    return 'Letzter Fehler: $kind, $time';
+  }
+
+  @override
+  String get statusConnected => 'Verbunden';
+
+  @override
+  String get statusNotConnected => 'Nicht verbunden';
+
+  @override
+  String get errAuth => 'Autorisierung';
+
+  @override
+  String get errForbidden => 'Berechtigung';
+
+  @override
+  String get errRateLimit => 'Vorübergehend zu viele Anfragen';
+
+  @override
+  String get errNetwork => 'Netzwerk';
+
+  @override
+  String get errServer => 'Server';
+
+  @override
+  String get errInvalid => 'Ungültige Antwort';
+
+  @override
+  String get errUnknown => 'Unbekannt';
+
+  @override
+  String get netModelTitle => 'Netto-Modell';
+
+  @override
+  String get vatLabel => 'Umsatzsteuer (%)';
+
+  @override
+  String get feeLabel => 'Store-Gebühr (%)';
+
+  @override
+  String get invalidPercent => 'Wert zwischen 0 und 100 eingeben';
+
+  @override
+  String get language => 'Sprache';
+
+  @override
+  String get systemLanguage => 'Systemsprache';
+
+  @override
+  String get backgroundRefresh => 'Hintergrund-Aktualisierung';
+
+  @override
+  String get backgroundRefreshDesc => 'Etwa stündlich, wenn das System es zulässt';
+
+  @override
+  String get appLock => 'App-Sperre';
+
+  @override
+  String get appLockDesc => 'Face ID, Fingerabdruck oder Geräte-Code verlangen';
+
+  @override
+  String get privacyPolicy => 'Datenschutzerklärung';
+
+  @override
+  String get terms => 'Nutzungsbedingungen';
+
+  @override
+  String get deleteAll => 'Alle lokalen Daten löschen';
+
+  @override
+  String get deleteAllBody =>
+      'Entfernt Cache, Transaktionsindex, Sync-Zustände und alle Zugangsdaten. Premium bleibt aktiv.';
+
+  @override
+  String get demoStart => 'Demo ansehen';
+
+  @override
+  String get demoEnd => 'Echte Daten verbinden';
+
+  @override
+  String get demoActive => 'Demo-Modus ist aktiv';
+
+  @override
+  String get premium => 'Premium';
+
+  @override
+  String get removeAds => 'Werbung entfernen';
+
+  @override
+  String get rateApp => 'App bewerten';
+
+  @override
+  String get sendFeedback => 'Feedback senden';
+
+  @override
+  String get adPrivacyOptions => 'Datenschutzoptionen für Werbung';
+
+  @override
+  String get syncStatus => 'Sync-Status';
+
+  @override
+  String get welcomeTitle => 'Alle App-Umsätze auf einen Blick';
+
+  @override
+  String get welcomeBody =>
+      'Abos aus RevenueCat und Werbeeinnahmen aus AdMob – gemeinsam, nur lesend und offline nutzbar.';
+
+  @override
+  String get noBackend => 'Kein eigenes Backend – deine Daten bleiben auf deinem Gerät.';
+
+  @override
+  String get onboardingRcBody => 'Verbinde dein RevenueCat-Projekt mit einem Secret-Key mit Leserechten.';
+
+  @override
+  String get onboardingAdBody => 'Verbinde dein AdMob-Konto über die Google-Anmeldung.';
+
+  @override
+  String get onboardingNeedOne => 'Verbinde mindestens eine Quelle oder sieh dir die Demo an.';
+
+  @override
+  String get premiumTitle => 'RevenueWatch Premium';
+
+  @override
+  String get premiumBody =>
+      'Einmaliger Kauf, gilt dauerhaft. Entfernt alle Werbung und unterstützt die Weiterentwicklung. Alle Funktionen bleiben kostenlos.';
+
+  @override
+  String buy(Object price) {
+    return 'Für $price kaufen';
+  }
+
+  @override
+  String get restorePurchases => 'Käufe wiederherstellen';
+
+  @override
+  String get purchasePending => 'Kauf ausstehend';
+
+  @override
+  String get purchaseThanks => 'Danke! Premium ist aktiv.';
+
+  @override
+  String get nothingToRestore => 'Kein Kauf gefunden';
+
+  @override
+  String get purchaseError => 'Der Kauf konnte nicht abgeschlossen werden. Bitte später erneut versuchen.';
+
+  @override
+  String get premiumActive => 'Premium aktiv – danke!';
+
+  @override
+  String get priceUnavailable => 'Preis derzeit nicht verfügbar';
+
+  @override
+  String get lockedTitle => 'RevenueWatch ist gesperrt';
+
+  @override
+  String get unlock => 'Entsperren';
+
+  @override
+  String get unlockReason => 'Entsperren, um deine Umsätze zu sehen';
+
+  @override
+  String get feedbackSubject => 'RevenueWatch-Feedback';
+
+  @override
+  String get csvDemoNote => 'DEMO – synthetische Daten';
+
+  @override
+  String get unitPercent => 'Prozent';
+
+  @override
+  String get unitCount => 'Anzahl';
+}

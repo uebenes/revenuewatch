@@ -1,0 +1,271 @@
+/// AdMob-Synchronisierung (admob-reporting, design.md D8).
+///
+/// - Upsert je (Publisher, App, Plattform, Tag): Wiederholung ersetzt, addiert nie
+/// - bei jedem Abruf die letzten 7 Tage neu (Korrekturen)
+/// - Backfill rückwärts in Monatsblöcken bis 24 Monate, Cursor in der DB
+/// - leere Berichte löschen nie gespeicherte Werte
+/// - Fehler: letzter Stand bleibt, Fehlerklasse und Zeitpunkt werden gespeichert
+library;
+
+import 'package:drift/drift.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../core/errors.dart';
+import '../../core/rate_limiter.dart';
+import '../../data/database.dart';
+import '../../domain/periods.dart';
+import 'admob_client.dart';
+
+const correctionDays = 7;
+const backfillMonths = 24;
+
+bool _tzReady = false;
+
+/// Heutiges Datum in der Reporting-Zeitzone des Kontos.
+DateTime todayInZone(String? zone, DateTime nowUtc) {
+  if (!_tzReady) {
+    tzdata.initializeTimeZones();
+    _tzReady = true;
+  }
+  tz.Location loc;
+  try {
+    loc = tz.getLocation(zone ?? 'UTC');
+  } catch (_) {
+    loc = tz.UTC;
+  }
+  final local = tz.TZDateTime.from(nowUtc.toUtc(), loc);
+  return DateTime.utc(local.year, local.month, local.day);
+}
+
+class AdMobSyncResult {
+  const AdMobSyncResult({required this.newRows, required this.currencyMismatch});
+  final int newRows;
+  final bool currencyMismatch;
+}
+
+class AdMobSync {
+  AdMobSync({required this.db, required this.client, required this.publisherId, required this.currency, Clock? clock})
+    : clock = clock ?? const SystemClock();
+
+  final AppDatabase db;
+  final AdMobClient client;
+  final String publisherId;
+
+  /// Angeforderte Berichtswährung.
+  final String currency;
+  final Clock clock;
+
+  Future<AdmobSyncStateData?> state() =>
+      (db.select(db.admobSyncState)..where((t) => t.publisher.equals(publisherId))).getSingleOrNull();
+
+  Future<DateTime> _today() async => todayInZone((await state())?.timezone, clock.now());
+
+  /// Lädt die letzten [correctionDays] Tage inklusive heute neu.
+  Future<AdMobSyncResult> refreshRecent() async {
+    final today = await _today();
+    final range = DateRange(today.subtract(const Duration(days: correctionDays - 1)), today);
+    return _guard(() async {
+      final r = await _fetchAndStore(range, today: today);
+      final s = await state();
+      await _updateState(
+        AdmobSyncStateCompanion(
+          lastOk: Value(clock.now().millisecondsSinceEpoch),
+          lastError: const Value(null),
+          lastErrorAt: const Value(null),
+          lastCompleteDay: Value(isoDate(today.subtract(const Duration(days: 1)))),
+          backfillCursor: s?.backfillCursor == null ? Value(isoDate(range.start)) : const Value.absent(),
+        ),
+      );
+      return r;
+    });
+  }
+
+  /// Ein Backfill-Schritt (ein Monatsblock rückwärts). Gibt false zurück,
+  /// wenn der Backfill abgeschlossen ist.
+  Future<bool> backfillStep() async {
+    final s = await state();
+    if (s == null || s.backfillDone) return false;
+    final today = await _today();
+    final limit = addMonths(DateTime.utc(today.year, today.month, 1), -backfillMonths);
+    final cursor = s.backfillCursor == null ? today : parseIsoDate(s.backfillCursor!);
+    if (!cursor.isAfter(limit)) {
+      await _finishBackfill();
+      return false;
+    }
+    final end = cursor.subtract(const Duration(days: 1));
+    var start = DateTime.utc(end.year, end.month, 1);
+    if (start.isBefore(limit)) start = limit;
+    final range = DateRange(start, end);
+    return _guard(() async {
+      final r = await _fetchAndStore(range, today: today, backfill: true);
+      final reachedLimit = !start.isAfter(limit);
+      await _updateState(
+        AdmobSyncStateCompanion(
+          backfillCursor: Value(isoDate(start)),
+          lastOk: Value(clock.now().millisecondsSinceEpoch),
+          lastError: const Value(null),
+          lastErrorAt: const Value(null),
+        ),
+      );
+      // Zwölf leere Monate in Folge: das Konto hat davor keine Daten.
+      if (reachedLimit || (r.newRows == 0 && await _emptyMonthsBefore(start) >= 12)) {
+        await _finishBackfill();
+        return false;
+      }
+      return true;
+    });
+  }
+
+  Future<int> _emptyMonthsBefore(DateTime start) async {
+    final oldest = await _oldestDataDay();
+    if (oldest == null) return monthsBetween(start, await _today());
+    return monthsBetween(start, oldest);
+  }
+
+  Future<DateTime?> _oldestDataDay() async {
+    final q = db.selectOnly(db.admobDaily)
+      ..addColumns([db.admobDaily.date.min()])
+      ..where(db.admobDaily.publisher.equals(publisherId));
+    final v = await q.map((r) => r.read(db.admobDaily.date.min())).getSingleOrNull();
+    return v == null ? null : parseIsoDate(v);
+  }
+
+  /// Tage vor dem ersten Tag mit Daten gelten als „keine Daten verfügbar“.
+  Future<void> _finishBackfill() async {
+    final oldest = await _oldestDataDay();
+    await db.transaction(() async {
+      final del = db.delete(db.admobCoverage)..where((t) => t.publisher.equals(publisherId));
+      if (oldest != null) del.where((t) => t.date.isSmallerThanValue(isoDate(oldest)));
+      if (oldest != null) await del.go();
+      await _updateState(
+        AdmobSyncStateCompanion(
+          backfillDone: const Value(true),
+          oldestData: Value(oldest == null ? null : isoDate(oldest)),
+        ),
+      );
+    });
+  }
+
+  Future<T> _guard<T>(Future<T> Function() body) async {
+    try {
+      return await body();
+    } on SourceException catch (e) {
+      if (e.kind != ErrorKind.cancelled) {
+        await _updateState(
+          AdmobSyncStateCompanion(
+            lastError: Value(e.kind.name),
+            lastErrorAt: Value(clock.now().millisecondsSinceEpoch),
+          ),
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _updateState(AdmobSyncStateCompanion c) async {
+    final existing = await state();
+    if (existing == null) {
+      await db.into(db.admobSyncState).insert(c.copyWith(publisher: Value(publisherId)));
+    } else {
+      await (db.update(db.admobSyncState)..where((t) => t.publisher.equals(publisherId))).write(c);
+    }
+  }
+
+  /// Ruft den Bericht ab und schreibt ihn in einer Transaktion.
+  Future<AdMobSyncResult> _fetchAndStore(DateRange range, {required DateTime today, bool backfill = false}) async {
+    final report = await client.networkReport(publisherId: publisherId, range: range, currency: currency);
+    final now = clock.now().millisecondsSinceEpoch;
+    final provisionalFrom = today.subtract(const Duration(days: correctionDays - 1));
+    var newRows = 0;
+    await db.transaction(() async {
+      final existingApps = {
+        for (final a in await (db.select(db.admobApps)..where((t) => t.publisher.equals(publisherId))).get())
+          a.appId: a,
+      };
+      final initialized = existingApps.isNotEmpty || await db.getSetting('admob_apps_initialized:$publisherId') != null;
+      final customized = await db.getSetting('admob_selection_custom:$publisherId') != null;
+      // Neue Apps im laufenden Konto werden nicht automatisch einbezogen; im
+      // Backfill gefundene ältere Apps gelten als Teil der Erstauswahl, solange
+      // der Nutzer die Auswahl nicht angepasst hat.
+      final autoSelect = backfill ? !customized : !initialized;
+      for (final r in report.rows) {
+        final key = isoDate(r.date);
+        final before =
+            await (db.select(db.admobDaily)..where(
+                  (t) =>
+                      t.publisher.equals(publisherId) &
+                      t.appId.equals(r.appId) &
+                      t.platform.equals(r.platform) &
+                      t.date.equals(key),
+                ))
+                .getSingleOrNull();
+        if (before == null) newRows++;
+        await db
+            .into(db.admobDaily)
+            .insertOnConflictUpdate(
+              AdmobDailyCompanion.insert(
+                publisher: publisherId,
+                appId: r.appId,
+                platform: r.platform,
+                date: key,
+                earningsMicros: Value(r.earningsMicros),
+                currency: report.currency,
+                impressions: Value(r.impressions),
+                requests: Value(r.requests),
+                matched: Value(r.matched),
+                clicks: Value(r.clicks),
+                provisional: Value(!r.date.isBefore(provisionalFrom)),
+                fetchedAt: now,
+              ),
+            );
+        final known = existingApps[r.appId];
+        if (known == null) {
+          final app = AdmobAppsCompanion.insert(
+            publisher: publisherId,
+            appId: r.appId,
+            name: r.appName,
+            platform: r.platform,
+            selected: Value(autoSelect),
+            acknowledged: Value(autoSelect),
+          );
+          await db.into(db.admobApps).insert(app);
+          existingApps[r.appId] = AdmobApp(
+            publisher: publisherId,
+            appId: r.appId,
+            name: r.appName,
+            platform: r.platform,
+            selected: autoSelect,
+            acknowledged: autoSelect,
+          );
+        } else if (known.name != r.appName && r.appName != r.appId) {
+          await (db.update(db.admobApps)..where((t) => t.publisher.equals(publisherId) & t.appId.equals(r.appId)))
+              .write(AdmobAppsCompanion(name: Value(r.appName)));
+        }
+      }
+      // Ältere Tage werden endgültig, sobald sie aus der Korrekturfrist fallen.
+      await (db.update(db.admobDaily)
+            ..where((t) => t.publisher.equals(publisherId) & t.date.isSmallerThanValue(isoDate(provisionalFrom))))
+          .write(const AdmobDailyCompanion(provisional: Value(false)));
+      for (final d in daysIn(range)) {
+        await db
+            .into(db.admobCoverage)
+            .insertOnConflictUpdate(
+              AdmobCoverageCompanion.insert(
+                publisher: publisherId,
+                date: isoDate(d),
+                provisional: Value(!d.isBefore(provisionalFrom)),
+              ),
+            );
+      }
+      await (db.update(db.admobCoverage)
+            ..where((t) => t.publisher.equals(publisherId) & t.date.isSmallerThanValue(isoDate(provisionalFrom))))
+          .write(const AdmobCoverageCompanion(provisional: Value(false)));
+      if (report.rows.isNotEmpty) {
+        await db.setSetting('admob_apps_initialized:$publisherId', '1');
+      }
+      await _updateState(AdmobSyncStateCompanion(currency: Value(report.currency)));
+    });
+    return AdMobSyncResult(newRows: newRows, currencyMismatch: report.currencyMismatch);
+  }
+}

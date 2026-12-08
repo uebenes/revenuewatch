@@ -1,0 +1,143 @@
+/// Zentrale Provider (design.md D1/D2). Der Demo-Modus tauscht alle
+/// Repository-Provider auf Demo-Implementierungen; echte Clients werden dann
+/// nie erzeugt.
+library;
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/rate_limiter.dart';
+import '../core/secret_store.dart';
+import '../data/database.dart';
+import '../domain/net_model.dart';
+import '../repositories/demo_repositories.dart';
+import '../repositories/real_repositories.dart';
+import '../repositories/repositories.dart';
+import '../sources/admob/admob_auth.dart';
+import '../sources/admob/admob_client.dart';
+import '../sources/admob/admob_sync.dart';
+import '../sources/demo/demo_generator.dart';
+import '../sources/revenuecat/rc_client.dart';
+import '../sources/revenuecat/tx_sync.dart';
+import 'settings.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError('in main überschrieben'));
+final secretStoreProvider = Provider<SecretStore>((ref) => PlatformSecretStore());
+final clockProvider = Provider<Clock>((ref) => const SystemClock());
+final appVersionProvider = Provider<String>(
+  (ref) => const String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0'),
+);
+final initialSettingsProvider = Provider<AppSettings>((ref) => const AppSettings());
+
+/// Erzeugt Netzwerk-Clients. In Tests überschreibbar (zählt Instanzen).
+class NetworkClientFactory {
+  const NetworkClientFactory();
+  RevenueCatClient revenueCat({required String apiKey, String? projectId}) =>
+      RevenueCatClient(apiKey: apiKey, projectId: projectId);
+  AdMobClient adMob(TokenProvider token) => AdMobClient(token: token);
+}
+
+final networkClientFactoryProvider = Provider<NetworkClientFactory>((ref) => const NetworkClientFactory());
+
+final adMobAuthProvider = Provider<AdMobAuth>(
+  (ref) => GoogleAdMobAuth(
+    clientId: const String.fromEnvironment('GOOGLE_IOS_CLIENT_ID').isEmpty
+        ? null
+        : const String.fromEnvironment('GOOGLE_IOS_CLIENT_ID'),
+  ),
+);
+
+class SettingsController extends Notifier<AppSettings> {
+  @override
+  AppSettings build() => ref.read(initialSettingsProvider);
+
+  Future<void> update(AppSettings Function(AppSettings) change) async {
+    state = change(state);
+    await SettingsStore(ref.read(databaseProvider)).save(state);
+  }
+
+  Future<void> setNetModel(NetModel m) => update((s) => s.copyWith(netModel: m));
+
+  Future<void> setArea(AppArea area) => update((s) => s.copyWith(area: area));
+
+  Future<void> setSelection(AppArea area, AreaSelection selection) =>
+      update((s) => s.copyWith(selections: {...s.selections, area: selection}));
+}
+
+final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
+
+final demoModeProvider = Provider<bool>((ref) => ref.watch(settingsProvider.select((s) => s.demoMode)));
+
+/// Gespeicherte Kennzahl/Zeitraum/Auflösung je Bereich.
+final selectionProvider = Provider.family<AreaSelection, AppArea>(
+  (ref, area) => ref.watch(settingsProvider.select((s) => s.selections[area] ?? defaultSelections[area]!)),
+);
+
+/// Platz für den Werbebanner zwischen Inhalt und Navigation (in-app-advertising).
+/// `null` → der Platz entfällt.
+final bannerSlotProvider = Provider<Widget?>((ref) => null);
+
+final netModelProvider = Provider<NetModel>((ref) => ref.watch(settingsProvider.select((s) => s.netModel)));
+
+final demoDataProvider = Provider<DemoData>(
+  (ref) => generateDemoData(appVersion: ref.watch(appVersionProvider), now: ref.read(clockProvider).now()),
+);
+
+/// Gemeinsamer RevenueCat-Client je Installation (Key aus dem sicheren Speicher).
+final _rcClientProvider = FutureProvider<RevenueCatClient>((ref) async {
+  final rc = ref.watch(settingsProvider.select((s) => s.rc));
+  final key = await ref.read(secretStoreProvider).read(SecretKey.revenueCatKey);
+  if (rc == null || key == null) throw StateError('RevenueCat nicht verbunden');
+  return ref.read(networkClientFactoryProvider).revenueCat(apiKey: key, projectId: rc.projectId);
+});
+
+final revenueCatRepositoryProvider = Provider<RevenueCatRepository?>((ref) {
+  if (ref.watch(demoModeProvider)) return DemoRevenueCatRepository(ref.watch(demoDataProvider));
+  final s = ref.watch(settingsProvider);
+  if (s.rc == null || s.rcStatus == SourceStatus.none) return null;
+  return RealRevenueCatRepository(
+    db: ref.watch(databaseProvider),
+    project: s.rc!.projectId,
+    currency: s.reportCurrency,
+    client: () => ref.read(_rcClientProvider.future),
+    clock: ref.read(clockProvider),
+  );
+});
+
+final transactionsRepositoryProvider = Provider<TransactionsRepository?>((ref) {
+  if (ref.watch(demoModeProvider)) return DemoTransactionsRepository(ref.watch(demoDataProvider));
+  final s = ref.watch(settingsProvider);
+  if (s.rc == null || s.rcStatus == SourceStatus.none) return null;
+  final db = ref.watch(databaseProvider);
+  return RealTransactionsRepository(
+    db: db,
+    project: s.rc!.projectId,
+    syncFactory: () async => TxSync(
+      db: db,
+      client: await ref.read(_rcClientProvider.future),
+      project: s.rc!.projectId,
+      reportCurrency: s.reportCurrency,
+      owner: 'app-${identityHashCode(ref)}',
+      clock: ref.read(clockProvider),
+    ),
+  );
+});
+
+final adMobRepositoryProvider = Provider<AdMobRepository?>((ref) {
+  if (ref.watch(demoModeProvider)) return DemoAdMobRepository(ref.watch(demoDataProvider));
+  final s = ref.watch(settingsProvider);
+  if (s.adMob == null || s.adMobStatus == SourceStatus.none) return null;
+  final db = ref.watch(databaseProvider);
+  final publisher = s.adMob!.publisherId;
+  return RealAdMobRepository(
+    db: db,
+    publisherId: publisher,
+    sync: () async => AdMobSync(
+      db: db,
+      client: ref.read(networkClientFactoryProvider).adMob(adMobTokenProvider(ref.read(adMobAuthProvider))),
+      publisherId: publisher,
+      currency: s.reportCurrency,
+      clock: ref.read(clockProvider),
+    ),
+  );
+});
