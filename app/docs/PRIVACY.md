@@ -54,6 +54,6 @@ Nicht erhoben: Name, E-Mail, Finanzdaten, Kontakte, Fotos, genauer Standort.
 
 ## Offene Punkte vor dem Release
 
-- Datenschutzerklärung (Task 1.5) muss diese Datenflüsse in gleicher Form beschreiben.
+- Datenschutzerklärung (`app-store-release` 2.1) muss diese Datenflüsse in gleicher Form beschreiben.
 - Angaben gegen die aktuellen SDK-Dokumentationen abgleichen: Google Mobile Ads (Data disclosure für Play und App Store) und RevenueCat (App Privacy).
-- ATT-Abfrage unter iOS (Task 15.2) muss vor der Angabe „Tracking“ umgesetzt und geprüft sein.
+- ATT-Abfrage unter iOS (`app-store-release` 3.2) muss vor der Angabe „Tracking“ umgesetzt und geprüft sein.

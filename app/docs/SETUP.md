@@ -44,12 +44,12 @@ Optionale Schlüssel in derselben Datei (fehlt ein Wert, wird der zugehörige Ei
 
 | Schlüssel | Wirkung |
 |---|---|
-| `PRIVACY_URL` | Link „Datenschutzerklärung“ in Onboarding und Einstellungen (Task 1.5) |
+| `PRIVACY_URL` | Link „Datenschutzerklärung“ in Onboarding und Einstellungen (`app-store-release` 2.1) |
 | `TERMS_URL` | Link „Nutzungsbedingungen“ in Onboarding und Einstellungen |
 | `SUPPORT_EMAIL` | Eintrag „Feedback senden“ (vorbereitete Mail mit Version, Plattform, Sprache) |
 | `APP_STORE_ID` | numerische App-Store-ID; nötig, damit „App bewerten“ unter iOS die Store-Seite öffnet |
 | `APP_VERSION` | angezeigte Version (sonst `1.0.0`) |
-| `RC_SDK_KEY_ANDROID` / `RC_SDK_KEY_IOS` | öffentliche SDK-Keys (`goog_…`/`appl_…`) des **RevenueWatch-eigenen** RevenueCat-Projekts für den Premium-Kauf (Task 1.7). Fehlen sie, ist „Werbung entfernen“ ausgeblendet. Nicht mit dem Secret Key aus der Nutzerverbindung verwechseln. |
+| `RC_SDK_KEY_ANDROID` / `RC_SDK_KEY_IOS` | öffentliche SDK-Keys (`goog_…`/`appl_…`) des **RevenueWatch-eigenen** RevenueCat-Projekts für den Premium-Kauf (`app-store-release` 1.5). Fehlen sie, ist „Werbung entfernen“ ausgeblendet. Nicht mit dem Secret Key aus der Nutzerverbindung verwechseln. |
 | `ADMOB_BANNER_ANDROID` / `ADMOB_BANNER_IOS` | Banner-Ad-Unit-IDs dieser App. Debug-Builds nutzen immer Googles Test-Units. Release-Builds ohne Wert zeigen keine Werbung und fragen keine Einwilligung ab. |
 | `UMP_DEBUG_EEA` | `true`: Einwilligungsformular wie im EWR erzwingen (nur Testgeräte) |
 | `UMP_TEST_DEVICE` | Testgeräte-Hash für UMP (steht beim ersten Start im Log) |
@@ -111,7 +111,7 @@ Kampagnendaten).
 **Wichtig im Status „Testing“:** Google lässt Autorisierungen von Testnutzern nach **7 Tagen**
 ablaufen. Die App meldet dann „AdMob-Zugriff abgelaufen – erneut verbinden“; das ist im Testbetrieb
 normal. Höchstens 100 Testnutzer. Für den öffentlichen Store-Betrieb muss der
-Zustimmungsbildschirm veröffentlicht und ggf. von Google geprüft werden (Task 17.x).
+Zustimmungsbildschirm veröffentlicht und ggf. von Google geprüft werden (`app-store-release` 2.2).
 
 ## RevenueCat
 

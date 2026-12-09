@@ -59,7 +59,7 @@ Produkt- und Markennamen werden nie übersetzt: RevenueWatch, RevenueCat, AdMob,
 
 ## Prüfung durch Muttersprachler
 
-Die Übersetzungen außer de/en wurden maschinell vorbereitet. Vor dem Release müssen Muttersprachler sie prüfen (Task 17.5). Dabei gilt:
+Die Übersetzungen außer de/en wurden maschinell vorbereitet. Vor dem Release müssen Muttersprachler sie prüfen (`app-store-release` 6.1). Dabei gilt:
 
 - Bildschirmfotos im Demo-Modus je Sprache durchgehen (Fokus auf gekürzte Texte).
 - Korrekturen in der jeweiligen ARB-Datei vornehmen, danach die Schritte 3–5 oben wiederholen.

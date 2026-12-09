@@ -56,7 +56,7 @@ Die Läufe benötigen knapp eine Minute, weil der Client das RevenueCat-Limit f�
 (25 Anfragen/Minute) einhält. Ausgaben enthalten keine Keys.
 
 AdMob-Live-Prüfungen erfolgen manuell in der App (OAuth benötigt eine interaktive Anmeldung), siehe
-Task 17.3 bzw. `VERIFICATION.md`.
+`app-store-release` 5.3 bzw. `VERIFICATION.md`.
 
 ## Hintergrund-Aktualisierung manuell prüfen
 

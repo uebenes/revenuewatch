@@ -2,20 +2,14 @@
 
 ## 1. Projekt-Setup und externe Konfiguration
 
-- [ ] 1.1 Flutter-Projekt unter `app/` anlegen (iOS und Android, Org-/Bundle-ID-Platzhalter, min. iOS 15 / Android API 24); prüfen, dass `flutter run` auf Emulator und Simulator ein leeres Gerüst startet
+- [x] 1.1 Flutter-Projekt unter `app/` anlegen (iOS und Android, Org-/Bundle-ID-Platzhalter, min. iOS 15 / Android API 24); `flutter run` startet auf dem Android-Emulator (Start im iOS-Simulator → `app-store-release` 1.1)
 - [x] 1.2 Abhängigkeiten aufnehmen (riverpod, drift/sqlite3_flutter_libs, flutter_secure_storage, dio, google_sign_in ≥ 7, google_mobile_ads, purchases_flutter, in_app_review, workmanager, local_auth, intl, share_plus) und Lints (`flutter_lints`, strikte Analyse) konfigurieren; `flutter analyze` läuft ohne Befunde
-- [ ] 1.3 CI-Pipeline (z. B. GitHub Actions) für `flutter analyze`, `flutter test` und Debug-Builds beider Plattformen einrichten; ein Testlauf auf einem Branch ist grün
-- [ ] 1.4 Google-Cloud-Projekt mit aktivierter AdMob API, OAuth-Consent-Screen (Scope `admob.readonly`), nativen OAuth-Clients für iOS und Android (SHA-1 von Debug- und Release-Signatur) und Web-Client (`serverClientId`) anlegen; Konfiguration ohne Secrets unter `app/docs/SETUP.md` dokumentieren
-- [ ] 1.5 Datenschutzerklärung und Nutzungsbedingungen (mindestens DE/EN) als statische Seite veröffentlichen und die Google-Verifizierung des Consent-Screens beantragen; URLs in `app/docs/SETUP.md` festhalten
-- [ ] 1.6 Spike Google-Autorisierung: mit google_sign_in v7 `admob.readonly` autorisieren, `accounts.list` abrufen und stille Erneuerung nach Token-Ablauf auf iOS und Android über mindestens drei Tage nachweisen; Ergebnis und ggf. Wechsel auf den AppAuth-Fallback unter iOS in `design.md` (D5) festhalten
-- [ ] 1.7 RevenueWatch-eigenes RevenueCat-Projekt (Produkt `revenuewatch_premium`, Entitlement `premium`) sowie AdMob-App mit Banner-Ad-Units für iOS und Android anlegen; IDs als `--dart-define`-Konfiguration dokumentieren, Test-Ad-Units für Debug
 
 ## 2. App-Shell und Gestaltung
 
 - [x] 2.1 Midnight-Glass-Theme (Farben aus `poc/static/dark-glass.css`, Typografie, Glass-Flächen, Statusfarben mit Text/Icon) als `ThemeData` umsetzen; Golden-Test eines Beispielscreens
 - [x] 2.2 Fünf-Tab-Navigation (Gesamt, RevenueCat, AdMob, Transaktionen, Einstellungen) mit Bannerslot zwischen Inhalt und Navigation sowie Wiederherstellung von Bereich, Kennzahl und Zeitraum umsetzen; Widget-Test für Start in Gesamt und Wiederherstellung
 - [x] 2.3 Zustand „Quelle nicht verbunden“ mit Verbinden-Aktion als wiederverwendbares Widget; Widget-Test, dass keine Nullkurve gerendert wird
-- [ ] 2.4 App-Icons aus `logo.svg` (04A) erzeugen: iOS opak ohne Rundung, Android Adaptive Icon mit Vorder-/Hintergrund; Logo im App-Kopf als dekoratives Bild; visuelle Prüfung auf beiden Launchern
 - [x] 2.5 Barrierefreiheit: 44-dp-Mindestziele, Textskalierung bis 200 %, „Bewegung reduzieren“, Semantik der Wortmarke; Widget-Tests mit `meetsGuideline` (Tap-Target, Kontrast) und Test bei 360 dp ohne Overflow
 
 ## 3. Lokalisierung
@@ -104,26 +98,34 @@
 ## 14. Premium-Kauf
 
 - [x] 14.1 purchases_flutter mit eigenem öffentlichen SDK-Key, anonymer App-User-ID und Entitlement `premium` einrichten, lokal zuletzt bekannten Status cachen; Unit-Test der Premium-Ermittlung offline
-- [ ] 14.2 Kaufseite (lokalisierter Store-Preis, Einmalkauf-Erklärung, Kaufen, Wiederherstellen) mit Behandlung von Abbruch, Ausstehend und Fehlern; Sandbox-Kauf und Wiederherstellung auf iOS und Android manuell geprüft
 - [x] 14.3 Sofortiges Entfernen des Banners nach Kauf über CustomerInfo-Listener; Widget-Test mit Fake-Purchases
 
 ## 15. Werbung und Einwilligung
 
 - [x] 15.1 UMP-Einwilligung nach dem Onboarding und vor der ersten Werbeanfrage, Datenschutzoptionen-Eintrag in den Einstellungen; Test mit UMP-Debug-Geografie EWR
-- [ ] 15.2 ATT unter iOS nach UMP nur für Free-Nutzer, Usage-Description lokalisiert; manuelle Prüfung von Zustimmung und Ablehnung
 - [x] 15.3 Lazy-Initialisierung des Ads-SDK nur für Free-Nutzer, adaptiver verankerter Banner im Slot, Höhe 0 ohne geladenes Ad, keine Werbung auf Kaufseite/Onboarding/Dialogen, Test-Ads in Debug, Hinweis „Werbung entfernen“; Widget-Tests für Premium (kein SDK-Init) und Offline (kein Platz)
-- [ ] 15.4 Privacy Labels (App Store) und Data Safety (Google Play) entsprechend Ads-SDK, RevenueCat-SDK und lokaler Datenhaltung ausfüllen; Angaben in `app/docs/PRIVACY.md` festhalten
 
 ## 16. Bewertungen und Feedback
 
 - [x] 16.1 Bewertungslogik als reine Funktion (7 Tage, 5 Sitzungstage, echter Abruf, kein Demo, kein Sitzungsfehler, 120 Tage Abstand, max. 3 in 365 Tagen) mit Zählerpersistenz; Unit-Tests aller Bedingungen
 - [x] 16.2 Auslösung nach positiven Momenten (erfolgreiche Aktualisierung mit neuen Daten, erste vollständig geprüfte Transaktionshistorie, Premium gekauft) über `in_app_review`; „App bewerten“ und „Feedback senden“ (vorbereitete E-Mail ohne Finanzdaten) in den Einstellungen; Widget-Test mit Fake-Review-Client
 
-## 17. Integration und Release-Abnahme
+## Verschoben
 
-- [ ] 17.1 Integrationstests im Demo-Modus (alle Bereiche, Kennzahlwechsel, Long-Press, Export, Sprache wechseln) auf Android-Emulator und iOS-Simulator grün
-- [ ] 17.2 Live-Abnahme RevenueCat: eigenes Projekt verbinden, Kennzahlen gegen das RevenueCat-Dashboard für gleiche Zeiträume abgleichen, Aktualisierung der Zahler und Vervollständigung der Transaktionshistorie prüfen; Ergebnis in `app/docs/VERIFICATION.md`
-- [ ] 17.3 Live-Abnahme AdMob: eigenes Konto per OAuth verbinden, einen bekannten Zeitraum/App gegen die AdMob-Oberfläche bei gleicher Währung und Zeitzone abgleichen, stille Erneuerung nach Tagen, Widerruf und Neuverbinden, keine Dubletten nach wiederholtem Sync; Ergebnis in `app/docs/VERIFICATION.md`
-- [ ] 17.4 Sicherheitsprüfung: Logs, Exporte, Crash-Ausgaben und Feedback-Mail enthalten keine Keys/Tokens; Backup-Wiederherstellung enthält keine Secrets; Ergebnis in `app/docs/VERIFICATION.md`
-- [ ] 17.5 Muttersprachliche Prüfung aller 12 Sprachen und Screenshot-Durchlauf (Demo-Modus) für die Store-Einträge; Abweichungen behoben
-- [ ] 17.6 Release-Vorbereitung: Google-OAuth-Verifizierung abgeschlossen und Consent-Screen im Produktionsstatus, Review-Notiz mit Hinweis auf „Demo ansehen“, Store-Einträge in 12 Sprachen, Upload in TestFlight und Play Internal Testing erfolgreich
+Die folgenden offenen Punkte betreffen Store-Konten, Rechtstexte, Datenschutzangaben, manuelle Geräteprüfungen und die Release-Abnahme. Sie werden in der Change `app-store-release` weitergeführt:
+
+- 1.3 CI-Pipeline (z. B. GitHub Actions) für `flutter analyze`, `flutter test` und Debug-Builds beider Plattformen einrichten
+- 1.4 Google-Cloud-Projekt mit aktivierter AdMob API, OAuth-Consent-Screen (Scope `admob.readonly`), nativen OAuth-Clients für iOS und Android (SHA-1 von Debug- und Release-Signatur) und Web-Client (`serverClientId`) anlegen
+- 1.5 Datenschutzerklärung und Nutzungsbedingungen (mindestens DE/EN) als statische Seite veröffentlichen und die Google-Verifizierung des Consent-Screens beantragen
+- 1.6 Spike Google-Autorisierung: mit google_sign_in v7 `admob.readonly` autorisieren, `accounts.list` abrufen und stille Erneuerung nach Token-Ablauf auf iOS und Android über mindestens drei Tage nachweisen
+- 1.7 RevenueWatch-eigenes RevenueCat-Projekt (Produkt `revenuewatch_premium`, Entitlement `premium`) sowie AdMob-App mit Banner-Ad-Units für iOS und Android anlegen
+- 2.4 App-Icons aus `logo.svg` (04A) erzeugen: iOS opak ohne Rundung, Android Adaptive Icon mit Vorder-/Hintergrund
+- 14.2 Kaufseite (lokalisierter Store-Preis, Einmalkauf-Erklärung, Kaufen, Wiederherstellen) mit Behandlung von Abbruch, Ausstehend und Fehlern
+- 15.2 ATT unter iOS nach UMP nur für Free-Nutzer, Usage-Description lokalisiert
+- 15.4 Privacy Labels (App Store) und Data Safety (Google Play) entsprechend Ads-SDK, RevenueCat-SDK und lokaler Datenhaltung ausfüllen
+- 17.1 Integrationstests im Demo-Modus (alle Bereiche, Kennzahlwechsel, Long-Press, Export, Sprache wechseln) auf Android-Emulator und iOS-Simulator grün
+- 17.2 Live-Abnahme RevenueCat: eigenes Projekt verbinden, Kennzahlen gegen das RevenueCat-Dashboard für gleiche Zeiträume abgleichen, Aktualisierung der Zahler und Vervollständigung der Transaktionshistorie prüfen
+- 17.3 Live-Abnahme AdMob: eigenes Konto per OAuth verbinden, einen bekannten Zeitraum/App gegen die AdMob-Oberfläche bei gleicher Währung und Zeitzone abgleichen, stille Erneuerung nach Tagen, Widerruf und Neuverbinden, keine Dubletten nach wiederholtem Sync
+- 17.4 Sicherheitsprüfung: Logs, Exporte, Crash-Ausgaben und Feedback-Mail enthalten keine Keys/Tokens
+- 17.5 Muttersprachliche Prüfung aller 12 Sprachen und Screenshot-Durchlauf (Demo-Modus) für die Store-Einträge
+- 17.6 Release-Vorbereitung: Google-OAuth-Verifizierung abgeschlossen und Consent-Screen im Produktionsstatus, Review-Notiz mit Hinweis auf „Demo ansehen“, Store-Einträge in 12 Sprachen, Upload in TestFlight und Play Internal Testing erfolgreich
