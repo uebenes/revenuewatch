@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RevenueWatch – Design-Mockup (Demo-Modus)</title>
+<!--
+  Design-Mockup des aktuell implementierten Stands der Flutter-App (app/lib).
+  Gestaltung: Midnight Glass (core/theme.dart), Logo 04A (core/logo.dart).
+  Daten: JavaScript-Port von sources/demo/demo_generator.dart (mulberry32,
+  Seed aus App-Version 1.0.0 + UTC-Datum) – dieselben Werte wie der Demo-Modus
+  der App am Stichtag. Stichtag oben auf der Seite änderbar.
+  Schriften/Icons: Roboto + Material Symbols (Google Fonts); ohne Netz greifen
+  Systemschrift und Text-Fallbacks.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0&display=block" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080D16; --paper: #172235; --paper-deep: #0E1828; --ink: #F0F5FB; --muted: #A6B6C9;
+    --line: rgba(183,209,239,.16); --mint: #84E7CF; --violet: #B4ABFF; --blue: #99C7FF; --peach: #EDAA78;
+    --glass: rgba(17,26,41,.85); --danger: #FFB1BA; --warning: #EFC08E; --success: #98E9C9;
+    --ev-renewal: #98E9C9; --ev-initial: #A7CDFF; --ev-onetime: #EFC08E; --ev-change: #CAB5FF; --ev-refund: #FFB1BA; --ev-unknown: #B9C3D1;
+    --outline: #42516A;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink); background: #05080F; min-height: 100vh;
+    background-image: radial-gradient(ellipse at 85% -10%, rgba(75,67,135,.35), transparent 55%),
+                      radial-gradient(ellipse at 10% 30%, rgba(23,121,133,.18), transparent 55%);
+    background-attachment: fixed;
+  }
+  .ms { font-family: "Material Symbols Outlined"; font-weight: 400; font-style: normal; font-size: 24px; line-height: 1;
+        letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr;
+        font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; font-variation-settings: "FILL" 0, "wght" 400, "opsz" 24;
+        user-select: none; overflow: hidden; }
+  .ms.fill { font-variation-settings: "FILL" 1, "wght" 400, "opsz" 24; }
+
+  /* ---------- Seitenkopf ---------- */
+  header.page { max-width: 1400px; margin: 0 auto; padding: 40px 32px 8px; display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  header.page .brand { display: flex; align-items: center; gap: 14px; }
+  header.page h1 { margin: 0; font-size: 28px; letter-spacing: -.4px; }
+  header.page p { margin: 6px 0 0; color: var(--muted); max-width: 760px; line-height: 1.5; font-size: 14px; }
+  .controls { margin-left: auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .controls label { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .controls input[type=date] { background: var(--paper-deep); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font: inherit; color-scheme: dark; }
+  .controls input[type=checkbox] { accent-color: var(--mint); width: 16px; height: 16px; }
+  .legend-strip { max-width: 1400px; margin: 0 auto; padding: 4px 32px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+  .swatch i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+
+  /* ---------- Galerie ---------- */
+  main.gallery { max-width: 1400px; margin: 0 auto; padding: 24px 32px 64px; display: grid; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)); gap: 40px 24px; justify-items: center; }
+  figure.shot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  figcaption { text-align: center; }
+  figcaption b { display: block; font-size: 15px; }
+  figcaption span { font-size: 12px; color: var(--muted); }
+
+  /* ---------- Gerät ---------- */
+  .phone { width: 390px; height: 844px; border-radius: 48px; padding: 10px; background: linear-gradient(145deg, #1d2633, #070a10);
+           box-shadow: 0 0 0 1px #2a3443, 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.04); position: relative; }
+  .screen { width: 100%; height: 100%; border-radius: 38px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 90% 0%, rgba(75,67,135,.19), rgba(8,13,22,0) 70%),
+                              radial-gradient(circle at 15% 35%, rgba(23,121,133,.13), rgba(8,13,22,0) 60%); }
+  .statusbar { height: 40px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0 30px; font-size: 14px; font-weight: 600; }
+  .statusbar .ms { font-size: 17px; }
+  .island { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 110px; height: 30px; background: #000; border-radius: 20px; z-index: 5; }
+  .appbar { height: 56px; flex: none; display: flex; align-items: center; padding: 0 8px 0 16px; gap: 8px; }
+  .appbar .title { font-size: 22px; font-weight: 700; letter-spacing: -.4px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
+  .appbar .title.plain { font-weight: 400; letter-spacing: 0; }
+  .iconbtn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 22px; color: var(--ink); flex: none; cursor: pointer; }
+  .iconbtn:hover { background: rgba(240,245,251,.06); }
+  .demo-badge { padding: 3px 8px; border-radius: 8px; background: rgba(237,170,120,.16); border: 1px solid rgba(237,170,120,.5); color: var(--peach); font-weight: 800; letter-spacing: 1px; font-size: 12px; margin-right: 8px; }
+  .body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 16px 24px; scrollbar-width: none; position: relative; }
+  .body::-webkit-scrollbar { display: none; }
+  .banner { flex: none; height: 62px; margin: 0; background: #F3F4F6; color: #374151; display: none; align-items: center; justify-content: center; gap: 10px; font-size: 12px; border-top: 1px solid #000; }
+  .banner b { background: #F59E0B; color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 3px; }
+  body.ads .banner { display: flex; }
+  body.full .phone { height: auto; min-height: 844px; }
+  body.full .screen { height: auto; min-height: 824px; }
+  body.full .body { overflow: visible; flex: 1 0 auto; }
+  body.full .phone.fixed { height: 844px; }
+  body.full .phone.fixed .screen { height: 100%; min-height: 0; }
+  body.full .phone.fixed .body { overflow-y: auto; flex: 1; }
+  nav.navbar { height: 68px; flex: none; background: rgba(11,18,32,.95); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 0 0; }
+  .navbar.home-ind { height: 86px; padding-bottom: 18px; position: relative; }
+  .navbar.home-ind::after { content: ""; position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(240,245,251,.85); }
+  .dest { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 11.5px; font-weight: 500; cursor: pointer; }
+  .dest .pill { width: 56px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  .dest.sel { color: var(--mint); font-weight: 700; }
+  .dest.sel .pill { background: rgba(132,231,207,.18); }
+  .dest.sel .ms { font-variation-settings: "FILL" 1, "wght" 400, "opsz" 24; }
+
+  /* ---------- Bausteine ---------- */
+  .card { background: var(--glass); border: 1px solid var(--line); border-radius: 22px; padding: 16px; }
+  .status { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
+  .status .ms { font-size: 16px; margin-top: 1px; flex: none; }
+  .status .txt { flex: 1; }
+  .status .act { color: var(--mint); font-weight: 600; font-size: 13px; padding: 0 8px; align-self: center; cursor: pointer; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { padding: 14px; border-radius: 22px; }
+  .tile .lbl { font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .tile .val { font-size: 22px; font-weight: 700; margin-top: 6px; white-space: nowrap; letter-spacing: -.2px; }
+  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .gap8 { height: 8px; } .gap12 { height: 12px; } .gap16 { height: 16px; }
+  .field { position: relative; display: flex; align-items: center; gap: 4px; }
+  .select { flex: 1; position: relative; border: 1px solid var(--outline); border-radius: 14px; background: var(--paper-deep); height: 56px; display: flex; align-items: center; padding: 0 12px 0 14px; }
+  .select .flabel { position: absolute; top: -8px; left: 10px; font-size: 12px; color: var(--muted); background: var(--paper-deep); padding: 0 4px; line-height: 16px; border-radius: 4px; }
+  .select select { appearance: none; -webkit-appearance: none; background: transparent; color: var(--ink); border: 0; font: inherit; font-size: 16px; width: 100%; height: 100%; outline: none; cursor: pointer; }
+  .select select option { background: var(--paper); }
+  .select .ms { pointer-events: none; color: var(--muted); }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper-deep); color: var(--ink); font-size: 13px; cursor: pointer; white-space: nowrap; user-select: none; }
+  .chip .ms { font-size: 18px; display: none; }
+  .chip.sel { background: rgba(132,231,207,.2); padding-left: 8px; }
+  .chip.sel .ms { display: inline-block; }
+  .chip.dis { opacity: .38; cursor: default; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 22px; height: 44px; overflow: hidden; }
+  .seg div { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; cursor: pointer; user-select: none; }
+  .seg div + div { border-left: 1px solid var(--line); }
+  .seg div.sel { background: rgba(132,231,207,.18); color: var(--mint); }
+  .seg div.dis { opacity: .38; cursor: default; }
+  .range { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .chartcard { padding: 12px 12px 8px; }
+  .chart { position: relative; height: 220px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .readout { position: absolute; top: -6px; transform: translate(-50%, -100%); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; font-size: 12px; white-space: nowrap; pointer-events: none; display: none; z-index: 3; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+  .chart .readout b { display: block; font-size: 13px; }
+  .legend { display: flex; gap: 16px; padding: 6px 0; font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .textbtn { display: inline-flex; align-items: center; gap: 8px; color: var(--mint); font-size: 14px; font-weight: 500; height: 40px; padding: 0 12px; border-radius: 20px; cursor: pointer; }
+  .textbtn .ms { font-size: 18px; }
+  .right { display: flex; justify-content: flex-end; }
+  .search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border: 1px solid var(--outline); border-radius: 14px; background: var(--paper-deep); color: var(--muted); font-size: 15px; }
+  .dropdowns { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .dd { display: inline-flex; align-items: center; gap: 4px; height: 48px; padding: 0 0 0 4px; font-size: 15px; border-bottom: 1px solid var(--outline); margin-right: 8px; }
+  .dd .ms { color: var(--muted); }
+  .total { font-size: 14px; font-weight: 500; padding: 8px 0; }
+  .dayhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 16px 4px 6px; }
+  .dayhead b { color: var(--mint); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .dayhead span { font-size: 12px; color: var(--muted); text-align: right; }
+  .tx { display: flex; gap: 16px; align-items: flex-start; padding: 12px 16px 12px 16px; margin-bottom: 8px; border-radius: 22px; cursor: pointer; }
+  .tx .lead { width: 24px; height: 24px; color: var(--muted); margin-top: 1px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .tx .main { flex: 1; min-width: 0; }
+  .tx .row1 { display: flex; gap: 8px; align-items: baseline; font-size: 16px; }
+  .tx .row1 .p { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx .row1 .a { font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .tx .row1 .a.strike { text-decoration: line-through; color: var(--muted); }
+  .tx .row2 { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .badge { padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1px solid; }
+  .section-title { color: var(--mint); font-size: 14px; font-weight: 500; padding: 0 4px 8px; }
+  .settings-card { padding: 4px 0; margin-bottom: 16px; }
+  .lt { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 10px 16px; cursor: pointer; }
+  .lt .ms.lead { color: var(--muted); flex: none; }
+  .lt .c { flex: 1; min-width: 0; }
+  .lt .t { font-size: 16px; }
+  .lt .s { font-size: 14px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .lt .trail { color: var(--muted); display: flex; align-items: center; gap: 2px; font-size: 15px; flex: none; }
+  .switch { width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--outline); background: #1F2F45; position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); top: 6px; left: 6px; transition: .15s; }
+  .switch.on { background: var(--mint); border-color: var(--mint); }
+  .switch.on::after { width: 24px; height: 24px; top: 2px; left: 22px; background: #06231C; }
+  .kv { display: flex; gap: 12px; padding: 4px 0; font-size: 14px; }
+  .kv .k { flex: 2; color: var(--muted); }
+  .kv .v { flex: 3; text-align: right; word-break: break-all; }
+  .detail-head { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+  .detail-head .p { flex: 1; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.5); z-index: 8; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: #19283A; border-radius: 28px 28px 0 0; padding: 0 24px 40px; }
+  .sheet .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .4; margin: 22px auto 24px; }
+  .sheet h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .sheet p { margin: 0; font-size: 14px; line-height: 1.45; }
+  .dialog { position: absolute; z-index: 9; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); background: #1F2F45; border-radius: 28px; padding: 24px; }
+  .dialog h3 { margin: 0 0 16px; font-size: 24px; font-weight: 400; }
+  .input { position: relative; border: 1px solid var(--outline); border-radius: 14px; background: var(--paper-deep); height: 56px; display: flex; align-items: center; padding: 0 14px; font-size: 16px; margin-bottom: 12px; }
+  .input .flabel { position: absolute; top: -8px; left: 10px; font-size: 12px; color: var(--muted); background: #1F2F45; padding: 0 4px; }
+  .input .suf { margin-left: auto; color: var(--muted); }
+  .dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .btn-filled { background: var(--mint); color: #06231C; font-weight: 700; height: 40px; padding: 0 24px; border-radius: 14px; display: inline-flex; align-items: center; font-size: 14px; }
+  .small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .apple svg { width: 22px; height: 22px; fill: var(--muted); }
+  .detail-head .apple svg { fill: var(--ink); }
+  footer.page { max-width: 1400px; margin: 0 auto; padding: 0 32px 48px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  footer.page code { color: var(--ink); }
+</style>
+</head>
+<body class="ads full">
+<header class="page">
+  <div>
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 256 256" aria-hidden="true">
+        <defs><linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1C2A3E"/><stop offset="1" stop-color="#0A111D"/></linearGradient></defs>
+        <rect width="256" height="256" rx="56" fill="url(#tile)"/>
+        <path d="M38 128 C81 65 175 65 218 128 C175 191 81 191 38 128 Z" fill="none" stroke="#84E7CF" stroke-width="10" stroke-linejoin="round"/>
+        <rect x="103" y="132" width="12" height="25" rx="4" fill="#84E7CF"/><rect x="122" y="116" width="12" height="41" rx="4" fill="#84E7CF"/><rect x="141" y="100" width="12" height="57" rx="4" fill="#84E7CF"/>
+      </svg>
+      <h1>RevenueWatch – Design-Mockup</h1>
+    </div>
+    <p>Alle Ansichten des aktuell implementierten Flutter-Stands im Demo-Modus („Midnight Glass“). Die Zahlen werden mit demselben deterministischen Generator wie in der App erzeugt (App-Version <span id="ver"></span>, Stichtag <span id="stamp"></span>). Zeitraum-Chips, Auflösung und Kennzahl sind anklickbar; über die Kurven fahren zeigt die Markierung. Standardmäßig wird jede Ansicht in voller Scroll-Länge gezeigt.</p>
+  </div>
+  <div class="controls">
+    <label>Stichtag (UTC) <input type="date" id="day"></label>
+    <label><input type="checkbox" id="full" checked> Ganze Seite zeigen (statt 844-px-Viewport)</label>
+    <label><input type="checkbox" id="ads" checked> Werbebanner (ohne Premium)</label>
+  </div>
+</header>
+<div class="legend-strip" id="legend"></div>
+<main class="gallery" id="gallery"></main>
+<footer class="page">
+  Quelle: <code>app/lib</code> – Theme <code>core/theme.dart</code>, Shell <code>app/shell.dart</code>, Bereiche <code>features/*</code>, Texte <code>l10n/app_de.arb</code>, Demodaten <code>sources/demo/demo_generator.dart</code> und <code>repositories/demo_repositories.dart</code>.
+  Im Demo-Modus sind RevenueCat und AdMob nicht verbunden (Einstellungen zeigen „Nicht verbunden“); Sync-Schaltflächen sind ausgeblendet; alle Ansichten tragen das DEMO-Kennzeichen.
+</footer>
+
+<script>
+"use strict";
+/* =====================================================================
+   1) Datum-Helfer (UTC-Tage als ms)
+   ===================================================================== */
+const DAY = 86400000;
+const APP_VERSION = "1.0.0";
+const utc = (y, m, d) => Date.UTC(y, m - 1, d);
+const Y = t => new Date(t).getUTCFullYear();
+const M = t => new Date(t).getUTCMonth() + 1;
+const D = t => new Date(t).getUTCDate();
+const weekday = t => { const w = new Date(t).getUTCDay(); return w === 0 ? 7 : w; }; // Dart: Mo=1 … So=7
+const addDays = (t, n) => t + n * DAY;
+const iso = t => new Date(t).toISOString().slice(0, 10);
+const addMonths = (t, n) => { const i = Y(t) * 12 + M(t) - 1 + n; return utc(Math.floor(i / 12), (i % 12) + 1, 1); };
+const lastDayOfMonth = t => Date.UTC(Y(t), M(t), 0);
+const monthsBetween = (a, b) => (Y(b) - Y(a)) * 12 + M(b) - M(a);
+function daysIn(r) { const out = []; for (let t = r.start; t <= r.end; t += DAY) out.push(t); return out; }
+const rangeDays = r => Math.round((r.end - r.start) / DAY) + 1;
+function bucketStart(t, res) { return res === "day" ? t : res === "week" ? addDays(t, -(weekday(t) - 1)) : utc(Y(t), M(t), 1); }
+function bucketsIn(r, res) {
+  const out = []; let c = bucketStart(r.start, res);
+  while (c <= r.end) { out.push(c); c = res === "day" ? addDays(c, 1) : res === "week" ? addDays(c, 7) : addMonths(c, 1); }
+  return out;
+}
+const bucketEnd = (s, res) => res === "day" ? s : res === "week" ? addDays(s, 6) : lastDayOfMonth(s);
+
+const PERIODS = ["currentMonth", "lastMonth", "days30", "days90", "months3", "months6", "months12", "months24"];
+const CAL_PERIODS = new Set(["lastMonth", "months3", "months6", "months12", "months24"]);
+const periodAvailable = (p, today) => p !== "currentMonth" || D(today) !== 1;
+function periodRange(p, today) {
+  const yesterday = addDays(today, -1);
+  const lastMonthEnd = addDays(utc(Y(today), M(today), 1), -1);
+  const months = n => ({ start: addMonths(lastMonthEnd, -(n - 1)), end: lastMonthEnd });
+  switch (p) {
+    case "currentMonth": return { start: utc(Y(today), M(today), 1), end: yesterday };
+    case "lastMonth": return months(1);
+    case "days30": return { start: addDays(yesterday, -29), end: yesterday };
+    case "days90": return { start: addDays(yesterday, -89), end: yesterday };
+    case "months3": return months(3);
+    case "months6": return months(6);
+    case "months12": return months(12);
+    case "months24": return months(24);
+  }
+}
+function previousRange(r, calendarMonths) {
+  if (calendarMonths) { const m = monthsBetween(r.start, r.end) + 1; return { start: addMonths(r.start, -m), end: addDays(r.start, -1) }; }
+  const e = addDays(r.start, -1); return { start: addDays(e, -(rangeDays(r) - 1)), end: e };
+}
+
+/* =====================================================================
+   2) Demodaten-Generator – Port von sources/demo/demo_generator.dart
+   ===================================================================== */
+class DemoRandom {
+  constructor(seed) { this.s = seed >>> 0; }
+  next() {
+    this.s = (this.s + 0x6D2B79F5) >>> 0;
+    let t = this.s;
+    t = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+    t = (t ^ (t + (Math.imul(t ^ (t >>> 7), t | 61) >>> 0))) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  nextInt(max) { return Math.floor(this.next() * max); }
+  gaussian() { const u = Math.max(this.next(), 1e-9); const v = this.next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+}
+function demoSeed(ver, today) {
+  let h = 0x811c9dc5;
+  for (const ch of `${ver}|${iso(today)}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h;
+}
+const fix2 = v => parseFloat(v.toFixed(2));
+
+function generateDemoData(ver, today) {
+  const rand = new DemoRandom(demoSeed(ver, today));
+  const start = addMonths(utc(Y(today), M(today), 1), -25);
+  const allDays = daysIn({ start, end: addDays(today, -1) });
+  const n = allDays.length;
+  const season = d => 1 + 0.12 * Math.sin((M(d) - 3) / 12 * 2 * Math.PI) + (M(d) === 12 ? 0.18 : 0);
+  const wd = d => weekday(d) >= 6 ? 1.22 : (weekday(d) === 1 ? 0.92 : 1.0);
+  const gross = new Map(), mrr = new Map(), subs = new Map(), newCustomers = new Map(), arpu = new Map(), activeCustomers = new Map();
+  const rcGaps = new Set([allDays[Math.floor(n / 3)], allDays[Math.floor(n / 3) + 1]]);
+  for (let i = 0; i < n; i++) {
+    const d = allDays[i];
+    const growth = 1 + i / n * 1.4;
+    const noise = 1 + rand.gaussian() * 0.12;
+    const dayRevenue = Math.max(0, 38 * growth * season(d) * wd(d) * noise);
+    if (!rcGaps.has(d)) gross.set(d, fix2(dayRevenue));
+    mrr.set(d, fix2(620 * growth * (1 + rand.gaussian() * 0.01)));
+    subs.set(d, Math.round(140 * growth));
+    newCustomers.set(d, Math.max(0, Math.round(22 * growth * wd(d) * (1 + rand.gaussian() * 0.2))));
+    arpu.set(d, fix2(1.15 + 0.25 * (i / n) + rand.gaussian() * 0.05));
+    if (i >= n - 28) activeCustomers.set(d, Math.round(1350 * growth * wd(d) * (1 + rand.gaussian() * 0.04)));
+  }
+  const apps = [
+    { appId: "ca-app-pub-0000000000000000~1000000001", name: "Demo Tracker", platform: "ANDROID" },
+    { appId: "ca-app-pub-0000000000000000~1000000002", name: "Demo Tracker", platform: "IOS" },
+    { appId: "ca-app-pub-0000000000000000~1000000003", name: "Demo Lite", platform: "ANDROID" },
+  ];
+  const adRows = [], covered = new Set(), provisional = new Set();
+  const adDaysAll = daysIn({ start: addMonths(utc(Y(today), M(today), 1), -24), end: today });
+  const adGap = new Set([0, 1, 2].map(k => adDaysAll[Math.floor(adDaysAll.length / 2) + k]));
+  for (let i = 0; i < adDaysAll.length; i++) {
+    const d = adDaysAll[i];
+    if (adGap.has(d)) continue;
+    covered.add(d);
+    if (d >= addDays(today, -6)) provisional.add(d);
+    const partial = d === today ? 0.45 : 1.0;
+    apps.forEach((app, idx) => {
+      const scale = [1.0, 0.7, 0.25][idx] * (1 + i / adDaysAll.length * 0.9) * season(d) * partial;
+      const requests = Math.max(0, Math.round(5200 * scale * (1 + rand.gaussian() * 0.08)));
+      const matched = Math.round(requests * (0.86 + rand.next() * 0.08));
+      const impressions = Math.round(matched * (0.62 + rand.next() * 0.12));
+      const clicks = Math.round(impressions * (0.008 + rand.next() * 0.006));
+      const ecpm = (app.platform === "IOS" ? 2.1 : 1.45) * (1 + rand.gaussian() * 0.1);
+      const micros = Math.max(0, Math.round(impressions / 1000 * ecpm * 1e6));
+      adRows.push({ date: d, appId: app.appId, platform: app.platform, c: { earningsMicros: micros, impressions, requests, matched, clicks } });
+    });
+  }
+  const transactions = genTransactions(rand, today);
+  const last28 = [...gross.entries()].filter(([k]) => k >= addDays(today, -28)).map(([, v]) => v);
+  const lastDay = allDays[n - 1];
+  return {
+    today, gross, rcDaily: { gross, newCustomers, activeCustomers, mrr, subscriptions: subs, churn: new Map(allDays.map(d => [d, 0])), arpu },
+    overview: {
+      mrr: mrr.get(lastDay), activeSubscriptions: subs.get(lastDay),
+      activeCustomers28d: Math.round([...activeCustomers.values()].reduce((a, b) => a + b, 0) / 28 * 2.6),
+      revenue28d: fix2(last28.reduce((a, b) => a + b, 0)),
+    },
+    transactions, apps, adRows, covered, provisional,
+  };
+}
+
+function genTransactions(rand, today) {
+  const products = [["demo.monthly", 4.99, "EUR"], ["demo.annual", 39.99, "EUR"], ["demo.monthly", 5.49, "USD"], ["demo.annual", 6000.0, "JPY"], ["demo.lifetime", 79.99, "EUR"]];
+  const countries = ["DE", "AT", "CH", "FR", "US", "GB", "JP", "NL", "ES", "IT"];
+  const stores = ["app_store", "play_store"];
+  const rows = [];
+  for (let i = 0; i < 420; i++) {
+    const daysAgo = Math.floor(Math.pow(rand.next(), 1.6) * 400);
+    const t = today - daysAgo * DAY - rand.nextInt(1440) * 60000;
+    const purchased = daysAgo === 0 ? today + rand.nextInt(600) * 60000 : t;
+    const [product, price, currency] = products[rand.nextInt(products.length)];
+    const roll = rand.next();
+    const type = product === "demo.lifetime" ? "nonRenewing" : roll < 0.55 ? "renewal" : roll < 0.85 ? "initialPurchase" : roll < 0.92 ? "productChange" : "unknown";
+    const refunded = rand.next() < 0.04;
+    const store = stores[rand.nextInt(2)];
+    const country = currency === "JPY" ? "JP" : (currency === "USD" ? "US" : countries[rand.nextInt(4)]);
+    const id = "demo-" + String(i).padStart(4, "0");
+    const tax = currency === "EUR" ? fix2(price - price / 1.19) : null;
+    const commission = fix2(price * 0.15);
+    rows.push({
+      publicId: store + ":" + id, transactionId: id, customerRef: "customer_demo" + String(i % 97).padStart(3, "0"),
+      product, purchasedAt: purchased, date: iso(Math.floor(purchased / DAY) * DAY), store,
+      type: refunded ? "refund" : type, country, amount: price, currency, amountReport: currency === "EUR" ? price : null,
+      reportCurrency: "EUR", status: refunded ? "refunded" : "paid", subscriptionId: "demo-sub-" + (i % 97),
+      expirationAt: product === "demo.lifetime" ? null : purchased + (product === "demo.annual" ? 365 : 30) * DAY,
+      gross: price, tax, commission, proceeds: fix2(price - (tax ?? 0) - commission),
+      sub: { status: daysAgo < 30 ? "active" : "expired", auto: daysAgo < 30 ? "will_renew" : "will_not_renew", access: daysAgo < 30 },
+      updatedAt: today,
+    });
+  }
+  rows.sort((a, b) => b.purchasedAt - a.purchasedAt);
+  return rows;
+}
+
+/* RevenueCat-Reihe in nativer Auflösung (DemoData.rcSeries) */
+const RC_AGG = { gross: "sum", net: "sum", newCustomers: "sum", activeCustomers: "none", mrr: "last", subscriptions: "last", churn: "none", arpu: "none" };
+const RC_UNIT = { gross: "currency", net: "currency", newCustomers: "count", activeCustomers: "count", mrr: "currency", subscriptions: "count", churn: "percent", arpu: "currency" };
+function rcSeries(data, metric, range, res) {
+  const src = data.rcDaily[metric === "net" ? "gross" : metric];
+  const yesterday = addDays(data.today, -1);
+  const pts = [];
+  for (const s of bucketsIn(range, res)) {
+    const end = bucketEnd(s, res);
+    if (end > yesterday) continue;
+    const days = daysIn({ start: s, end }).filter(d => src.has(d));
+    if (!days.length) continue;
+    let v;
+    if (metric === "churn") {
+      const r = new DemoRandom(Math.trunc(s / DAY));
+      const base = res === "day" ? 0.16 : res === "week" ? 1.1 : 4.3;
+      v = fix2(base * (0.85 + r.next() * 0.3));
+    } else if (metric === "arpu") {
+      if (!(addDays(s, 31) < data.today)) continue;
+      v = days.reduce((a, d) => a + src.get(d), 0) / days.length;
+    } else {
+      v = RC_AGG[metric] === "last" || RC_AGG[metric] === "none" ? src.get(days[days.length - 1]) : days.reduce((a, d) => a + src.get(d), 0);
+    }
+    pts.push({ date: s, value: fix2(v) });
+  }
+  return { points: pts, excluded: Math.max(0, bucketsIn(range, res).length - pts.length) };
+}
+
+/* AdMob-Tageswerte (alle Apps ausgewählt) */
+function adDays(data) {
+  const m = new Map();
+  for (const d of data.covered) m.set(d, zeroAd());
+  for (const r of data.adRows) {
+    const x = m.get(r.date);
+    x.earningsMicros += r.c.earningsMicros; x.impressions += r.c.impressions; x.requests += r.c.requests; x.matched += r.c.matched; x.clicks += r.c.clicks;
+    if (r.platform === "ANDROID") x.androidMicros += r.c.earningsMicros; else x.iosMicros += r.c.earningsMicros;
+  }
+  return m;
+}
+const zeroAd = () => ({ earningsMicros: 0, androidMicros: 0, iosMicros: 0, impressions: 0, requests: 0, matched: 0, clicks: 0 });
+const addAd = (a, b) => { const o = {}; for (const k in a) o[k] = a[k] + b[k]; return o; };
+const ratio = (a, b, f = 100) => b === 0 ? null : a / b * f;
+function adValue(c, metric) {
+  if (!c) return null;
+  const e = c.earningsMicros / 1e6;
+  switch (metric) {
+    case "revenue": return e;
+    case "ecpm": return ratio(e, c.impressions, 1000);
+    case "impressions": return c.impressions;
+    case "requests": return c.requests;
+    case "matchRate": return ratio(c.matched, c.requests);
+    case "showRate": return ratio(c.impressions, c.matched);
+    case "ctr": return ratio(c.clicks, c.impressions);
+    case "androidRevenue": return c.androidMicros / 1e6;
+    case "iosRevenue": return c.iosMicros / 1e6;
+  }
+}
+const AD_UNIT = m => ["revenue", "ecpm", "androidRevenue", "iosRevenue"].includes(m) ? "currency" : ["matchRate", "showRate", "ctr"].includes(m) ? "percent" : "count";
+function aggregateAd(days, range, res, prov) {
+  return bucketsIn(range, res).map(s => {
+    const e = bucketEnd(s, res);
+    const cl = { start: Math.max(s, range.start), end: Math.min(e, range.end) };
+    let sum = null, cov = 0, p = false;
+    for (const d of daysIn(cl)) { const c = days.get(d); if (!c) continue; cov++; sum = sum ? addAd(sum, c) : { ...c }; if (prov.has(d)) p = true; }
+    return { start: s, counts: sum, covered: cov, total: rangeDays(cl), provisional: p };
+  });
+}
+function summarizeAd(days, range) {
+  let sum = null, cov = 0;
+  for (const d of daysIn(range)) { const c = days.get(d); if (!c) continue; cov++; sum = sum ? addAd(sum, c) : { ...c }; }
+  return sum;
+}
+
+/* =====================================================================
+   3) Formatierung (de, wie core/format.dart mit intl)
+   ===================================================================== */
+const TZ = "Europe/Berlin";
+const fmtCur = (v, c = "EUR") => new Intl.NumberFormat("de-DE", { style: "currency", currency: c }).format(v);
+const fmtCurCompact = (v, c = "EUR") => new Intl.NumberFormat("de-DE", { style: "currency", currency: c, notation: "compact", maximumFractionDigits: v < 10 ? 1 : 0 }).format(v);
+const fmtNum = (v, d = 0) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: d }).format(v);
+const fmtCompact = v => new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 }).format(v);
+const fmtPct = (v, d = 1) => new Intl.NumberFormat("de-DE", { style: "percent", maximumFractionDigits: d }).format(v / 100);
+const fmtDate = t => new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(t);
+const fmtShort = t => new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", timeZone: "UTC" }).format(t);
+const fmtMonthYear = t => new Intl.DateTimeFormat("de-DE", { month: "short", year: "numeric", timeZone: "UTC" }).format(t);
+const fmtDateTime = t => {
+  const d = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }).format(t);
+  const h = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(t);
+  return `${d} ${h}`;
+};
+function fmtMetric(v, unit, cur = "EUR") {
+  if (v == null) return "unbekannt";
+  return unit === "currency" ? fmtCur(v, cur) : unit === "percent" ? fmtPct(v) : fmtNum(v);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* =====================================================================
+   4) Texte (Auszug aus l10n/app_de.arb)
+   ===================================================================== */
+const L = {
+  period: { currentMonth: "Laufender Monat bis gestern", lastMonth: "Letzter Monat", days30: "Letzte 30 Tage", days90: "Letzte 90 Tage", months3: "Letzte 3 Monate", months6: "Letzte 6 Monate", months12: "Letzte 12 Monate", months24: "Letzte 24 Monate" },
+  res: { day: "Tag", week: "Woche", month: "Monat" },
+  rc: { gross: "Bruttoumsatz", net: "Netto (Modell)", newCustomers: "Neue Kunden", activeCustomers: "Aktive Kunden", mrr: "MRR", subscriptions: "Aktive zahlende Abos", churn: "Churn-Rate", arpu: "Umsatz pro Nutzer" },
+  rcDesc: {
+    gross: "Abo- und Kaufumsatz nach Erstattungen in der Berichtswährung, wie von RevenueCat gemeldet.",
+    net: "Schätzung: Brutto ÷ (1 + USt.) × (1 − Store-Gebühr) mit deinen gespeicherten Prozentsätzen. Keine Auszahlung und keine Steuerberatung.",
+    newCustomers: "Neu erfasste RevenueCat-Kunden nach Kohortendatum. Keine Installationen und nicht nur zahlende Nutzer.",
+    activeCustomers: "Eindeutige Kunden mit RevenueCat-SDK-Aktivität je Tag, unabhängig vom Kauf. Nur die letzten 28 abgeschlossenen Tage sind zuverlässig verfügbar.",
+    mrr: "Monatlich wiederkehrender Umsatz am Ende jeder Periode. Bestandswert – nie über Perioden summiert.",
+    subscriptions: "Aktive zahlende Abos am Ende jeder Periode. Bestandswert; gekündigte Abos bleiben bis zum Zugangsende aktiv.",
+    churn: "Netto-Verlust zahlender Abos ÷ aktive Abos zu Periodenbeginn × 100. Native RevenueCat-Rate je Tag, Woche oder Monat – nie ein Mittel aus Tagesraten.",
+    arpu: "30-Tage-ARPU nach Neukundenkohorten: Umsatz an Tag 0–30 je neuem Kunden. Unreife Kohorten sind ausgeschlossen.",
+  },
+  ad: { revenue: "Werbeeinnahmen", ecpm: "eCPM", impressions: "Impressionen", requests: "Anzeigenanfragen", matchRate: "Match Rate", showRate: "Show Rate", ctr: "CTR", androidRevenue: "Einnahmen Android", iosRevenue: "Einnahmen iOS" },
+  ev: { renewal: "Verlängerung", initialPurchase: "Erstkauf", nonRenewing: "Einmalkauf", productChange: "Produktwechsel", refund: "Erstattung", unknown: "Unbekannt" },
+  evColor: { renewal: "var(--ev-renewal)", initialPurchase: "var(--ev-initial)", nonRenewing: "var(--ev-onetime)", productChange: "var(--ev-change)", refund: "var(--ev-refund)", unknown: "var(--ev-unknown)" },
+  store: { app_store: "App Store", play_store: "Google Play" },
+  status: { paid: "Bezahlt", refunded: "Erstattet" },
+};
+const NET = { vat: 19, fee: 15 };
+const netApply = v => v == null ? null : v / (1 + NET.vat / 100) * (1 - NET.fee / 100);
+const NET_LABEL = `Modell · USt. ${NET.vat}\u00a0% · Store-Gebühr ${NET.fee}\u00a0%`;
+const plural = (n, one, many) => n === 1 ? one : `${fmtNum(n)} ${many}`;
+
+/* =====================================================================
+   5) UI-Bausteine
+   ===================================================================== */
+const icon = (name, cls = "") => `<span class="ms ${cls}">${name}</span>`;
+const APPLE = `<span class="apple"><svg viewBox="0 0 24 24"><path d="M16.37 12.62c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.54 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.16c.6-.73 1-1.74.9-2.75-.86.04-1.91.58-2.53 1.3-.55.64-1.04 1.67-.91 2.66.96.07 1.94-.49 2.54-1.21z"/></svg></span>`;
+const storeIcon = s => s === "app_store" ? APPLE : icon("android");
+const status = (ic, text, color = "var(--muted)", action = "") =>
+  `<div class="status" style="color:${color}">${icon(ic)}<div class="txt">${esc(text)}</div>${action ? `<div class="act">${esc(action)}</div>` : ""}</div>`;
+const tile = (label, value, sub, accent = "var(--mint)") =>
+  `<div class="card tile"><div class="lbl">${esc(label)}</div><div class="val" style="color:${accent}">${esc(value)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+const LOGO = `<svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><path d="M38 128 C81 65 175 65 218 128 C175 191 81 191 38 128 Z" fill="none" stroke="#84E7CF" stroke-width="10" stroke-linejoin="round"/><rect x="103" y="132" width="12" height="25" rx="4" fill="#84E7CF"/><rect x="122" y="116" width="12" height="41" rx="4" fill="#84E7CF"/><rect x="141" y="100" width="12" height="57" rx="4" fill="#84E7CF"/></svg>`;
+const NAV = [["dashboard", "Gesamt"], ["autorenew", "RevenueCat"], ["campaign", "AdMob"], ["receipt_long", "Transaktionen"], ["settings", "Einstellungen"]];
+
+function phone({ title = null, back = false, sel = 0, nav = true, body, overlay = "" }) {
+  const fixed = overlay ? " fixed" : "";
+  const head = title == null
+    ? `<div class="title">${LOGO}<span>RevenueWatch</span></div>`
+    : `${back ? `<span class="iconbtn">${icon("arrow_back")}</span>` : ""}<div class="title plain">${esc(title)}</div>`;
+  return `<div class="phone${fixed}"><div class="screen">
+    <div class="island"></div>
+    <div class="statusbar"><span>09:43</span><span>${icon("signal_cellular_alt")} ${icon("wifi")} ${icon("battery_full", "fill")}</span></div>
+    <div class="appbar">${head}<span class="demo-badge" title="Demo-Modus – synthetische Daten">DEMO</span></div>
+    <div class="body">${body}</div>
+    ${nav ? `<div class="banner"><b>Anzeige</b> Adaptiver Banner (AdMob) – entfällt mit Premium</div>` : ""}
+    ${nav ? `<nav class="navbar home-ind">${NAV.map(([ic, lb], i) => `<div class="dest ${i === sel ? "sel" : ""}"><div class="pill">${icon(ic + (i === sel ? "" : ""))}</div>${lb}</div>`).join("")}</nav>` : `<div style="height:30px;flex:none;position:relative"><div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(240,245,251,.85)"></div></div>`}
+    ${overlay}
+  </div></div>`;
+}
+
+function selectionBar({ id, metrics, metric, period, res, rangeText, disabledPeriods = new Set(), periodsEnabled = true, enabledRes = ["day", "week", "month"], note = null }) {
+  let h = "";
+  if (metrics.length > 1) {
+    h += `<div class="field"><div class="select"><span class="flabel">Kennzahl</span><select data-act="metric" data-id="${id}">${metrics.map(([v, l]) => `<option value="${v}" ${v === metric ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>${icon("arrow_drop_down")}</div><span class="iconbtn" data-act="info" data-id="${id}" title="Zu dieser Kennzahl">${icon("info")}</span></div>`;
+  }
+  h += `<div class="gap12"></div><div class="chips">${PERIODS.map(p => {
+    const dis = !periodsEnabled || disabledPeriods.has(p);
+    return `<div class="chip ${p === period ? "sel" : ""} ${dis ? "dis" : ""}" ${dis ? "" : `data-act="period" data-id="${id}" data-v="${p}"`}>${icon("check")}${L.period[p]}</div>`;
+  }).join("")}</div>`;
+  h += `<div class="gap12"></div><div class="seg">${["day", "week", "month"].map(r => {
+    const en = enabledRes.includes(r);
+    return `<div class="${r === res ? "sel" : ""} ${en ? "" : "dis"}" ${en ? `data-act="res" data-id="${id}" data-v="${r}"` : ""}>${L.res[r]}</div>`;
+  }).join("")}</div>`;
+  h += `<div class="range">${esc(rangeText)}</div>`;
+  if (note) h += status("date_range", note);
+  return h;
+}
+
+/* Kurve (features/charts/revenue_chart.dart): Lücken unterbrechen, vorläufig gestrichelt, gestapelt */
+let chartSeq = 0;
+const CHARTS = {};
+function chart({ points, stacked = false, fmtAxis, fmtValue, fmtX, primary, secondary }) {
+  const id = "c" + (++chartSeq);
+  CHARTS[id] = { points, stacked, fmtValue, fmtX, primary, secondary };
+  const W = 334, H = 220, left = 46, top = 8, bottom = 24, right = 6;
+  const pw = W - left - right, ph = H - top - bottom;
+  const vals = points.flatMap(p => stacked ? [(p.value ?? 0) + (p.secondary ?? 0)] : (p.value == null ? [] : [p.value]));
+  let max = Math.max(0, ...vals), min = Math.min(0, ...vals);
+  if (max === min) max = min + 1;
+  const step = niceStep((max - min) / 4);
+  max = Math.ceil(max / step) * step; min = Math.floor(min / step) * step;
+  const x = i => left + (points.length === 1 ? pw / 2 : i * pw / (points.length - 1));
+  const y = v => top + ph - (v - min) / (max - min) * ph;
+  let g = "";
+  for (let v = min; v <= max + 1e-9; v += step) {
+    g += `<line x1="${left}" x2="${left + pw}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(183,209,239,.16)"/>`;
+    g += `<text x="${left - 6}" y="${y(v) + 4}" text-anchor="end" fill="#A6B6C9" font-size="10.5">${esc(fmtAxis(v))}</text>`;
+  }
+  const lbl = [0, Math.floor((points.length - 1) / 2), points.length - 1].filter((v, i, a) => a.indexOf(v) === i && points.length);
+  for (const i of lbl) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}" fill="#A6B6C9" font-size="10.5">${esc(fmtX(points[i].date))}</text>`;
+
+  const segs = (getV, color, base) => {
+    let out = "", run = [];
+    const flush = () => {
+      if (!run.length) return;
+      const top_ = run.map(i => `${x(i)},${y(getV(points[i]))}`);
+      const bot = run.slice().reverse().map(i => `${x(i)},${y(base(points[i]))}`);
+      out += `<polygon points="${top_.concat(bot).join(" ")}" fill="${stacked ? color : `url(#g${id})`}" ${stacked ? 'fill-opacity=".55"' : ""}/>`;
+      for (let k = 1; k < run.length; k++) {
+        const a = run[k - 1], b = run[k]; const dashed = points[b].provisional || points[b].incomplete;
+        out += `<line x1="${x(a)}" y1="${y(getV(points[a]))}" x2="${x(b)}" y2="${y(getV(points[b]))}" stroke="${color}" stroke-width="${stacked ? 1.6 : 2.2}" stroke-linecap="round" ${dashed ? 'stroke-dasharray="4 4"' : ""}/>`;
+      }
+      if (run.length === 1 && !stacked) out += `<circle cx="${x(run[0])}" cy="${y(getV(points[run[0]]))}" r="3.2" fill="${color}"/>`;
+      run = [];
+    };
+    points.forEach((p, i) => { if (getV(p) == null || (stacked && (p.value == null))) flush(); else run.push(i); });
+    flush();
+    return out;
+  };
+  let body = "";
+  if (stacked) {
+    body += segs(p => p.value, "#84E7CF", () => min);
+    body += segs(p => p.value == null || p.secondary == null ? null : p.value + p.secondary, "#EDAA78", p => p.value);
+  } else {
+    body += segs(p => p.value, "#84E7CF", () => min);
+    points.forEach((p, i) => { if (p.value != null && (p.provisional || p.incomplete)) body += `<circle cx="${x(i)}" cy="${y(p.value)}" r="3.2" fill="#080D16" stroke="#84E7CF" stroke-width="1.6"/>`; });
+  }
+  CHARTS[id].geo = { left, pw, W, x, y };
+  return `<div class="chart" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#84E7CF" stop-opacity=".22"/><stop offset="1" stop-color="#84E7CF" stop-opacity="0"/></linearGradient></defs>
+    ${g}${body}<g class="mark"></g></svg><div class="readout"></div></div>`;
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  const f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+
+/* =====================================================================
+   6) Bildschirme
+   ===================================================================== */
+const STATE = {
+  combined: { period: "months6", res: "month" },
+  rc: { metric: "gross", period: "days30", res: "day" },
+  rcInfo: { metric: "mrr", period: "months12", res: "month" },
+  ad: { metric: "revenue", period: "days30", res: "day" },
+};
+let DATA, AD;
+
+function asOf() { return status("schedule", `Stand: ${fmtDateTime(DATA.today)}`); }
+function disabledPeriods(today) { return new Set(PERIODS.filter(p => !periodAvailable(p, today))); }
+
+function screenCombined() {
+  const st = STATE.combined, today = DATA.today;
+  const period = periodAvailable(st.period, today) ? st.period : "lastMonth";
+  const range = periodRange(period, today), prev = previousRange(range, CAL_PERIODS.has(period));
+  const build = r => {
+    const rc = new Map(rcSeries(DATA, "gross", r, st.res).points.map(p => [bucketStart(p.date, st.res), p.value]));
+    const ab = new Map(aggregateAd(AD, r, st.res, DATA.provisional).map(b => [b.start, b]));
+    return bucketsIn(r, st.res).map(s => {
+      const subs = rc.has(s) ? rc.get(s) : null;
+      const b = ab.get(s); const ads = b && b.counts ? b.counts.earningsMicros / 1e6 : null;
+      const adInc = !b || !b.counts || b.covered < b.total;
+      const total = subs != null && ads != null && !adInc ? subs + ads : null;
+      return { date: s, value: subs, secondary: ads, total, incomplete: subs == null || adInc };
+    });
+  };
+  const summ = pts => {
+    const sum = a => { const k = a.filter(v => v != null); return k.length ? k.reduce((x, y) => x + y, 0) : null; };
+    const total = sum(pts.map(p => p.total)), subs = sum(pts.map(p => p.value)), ads = sum(pts.map(p => p.secondary));
+    return { total, subs, ads, share: total ? ads / (subs + ads) * 100 : null, complete: pts.length > 0 && pts.every(p => !p.incomplete) };
+  };
+  const pts = build(range), s = summ(pts), ps = summ(build(prev));
+  const change = s.complete && ps.complete && ps.total ? (s.total - ps.total) / Math.abs(ps.total) * 100 : null;
+  const fx = st.res === "month" ? fmtMonthYear : fmtShort;
+  let b = asOf() + `<div class="gap8"></div><div class="tiles">
+    ${tile("Gesamtumsatz", s.complete ? fmtCur(s.total) : "unvollständig")}
+    ${tile("Abos", s.subs == null ? "nicht verfügbar" : fmtCur(s.subs))}
+    ${tile("Werbung", s.ads == null ? "nicht verfügbar" : fmtCur(s.ads), null, "var(--peach)")}
+    ${tile("Werbeanteil", s.share == null ? "nicht verfügbar" : fmtPct(s.share))}
+    ${tile("ggü. Vorperiode", change == null ? "nicht verfügbar" : (change >= 0 ? "+" : "") + fmtPct(change))}
+  </div><div class="gap16"></div>
+  <div class="seg"><div class="sel">Brutto</div><div>Netto-Modell</div></div><div class="gap12"></div>`;
+  b += selectionBar({ id: "combined", metrics: [["total", "Gesamtumsatz"]], metric: "total", period, res: st.res, rangeText: `${fmtDate(range.start)} – ${fmtDate(range.end)}`, disabledPeriods: disabledPeriods(today) });
+  b += `<div class="gap12"></div><div class="card chartcard">${chart({ points: pts, stacked: true, fmtAxis: v => fmtCurCompact(v), fmtValue: v => fmtCur(v), fmtX: fx, primary: "Abos", secondary: "Werbung" })}
+    <div class="legend"><span><i style="background:var(--mint)"></i>Abos</span><span><i style="background:var(--peach)"></i>Werbung</span></div>
+    ${status("info", "Gesamt = gebuchter Abo-Umsatz + geschätzte Werbeeinnahmen. Gemischte Basis, keine Auszahlung.")}
+    ${st.res !== "month" ? status("public", "AdMob-Tage in America/Los_Angeles, RevenueCat-Tage in UTC") : ""}
+    <div class="right"><span class="textbtn">${icon("ios_share")}CSV exportieren</span></div></div>`;
+  return phone({ sel: 0, body: b });
+}
+
+function rcBody(st, id) {
+  const today = DATA.today, metric = st.metric;
+  const window28 = metric === "activeCustomers";
+  const per = periodAvailable(st.period, today) ? st.period : "lastMonth";
+  const eff = window28 ? { range: { start: addDays(today, -28), end: addDays(today, -1) }, res: "day" } : { range: periodRange(per, today), res: st.res };
+  const tileRange = periodRange(per, today);
+  const grossSum = rcSeries(DATA, "gross", tileRange, st.res).points.reduce((a, p) => a + p.value, 0);
+  const o = DATA.overview;
+  const series = rcSeries(DATA, metric, eff.range, eff.res);
+  const by = new Map(series.points.map(p => [bucketStart(p.date, eff.res), p.value]));
+  const pts = bucketsIn(eff.range, eff.res).map(s => { let v = by.has(s) ? by.get(s) : null; if (metric === "net") v = netApply(v); return { date: s, value: v }; });
+  const unit = RC_UNIT[metric];
+  let b = asOf() + `<div class="gap8"></div><div class="tiles">
+    ${tile("Bruttoumsatz", fmtCur(grossSum))}
+    ${tile("Netto (Modell)", fmtCur(netApply(grossSum)), NET_LABEL)}
+    ${tile("MRR aktuell", fmtCur(o.mrr))}
+    ${tile("Aktive Abos", fmtNum(o.activeSubscriptions))}
+    ${tile("Aktive Kunden (28 Tage)", fmtNum(o.activeCustomers28d))}
+  </div><div class="gap16"></div>`;
+  b += selectionBar({
+    id, metrics: Object.entries(L.rc), metric, period: per, res: eff.res,
+    rangeText: `${fmtDate(eff.range.start)} – ${fmtDate(eff.range.end)}`, disabledPeriods: disabledPeriods(today),
+    periodsEnabled: !window28, enabledRes: window28 ? ["day"] : ["day", "week", "month"], note: window28 ? "28-Tage-Fenster" : null,
+  });
+  const fx = eff.res === "month" ? fmtMonthYear : fmtShort;
+  b += `<div class="gap12"></div><div class="card chartcard">${chart({
+    points: pts, fmtX: fx, fmtValue: v => fmtMetric(v, unit),
+    fmtAxis: v => unit === "currency" ? fmtCurCompact(v) : unit === "percent" ? fmtPct(v, 0) : fmtCompact(v),
+  })}
+    ${series.excluded > 0 ? status("content_cut", series.excluded === 1 ? "1 unvollständige Periode ausgeschlossen" : `${series.excluded} unvollständige Perioden ausgeschlossen`) : ""}
+    ${metric === "net" ? status("calculate", NET_LABEL) + status("info", "Schätzung – keine Auszahlung und keine Steuerberatung.") : ""}
+    <div class="right"><span class="textbtn">${icon("ios_share")}CSV exportieren</span></div></div>`;
+  return b;
+}
+function screenRc() { return phone({ sel: 1, body: rcBody(STATE.rc, "rc") }); }
+function screenRcInfo() {
+  const m = STATE.rcInfo.metric;
+  const overlay = `<div class="scrim"></div><div class="sheet"><div class="handle"></div><h3>${esc(L.rc[m])}</h3><p>${esc(L.rcDesc[m])}</p></div>`;
+  return phone({ sel: 1, body: rcBody(STATE.rcInfo, "rcInfo"), overlay });
+}
+
+function screenAdMob() {
+  const st = STATE.ad, today = DATA.today; // Kontotag America/Los_Angeles (= UTC-Tag am Morgen MEZ)
+  const period = periodAvailable(st.period, today) ? st.period : "lastMonth";
+  const range = periodRange(period, today);
+  const c = summarizeAd(AD, range);
+  const unit = AD_UNIT(st.metric);
+  const buckets = aggregateAd(AD, range, st.res, DATA.provisional);
+  const pts = buckets.map(b => ({ date: b.start, value: adValue(b.counts, st.metric), provisional: b.provisional, incomplete: b.covered < b.total }));
+  const oldest = Math.min(...DATA.covered);
+  const fx = st.res === "month" ? fmtMonthYear : fmtShort;
+  let b = status("apps", "3 von 3 Apps") + asOf() + `<div class="gap8"></div><div class="tiles">
+    ${tile("Werbeeinnahmen", fmtCur(c.earningsMicros / 1e6), `Android ${fmtCur(c.androidMicros / 1e6)} · iOS ${fmtCur(c.iosMicros / 1e6)}`)}
+    ${tile("eCPM", fmtCur(adValue(c, "ecpm")))}
+    ${tile("Impressionen", fmtNum(c.impressions))}
+  </div><div class="gap16"></div>`;
+  b += selectionBar({ id: "ad", metrics: Object.entries(L.ad), metric: st.metric, period, res: st.res, rangeText: `${fmtDate(range.start)} – ${fmtDate(range.end)}`, disabledPeriods: disabledPeriods(today) });
+  b += `<div class="gap12"></div><div class="card chartcard">${chart({
+    points: pts, fmtX: fx, fmtValue: v => fmtMetric(v, unit),
+    fmtAxis: v => unit === "currency" ? fmtCurCompact(v) : unit === "percent" ? fmtPct(v, 0) : fmtCompact(v),
+  })}
+    ${status("public", "Berichtstage in America/Los_Angeles")}
+    ${status("hourglass_bottom", "AdMob-Daten liegen mit einigen Stunden Verzögerung vor; die letzten Tage sind vorläufig.")}
+    ${range.start < oldest ? status("block", `Vor dem ${fmtDate(oldest)} sind keine Daten verfügbar`) : ""}
+    <div class="right"><span class="textbtn">${icon("ios_share")}CSV exportieren</span></div></div>`;
+  return phone({ sel: 2, body: b });
+}
+
+function aggregateTx(rows) {
+  let sum = null; const others = {};
+  for (const r of rows) { if (r.amountReport != null) sum = (sum ?? 0) + r.amountReport; else others[r.currency] = (others[r.currency] ?? 0) + r.amount; }
+  const o = Object.entries(others).map(([c, v]) => fmtCur(v, c));
+  if (sum == null && o.length) return o.join(" + ");
+  return [fmtCur(sum ?? 0), ...o.map(x => "+ " + x)].join(" ");
+}
+const badge = t => `<span class="badge" style="color:${L.evColor[t]};border-color:color-mix(in srgb, ${L.evColor[t]} 50%, transparent);background:color-mix(in srgb, ${L.evColor[t]} 14%, transparent)">${L.ev[t]}</span>`;
+
+function screenTx() {
+  const today = DATA.today;
+  const r = { start: iso(addDays(today, -29)), end: iso(today) };
+  const rows = DATA.transactions.filter(t => t.date >= r.start && t.date <= r.end);
+  const page = rows.slice(0, 50);
+  const byDay = {}; for (const t of rows) (byDay[t.date] ??= []).push(t);
+  const txChips = ["Heute", "7 Tage", "30 Tage", "Laufender Monat", "Letzter Monat", "Letzte 90 Tage", "Letzte 3 Monate", "Letzte 6 Monate", "Letzte 12 Monate", "Letzte 24 Monate"];
+  let b = `<div class="card">${status("verified", `Vollständig geprüft · ${fmtDateTime(today)}`, "var(--mint)")}${status("bolt", `Letzter Quick-Sync: ${fmtDateTime(today)}`)}</div>
+    <div class="gap12"></div><div class="search">${icon("search")}Produkt, Kunde oder Transaktions-ID</div><div class="gap8"></div>
+    <div class="chips">${txChips.map((c, i) => `<div class="chip ${i === 2 ? "sel" : ""}">${icon("check")}${c}</div>`).join("")}</div><div class="gap8"></div>
+    <div class="dropdowns"><span class="dd">Alle Stores${icon("arrow_drop_down")}</span><span class="dd">Alle Typen${icon("arrow_drop_down")}</span><span class="dd">Alle Länder${icon("arrow_drop_down")}</span></div>
+    <div class="total">${plural(rows.length, "1 Zahlung", "Zahlungen")} insgesamt · ${esc(aggregateTx(rows))}</div>`;
+  let day = null;
+  for (const t of page.slice(0, 24)) {
+    if (t.date !== day) {
+      day = t.date; const agg = byDay[day];
+      b += `<div class="dayhead"><b>${fmtDate(Date.parse(day))}</b><span>${plural(agg.length, "1 Zahlung", "Zahlungen")} · ${esc(aggregateTx(agg))}</span></div>`;
+    }
+    b += `<div class="card tx"><div class="lead">${storeIcon(t.store)}</div><div class="main">
+      <div class="row1"><span class="p">${esc(t.product)}</span><span class="a ${t.status === "refunded" ? "strike" : ""}">${esc(fmtCur(t.amount, t.currency))}</span></div>
+      <div class="row2">${badge(t.type)}<span>${L.store[t.store]} · ${t.country} · ${L.status[t.status]}</span></div></div></div>`;
+  }
+  if (rows.length > 50) b += `<div class="gap12"></div><div class="textbtn" style="display:flex;justify-content:center;border:1px solid var(--line);border-radius:14px;height:48px">Mehr laden</div>`;
+  return phone({ sel: 3, body: b });
+}
+
+function screenTxDetail() {
+  // Erste EUR-Verlängerung zeigt alle Abschnitte inkl. Netto-Modell.
+  const t = DATA.transactions.find(x => x.type === "renewal" && x.currency === "EUR") ?? DATA.transactions[0];
+  const sec = (title, rows, trailing = "") => `<div class="card" style="margin-bottom:16px"><div class="section-title" style="padding:0 0 8px">${esc(title)}</div>${rows.map(([k, v]) => `<div class="kv"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join("")}${trailing}</div>`;
+  const money = (v, c) => v == null ? "unbekannt" : fmtCur(v, c);
+  const netV = t.amountReport == null ? null : netApply(t.amountReport);
+  let b = `<div class="detail-head">${storeIcon(t.store)}<span class="p">${esc(t.product)}</span>${badge(t.type)}</div>`;
+  b += sec("Kennungen", [["Transaktions-ID", t.transactionId], ["Kunde (pseudonymisiert)", t.customerRef], ["Produkt", t.product], ["Abo-ID", t.subscriptionId], ["Store", L.store[t.store]], ["Land", t.country]]);
+  b += sec("Transaktion", [["Gekauft", fmtDateTime(t.purchasedAt)], ["Läuft ab", t.expirationAt ? fmtDateTime(t.expirationAt) : "–"], ["Ereignistyp", L.ev[t.type]], ["Zahlungsstatus", L.status[t.status]], ["Betrag", money(t.amount, t.currency)], ...(t.amountReport != null ? [["Betrag in Berichtswährung", money(t.amountReport, "EUR")]] : [])]);
+  b += sec("Anbieterbeträge (Originalwährung)", [["Brutto", money(t.gross, t.currency)], ["Steuer", money(t.tax, t.currency)], ["Provision", money(t.commission, t.currency)], ["Erlös", money(t.proceeds, t.currency)]]);
+  b += sec("Netto-Modell", [["Netto-Modell", netV == null ? "Nur für Beträge in der Berichtswährung" : money(netV, "EUR")]], status("calculate", `${NET_LABEL}. Schätzung – keine Auszahlung und keine Steuerberatung.`));
+  b += sec("Abo (aktueller Stand)", [["Status", t.sub.status], ["Automatische Verlängerung", t.sub.auto], ["Gewährt Zugang", t.sub.access ? "Ja" : "Nein"]]);
+  b += `<div class="small">Index-Stand: ${fmtDateTime(t.updatedAt)}</div>`;
+  return phone({ title: "Transaktion", back: true, nav: false, body: b });
+}
+
+function settingsBody() {
+  const lt = (ic, t, s, trail = "", color = "") => `<div class="lt">${icon(ic, "lead")}<div class="c"><div class="t" ${color ? `style="color:${color}"` : ""}>${esc(t)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>${trail}</div>`;
+  const chev = `<span class="trail">${icon("chevron_right")}</span>`;
+  const ext = `<span class="trail">${icon("open_in_new")}</span>`;
+  const sw = on => `<span class="switch ${on ? "on" : ""}"></span>`;
+  const sec = (title, inner) => `<div class="section-title">${esc(title)}</div><div class="card settings-card">${inner}</div>`;
+  return sec("Verbindungen",
+      lt("link_off", "RevenueCat", "Nicht verbunden", chev) + lt("link_off", "AdMob", "Nicht verbunden", chev) +
+      lt("science", "Demo-Modus ist aktiv", "", sw(true)) + lt("link", "Echte Daten verbinden", ""))
+    + sec("Anzeige & Berechnung",
+      lt("currency_exchange", "Berichtswährung", "RevenueCat-Kennzahlen werden in dieser Währung angefordert. Ein Wechsel lädt sie neu.", `<span class="trail">EUR${icon("arrow_drop_down")}</span>`) +
+      lt("calculate", "Netto-Modell", NET_LABEL, chev) +
+      `<div class="lt">${icon("translate", "lead")}<div class="c"><div class="t">Sprache</div><div class="s" style="display:flex;justify-content:space-between;color:var(--ink);font-size:15px;margin-top:6px">Systemsprache${icon("arrow_drop_down")}</div></div></div>`)
+    + sec("Datenschutz & Sicherheit",
+      lt("sync", "Hintergrund-Aktualisierung", "Etwa stündlich, wenn das System es zulässt", sw(true)) +
+      lt("lock", "App-Sperre", "Face ID, Fingerabdruck oder Geräte-Code verlangen", sw(false)) +
+      lt("privacy_tip", "Datenschutzerklärung", "", ext) +
+      lt("description", "Nutzungsbedingungen", "", ext) +
+      lt("shield_person", "Datenschutzoptionen für Werbung", "", chev) +
+      `<div class="lt"><span class="ms lead" style="color:var(--danger)">delete_forever</span><div class="c"><div class="t" style="color:var(--danger)">Alle lokalen Daten löschen</div></div></div>`)
+    + sec("Über",
+      lt("workspace_premium", "Werbung entfernen", "RevenueWatch Premium", chev) +
+      lt("star", "App bewerten", "", ext) + lt("mail", "Feedback senden", "") +
+      lt("info", "RevenueWatch", APP_VERSION));
+}
+function screenSettings() { return phone({ title: "Einstellungen", sel: 4, body: settingsBody() }); }
+function screenNetDialog() {
+  const overlay = `<div class="scrim"></div><div class="dialog"><h3>Netto-Modell</h3>
+    <div class="input"><span class="flabel">Umsatzsteuer (%)</span>${NET.vat}<span class="suf">%</span></div>
+    <div class="input"><span class="flabel">Store-Gebühr (%)</span>${NET.fee}<span class="suf">%</span></div>
+    <div class="small">Schätzung – keine Auszahlung und keine Steuerberatung.</div>
+    <div class="actions"><span class="textbtn">Abbrechen</span><span class="btn-filled">Speichern</span></div></div>`;
+  return phone({ title: "Einstellungen", sel: 4, body: settingsBody(), overlay });
+}
+
+const SHOTS = [
+  ["Gesamt", "Abos + Werbung gestapelt · Letzte 6 Monate / Monat", screenCombined],
+  ["RevenueCat", "Kacheln aus der Übersicht · Bruttoumsatz, 30 Tage / Tag", screenRc],
+  ["AdMob", "3 Demo-Apps · letzte 7 Tage vorläufig (gestrichelt)", screenAdMob],
+  ["Transaktionen", "Liste nach UTC-Kauftag · Filter 30 Tage", screenTx],
+  ["Transaktion (Detail)", "Kennungen, Anbieterbeträge, Netto-Modell, Abo-Stand", screenTxDetail],
+  ["Einstellungen", "Demo-Modus aktiv, keine Quelle verbunden", screenSettings],
+  ["Kennzahl-Info (Bottom Sheet)", "RevenueCat · MRR, 12 Monate / Monat", screenRcInfo],
+  ["Netto-Modell (Dialog)", "Standard: USt. 19 % · Store-Gebühr 15 %", screenNetDialog],
+];
+
+/* =====================================================================
+   7) Rendern + Interaktion
+   ===================================================================== */
+function renderAll() {
+  chartSeq = 0; for (const k in CHARTS) delete CHARTS[k];
+  document.getElementById("gallery").innerHTML = SHOTS.map(([t, s, f], i) => `<figure class="shot" data-shot="${i}">${f()}<figcaption><b>${esc(t)}</b><span>${esc(s)}</span></figcaption></figure>`).join("");
+  revealChips();
+}
+// Ausgewählten Zeitraum-Chip sichtbar machen (nach dem Laden der Schrift erneut).
+function revealChips() {
+  document.querySelectorAll(".chips").forEach(row => {
+    const c = row.querySelector(".chip.sel"); if (!c) return;
+    row.scrollLeft = Math.max(0, c.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - 16);
+  });
+}
+function load(dayIso) {
+  const [y, m, d] = dayIso.split("-").map(Number);
+  DATA = generateDemoData(APP_VERSION, utc(y, m, d));
+  AD = adDays(DATA);
+  document.getElementById("ver").textContent = APP_VERSION;
+  document.getElementById("stamp").textContent = fmtDate(DATA.today);
+  renderAll();
+}
+const ID_STATE = { combined: "combined", rc: "rc", rcInfo: "rcInfo", ad: "ad" };
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const st = STATE[ID_STATE[el.dataset.id]]; if (!st) return;
+  if (el.dataset.act === "period") st.period = el.dataset.v;
+  else if (el.dataset.act === "res") st.res = el.dataset.v;
+  else if (el.dataset.act === "info") { STATE.rcInfo.metric = el.dataset.id === "ad" ? STATE.rcInfo.metric : (STATE[el.dataset.id].metric ?? "gross"); }
+  else return;
+  renderAll();
+});
+document.addEventListener("change", e => {
+  const el = e.target.closest("select[data-act=metric]"); if (!el) return;
+  STATE[ID_STATE[el.dataset.id]].metric = el.value; renderAll();
+});
+document.addEventListener("mousemove", e => {
+  document.querySelectorAll(".chart .mark").forEach(m => { if (!m.closest(".chart").contains(e.target)) { m.innerHTML = ""; m.closest(".chart").querySelector(".readout").style.display = "none"; } });
+  const host = e.target.closest(".chart"); if (!host) return;
+  const c = CHARTS[host.dataset.chart]; if (!c) return;
+  const rect = host.getBoundingClientRect();
+  const sx = (e.clientX - rect.left) / rect.width * c.geo.W;
+  let best = -1, bd = Infinity;
+  c.points.forEach((p, i) => { if (p.value == null && p.secondary == null) return; const dd = Math.abs(c.geo.x(i) - sx); if (dd < bd) { bd = dd; best = i; } });
+  if (best < 0) return;
+  const p = c.points[best], X = c.geo.x(best);
+  const top = c.stacked ? (p.value ?? 0) + (p.secondary ?? 0) : p.value;
+  host.querySelector(".mark").innerHTML = `<line x1="${X}" x2="${X}" y1="8" y2="196" stroke="rgba(240,245,251,.7)" stroke-width="1.2"/><circle cx="${X}" cy="${c.geo.y(top)}" r="4.5" fill="${c.stacked ? "#F0F5FB" : "#84E7CF"}"/>`;
+  const ro = host.querySelector(".readout");
+  let lines = c.stacked
+    ? [`<b>${esc(p.total == null ? "unbekannt" : c.fmtValue(p.total))}</b>`, `${c.primary} ${p.value == null ? "unbekannt" : esc(c.fmtValue(p.value))}`, `${c.secondary} ${p.secondary == null ? "unbekannt" : esc(c.fmtValue(p.secondary))}`]
+    : [`<b>${esc(c.fmtValue(p.value))}</b>`];
+  const flags = [p.provisional ? "vorläufig" : "", p.incomplete ? "unvollständig" : ""].filter(Boolean);
+  ro.innerHTML = `${esc(c.fmtX(p.date))}${lines.join("<br>")}${flags.length ? `<span style="color:var(--peach)">${flags.join(" · ")}</span>` : ""}`;
+  ro.style.display = "block";
+  ro.style.left = Math.min(Math.max(X / c.geo.W * rect.width, 70), rect.width - 70) + "px";
+});
+
+const dayInput = document.getElementById("day");
+dayInput.value = new Date().toISOString().slice(0, 10);
+dayInput.addEventListener("change", () => dayInput.value && load(dayInput.value));
+document.getElementById("full").addEventListener("change", e => document.body.classList.toggle("full", e.target.checked));
+document.getElementById("ads").addEventListener("change", e => document.body.classList.toggle("ads", e.target.checked));
+document.getElementById("legend").innerHTML = Object.keys(L.ev).map(k => `<span class="swatch"><i style="background:${L.evColor[k]}"></i>${L.ev[k]}</span>`).join("") +
+  `<span class="swatch"><i style="background:var(--mint)"></i>Abos / Akzent</span><span class="swatch"><i style="background:var(--peach)"></i>Werbung / Hinweis</span>`;
+load(dayInput.value);
+if (document.fonts) document.fonts.ready.then(revealChips);
+</script>
+</body>
+</html>
