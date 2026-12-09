@@ -109,8 +109,8 @@ void main() {
     expect(find.textContaining('stripe · DE · Refunded'), findsOneWidget);
     expect(find.byIcon(Icons.storefront_outlined), findsOneWidget);
     expect(find.byIcon(Icons.android), findsOneWidget);
-    expect(find.text('Possibly incomplete – full sync recommended'), findsOneWidget);
-    expect(find.byKey(const ValueKey('tx-full')), findsNothing); // historisch: kein Sync
+    expect(find.text('History not fully checked yet – completing in the background'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tx-progress')), findsNothing); // historisch: kein Sync
   });
 
   testWidgets('Filter Land: Summen über alle gefilterten Zeilen, nicht nur geladene', (t) async {

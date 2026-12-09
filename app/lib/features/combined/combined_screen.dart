@@ -132,6 +132,7 @@ class _CombinedScreenState extends ConsumerState<CombinedScreen> {
         failed = true;
       }
     }
+    if (!mounted) return;
     if (!s.demoMode) {
       final rating = ref.read(ratingServiceProvider);
       if (failed) {

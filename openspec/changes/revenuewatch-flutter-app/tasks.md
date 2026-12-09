@@ -62,8 +62,8 @@
 ## 8. RevenueCat-Transaktionen
 
 - [x] 8.1 Normalisierung, Production-Filter, Event-Match nur explizit und Dedupe nach (Store, Transaktions-ID) aus `poc/moneta/transactions.py` portieren; PoC-Testfälle als Dart-Unit-Tests
-- [x] 8.2 Quick-Sync (bekannte zahlende, aktive und neue Kunden, Request-Budget) mit DB-Lock inkl. Lease; Unit-Test, dass ein zweiter Sync bei aktivem Lock nicht startet
-- [x] 8.3 Full-Sync im Vordergrund mit Fortschritt, Abbrechen, Checkpoint pro Seite, Pause bei Hintergrund und Fortsetzen; Test, der nach simuliertem Abbruch ab Checkpoint fortsetzt und erst bei Abschluss „vollständig geprüft“ setzt
+- [x] 8.2 Aktualisierung der Zahler (bekannte zahlende Kunden, neueste zuerst, ohne Kundenliste) mit DB-Lock inkl. Lease; Unit-Test, dass ein zweiter Sync bei aktivem Lock nicht startet
+- [x] 8.3 Vervollständigung (Kundenliste seitenweise, Kandidaten sofort prüfen, inkrementell nach erstem Durchlauf) mit Fortschritt, Checkpoint pro Block, Pause bei Hintergrund und Fortsetzen; Test, der nach simuliertem Abbruch ab Checkpoint fortsetzt und erst bei Abschluss „vollständig geprüft“ setzt
 - [x] 8.4 Liste nach UTC-Kauftag mit Tagessummen, Zeilen (Produkt, Originalbetrag, Store-Icon, Land, Ereignis-Badge mit Text, Status), Filtern, Suche und Pagination aus der DB; Summen über alle gefilterten Zeilen, Fremdwährungen separat; DAO- und Widget-Tests
 - [x] 8.5 Detailansicht (Kennungen, Zeiten, Originalkomponenten, Netto-Modell separat, Abo-Zustand, Indexstand; keine E-Mail/Attribute, keine Provider-Aktionen) und Abdeckungsanzeige; Widget-Test
 
@@ -92,7 +92,7 @@
 
 - [x] 12.1 Sync-Koordinator mit Stale-while-revalidate (15 min RevenueCat, 60 min AdMob), Laden nur der aktiven Auswahl, Pull-to-Refresh und Stopp bei Autorisierungsfehlern; Unit-Tests für Frische-Grenzen und das Verwerfen veralteter Antworten
 - [x] 12.2 Offline-Erkennung und Hinweis „Offline – Stand“, Datenstand-Anzeige je Bereich, Sync-Status je Quelle in den Einstellungen; Widget-Tests im Flugmodus-Szenario (Fake-Connectivity)
-- [x] 12.3 Hintergrund-Task mit workmanager (60 min, Netzwerk, ~25 s Budget, kein Full-Sync, Ein/Aus-Schalter); manueller Testlauf per Debug-Trigger auf iOS und Android, dokumentiert in `app/docs/TESTING.md`
+- [x] 12.3 Hintergrund-Task mit workmanager (60 min, Netzwerk, Budget iOS ~25 s / Android 4 min, Zahler und Vervollständigung in Etappen, Ein/Aus-Schalter); manueller Testlauf per Debug-Trigger auf iOS und Android, dokumentiert in `app/docs/TESTING.md`
 
 ## 13. Onboarding und Einstellungen
 
@@ -116,12 +116,12 @@
 ## 16. Bewertungen und Feedback
 
 - [x] 16.1 Bewertungslogik als reine Funktion (7 Tage, 5 Sitzungstage, echter Abruf, kein Demo, kein Sitzungsfehler, 120 Tage Abstand, max. 3 in 365 Tagen) mit Zählerpersistenz; Unit-Tests aller Bedingungen
-- [x] 16.2 Auslösung nach positiven Momenten (erfolgreiche Aktualisierung mit neuen Daten, Full-Sync abgeschlossen, Premium gekauft) über `in_app_review`; „App bewerten“ und „Feedback senden“ (vorbereitete E-Mail ohne Finanzdaten) in den Einstellungen; Widget-Test mit Fake-Review-Client
+- [x] 16.2 Auslösung nach positiven Momenten (erfolgreiche Aktualisierung mit neuen Daten, erste vollständig geprüfte Transaktionshistorie, Premium gekauft) über `in_app_review`; „App bewerten“ und „Feedback senden“ (vorbereitete E-Mail ohne Finanzdaten) in den Einstellungen; Widget-Test mit Fake-Review-Client
 
 ## 17. Integration und Release-Abnahme
 
 - [ ] 17.1 Integrationstests im Demo-Modus (alle Bereiche, Kennzahlwechsel, Long-Press, Export, Sprache wechseln) auf Android-Emulator und iOS-Simulator grün
-- [ ] 17.2 Live-Abnahme RevenueCat: eigenes Projekt verbinden, Kennzahlen gegen das RevenueCat-Dashboard für gleiche Zeiträume abgleichen, Quick- und Full-Sync durchführen; Ergebnis in `app/docs/VERIFICATION.md`
+- [ ] 17.2 Live-Abnahme RevenueCat: eigenes Projekt verbinden, Kennzahlen gegen das RevenueCat-Dashboard für gleiche Zeiträume abgleichen, Aktualisierung der Zahler und Vervollständigung der Transaktionshistorie prüfen; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 17.3 Live-Abnahme AdMob: eigenes Konto per OAuth verbinden, einen bekannten Zeitraum/App gegen die AdMob-Oberfläche bei gleicher Währung und Zeitzone abgleichen, stille Erneuerung nach Tagen, Widerruf und Neuverbinden, keine Dubletten nach wiederholtem Sync; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 17.4 Sicherheitsprüfung: Logs, Exporte, Crash-Ausgaben und Feedback-Mail enthalten keine Keys/Tokens; Backup-Wiederherstellung enthält keine Secrets; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 17.5 Muttersprachliche Prüfung aller 12 Sprachen und Screenshot-Durchlauf (Demo-Modus) für die Store-Einträge; Abweichungen behoben

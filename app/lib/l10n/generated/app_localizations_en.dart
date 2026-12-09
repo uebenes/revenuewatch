@@ -420,28 +420,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => 'Possibly incomplete – full sync recommended';
+  String get txCoveragePartial => 'History not fully checked yet – completing in the background';
 
   @override
-  String txLastQuick(Object time) {
-    return 'Last quick sync: $time';
+  String txScanProgress(Object count) {
+    return 'Completing history in the background · $count customers checked';
   }
 
   @override
-  String get quickSync => 'Quick sync';
-
-  @override
-  String get fullSync => 'Full sync';
-
-  @override
-  String get fullSyncResume => 'Resume full sync';
-
-  @override
-  String get fullSyncResumeHint => 'A full sync was interrupted.';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '$done of $total customers checked';
+  String txPayersProgress(Object done, Object total) {
+    return 'Updating paying customers · $done of $total';
   }
 
   @override

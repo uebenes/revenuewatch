@@ -300,8 +300,21 @@ class RealTransactionsRepository implements TransactionsRepository {
   late final TxSync _status = offlineTxSync(db, project, 'EUR');
 
   @override
-  Future<TxSyncResult> sync(TxSyncMode mode, {CancelToken? cancel, void Function(TxSyncProgress)? onProgress}) async =>
-      (await syncFactory()).run(mode, cancel: cancel, onProgress: onProgress);
+  Future<TxSyncResult> sync({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  }) async => (await syncFactory()).run(
+    payers: payers,
+    scan: scan,
+    forceScan: forceScan,
+    deadline: deadline,
+    cancel: cancel,
+    onProgress: onProgress,
+  );
 }
 
 /// Lesender Zugriff ohne Client (für den Status ohne gültigen Key).

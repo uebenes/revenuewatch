@@ -33,6 +33,9 @@ void main() {
       ? 'RC_API_KEY fehlt in .secrets/live_test.json'
       : null;
 
+  // Das Test-Binding (flutter_test_config.dart) blockiert echtes HTTP; Live-Tests brauchen es.
+  setUpAll(() => HttpOverrides.global = null);
+
   late String project;
   late RevenueCatClient client;
 

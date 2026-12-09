@@ -112,13 +112,18 @@ Chart-Zuordnung wie im PoC: `revenue` (Measure „Revenue“), `mrr`, `actives`,
 
 ### D7 Transaktions-Sync auf dem Gerät
 
-Die Logik aus `poc/moneta/sync.py` wird portiert:
-- Quick-Sync über bekannte zahlende, aktive und neue Kunden, begrenzt auf etwa 300 Requests.
-- Full-Sync über alle Kunden, Seite für Seite, mit Checkpoint nach jeder Seite in `rc_sync_state`.
+Ausgangslage (live geprüft am 2026-12-09): Die API v2 hat keine projektweite Transaktionsliste. `/subscriptions` und `/purchases` auf Projektebene suchen nur nach einer Store-Kennung. Die Kundenliste ist unsortiert, liefert keine `active_entitlements` (auch nicht mit `expand`) und braucht etwa 0,5 s pro Seite à 100 Kunden. Die Customer-Information-Endpunkte sind auf 480 Anfragen pro Minute begrenzt. Ein Projekt mit 20.000 Kunden braucht für eine Prüfung aller Kunden deshalb mindestens rund 42 Minuten. Der ursprünglich aus dem PoC portierte Ablauf (Quick-Sync mit Budget, Full-Sync nur auf Knopfdruck, Liste erst nach Abschluss) war dafür ungeeignet.
+
+Zwei Phasen (`sources/revenuecat/tx_sync.dart`):
+- **Zahler**: bekannte zahlende Kunden (ID → letzter Kauf in `rc_sync_state`, Modus `payers`), neueste zuerst, ohne Kundenliste. Zahler ohne Kauf seit mehr als 400 Tagen werden übersprungen; neue Käufe setzen App-Nutzung voraus und fallen in die Vervollständigung.
+- **Vervollständigung**: Kundenliste Seite für Seite, Kandidaten einer Seite sofort prüfen. Der Checkpoint enthält nur Cursor und offene Kunden der aktuellen Seite. Nach einem fehlerfreien Durchlauf prüfen Folgedurchläufe nur Kunden mit `last_seen_at`/`first_seen_at` ab dessen Start minus einem Tag; alle 30 Tage wieder alle. Fällig frühestens eine Stunde nach dem letzten Durchlauf.
+- Netzwerk-, Server- und Rate-Limit-Fehler beenden den Lauf am Checkpoint; andere Fehler zählen den Kunden als fehlgeschlagen, und der Durchlauf gilt dann nicht als vollständig.
 - Ein exklusiver Lock über ein DB-Flag mit Lease-Zeit, damit ein abgestürzter Lauf nicht dauerhaft blockiert.
 - Event-Match nur explizit; Dedupe über (store, transaction_id).
 
-Der Full-Sync läuft nur im Vordergrund. Ein Wechsel in den Hintergrund pausiert ihn am nächsten Checkpoint. Gleichzeitig laufen höchstens vier Kunden-Abrufe; der globale Limiter gilt weiter.
+Im Vordergrund steuert `TxSyncController` beide Phasen unabhängig vom sichtbaren Bereich. Die Liste liest während des Laufs gedrosselt neu, und ein Wechsel in den Hintergrund pausiert am nächsten Checkpoint. Gleichzeitig laufen höchstens vier Kunden-Abrufe; 429 wird mit `Retry-After` wiederholt.
+
+Bekannte Lücke: Kunden mit ausschließlich Einmalkäufen (ohne Abo) werden nicht erfasst, weil nur `/customers/{id}/subscriptions` abgefragt wird.
 
 ### D8 AdMob-Reports
 
@@ -173,7 +178,7 @@ Dogfooding: Dasselbe RevenueCat-Projekt und dasselbe AdMob-Konto kann der Entwic
 
 ### D15 Hintergrund-Sync
 
-`workmanager` mit einem periodischen Task (60 min, Netzwerk erforderlich). Unter iOS ist er als BGAppRefresh registriert, das System entscheidet über die Ausführung. Der Task läuft in einem eigenen Isolate: Er öffnet die drift-Datenbank, liest Secrets, aktualisiert die RevenueCat-Übersicht, macht einen Quick-Sync und lädt neue AdMob-Tage. Er hat ein Zeitbudget von etwa 25 Sekunden und schreibt nur vollständige Transaktionen.
+`workmanager` mit einem periodischen Task (60 min, Netzwerk erforderlich). Unter iOS ist er als BGAppRefresh registriert, das System entscheidet über die Ausführung. Der Task läuft in einem eigenen Isolate: Er öffnet die drift-Datenbank, liest Secrets, aktualisiert die RevenueCat-Übersicht, lädt neue AdMob-Tage, aktualisiert die Zahler (höchstens die halbe Restzeit) und setzt die Vervollständigung fort. Das Zeitbudget beträgt unter iOS etwa 25 Sekunden und unter Android 4 Minuten; Transaktionen werden nur blockweise vollständig geschrieben.
 
 ### D16 Demo-Generator
 
@@ -198,7 +203,7 @@ Die Werte werden im Speicher gehalten (nicht in drift), damit Demo und Echtdaten
 - [RevenueCat-Secret-Key auf Endgeräten] → In der Anleitung zum Read-only-Key mit minimalen Rechten raten, gerätegebunden speichern, nie anzeigen und nur an api.revenuecat.com senden. Restrisiko: Bei einem kompromittierten Gerät ist der Key lesbar; das wird in der Datenschutzerklärung benannt.
 - [Google-Verifizierung des AdMob-Scopes verzögert den Release] → Consent-Screen, Datenschutzerklärung und Domain früh einreichen (Tasks 1.4 und 1.5). Bis zur Freigabe laufen TestFlight- und Internal-Testing-Builds mit Testnutzern.
 - [Stille Google-Autorisierung hält nicht dauerhaft (v. a. im Hintergrund)] → Frühen Spike (Task 1.6) durchführen. Im Vordergrund Fallback auf interaktive Autorisierung mit klarem Status. Unter iOS gibt es AppAuth als Ausweichlösung.
-- [RevenueCat-Rate-Limit macht den Full-Sync auf großen Projekten langsam (Tausende Kunden)] → Fortschritt, Pause und Fortsetzen anbieten, Quick-Sync als Standard, Abdeckung klar ausweisen.
+- [RevenueCat-Rate-Limit macht die Prüfung aller Kunden auf großen Projekten langsam (20.000 Kunden ≈ 42 Minuten)] → Zahler zuerst und sofort sichtbar, Vervollständigung fortsetzbar im Hintergrund, Folgedurchläufe inkrementell, Abdeckung klar ausweisen.
 - [iOS führt den Hintergrund-Sync selten oder nie aus] → Die App bleibt durch Stale-while-revalidate im Vordergrund korrekt; Hintergrund ist ein Zusatz.
 - [AdMob-Tageszeitzone und RevenueCat-UTC passen nicht zusammen] → Ausrichtung nach Kalenderdatum plus sichtbarer Hinweis, keine stille Verschiebung.
 - [Ads-SDK verschlechtert den Datenschutz-Eindruck einer Finanz-App] → Keine Übergabe von Nutzerdaten, Werbung nur in Free, Premium vollständig ohne Ads-SDK. Klare Privacy Labels bzw. Data Safety.

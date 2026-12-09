@@ -8,7 +8,7 @@
 /// werden keine weiteren Abrufe gestartet.
 library;
 
-/// RevenueCat-Kennzahlen und Transaktions-Quick-Sync.
+/// RevenueCat-Kennzahlen und Aktualisierung der zahlenden Kunden (Transaktionen).
 const rcFreshness = Duration(minutes: 15);
 
 /// AdMob-Berichte (Daten kommen ohnehin mit Stunden Verzögerung).

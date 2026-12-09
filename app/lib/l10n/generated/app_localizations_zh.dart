@@ -405,28 +405,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => '可能不完整 – 建议进行完整同步';
+  String get txCoveragePartial => '历史记录尚未全部核对 – 正在后台补全';
 
   @override
-  String txLastQuick(Object time) {
-    return '上次快速同步：$time';
+  String txScanProgress(Object count) {
+    return '正在后台补全历史记录 · 已核对 $count 位客户';
   }
 
   @override
-  String get quickSync => '快速同步';
-
-  @override
-  String get fullSync => '完整同步';
-
-  @override
-  String get fullSyncResume => '继续完整同步';
-
-  @override
-  String get fullSyncResumeHint => '完整同步已中断。';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '已核对 $done / $total 位客户';
+  String txPayersProgress(Object done, Object total) {
+    return '正在更新付费客户 · $done/$total';
   }
 
   @override
@@ -1385,28 +1373,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get txCoveragePartial => '可能不完整 – 建议进行完整同步';
+  String get txCoveragePartial => '历史记录尚未全部核对 – 正在后台补全';
 
   @override
-  String txLastQuick(Object time) {
-    return '上次快速同步：$time';
+  String txScanProgress(Object count) {
+    return '正在后台补全历史记录 · 已核对 $count 位客户';
   }
 
   @override
-  String get quickSync => '快速同步';
-
-  @override
-  String get fullSync => '完整同步';
-
-  @override
-  String get fullSyncResume => '继续完整同步';
-
-  @override
-  String get fullSyncResumeHint => '完整同步已中断。';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '已核对 $done / $total 位客户';
+  String txPayersProgress(Object done, Object total) {
+    return '正在更新付费客户 · $done/$total';
   }
 
   @override

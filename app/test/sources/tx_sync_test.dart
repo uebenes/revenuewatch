@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/core/errors.dart';
 import 'package:revenuewatch/core/rate_limiter.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/data/tx_dao.dart';
@@ -10,46 +12,57 @@ import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 
 import '../helpers/fake_http.dart';
 
-/// Simuliertes Projekt mit [customers] Kunden auf Seiten zu je 2.
+/// Simuliertes Projekt mit [customers] Kunden auf Seiten zu je 2. Zahlende
+/// Kunden ([payers]) haben ein Abo mit einer Transaktion, alle anderen keins.
 class FakeProject {
-  FakeProject(this.customers);
+  FakeProject(this.customers, {Set<int>? payers}) : payers = payers ?? {for (var i = 0; i < customers; i++) i};
   final int customers;
+  final Set<int> payers;
+  final lastSeen = <int, DateTime>{};
   int failAfterCustomerCalls = -1;
   int customerCalls = 0;
+  int listCalls = 0;
+  final checked = <String>[];
 
   FakeReply? handle(RequestOptions o) {
     final p = o.uri.path;
     if (p.endsWith('/projects/proj/customers')) {
+      listCalls++;
       final after = int.tryParse(o.uri.queryParameters['after'] ?? '0') ?? 0;
       final items = [
         for (var i = after; i < (after + 2).clamp(0, customers); i++)
           {
             'id': 'c$i',
-            'first_seen_at': DateTime.utc(2026, 8, 1).millisecondsSinceEpoch,
-            'active_entitlements': {'items': <Object>[]},
+            'first_seen_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
+            'last_seen_at': (lastSeen[i] ?? DateTime.utc(2026, 1, 2)).millisecondsSinceEpoch,
           },
       ];
       final next = after + 2 < customers ? '/v2/projects/proj/customers?limit=100&after=${after + 2}' : null;
       return FakeReply(200, {'items': items, 'next_page': next});
     }
-    final sub = RegExp(r'/customers/(c\d+)/subscriptions').firstMatch(p);
+    final sub = RegExp(r'/customers/c(\d+)/subscriptions').firstMatch(p);
     if (sub != null) {
       customerCalls++;
       if (failAfterCustomerCalls >= 0 && customerCalls > failAfterCustomerCalls) return const FakeReply(503);
+      final i = int.parse(sub.group(1)!);
+      checked.add('c$i');
       return FakeReply(200, {
         'items': [
-          {'id': 'sub-${sub.group(1)}', 'store': 'app_store', 'environment': 'production', 'ownership': 'purchased'},
+          if (payers.contains(i))
+            {'id': 'sub-c$i', 'store': 'app_store', 'environment': 'production', 'ownership': 'purchased'},
         ],
       });
     }
     if (p.contains('/events')) return const FakeReply(200, {'items': <Object>[]});
-    final tx = RegExp(r'/subscriptions/sub-(c\d+)/transactions').firstMatch(p);
+    final tx = RegExp(r'/subscriptions/sub-c(\d+)/transactions').firstMatch(p);
     if (tx != null) {
+      final i = int.parse(tx.group(1)!);
       return FakeReply(200, {
         'items': [
           {
-            'id': 'tx-${tx.group(1)}',
-            'purchased_at': DateTime.utc(2026, 8, 2).millisecondsSinceEpoch,
+            'id': 'tx-c$i',
+            // Jüngere Kunden-Nummer = jüngerer Kauf.
+            'purchased_at': DateTime.utc(2026, 8, 1).add(Duration(hours: i)).millisecondsSinceEpoch,
             'revenue_in_local_currency': {'currency': 'EUR', 'gross': 9.99},
           },
         ],
@@ -65,7 +78,7 @@ void main() {
   late FakeClock clock;
   late FakeProject project;
 
-  TxSync sync({String owner = 'a', int maxRetries = 3}) => TxSync(
+  TxSync sync({String owner = 'a', int maxRetries = 3, int concurrency = 4}) => TxSync(
     db: db,
     client: RevenueCatClient(
       apiKey: 'sk_x1234567890',
@@ -79,7 +92,10 @@ void main() {
     reportCurrency: 'EUR',
     owner: owner,
     clock: clock,
+    concurrency: concurrency,
   );
+
+  Future<int> rowCount() async => (await TxDao(db, 'proj').page(const TxFilter(), limit: 1000)).length;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
@@ -94,52 +110,143 @@ void main() {
     final a = sync(owner: 'a');
     final b = sync(owner: 'b');
     expect(await a.tryLock(), isTrue);
-    expect((await b.run(TxSyncMode.quick)).outcome, TxSyncOutcome.locked);
+    expect((await b.run()).outcome, TxSyncOutcome.locked);
     expect(http.requests, isEmpty);
     clock.advance(const Duration(minutes: 3));
     expect(await b.tryLock(), isTrue);
   });
 
-  test('Full-Sync: Abbruch, Fortsetzen ab Checkpoint, erst dann vollständig', () async {
-    project.failAfterCustomerCalls = 4; // nach dem ersten Block scheitern
-    final first = await sync(maxRetries: 0).run(TxSyncMode.full);
-    expect(first.outcome, TxSyncOutcome.partial);
+  test('Erster Lauf: Vervollständigung prüft alle Kunden, merkt sich nur die Zahler', () async {
+    project = FakeProject(6, payers: {1, 4});
+    http.handler = project.handle;
+    final progress = <TxSyncProgress>[];
+    final r = await sync().run(onProgress: progress.add);
+    expect(r.outcome, TxSyncOutcome.completed);
+    expect(r.newTransactions, 2);
+    expect(project.customerCalls, 6);
+    expect((await sync().knownPayers()).keys, unorderedEquals(['c1', 'c4']));
+    final cov = await sync().coverage();
+    expect(cov.complete, isTrue);
+    expect(cov.lastComplete, isNotNull);
+    expect(cov.lastPayers, isNotNull);
+    expect(cov.scanPending, isFalse);
+    // Fortschritt kommt laufend, nicht erst am Ende.
+    final scan = progress.where((p) => p.phase == TxSyncPhase.scan).toList();
+    expect(scan.length, greaterThan(3));
+    expect(scan.last.done, 6);
+    expect(scan.last.listingComplete, isTrue);
+  });
+
+  test('Abbruch durch Serverfehler: Checkpoint, gefundene Zeilen lesbar, Fortsetzen nur mit offenen Kunden', () async {
+    project.failAfterCustomerCalls = 3;
+    final first = await sync(maxRetries: 0, concurrency: 1).run();
+    expect(first.outcome, TxSyncOutcome.failed);
+    expect(first.error?.kind, ErrorKind.server);
     var cov = await sync().coverage();
     expect(cov.complete, isFalse);
-    expect(cov.resumableFull, isTrue);
-    final cp = (await sync().savedCheckpoint(TxSyncMode.full))!;
-    expect(cp.listingComplete, isTrue);
-    expect(cp.done, hasLength(4));
-    // Index bleibt lesbar.
-    expect(await TxDao(db, 'proj').page(const TxFilter()), hasLength(4));
+    expect(cov.scanPending, isTrue);
+    expect(cov.scanChecked, 3);
+    expect(await rowCount(), 3);
+    // Der Checkpoint ist klein: Cursor und offene Kunden der aktuellen Seite.
+    final cp = (await sync().savedCheckpoint())!;
+    expect(cp.pending, hasLength(1));
 
     project.failAfterCustomerCalls = -1;
     final callsBefore = project.customerCalls;
-    final second = await sync().run(TxSyncMode.full);
+    final second = await sync().run(payers: false);
     expect(second.outcome, TxSyncOutcome.completed);
-    // Nur die zwei fehlenden Kunden wurden erneut abgefragt.
-    expect(project.customerCalls - callsBefore, 2);
+    // Nur die drei fehlenden Kunden (der fehlgeschlagene eingeschlossen) wurden abgefragt.
+    expect(project.customerCalls - callsBefore, 3);
     cov = await sync().coverage();
     expect(cov.complete, isTrue);
-    expect(cov.lastFull, isNotNull);
-    expect(await TxDao(db, 'proj').page(const TxFilter()), hasLength(6));
+    expect(cov.scanPending, isFalse);
+    expect(await rowCount(), 6);
   });
 
-  test('Abbrechen speichert Checkpoint', () async {
+  test('Frist: Lauf endet am nächsten Checkpoint mit „partial“ und wird später fortgesetzt', () async {
+    project = FakeProject(6, payers: {});
+    http.handler = project.handle;
+    final r = await sync(concurrency: 1).run(deadline: clock.now().subtract(const Duration(seconds: 1)));
+    expect(r.outcome, TxSyncOutcome.partial);
+    expect(await sync().isLocked(), isFalse);
+    expect((await sync().coverage()).scanPending, isTrue);
+    expect((await sync().run()).outcome, TxSyncOutcome.completed);
+    expect(project.customerCalls, 6);
+  });
+
+  test('Abbrechen speichert Checkpoint und gibt den Lock frei', () async {
     final cancel = CancelToken()..cancel();
-    final r = await sync().run(TxSyncMode.full, cancel: cancel);
+    final r = await sync().run(payers: false, cancel: cancel);
     expect(r.outcome, TxSyncOutcome.cancelled);
-    expect(await sync().savedCheckpoint(TxSyncMode.full), isNotNull);
+    expect(await sync().savedCheckpoint(), isNotNull);
     expect(await sync().isLocked(), isFalse);
   });
 
-  test('Quick-Sync: Index dedupliziert bei Wiederholung', () async {
-    await sync().run(TxSyncMode.quick, since: '');
-    await sync().run(TxSyncMode.quick, since: '');
-    final dao = TxDao(db, 'proj');
-    expect(await dao.page(const TxFilter()), hasLength(6));
-    expect((await sync().coverage()).complete, isFalse);
-    expect((await sync().coverage()).lastQuick, isNotNull);
+  test('Zahler-Phase: nur bekannte Zahler, neueste zuerst, ohne Kundenliste', () async {
+    project = FakeProject(8, payers: {1, 3, 6});
+    http.handler = project.handle;
+    await sync().run();
+    project.checked.clear();
+    project.listCalls = 0;
+    project.customerCalls = 0;
+
+    final progress = <TxSyncProgress>[];
+    final r = await sync(concurrency: 1).run(onProgress: progress.add);
+    expect(r.outcome, TxSyncOutcome.completed);
+    expect(project.checked, ['c6', 'c3', 'c1']);
+    // Vervollständigung erst nach dem Intervall wieder fällig.
+    expect(project.listCalls, 0);
+    expect(progress.map((p) => (p.phase, p.done, p.total)), [
+      (TxSyncPhase.payers, 0, 3),
+      (TxSyncPhase.payers, 1, 3),
+      (TxSyncPhase.payers, 2, 3),
+      (TxSyncPhase.payers, 3, 3),
+    ]);
+    expect(await rowCount(), 3); // dedupliziert
+  });
+
+  test('Zahler ohne Kauf seit über 400 Tagen werden in der Zahler-Phase übersprungen', () async {
+    project = FakeProject(4, payers: {0, 2});
+    http.handler = project.handle;
+    await sync().run();
+    clock.advance(const Duration(days: 500));
+    project.checked.clear();
+    await sync().run(scan: false);
+    expect(project.checked, isEmpty);
+  });
+
+  test('Folgedurchlauf ist inkrementell: nur seit dem letzten Durchlauf aktive Kunden', () async {
+    project = FakeProject(8, payers: {2});
+    http.handler = project.handle;
+    await sync().run();
+    clock.advance(const Duration(hours: 2));
+    // c5 war aktiv und hat inzwischen gekauft; c7 war aktiv, ohne Kauf.
+    project.lastSeen[5] = clock.now();
+    project.lastSeen[7] = clock.now();
+    project.payers.add(5);
+    project.checked.clear();
+
+    final r = await sync().run();
+    expect(r.outcome, TxSyncOutcome.completed);
+    // Zahler-Phase: c2; Durchlauf: nur c5 und c7 (c2 schon erledigt).
+    expect(project.checked, ['c2', 'c5', 'c7']);
+    expect((await sync().knownPayers()).keys, unorderedEquals(['c2', 'c5']));
+
+    // Nach 30 Tagen wieder ein vollständiger Durchlauf.
+    clock.advance(const Duration(days: 31));
+    project.checked.clear();
+    await sync().run(scan: true, payers: false);
+    expect(project.checked, hasLength(6)); // alle außer den Zahlern c2, c5
+  });
+
+  test('Ältere Zahlerliste (nur IDs) wird weiter gelesen', () async {
+    await db
+        .into(db.rcSyncState)
+        .insert(RcSyncStateCompanion.insert(project: 'proj', mode: 'payers', checkpointJson: const Value('["c1"]')));
+    expect(await sync().knownPayers(), {'c1': 0});
+    project.checked.clear();
+    await sync().run(scan: false);
+    expect(project.checked, ['c1']);
   });
 
   group('DAO: Filter, Gruppen und Summen', () {

@@ -120,5 +120,14 @@ abstract class TransactionsRepository {
   Future<TxFacets> facets();
   Future<TxRow?> detail(String publicId);
   Future<TxCoverage> coverage();
-  Future<TxSyncResult> sync(TxSyncMode mode, {CancelToken? cancel, void Function(TxSyncProgress)? onProgress});
+  /// Phase „Zahler“ ([payers]) und/oder Vervollständigung ([scan]), siehe
+  /// [TxSync.run].
+  Future<TxSyncResult> sync({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  });
 }

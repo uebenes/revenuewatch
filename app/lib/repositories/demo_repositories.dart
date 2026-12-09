@@ -150,16 +150,23 @@ class DemoTransactionsRepository implements TransactionsRepository {
 
   @override
   Future<TxCoverage> coverage() async => TxCoverage(
-    lastQuick: data.today,
-    lastFull: data.today,
+    lastPayers: data.today,
+    lastComplete: data.today,
     complete: true,
-    resumableFull: false,
-    fullDone: 0,
-    fullTotal: 0,
+    scanPending: false,
+    scanChecked: 0,
+    scanListed: 0,
     running: false,
   );
 
   @override
-  Future<TxSyncResult> sync(TxSyncMode mode, {CancelToken? cancel, void Function(TxSyncProgress)? onProgress}) async =>
+  Future<TxSyncResult> sync({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  }) async =>
       const TxSyncResult(TxSyncOutcome.completed);
 }

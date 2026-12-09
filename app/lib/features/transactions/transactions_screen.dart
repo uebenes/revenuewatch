@@ -1,19 +1,17 @@
 /// Bereich Transaktionen (revenuecat-transactions): Liste nach UTC-Kauftag
-/// aus dem lokalen Index, Filter, Suche, Abdeckung, Quick-/Full-Sync.
+/// aus dem lokalen Index, Filter, Suche, Abdeckung. Der Sync läuft über
+/// [TxSyncController]; die Liste aktualisiert sich währenddessen laufend.
 library;
 
 import 'dart:async';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
-import '../../core/errors.dart';
-import '../../app/sync_status.dart';
 import '../../app/connectivity.dart';
-import '../../app/sync_policy.dart';
 import '../../app/settings.dart';
+import '../../app/sync_policy.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../data/tx_dao.dart';
@@ -24,10 +22,9 @@ import '../../repositories/repositories.dart';
 import '../../sources/revenuecat/tx_sync.dart';
 import '../common/common_widgets.dart';
 import '../common/data_stand.dart';
-import '../connections/connectors.dart';
 import '../settings/connection_pages.dart';
 import 'transaction_detail_page.dart';
-import '../rating/rating_service.dart';
+import 'tx_sync_controller.dart';
 
 enum TxPeriod { today, days7, days30, currentMonth, lastMonth, days90, months3, months6, months12, months24 }
 
@@ -138,9 +135,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   bool _loadingMore = false;
   final _latest = LatestOnly();
 
-  TxSyncProgress? _progress;
-  CancelToken? _cancel;
-  bool _syncing = false;
+  Timer? _reloadTimer;
   ProviderSubscription<Object?>? _sub;
   ProviderSubscription<Object?>? _areaSub;
 
@@ -154,7 +149,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       settingsProvider.select((s) => (s.rcStatus, s.demoMode, s.rc?.projectId, s.reportCurrency)),
       (_, _) => _open(),
     );
-    // Quick-Sync erst, wenn der Bereich sichtbar wird (IndexedStack baut alle Tabs).
+    // Neue Daten während des Syncs: Liste gedrosselt neu lesen.
+    ref.listenManual(txSyncControllerProvider.select((s) => s.revision), (_, _) {
+      if (_reloadTimer?.isActive ?? false) return;
+      _reloadTimer = Timer(const Duration(milliseconds: 700), _reload);
+    });
+    // Sync erst, wenn der Bereich sichtbar wird (IndexedStack baut alle Tabs).
     _areaSub = ref.listenManual(settingsProvider.select((s) => s.area), (_, area) {
       if (area == AppArea.transactions) _open();
     });
@@ -166,7 +166,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     _sub?.close();
     _areaSub?.close();
     _debounce?.cancel();
-    _cancel?.cancel();
+    _reloadTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -184,11 +184,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final s = ref.read(settingsProvider);
     if (repo == null || !s.rcUsable || s.demoMode || s.area != AppArea.transactions || !mounted) return;
     if (!ref.isOnline) return;
-    final last = _coverage?.lastQuick;
-    // Quick-Sync, wenn der letzte älter als die RevenueCat-Frischegrenze ist.
-    if (isStale(last, ref.read(clockProvider).now(), rcFreshness)) {
-      await _sync(TxSyncMode.quick);
-    }
+    // Zahler, wenn älter als die RevenueCat-Frischegrenze; danach Vervollständigung.
+    await ref.read(txSyncControllerProvider.notifier).refresh();
   }
 
   /// Liest Liste, Tagessummen, Gesamtsumme und Abdeckung neu aus der DB.
@@ -232,53 +229,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     _reload();
   }
 
-  Future<void> _sync(TxSyncMode mode) async {
-    final repo = _repo;
-    if (repo == null || _syncing) return;
-    final cancel = CancelToken();
-    setState(() {
-      _syncing = true;
-      _cancel = cancel;
-      _progress = null;
-    });
-    final result = await ref
-        .read(syncStatusProvider.notifier)
-        .trackResult(
-          DataSource.revenueCat,
-          () => repo.sync(
-            mode,
-            cancel: cancel,
-            onProgress: (p) {
-              if (mounted) setState(() => _progress = p);
-            },
-          ),
-          (r) => r.outcome == TxSyncOutcome.failed || r.outcome == TxSyncOutcome.partial
-              ? (r.error?.kind ?? ErrorKind.unknown)
-              : null,
-        );
-    if (result.error?.isAuthorization ?? false) await ref.read(rcConnectorProvider).markReauthRequired();
-    final rating = ref.read(ratingServiceProvider);
-    switch (result.outcome) {
-      case TxSyncOutcome.completed:
-        await rating.realFetchSucceeded();
-        // Abgeschlossener Full-Sync ist ein positiver Moment.
-        if (mode == TxSyncMode.full) await rating.positiveMoment();
-      case TxSyncOutcome.cancelled:
-      case TxSyncOutcome.failed:
-      case TxSyncOutcome.partial:
-        rating.sessionError();
-      case TxSyncOutcome.locked:
-        break;
-    }
-    if (!mounted) return;
-    setState(() {
-      _syncing = false;
-      _cancel = null;
-      _progress = null;
-    });
-    await _reload();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -297,7 +247,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           action: TextButton(onPressed: () => openRcConnect(context), child: Text(l.reconnect)),
         ),
       if (s.rcStatus == SourceStatus.historical) StatusLine(icon: Icons.history, text: l.historicalBadge),
-      if (!s.demoMode) DataStandLine(cov?.lastQuick),
+      if (!s.demoMode) DataStandLine(cov?.lastPayers),
       _coverageCard(l, f, cov, s),
       const SizedBox(height: 12),
       TextField(
@@ -412,7 +362,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     }
 
     return RefreshIndicator(
-      onRefresh: () => _sync(TxSyncMode.quick),
+      onRefresh: () async {
+        await ref.read(txSyncControllerProvider.notifier).refresh(force: true);
+        await _reload();
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -479,54 +432,40 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   );
 
   Widget _coverageCard(AppLocalizations l, Formatters f, TxCoverage? cov, AppSettings s) {
-    final p = _progress;
+    final sync = ref.watch(txSyncControllerProvider);
+    final p = sync.progress;
     final online = ref.watch(onlineProvider).value ?? true;
-    final canSync = s.rcUsable && !s.demoMode && online;
+    final active = s.rcUsable && !s.demoMode && online;
+    final scanning = sync.phase == TxSyncPhase.scan;
+    final checked = scanning ? p!.done : (cov?.scanChecked ?? 0);
     return GlassCard(
       key: const ValueKey('tx-coverage'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (cov != null && cov.complete && cov.lastFull != null)
-            StatusLine(icon: Icons.verified, color: Palette.mint, text: l.txCoverageComplete(f.dateTime(cov.lastFull!)))
+          if (cov != null && cov.complete && cov.lastComplete != null && !(cov.scanPending || scanning))
+            StatusLine(
+              icon: Icons.verified,
+              color: Palette.mint,
+              text: l.txCoverageComplete(f.dateTime(cov.lastComplete!)),
+            )
+          else if (active && (scanning || (cov?.scanPending ?? false)) && checked > 0)
+            StatusLine(
+              key: const ValueKey('tx-scan'),
+              icon: scanning ? Icons.sync : Icons.pause_circle_outline,
+              text: l.txScanProgress(f.number(checked)),
+            )
           else
-            StatusLine(icon: Icons.warning_amber, color: Palette.warning, text: l.txCoveragePartial),
-          if (cov?.lastQuick != null) StatusLine(icon: Icons.bolt, text: l.txLastQuick(f.dateTime(cov!.lastQuick!))),
-          if (cov?.resumableFull ?? false) StatusLine(icon: Icons.pause_circle_outline, text: l.fullSyncResumeHint),
-          if (_syncing) ...[
+            StatusLine(icon: Icons.history_toggle_off, color: Palette.warning, text: l.txCoveragePartial),
+          if (sync.phase == TxSyncPhase.payers) ...[
             const SizedBox(height: 8),
-            LinearProgressIndicator(value: p?.fraction),
+            LinearProgressIndicator(key: const ValueKey('tx-progress'), value: p?.fraction),
             const SizedBox(height: 4),
             Text(
-              p == null || p.total == 0 ? l.syncRunning : l.syncProgress(p.done, p.total),
+              p == null || p.total == 0 ? l.syncRunning : l.txPayersProgress(p.done, p.total),
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: const ValueKey('tx-cancel'),
-                onPressed: () => _cancel?.cancel(),
-                child: Text(l.cancel),
-              ),
-            ),
-          ] else if (canSync)
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  key: const ValueKey('tx-quick'),
-                  onPressed: () => _sync(TxSyncMode.quick),
-                  icon: const Icon(Icons.bolt),
-                  label: Text(l.quickSync),
-                ),
-                TextButton.icon(
-                  key: const ValueKey('tx-full'),
-                  onPressed: () => _sync(TxSyncMode.full),
-                  icon: const Icon(Icons.manage_search),
-                  label: Text((cov?.resumableFull ?? false) ? l.fullSyncResume : l.fullSync),
-                ),
-              ],
-            ),
+          ],
         ],
       ),
     );

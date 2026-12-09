@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bietet eine Liste einzelner RevenueCat-Zahlungen auf Basis eines lokalen, deduplizierten Index, weil die öffentliche RevenueCat-API v2 keinen globalen Transaktionsfeed bereitstellt.
+Bietet eine Liste einzelner RevenueCat-Zahlungen auf Basis eines lokalen, deduplizierten Index, weil die öffentliche RevenueCat-API v2 keinen globalen Transaktionsfeed bereitstellt. Online ist der Abruf die maßgebliche Quelle; der Index dient als Zwischenspeicher und für den Offline-Betrieb.
 
 ## ADDED Requirements
 
@@ -17,32 +17,45 @@ Die App MUST Transaktionen lesend über Kunden, Abos, Käufe und Events des verb
 - **WHEN** ein Kauf aus der Sandbox-Umgebung stammt
 - **THEN** wird er nicht in den Index aufgenommen
 
-### Requirement: Quick-Sync
-Die App MUST einen begrenzten Quick-Sync anbieten, der bekannte zahlende, aktive und neue Kunden prüft. Er MUST automatisch beim Öffnen des Bereichs Transaktionen laufen, wenn der Index älter als 15 Minuten ist, und darf im Hintergrund laufen. Seine Abdeckung MUST als möglicherweise unvollständig gekennzeichnet sein.
+### Requirement: Schnelle Aktualisierung der Zahler
+Beim Öffnen des Bereichs Transaktionen MUST die App sofort den vorhandenen Index zeigen und, wenn die letzte Aktualisierung älter als 15 Minuten ist, die bekannten zahlenden Kunden aktualisieren, neueste Käufe zuerst, ohne vorher die vollständige Kundenliste abzurufen. Neue Transaktionen MUST bereits während des Laufs in der Liste erscheinen. Pull-to-Refresh MUST diese Aktualisierung unabhängig vom Alter auslösen. Zahler ohne Kauf seit mehr als 400 Tagen MAY übersprungen werden.
 
 #### Scenario: Öffnen mit altem Index
-- **GIVEN** der letzte Sync ist zwei Stunden her
+- **GIVEN** die letzte Aktualisierung ist zwei Stunden her
 - **WHEN** der Nutzer den Bereich Transaktionen öffnet
-- **THEN** zeigt die App den vorhandenen Index und startet einen Quick-Sync
+- **THEN** zeigt die App den vorhandenen Index, aktualisiert die bekannten Zahler mit Fortschrittsanzeige und ergänzt die Liste laufend
 
-### Requirement: Full-Sync
-Die App MUST einen Full-Sync anbieten, der alle Kunden des Projekts prüft. Er MUST nur auf ausdrückliche Nutzeraktion im Vordergrund starten, den Fortschritt anzeigen, abbrechbar sein und nach Unterbrechung von einem gespeicherten Checkpoint fortgesetzt werden können.
+#### Scenario: Großes Projekt
+- **GIVEN** ein Projekt mit 20.000 Kunden, von denen 1 % gekauft hat
+- **WHEN** der Nutzer den Bereich öffnet
+- **THEN** sind die ersten aktuellen Transaktionen nach wenigen Sekunden sichtbar, ohne dass alle Kunden geprüft werden müssen
+
+### Requirement: Vervollständigung im Hintergrund
+Die App MUST neue zahlende Kunden über eine Vervollständigung finden, die die Kundenliste seitenweise abruft und die Kunden jeder Seite sofort prüft. Sie MUST ohne Nutzeraktion laufen: im Vordergrund nach der Aktualisierung der Zahler, ohne die Bedienung zu blockieren, und im Hintergrund-Task innerhalb dessen Zeitbudget. Sie MUST nach jedem Block einen Checkpoint speichern und nach Unterbrechung (App im Hintergrund, Frist, Netzwerkfehler) dort fortsetzen.
 
 #### Scenario: Unterbrechung
-- **WHEN** die App während eines Full-Syncs bei 40 % beendet wird
-- **THEN** bietet sie beim nächsten Öffnen an, den Full-Sync ab dem Checkpoint fortzusetzen
+- **WHEN** die App während einer Vervollständigung in den Hintergrund wechselt
+- **THEN** pausiert die Vervollständigung am nächsten Checkpoint und wird vom Hintergrund-Task bzw. beim nächsten Öffnen ab dort fortgesetzt
 
-#### Scenario: Index während Full-Sync
-- **GIVEN** ein Full-Sync läuft
-- **THEN** bleibt der zuletzt veröffentlichte Index lesbar, und erst ein vollständig abgeschlossener Full-Sync ersetzt die Abdeckungsangabe „vollständig geprüft“
+#### Scenario: Index während der Vervollständigung
+- **GIVEN** eine Vervollständigung läuft
+- **THEN** bleibt der Index lesbar und wächst laufend, und erst ein fehlerfrei abgeschlossener Durchlauf setzt die Abdeckungsangabe „vollständig geprüft“
+
+### Requirement: Inkrementelle Folgedurchläufe
+Nach einem fehlerfreien Durchlauf MUST weitere Durchläufe nur Kunden prüfen, die seit dessen Start aktiv waren (`last_seen_at` bzw. `first_seen_at`, mit einem Tag Sicherheitsabstand). Spätestens nach 30 Tagen MUST wieder ein Durchlauf über alle Kunden erfolgen.
+
+#### Scenario: Folgedurchlauf
+- **GIVEN** ein vollständiger Durchlauf ist abgeschlossen
+- **WHEN** eine Stunde später der nächste Durchlauf startet
+- **THEN** prüft er nur Kunden, die seit dem Start des vorigen Durchlaufs aktiv waren
 
 ### Requirement: Gegenseitiger Ausschluss
-Zu jedem Zeitpunkt MUST höchstens ein Transaktions-Sync laufen.
+Zu jedem Zeitpunkt MUST höchstens ein Transaktions-Sync laufen (Vordergrund und Hintergrund-Task eingeschlossen).
 
-#### Scenario: Quick-Sync während Full-Sync
-- **GIVEN** ein Full-Sync läuft
-- **WHEN** ein Quick-Sync ausgelöst würde
-- **THEN** wird der Quick-Sync nicht gestartet
+#### Scenario: Pull-to-Refresh während der Vervollständigung
+- **GIVEN** eine Vervollständigung läuft im Vordergrund
+- **WHEN** der Nutzer Pull-to-Refresh auslöst
+- **THEN** pausiert die Vervollständigung am nächsten Checkpoint, die Zahler werden aktualisiert, danach läuft die Vervollständigung weiter
 
 ### Requirement: Liste nach Kauftag
 Die Liste MUST Transaktionen nach UTC-Kauftag gruppiert und mit den neuesten zuerst zeigen. Der heutige Tag MUST eingeschlossen sein. Jeder Tag zeigt Anzahl und Summe der gefilterten Zahlungen.
@@ -87,8 +100,8 @@ Die Detailansicht MUST technische Kennungen, Kauf- und Ablaufzeitpunkt, Ereignis
 - **THEN** zeigt die App die Originalkomponenten und getrennt davon das Netto-Modell
 
 ### Requirement: Abdeckung offenlegen
-Der Bereich MUST zeigen, wann der letzte Quick- und Full-Sync lief und ob der Index als vollständig geprüft oder möglicherweise unvollständig gilt.
+Der Bereich MUST den Stand der letzten Aktualisierung zeigen, den Fortschritt einer laufenden oder pausierten Vervollständigung (geprüfte Kunden) und ob der Index als vollständig geprüft gilt.
 
-#### Scenario: Nur Quick-Sync gelaufen
-- **WHEN** noch nie ein Full-Sync abgeschlossen wurde
-- **THEN** zeigt der Bereich „Möglicherweise unvollständig – Full-Sync empfohlen“
+#### Scenario: Noch kein vollständiger Durchlauf
+- **WHEN** noch nie eine Vervollständigung abgeschlossen wurde
+- **THEN** zeigt der Bereich „Historie noch nicht vollständig geprüft – wird im Hintergrund ergänzt“ bzw. während des Laufs die Zahl der geprüften Kunden

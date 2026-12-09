@@ -66,12 +66,13 @@ Die App MUST eine optionale, standardmäßig aktivierte Hintergrund-Aktualisieru
 - **WHEN** der Nutzer die Hintergrund-Aktualisierung in den Einstellungen deaktiviert
 - **THEN** führt die App keine Abrufe mehr durch, während sie nicht im Vordergrund ist
 
-### Requirement: Keine automatische Vollaufnahme
-Die App MUST NOT beim Start oder im Hintergrund automatisch einen vollständigen Transaktions-Full-Sync starten.
+### Requirement: Vervollständigung nur in Etappen
+Die Vervollständigung der Transaktionshistorie MUST in Etappen laufen: im Hintergrund-Task nur innerhalb des Zeitbudgets (iOS etwa 25 Sekunden, Android höchstens 4 Minuten) und höchstens die Hälfte davon für die Aktualisierung der Zahler, im Vordergrund nur, solange die App sichtbar ist. Jede Etappe MUST an einem Checkpoint enden; die App MUST NOT die Bedienung blockieren, bis die Historie vollständig ist.
 
-#### Scenario: App-Start
+#### Scenario: App-Start auf großem Projekt
+- **GIVEN** ein Projekt mit 20.000 Kunden und unvollständiger Historie
 - **WHEN** die App startet
-- **THEN** wird kein Full-Sync der Transaktionen ausgelöst
+- **THEN** sind alle Bereiche sofort bedienbar, und die Vervollständigung läuft ohne Blockade im Hintergrund weiter
 
 ### Requirement: Sync-Status je Quelle
 Die Einstellungen MUST je Quelle den Sync-Status zeigen: letzter erfolgreicher Abruf, letzter Fehler (Fehlerklasse, Zeitpunkt) und ob gerade synchronisiert wird.

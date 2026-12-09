@@ -49,7 +49,7 @@ Produkt- und Markennamen werden nie übersetzt: RevenueWatch, RevenueCat, AdMob,
 | VAT | Umsatzsteuer | landesüblicher Begriff (MwSt., TVA, IVA, btw, KDV, 付加価値税, 부가세, 增值税) |
 | Store fee | Provision des Stores | „Store-Gebühr“, „commission du store“ … |
 | Report currency | Währung der RevenueCat-Abfragen | „Berichtswährung“ |
-| Quick sync / Full sync | schneller bzw. vollständiger Transaktionsabgleich | einheitlich übersetzen, als Verb und Substantiv |
+| Paying customers / completing history | Aktualisierung der Zahler bzw. Vervollständigung der Transaktionshistorie | einheitlich übersetzen; kein „Sync“-Fachjargon in der Oberfläche |
 | Secret API key (v2) | geheimer RevenueCat-Schlüssel | „secret“ nie mit „private“ verwechseln |
 | Public SDK key | öffentlicher SDK-Schlüssel (nicht nutzbar) | Gegensatz zu „secret“ erhalten |
 | Publisher ID | AdMob-Publisher-Kennung | fr „éditeur“, es „editor“, ja „パブリッシャー“ |

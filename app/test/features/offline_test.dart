@@ -81,10 +81,10 @@ void main() {
     expect(find.byKey(const ValueKey('asof-line')), findsWidgets);
   });
 
-  testWidgets('Transaktionen offline: keine Sync-Schaltflächen, Offline-Hinweis', (t) async {
+  testWidgets('Transaktionen offline: kein Sync, Offline-Hinweis', (t) async {
     final net = FakeConnectivity(online: false);
     await pump(t, FakeRcRepo(now), net, AppArea.transactions);
-    expect(find.byKey(const ValueKey('tx-quick')), findsNothing);
+    expect(find.byKey(const ValueKey('tx-progress')), findsNothing);
     expect(find.byKey(const ValueKey('offline-line')), findsOneWidget);
   });
 

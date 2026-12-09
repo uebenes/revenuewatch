@@ -422,28 +422,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => 'Posiblemente incompleto: se recomienda una sincronización completa';
+  String get txCoveragePartial => 'Historial aún no comprobado por completo – se completa en segundo plano';
 
   @override
-  String txLastQuick(Object time) {
-    return 'Última sincronización rápida: $time';
+  String txScanProgress(Object count) {
+    return 'Completando el historial en segundo plano · $count clientes comprobados';
   }
 
   @override
-  String get quickSync => 'Sincronización rápida';
-
-  @override
-  String get fullSync => 'Sincronización completa';
-
-  @override
-  String get fullSyncResume => 'Reanudar sincronización completa';
-
-  @override
-  String get fullSyncResumeHint => 'Se interrumpió una sincronización completa.';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '$done de $total clientes comprobados';
+  String txPayersProgress(Object done, Object total) {
+    return 'Actualizando clientes de pago · $done de $total';
   }
 
   @override

@@ -1,15 +1,30 @@
-/// Transaktions-Sync auf dem Gerät (design.md D7), portiert aus
-/// `poc/moneta/sync.py`.
+/// Transaktions-Sync auf dem Gerät (design.md D7).
 ///
-/// - Quick-Sync: bekannte zahlende, aktive und neue Kunden, Request-Budget
-/// - Full-Sync: alle Kunden, Checkpoint nach jeder Seite und jedem Kundenblock,
-///   fortsetzbar; „vollständig geprüft“ erst nach komplettem Abschluss
-/// - exklusiver Lock über ein DB-Flag mit Lease
-/// - höchstens vier gleichzeitige Kunden-Abrufe
+/// Die RevenueCat-API v2 hat keine projektweite Transaktionsliste. Transaktionen
+/// gibt es nur pro Kunde, und die Kundenliste ist unsortiert und enthält keinen
+/// Hinweis auf Käufe. Die Customer-Information-Endpunkte sind auf 480
+/// Anfragen pro Minute begrenzt. Deshalb zwei Phasen:
+///
+/// 1. **Zahler** (schnell): bekannte zahlende Kunden, neueste Käufe zuerst.
+///    Die Liste füllt sich nach jedem Block, ohne vorher alle Kunden zu laden.
+///    Kunden ohne Kauf in den letzten [recentPayerWindow] werden hier
+///    übersprungen; sie können nur durch einen neuen Kauf (App-Nutzung,
+///    `last_seen_at`) neue Transaktionen haben und werden dann in Phase 2 erfasst.
+/// 2. **Vervollständigung** (Hintergrund): Kundenliste Seite für Seite; die
+///    Kandidaten einer Seite werden sofort geprüft. Checkpoint nach jedem Block
+///    (Cursor und offene Kunden der aktuellen Seite), fortsetzbar über mehrere
+///    Läufe und den Hintergrund-Task. Nach einem vollständigen Durchlauf prüfen
+///    weitere Durchläufe nur Kunden, die seit dessen Start aktiv waren
+///    (`last_seen_at`/`first_seen_at`), spätestens alle [fullRecheckAfter]
+///    wieder alle.
+///
+/// Exklusiver Lock über ein DB-Flag mit Lease; höchstens [concurrency]
+/// gleichzeitige Kunden-Abrufe.
 library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
@@ -22,16 +37,22 @@ import '../../data/tx_dao.dart';
 import '../../domain/transactions.dart';
 import 'rc_client.dart';
 
-enum TxSyncMode { quick, full }
+enum TxSyncPhase { payers, scan }
 
 class TxSyncProgress {
-  const TxSyncProgress({required this.mode, required this.done, required this.total, required this.listingComplete});
-  final TxSyncMode mode;
+  const TxSyncProgress({required this.phase, required this.done, required this.total, this.listingComplete = false});
+  final TxSyncPhase phase;
+
+  /// Phase Zahler: geprüfte Zahler. Phase Vervollständigung: in diesem
+  /// Durchlauf gelistete Kunden, deren Prüfung abgeschlossen ist.
   final int done;
+
+  /// Phase Zahler: Anzahl Zahler. Phase Vervollständigung: bisher gelistete
+  /// Kunden (die Gesamtzahl ist erst am Ende bekannt).
   final int total;
   final bool listingComplete;
 
-  double? get fraction => total == 0 ? null : done / total;
+  double? get fraction => total == 0 || (phase == TxSyncPhase.scan && !listingComplete) ? null : done / total;
 }
 
 enum TxSyncOutcome { completed, partial, cancelled, locked, failed }
@@ -43,50 +64,66 @@ class TxSyncResult {
   final SourceException? error;
 }
 
-class TxSyncCheckpoint {
-  TxSyncCheckpoint({
-    required this.mode,
+/// Fortsetzbarer Stand eines Vervollständigungs-Durchlaufs. Bewusst klein:
+/// nur Cursor und die offenen Kunden der aktuellen Seite.
+class TxScanCheckpoint {
+  TxScanCheckpoint({
     required this.startedAt,
-    this.nextPage,
-    List<Map<String, Object?>>? customers,
-    Set<String>? done,
-    this.listingComplete = false,
-    List<String>? candidates,
+    required this.cutoff,
+    required this.nextPage,
+    List<String>? pending,
+    this.listed = 0,
     this.failed = 0,
-  }) : customers = customers ?? [],
-       done = done ?? {},
-       candidates = candidates ?? [];
+  }) : pending = pending ?? [];
 
-  final TxSyncMode mode;
-  final String startedAt;
+  /// Start des Durchlaufs (ms); wird bei Erfolg zur Grenze des nächsten.
+  final int startedAt;
+
+  /// Nur Kunden prüfen, die seit diesem Zeitpunkt (ms) aktiv waren; null = alle.
+  final int? cutoff;
   String? nextPage;
-  final List<Map<String, Object?>> customers;
-  final Set<String> done;
-  bool listingComplete;
-  List<String> candidates;
+  List<String> pending;
+  int listed;
   int failed;
 
+  bool get listingComplete => nextPage == null;
+  int get checked => listed - pending.length;
+
   Map<String, Object?> toJson() => {
-    'mode': mode.name,
+    'v': 2,
     'started_at': startedAt,
+    'cutoff': cutoff,
     'next_page': nextPage,
-    'customers': customers,
-    'done': done.toList(),
-    'listing_complete': listingComplete,
-    'candidates': candidates,
+    'pending': pending,
+    'listed': listed,
     'failed': failed,
   };
 
-  static TxSyncCheckpoint fromJson(Map<String, Object?> j) => TxSyncCheckpoint(
-    mode: TxSyncMode.values.byName(j['mode']! as String),
-    startedAt: j['started_at']! as String,
-    nextPage: j['next_page'] as String?,
-    customers: ((j['customers'] as List?) ?? const []).map((e) => (e as Map).cast<String, Object?>()).toList(),
-    done: ((j['done'] as List?) ?? const []).cast<String>().toSet(),
-    listingComplete: j['listing_complete'] == true,
-    candidates: ((j['candidates'] as List?) ?? const []).cast<String>(),
-    failed: (j['failed'] as int?) ?? 0,
-  );
+  /// Liefert null für Checkpoints älterer Versionen (sie werden verworfen).
+  static TxScanCheckpoint? fromJson(Map<String, Object?> j) {
+    if (j['v'] != 2) return null;
+    return TxScanCheckpoint(
+      startedAt: j['started_at']! as int,
+      cutoff: j['cutoff'] as int?,
+      nextPage: j['next_page'] as String?,
+      pending: ((j['pending'] as List?) ?? const []).cast<String>(),
+      listed: (j['listed'] as int?) ?? 0,
+      failed: (j['failed'] as int?) ?? 0,
+    );
+  }
+}
+
+/// Fehler, bei denen ein Lauf abbricht (statt den Kunden zu überspringen):
+/// Ein späterer Lauf setzt an derselben Stelle fort.
+bool _abortsRun(SourceException e) =>
+    e.isAuthorization ||
+    e.kind == ErrorKind.cancelled ||
+    e.kind == ErrorKind.network ||
+    e.kind == ErrorKind.server ||
+    e.kind == ErrorKind.rateLimit;
+
+class _Stop implements Exception {
+  const _Stop();
 }
 
 class TxSync {
@@ -98,8 +135,11 @@ class TxSync {
     required this.owner,
     Clock? clock,
     this.lease = const Duration(minutes: 2),
-    this.quickBudget = 300,
     this.concurrency = 4,
+    this.recentPayerWindow = const Duration(days: 400),
+    this.scanInterval = const Duration(hours: 1),
+    this.fullRecheckAfter = const Duration(days: 30),
+    this.activityMargin = const Duration(days: 1),
   }) : clock = clock ?? const SystemClock(),
        dao = TxDao(db, project);
 
@@ -110,13 +150,16 @@ class TxSync {
   final String owner;
   final Clock clock;
   final Duration lease;
-  final int quickBudget;
   final int concurrency;
+  final Duration recentPayerWindow;
+  final Duration scanInterval;
+  final Duration fullRecheckAfter;
+  final Duration activityMargin;
   final TxDao dao;
 
   int get _now => clock.now().millisecondsSinceEpoch;
 
-  // ---- Lock ----
+  // ---- Zustand in rc_sync_state ('lock', 'payers', 'quick' = Zahler, 'full' = Vervollständigung) ----
 
   Future<RcSyncStateData?> _row(String mode) =>
       (db.select(db.rcSyncState)..where((t) => t.project.equals(project) & t.mode.equals(mode))).getSingleOrNull();
@@ -129,6 +172,8 @@ class TxSync {
       await (db.update(db.rcSyncState)..where((t) => t.project.equals(project) & t.mode.equals(mode))).write(c);
     }
   }
+
+  // ---- Lock ----
 
   /// Versucht den exklusiven Lock zu erhalten. Ein abgelaufener Lease wird übernommen.
   Future<bool> tryLock() => db.transaction(() async {
@@ -154,187 +199,239 @@ class TxSync {
     return row?.lockOwner != null && (row?.lockUntil ?? 0) > _now;
   }
 
-  // ---- Bekannte zahlende Kunden ----
+  // ---- Bekannte zahlende Kunden (ID → letzter Kauf in ms) ----
 
-  Future<Set<String>> _knownPayers() async {
+  Future<Map<String, int>> knownPayers() async {
     final r = await _row('payers');
-    return r?.checkpointJson == null ? {} : (jsonDecode(r!.checkpointJson!) as List).cast<String>().toSet();
+    if (r?.checkpointJson == null) return {};
+    final raw = jsonDecode(r!.checkpointJson!);
+    // Ältere Fassung: nur eine Liste von IDs (letzter Kauf unbekannt).
+    if (raw is List) return {for (final id in raw.cast<String>()) id: 0};
+    return (raw as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
   }
 
-  Future<void> _savePayers(Set<String> ids) =>
-      _put('payers', RcSyncStateCompanion(checkpointJson: Value(jsonEncode(ids.toList()..sort()))));
+  Future<void> _savePayers(Map<String, int> payers) => _put(
+    'payers',
+    RcSyncStateCompanion(checkpointJson: Value(jsonEncode(Map.fromEntries(payers.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))))),
+  );
+
+  /// Zahler für Phase 1: neueste Käufe zuerst; unbekannter Zeitpunkt zählt als aktuell.
+  List<String> _recentPayers(Map<String, int> payers) {
+    final limit = _now - recentPayerWindow.inMilliseconds;
+    final recent = payers.entries.where((e) => e.value == 0 || e.value >= limit).toList()
+      ..sort((a, b) => (b.value == 0 ? 1 << 62 : b.value).compareTo(a.value == 0 ? 1 << 62 : a.value));
+    return [for (final e in recent) e.key];
+  }
 
   // ---- Checkpoint ----
 
-  Future<TxSyncCheckpoint?> savedCheckpoint(TxSyncMode mode) async {
-    final r = await _row(mode.name);
+  Future<TxScanCheckpoint?> savedCheckpoint() async {
+    final r = await _row('full');
     if (r?.checkpointJson == null) return null;
-    return TxSyncCheckpoint.fromJson((jsonDecode(r!.checkpointJson!) as Map).cast<String, Object?>());
+    final raw = jsonDecode(r!.checkpointJson!);
+    return raw is Map ? TxScanCheckpoint.fromJson(raw.cast<String, Object?>()) : null;
   }
 
-  Future<void> _persist(TxSyncCheckpoint cp) async {
+  Future<void> _persist(TxScanCheckpoint cp) async {
     await _put(
-      cp.mode.name,
+      'full',
       RcSyncStateCompanion(
         checkpointJson: Value(jsonEncode(cp.toJson())),
-        progressDone: Value(cp.done.length),
-        progressTotal: Value(cp.candidates.isEmpty ? cp.customers.length : cp.candidates.length),
+        progressDone: Value(cp.checked),
+        progressTotal: Value(cp.listed),
       ),
     );
     await _renew();
   }
 
-  /// Startet oder setzt einen Sync fort.
-  Future<TxSyncResult> run(
-    TxSyncMode mode, {
-    bool resume = true,
+  /// true, wenn ein Vervollständigungs-Durchlauf offen oder fällig ist.
+  Future<bool> scanDue() async {
+    if (await savedCheckpoint() != null) return true;
+    final full = await _row('full');
+    final started = full?.lastOk;
+    return started == null || _now - started >= scanInterval.inMilliseconds;
+  }
+
+  // ---- Lauf ----
+
+  /// Führt die Phasen aus. [payers]: bekannte Zahler aktualisieren.
+  /// [scan]: Vervollständigung fortsetzen bzw. starten, wenn fällig
+  /// ([forceScan] startet unabhängig vom Intervall).
+  /// [deadline]: Lauf endet am nächsten Checkpoint danach mit `partial`.
+  Future<TxSyncResult> run({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? since,
   }) async {
     if (!await tryLock()) return const TxSyncResult(TxSyncOutcome.locked);
-    final startCalls = client.calls;
-    var cp = resume ? await savedCheckpoint(mode) : null;
-    cp ??= TxSyncCheckpoint(
-      mode: mode,
-      startedAt: clock.now().toUtc().toIso8601String(),
-      nextPage: client.projectPath('/customers?limit=100'),
-    );
     var newRows = 0;
-    void progress() => onProgress?.call(
-      TxSyncProgress(
-        mode: mode,
-        done: cp!.done.length,
-        total: cp.candidates.isEmpty ? cp.customers.length : cp.candidates.length,
-        listingComplete: cp.listingComplete,
-      ),
-    );
-    bool budgetLeft() => mode == TxSyncMode.full || client.calls - startCalls < quickBudget;
+    var phase = payers ? 'quick' : 'full';
+    void checkStop() {
+      if (cancel?.isCancelled ?? false) {
+        throw const SourceException(ErrorKind.cancelled, source: DataSource.revenueCat);
+      }
+      if (deadline != null && clock.now().isAfter(deadline)) throw const _Stop();
+    }
 
     try {
-      await _persist(cp);
-      // 1. Kundenliste, Seite für Seite mit Checkpoint.
-      final seen = <String>{};
-      while (cp.nextPage != null && !cp.listingComplete) {
-        _checkCancel(cancel);
-        final path = safeRevenueCatPath(cp.nextPage!, projectId: project);
-        if (!seen.add(path)) throw const SourceException(ErrorKind.invalidResponse, source: DataSource.revenueCat);
-        final page = await client.get(path, cancel: cancel);
-        for (final c in (page['items'] as List?) ?? const []) {
-          if (c is! Map || c['id'] is! String) continue;
-          final ent = c['active_entitlements'];
-          final active = ent is Map ? ((ent['items'] as List?)?.isNotEmpty ?? false) : (ent is List && ent.isNotEmpty);
-          cp.customers.add({'id': c['id'], 'first_seen_at': c['first_seen_at'], 'active': active});
-        }
-        cp.nextPage = page['next_page'] as String?;
-        if (cp.nextPage == null) cp.listingComplete = true;
-        await _persist(cp);
-        progress();
-        if (mode == TxSyncMode.quick && client.calls - startCalls >= quickBudget ~/ 3) break;
+      final known = await knownPayers();
+      final recent = _recentPayers(known);
+      if (payers) {
+        newRows += await _refreshPayers(recent, known, checkStop, onProgress);
+        await _put('quick', RcSyncStateCompanion(lastOk: Value(_now), lastError: const Value(null)));
       }
-
-      // 2. Kandidaten.
-      if (cp.candidates.isEmpty) {
-        final known = await _knownPayers();
-        final customers = {for (final c in cp.customers) c['id']! as String: c};
-        if (mode == TxSyncMode.full) {
-          cp.candidates = customers.keys.toList();
-        } else {
-          final quickState = await _row('quick');
-          final cutoff =
-              since ??
-              (quickState?.lastOk == null
-                  ? ''
-                  : DateTime.fromMillisecondsSinceEpoch(quickState!.lastOk!, isUtc: true).toIso8601String());
-          final active = customers.entries
-              .where((e) => e.value['active'] == true && !known.contains(e.key))
-              .map((e) => e.key);
-          final fresh = customers.entries
-              .where((e) {
-                final seenAt = parseRcTime(e.value['first_seen_at'])?.toIso8601String() ?? '';
-                return seenAt.compareTo(cutoff) >= 0 && !known.contains(e.key) && e.value['active'] != true;
-              })
-              .map((e) => e.key);
-          cp.candidates = {...known, ...active, ...fresh}.toList();
-        }
-        await _persist(cp);
+      if (scan && (forceScan || await scanDue())) {
+        phase = 'full';
+        newRows += await _scan(recent.toSet(), known, checkStop, cancel, onProgress);
       }
-
-      // 3. Kunden abarbeiten, höchstens [concurrency] parallel.
-      cp.failed = 0; // Fehlgeschlagene Kunden werden beim Fortsetzen erneut versucht (PoC).
-      final pending = cp.candidates.where((c) => !cp!.done.contains(c)).toList();
-      final payers = await _knownPayers();
-      for (var i = 0; i < pending.length && budgetLeft(); i += concurrency) {
-        _checkCancel(cancel);
-        final batch = pending.sublist(i, (i + concurrency).clamp(0, pending.length));
-        final results = await Future.wait(
-          batch.map(
-            (id) => _customer(id, cancel).then<List<TxRow>?>(
-              (v) => v,
-              onError: (Object e) {
-                if (e is SourceException && (e.isAuthorization || e.kind == ErrorKind.cancelled)) throw e;
-                AppLog.error('Kunden-Sync', e);
-                cp!.failed++;
-                return null;
-              },
-            ),
-          ),
-        );
-        final rows = <TxRow>[];
-        for (var j = 0; j < batch.length; j++) {
-          final r = results[j];
-          if (r == null) continue;
-          cp.done.add(batch[j]);
-          if (r.isNotEmpty) payers.add(batch[j]);
-          rows.addAll(r);
-        }
-        final before = await _count();
-        await dao.upsertAll(rows);
-        newRows += await _count() - before;
-        await _savePayers(payers);
-        await _persist(cp);
-        progress();
-      }
-
-      final unfinished = cp.done.length < cp.candidates.length;
-      final complete = !unfinished && cp.listingComplete && cp.failed == 0;
-      final stamp = _now;
-      if (mode == TxSyncMode.full) {
-        await _put(
-          'full',
-          RcSyncStateCompanion(
-            coverageComplete: complete ? const Value(true) : const Value.absent(),
-            lastOk: complete ? Value(stamp) : const Value.absent(),
-            checkpointJson: complete ? const Value(null) : const Value.absent(),
-          ),
-        );
-      } else {
-        // Quick-Sync startet beim nächsten Mal neu (PoC: nur gleicher Lauf mit --resume).
-        await _put(
-          'quick',
-          RcSyncStateCompanion(lastOk: Value(stamp), checkpointJson: const Value(null), lastError: const Value(null)),
-        );
-      }
-      return TxSyncResult(
-        complete || mode == TxSyncMode.quick ? TxSyncOutcome.completed : TxSyncOutcome.partial,
-        newTransactions: newRows,
-      );
+      return TxSyncResult(TxSyncOutcome.completed, newTransactions: newRows);
+    } on _Stop {
+      return TxSyncResult(TxSyncOutcome.partial, newTransactions: newRows);
     } on SourceException catch (e) {
-      if (e.kind == ErrorKind.cancelled) {
-        await _persist(cp);
-        return TxSyncResult(TxSyncOutcome.cancelled, newTransactions: newRows);
-      }
-      await _put(mode.name, RcSyncStateCompanion(lastError: Value(e.kind.name), lastErrorAt: Value(_now)));
+      if (e.kind == ErrorKind.cancelled) return TxSyncResult(TxSyncOutcome.cancelled, newTransactions: newRows);
+      await _put(phase, RcSyncStateCompanion(lastError: Value(e.kind.name), lastErrorAt: Value(_now)));
       return TxSyncResult(TxSyncOutcome.failed, newTransactions: newRows, error: e);
     } finally {
       await unlock();
     }
   }
 
-  static void _checkCancel(CancelToken? cancel) {
-    if (cancel?.isCancelled ?? false) {
-      throw const SourceException(ErrorKind.cancelled, source: DataSource.revenueCat);
+  /// Phase 1. Liefert die Zahl neuer Transaktionen.
+  Future<int> _refreshPayers(
+    List<String> ids,
+    Map<String, int> payers,
+    void Function() checkStop,
+    void Function(TxSyncProgress)? onProgress,
+  ) async {
+    var added = 0;
+    var done = 0;
+    onProgress?.call(TxSyncProgress(phase: TxSyncPhase.payers, done: 0, total: ids.length, listingComplete: true));
+    for (var i = 0; i < ids.length; i += concurrency) {
+      checkStop();
+      final batch = ids.sublist(i, math.min(i + concurrency, ids.length));
+      final r = await _checkBatch(batch, payers);
+      added += r.added;
+      done += batch.length;
+      await _renew();
+      onProgress?.call(TxSyncProgress(phase: TxSyncPhase.payers, done: done, total: ids.length, listingComplete: true));
     }
+    return added;
+  }
+
+  /// Phase 2. Liefert die Zahl neuer Transaktionen; ein unterbrochener
+  /// Durchlauf endet über [checkStop] bzw. eine [SourceException].
+  Future<int> _scan(
+    Set<String> handledPayers,
+    Map<String, int> payers,
+    void Function() checkStop,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  ) async {
+    var cp = await savedCheckpoint();
+    if (cp == null) {
+      final full = await _row('full');
+      final lastStart = full?.lastOk;
+      final incremental = lastStart != null && _now - lastStart < fullRecheckAfter.inMilliseconds;
+      cp = TxScanCheckpoint(
+        startedAt: _now,
+        cutoff: incremental ? lastStart - activityMargin.inMilliseconds : null,
+        nextPage: client.projectPath('/customers?limit=100'),
+      );
+      await _persist(cp);
+    }
+    void progress() => onProgress?.call(
+      TxSyncProgress(phase: TxSyncPhase.scan, done: cp!.checked, total: cp.listed, listingComplete: cp.listingComplete),
+    );
+    progress();
+    var added = 0;
+    final seen = <String>{};
+    while (true) {
+      // Offene Kunden der aktuellen Seite abarbeiten.
+      while (cp.pending.isNotEmpty) {
+        checkStop();
+        final batch = cp.pending.take(concurrency).toList();
+        final r = await _checkBatch(batch, payers);
+        added += r.added;
+        cp.failed += r.failed;
+        cp.pending = cp.pending.skip(batch.length).toList();
+        await _persist(cp);
+        progress();
+      }
+      if (cp.nextPage == null) break;
+      checkStop();
+      final path = safeRevenueCatPath(cp.nextPage!, projectId: project);
+      if (!seen.add(path)) throw const SourceException(ErrorKind.invalidResponse, source: DataSource.revenueCat);
+      final page = await client.get(path, cancel: cancel);
+      final items = ((page['items'] as List?) ?? const []).whereType<Map<Object?, Object?>>().toList();
+      final cutoff = cp.cutoff;
+      cp.pending = [
+        for (final c in items)
+          if (c['id'] is String &&
+              !handledPayers.contains(c['id']) &&
+              (cutoff == null ||
+                  payers.containsKey(c['id']) ||
+                  (parseRcTime(c['last_seen_at'])?.millisecondsSinceEpoch ?? _now) >= cutoff ||
+                  (parseRcTime(c['first_seen_at'])?.millisecondsSinceEpoch ?? _now) >= cutoff))
+            c['id']! as String,
+      ];
+      // Nicht ausgewählte Kunden der Seite gelten sofort als geprüft.
+      cp.listed += items.length;
+      cp.nextPage = page['next_page'] as String?;
+      await _persist(cp);
+      progress();
+    }
+
+    final complete = cp.failed == 0;
+    await _put(
+      'full',
+      RcSyncStateCompanion(
+        // Nur ein fehlerfreier Durchlauf wird Grundlage für inkrementelle.
+        lastOk: complete ? Value(cp.startedAt) : const Value.absent(),
+        coverageComplete: complete ? const Value(true) : const Value.absent(),
+        checkpointJson: const Value(null),
+        progressDone: Value(cp.checked),
+        progressTotal: Value(cp.listed),
+        lastError: const Value(null),
+      ),
+    );
+    return added;
+  }
+
+  /// Prüft Kunden parallel, speichert Zeilen und pflegt die Zahlerliste.
+  Future<({int added, int failed})> _checkBatch(List<String> batch, Map<String, int> payers) async {
+    var failed = 0;
+    final results = await Future.wait(
+      batch.map(
+        (id) => _customer(id).then<List<TxRow>?>(
+          (v) => v,
+          onError: (Object e) {
+            if (e is SourceException && _abortsRun(e)) throw e;
+            AppLog.error('Kunden-Sync', e is SourceException ? e.kind.name : e.runtimeType);
+            failed++;
+            return null;
+          },
+        ),
+      ),
+    );
+    final rows = <TxRow>[];
+    for (var j = 0; j < batch.length; j++) {
+      final r = results[j];
+      if (r == null) continue;
+      if (r.isEmpty) {
+        payers.remove(batch[j]);
+      } else {
+        payers[batch[j]] = r.map((t) => t.purchasedAt.millisecondsSinceEpoch).reduce(math.max);
+      }
+      rows.addAll(r);
+    }
+    final before = await _count();
+    if (rows.isNotEmpty) await dao.upsertAll(rows);
+    final added = await _count() - before;
+    await _savePayers(payers);
+    return (added: added, failed: failed);
   }
 
   Future<int> _count() async {
@@ -345,9 +442,9 @@ class TxSync {
     return (await q.map((r) => r.read(c)).getSingle()) ?? 0;
   }
 
-  Future<List<TxRow>> _customer(String id, CancelToken? cancel) async {
+  Future<List<TxRow>> _customer(String id) async {
     final prefix = client.projectPath('/customers/${Uri.encodeComponent(id)}');
-    final subs = (await client.pages('$prefix/subscriptions?environment=production&limit=100', cancel: cancel))
+    final subs = (await client.pages('$prefix/subscriptions?environment=production&limit=100'))
         .where(
           (s) =>
               s['environment'] == 'production' &&
@@ -356,13 +453,12 @@ class TxSync {
         )
         .toList();
     if (subs.isEmpty) return const [];
-    final events = await client.pages('$prefix/events?environment=production&limit=100', cancel: cancel);
+    final events = await client.pages('$prefix/events?environment=production&limit=100');
     final stamp = clock.now().toUtc();
     final rows = <TxRow>[];
     for (final s in subs) {
       final txs = await client.pages(
         client.projectPath('/subscriptions/${Uri.encodeComponent(s['id'].toString())}/transactions?limit=100'),
-        cancel: cancel,
       );
       for (final t in txs) {
         final row = normalizeTransaction(
@@ -384,13 +480,15 @@ class TxSync {
   Future<TxCoverage> coverage() async {
     final quick = await _row('quick');
     final full = await _row('full');
+    final cp = await savedCheckpoint();
+    DateTime? at(int? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
     return TxCoverage(
-      lastQuick: quick?.lastOk == null ? null : DateTime.fromMillisecondsSinceEpoch(quick!.lastOk!, isUtc: true),
-      lastFull: full?.lastOk == null ? null : DateTime.fromMillisecondsSinceEpoch(full!.lastOk!, isUtc: true),
+      lastPayers: at(quick?.lastOk),
+      lastComplete: at(full?.lastOk),
       complete: full?.coverageComplete ?? false,
-      resumableFull: full?.checkpointJson != null,
-      fullDone: full?.progressDone ?? 0,
-      fullTotal: full?.progressTotal ?? 0,
+      scanPending: cp != null,
+      scanChecked: cp?.checked ?? 0,
+      scanListed: cp?.listed ?? 0,
       running: await isLocked(),
       lastError: quick?.lastError ?? full?.lastError,
     );
@@ -399,21 +497,27 @@ class TxSync {
 
 class TxCoverage {
   const TxCoverage({
-    required this.lastQuick,
-    required this.lastFull,
+    required this.lastPayers,
+    required this.lastComplete,
     required this.complete,
-    required this.resumableFull,
-    required this.fullDone,
-    required this.fullTotal,
+    required this.scanPending,
+    required this.scanChecked,
+    required this.scanListed,
     required this.running,
     this.lastError,
   });
-  final DateTime? lastQuick;
-  final DateTime? lastFull;
+
+  /// Letzte erfolgreiche Aktualisierung der Zahler („Stand“).
+  final DateTime? lastPayers;
+
+  /// Start des letzten vollständigen Durchlaufs.
+  final DateTime? lastComplete;
   final bool complete;
-  final bool resumableFull;
-  final int fullDone;
-  final int fullTotal;
+
+  /// Ein Durchlauf ist begonnen und wird fortgesetzt.
+  final bool scanPending;
+  final int scanChecked;
+  final int scanListed;
   final bool running;
   final String? lastError;
 }

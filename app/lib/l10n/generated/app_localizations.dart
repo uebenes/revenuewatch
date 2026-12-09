@@ -828,44 +828,20 @@ abstract class AppLocalizations {
   /// No description provided for @txCoveragePartial.
   ///
   /// In en, this message translates to:
-  /// **'Possibly incomplete – full sync recommended'**
+  /// **'History not fully checked yet – completing in the background'**
   String get txCoveragePartial;
 
-  /// No description provided for @txLastQuick.
+  /// No description provided for @txScanProgress.
   ///
   /// In en, this message translates to:
-  /// **'Last quick sync: {time}'**
-  String txLastQuick(Object time);
+  /// **'Completing history in the background · {count} customers checked'**
+  String txScanProgress(Object count);
 
-  /// No description provided for @quickSync.
+  /// No description provided for @txPayersProgress.
   ///
   /// In en, this message translates to:
-  /// **'Quick sync'**
-  String get quickSync;
-
-  /// No description provided for @fullSync.
-  ///
-  /// In en, this message translates to:
-  /// **'Full sync'**
-  String get fullSync;
-
-  /// No description provided for @fullSyncResume.
-  ///
-  /// In en, this message translates to:
-  /// **'Resume full sync'**
-  String get fullSyncResume;
-
-  /// No description provided for @fullSyncResumeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A full sync was interrupted.'**
-  String get fullSyncResumeHint;
-
-  /// No description provided for @syncProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{done} of {total} customers checked'**
-  String syncProgress(Object done, Object total);
+  /// **'Updating paying customers · {done} of {total}'**
+  String txPayersProgress(Object done, Object total);
 
   /// No description provided for @syncRunning.
   ///

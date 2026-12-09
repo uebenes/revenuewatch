@@ -162,6 +162,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     if (needOverview) await guard(repo.fetchOverview);
     if (needSeries) await guard(() => repo.fetchSeries(metric, eff.range, eff.resolution), series: true);
     if (needGross) await guard(() => repo.fetchSeries(RcMetric.gross, tileRange.range, tileRange.resolution));
+    if (!mounted) return;
     if (!settings.demoMode) {
       final rating = ref.read(ratingServiceProvider);
       if (seriesError != null || overviewFailed) {

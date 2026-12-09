@@ -422,28 +422,16 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => 'Possivelmente incompleto – sincronização completa recomendada';
+  String get txCoveragePartial => 'Histórico ainda não totalmente verificado – sendo completado em segundo plano';
 
   @override
-  String txLastQuick(Object time) {
-    return 'Última sincronização rápida: $time';
+  String txScanProgress(Object count) {
+    return 'Completando o histórico em segundo plano · $count clientes verificados';
   }
 
   @override
-  String get quickSync => 'Sincronização rápida';
-
-  @override
-  String get fullSync => 'Sincronização completa';
-
-  @override
-  String get fullSyncResume => 'Retomar sincronização completa';
-
-  @override
-  String get fullSyncResumeHint => 'Uma sincronização completa foi interrompida.';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '$done de $total clientes verificados';
+  String txPayersProgress(Object done, Object total) {
+    return 'Atualizando clientes pagantes · $done de $total';
   }
 
   @override
@@ -1427,28 +1415,16 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
-  String get txCoveragePartial => 'Possivelmente incompleto – sincronização completa recomendada';
+  String get txCoveragePartial => 'Histórico ainda não totalmente verificado – sendo completado em segundo plano';
 
   @override
-  String txLastQuick(Object time) {
-    return 'Última sincronização rápida: $time';
+  String txScanProgress(Object count) {
+    return 'Completando o histórico em segundo plano · $count clientes verificados';
   }
 
   @override
-  String get quickSync => 'Sincronização rápida';
-
-  @override
-  String get fullSync => 'Sincronização completa';
-
-  @override
-  String get fullSyncResume => 'Retomar sincronização completa';
-
-  @override
-  String get fullSyncResumeHint => 'Uma sincronização completa foi interrompida.';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '$done de $total clientes verificados';
+  String txPayersProgress(Object done, Object total) {
+    return 'Atualizando clientes pagantes · $done de $total';
   }
 
   @override

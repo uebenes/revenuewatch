@@ -12,12 +12,19 @@ import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 import '../helpers/fake_http.dart';
 import '../helpers/fake_repos.dart';
 
-/// Merkt sich die angeforderten Sync-Modi; alles andere wird nicht gebraucht.
+/// Merkt sich die angeforderten Phasen und Fristen; alles andere wird nicht gebraucht.
 class FakeTxRepo implements TransactionsRepository {
-  final modes = <TxSyncMode>[];
+  final calls = <(bool payers, bool scan, DateTime? deadline)>[];
   @override
-  Future<TxSyncResult> sync(TxSyncMode mode, {CancelToken? cancel, void Function(TxSyncProgress)? onProgress}) async {
-    modes.add(mode);
+  Future<TxSyncResult> sync({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  }) async {
+    calls.add((payers, scan, deadline));
     return const TxSyncResult(TxSyncOutcome.completed);
   }
 
@@ -45,7 +52,7 @@ void main() {
     adMobStatus: SourceStatus.connected,
   );
 
-  test('Lauf: RC-Übersicht, Quick-Sync (nie Full-Sync), neue AdMob-Tage', () async {
+  test('Lauf: RC-Übersicht, neue AdMob-Tage, Zahler und Vervollständigung mit Frist', () async {
     await SettingsStore(db).save(connected);
     final rc = FakeRcRepo(now);
     final tx = FakeTxRepo();
@@ -58,10 +65,15 @@ void main() {
         transactionsRepositoryProvider.overrideWithValue(tx),
         adMobRepositoryProvider.overrideWithValue(ad),
       ],
+      budget: const Duration(seconds: 25),
     );
-    expect(r.done, ['rc-overview', 'tx-quick', 'admob-recent']);
+    expect(r.done, ['rc-overview', 'admob-recent', 'tx']);
     expect(await rc.cachedOverview(), isNotNull);
-    expect(tx.modes, [TxSyncMode.quick]);
+    // Zahler bis zur halben Restzeit, danach Vervollständigung bis kurz vor Budgetende.
+    expect(tx.calls, [
+      (true, false, now.add(const Duration(seconds: 11))),
+      (false, true, now.add(const Duration(seconds: 22))),
+    ]);
     expect(ad.refreshes, 1);
   });
 
@@ -88,7 +100,7 @@ void main() {
       ],
     );
     expect(r.skipped, ['rc-overview:auth']);
-    expect(r.done, ['tx-quick', 'admob-recent']);
+    expect(r.done, ['admob-recent', 'tx']);
     expect((await SettingsStore(db).load()).rcStatus, SourceStatus.connected);
   });
 

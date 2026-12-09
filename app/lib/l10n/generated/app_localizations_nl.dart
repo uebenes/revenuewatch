@@ -422,28 +422,16 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => 'Mogelijk onvolledig – volledige synchronisatie aanbevolen';
+  String get txCoveragePartial => 'Geschiedenis nog niet volledig gecontroleerd – wordt op de achtergrond aangevuld';
 
   @override
-  String txLastQuick(Object time) {
-    return 'Laatste snelle synchronisatie: $time';
+  String txScanProgress(Object count) {
+    return 'Geschiedenis wordt op de achtergrond aangevuld · $count klanten gecontroleerd';
   }
 
   @override
-  String get quickSync => 'Snelle synchronisatie';
-
-  @override
-  String get fullSync => 'Volledige synchronisatie';
-
-  @override
-  String get fullSyncResume => 'Volledige synchronisatie hervatten';
-
-  @override
-  String get fullSyncResumeHint => 'Een volledige synchronisatie is onderbroken.';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '$done van $total klanten gecontroleerd';
+  String txPayersProgress(Object done, Object total) {
+    return 'Betalende klanten bijwerken · $done van $total';
   }
 
   @override

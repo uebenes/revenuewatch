@@ -405,28 +405,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => '불완전할 수 있음 – 전체 동기화 권장';
+  String get txCoveragePartial => '기록이 아직 모두 확인되지 않음 – 백그라운드에서 보완 중';
 
   @override
-  String txLastQuick(Object time) {
-    return '마지막 빠른 동기화: $time';
+  String txScanProgress(Object count) {
+    return '백그라운드에서 기록 보완 중 · 고객 $count명 확인됨';
   }
 
   @override
-  String get quickSync => '빠른 동기화';
-
-  @override
-  String get fullSync => '전체 동기화';
-
-  @override
-  String get fullSyncResume => '전체 동기화 재개';
-
-  @override
-  String get fullSyncResumeHint => '전체 동기화가 중단되었습니다.';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '고객 $total명 중 $done명 확인됨';
+  String txPayersProgress(Object done, Object total) {
+    return '유료 고객 업데이트 중 · $total명 중 $done명';
   }
 
   @override

@@ -32,7 +32,7 @@ Der Python/Flask-PoC (`poc/`) hat gezeigt, dass sich RevenueCat-Abo-Umsätze und
 - `data-sync`: Aktualisierungsstrategie (Vordergrund/Hintergrund), Rate-Limits, Fehler- und Veraltet-Zustände über alle Quellen.
 - `revenuecat-connection`: Verbinden, Prüfen und Trennen des RevenueCat-Projekts per Secret-Key.
 - `revenuecat-overview`: RevenueCat-Kennzahlen, Zeiträume, Auflösungen und Zusammenfassung.
-- `revenuecat-transactions`: Lokaler Transaktionsindex, Quick-/Full-Sync, Liste, Filter und Details.
+- `revenuecat-transactions`: Lokaler Transaktionsindex, schnelle Aktualisierung der Zahler, Vervollständigung im Hintergrund, Liste, Filter und Details.
 - `admob-connection`: Google-OAuth-Verbindung, Publisher-/App-Zuordnung, Token-Erneuerung, Trennen und Widerruf.
 - `admob-reporting`: AdMob-Tagesdaten, Kennzahlen, Backfill, Korrekturen und Zeitzonen-/Währungsbehandlung.
 - `combined-overview`: Gemeinsame Umsatzsicht aus RevenueCat und AdMob mit offengelegter gemischter Basis.

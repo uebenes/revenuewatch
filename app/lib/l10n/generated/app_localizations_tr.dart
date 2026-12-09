@@ -420,28 +420,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => 'Eksik olabilir – tam senkronizasyon önerilir';
+  String get txCoveragePartial => 'Geçmiş henüz tamamen kontrol edilmedi – arka planda tamamlanıyor';
 
   @override
-  String txLastQuick(Object time) {
-    return 'Son hızlı senkronizasyon: $time';
+  String txScanProgress(Object count) {
+    return 'Geçmiş arka planda tamamlanıyor · $count müşteri kontrol edildi';
   }
 
   @override
-  String get quickSync => 'Hızlı senkronizasyon';
-
-  @override
-  String get fullSync => 'Tam senkronizasyon';
-
-  @override
-  String get fullSyncResume => 'Tam senkronizasyona devam et';
-
-  @override
-  String get fullSyncResumeHint => 'Bir tam senkronizasyon yarıda kaldı.';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '$total müşteriden $done tanesi kontrol edildi';
+  String txPayersProgress(Object done, Object total) {
+    return 'Ödeme yapan müşteriler güncelleniyor · $done/$total';
   }
 
   @override

@@ -25,11 +25,11 @@ Die App MUST den Bewertungsdialog nur anfragen, wenn alle Bedingungen erfüllt s
 - **THEN** fragt die App in dieser Sitzung keinen Bewertungsdialog an
 
 ### Requirement: Positiver Moment
-Die Anfrage MUST nach einem positiven Moment erfolgen (z. B. nach erfolgreicher Aktualisierung mit neuen Daten, nach einem abgeschlossenen Full-Sync oder nach dem Premium-Kauf) und MUST NOT beim App-Start, während einer Eingabe oder über laufenden Gesten erfolgen.
+Die Anfrage MUST nach einem positiven Moment erfolgen (z. B. nach erfolgreicher Aktualisierung mit neuen Daten, nach der ersten vollständig geprüften Transaktionshistorie oder nach dem Premium-Kauf) und MUST NOT beim App-Start, während einer Eingabe oder über laufenden Gesten erfolgen.
 
-#### Scenario: Nach Full-Sync
+#### Scenario: Nach vollständiger Historie
 - **GIVEN** alle Voraussetzungen sind erfüllt
-- **WHEN** ein Full-Sync erfolgreich abgeschlossen ist und die Liste angezeigt wird
+- **WHEN** die erste Vervollständigung der Transaktionshistorie fehlerfrei abgeschlossen ist und die Liste angezeigt wird
 - **THEN** fragt die App den nativen Bewertungsdialog an
 
 ### Requirement: Begrenzte Häufigkeit

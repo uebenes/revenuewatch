@@ -405,28 +405,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get txCoveragePartial => '不完全な可能性があります – 完全同期をおすすめします';
+  String get txCoveragePartial => '履歴はまだすべて確認されていません – バックグラウンドで補完中';
 
   @override
-  String txLastQuick(Object time) {
-    return '前回のクイック同期：$time';
+  String txScanProgress(Object count) {
+    return 'バックグラウンドで履歴を補完中 · $count 人の顧客を確認済み';
   }
 
   @override
-  String get quickSync => 'クイック同期';
-
-  @override
-  String get fullSync => '完全同期';
-
-  @override
-  String get fullSyncResume => '完全同期を再開';
-
-  @override
-  String get fullSyncResumeHint => '完全同期が中断されました。';
-
-  @override
-  String syncProgress(Object done, Object total) {
-    return '$total 人中 $done 人の顧客を確認済み';
+  String txPayersProgress(Object done, Object total) {
+    return '有料顧客を更新中 · $total 人中 $done 人';
   }
 
   @override

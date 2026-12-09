@@ -9,8 +9,8 @@ Beschreibt den einmaligen Premium-Kauf über RevenueCat, der die Werbung dauerha
 ### Requirement: Alle Funktionen kostenlos
 Alle Funktionen von RevenueWatch MUST ohne Kauf nutzbar sein. Premium MUST ausschließlich die Werbung entfernen.
 
-#### Scenario: Free-Nutzer nutzt Full-Sync
-- **WHEN** ein Free-Nutzer einen Full-Sync, einen Export oder 24 Monate Historie verwendet
+#### Scenario: Free-Nutzer nutzt die vollständige Historie
+- **WHEN** ein Free-Nutzer die vollständige Transaktionshistorie, einen Export oder 24 Monate Historie verwendet
 - **THEN** ist die Funktion ohne Kaufaufforderung verfügbar
 
 ### Requirement: Einmaliger Kauf ohne Abo

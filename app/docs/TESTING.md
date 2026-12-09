@@ -39,6 +39,14 @@ Umfang (`test/live/rc_live_test.dart`):
 | Projektsperre | Pfade auf fremde Projekte werden nicht angefragt |
 | Transaktionsquellen | eine Seite der Kundenliste |
 
+Transaktions-Sync (`test/live/tx_sync_live_test.dart`, nur lesend, In-Memory-DB): misst eine
+Vervollständigungs-Etappe (Standard 60 s, `--dart-define=TX_LIVE_SECONDS=…`), das Fortsetzen ab
+Checkpoint und die Zahler-Aktualisierung. Messung vom 2026-12-09 (Projekt mit > 20.000 Kunden):
+erster Zahler nach 1,3 s, etwa 1.100 geprüfte Kunden pro Minute, 22 Zahler in 2,3 s aktualisiert.
+
+Die Live-Testdateien setzen `HttpOverrides.global = null`, weil das Test-Binding aus
+`test/flutter_test_config.dart` echte HTTP-Anfragen sonst mit Status 400 beantwortet.
+
 Bekannte Eigenheit: RevenueCat liefert die Churn-Rate netto und damit an einzelnen Tagen auch
 **negativ** (Reaktivierungen > Kündigungen). Die App zeigt den Wert unverändert.
 
@@ -57,7 +65,9 @@ Die Hintergrund-Aktualisierung läuft als `workmanager`-Task `dev.revenuewatch.r
   `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"dev.revenuewatch.revenuewatch.refresh"]`
 - **Abgeschaltet:** Schalter „Background refresh“ aus. Der periodische Task wird entfernt, ein Lauf bricht sofort mit „disabled“ ab.
 
-Ein Hintergrundlauf startet nie einen Transaktions-Full-Sync und verändert bei Autorisierungsfehlern den Verbindungsstatus nicht; das entscheidet der nächste Vordergrundstart.
+Ein Hintergrundlauf aktualisiert die Zahler (höchstens die halbe Restzeit) und setzt danach die Vervollständigung der Transaktionshistorie bis kurz vor Budgetende fort (iOS etwa 25 s, Android 4 min). Bei Autorisierungsfehlern verändert er den Verbindungsstatus nicht; das entscheidet der nächste Vordergrundstart.
+
+Fortschritt der Vervollständigung prüfen: Im Bereich Transaktionen zeigt die Abdeckungskarte „Completing history in the background · N customers checked“. Nach einem Hintergrundlauf ist N beim nächsten Öffnen gestiegen.
 
 ## Integrationstest (Demo-Modus)
 

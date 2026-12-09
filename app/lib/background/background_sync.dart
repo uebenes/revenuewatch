@@ -1,10 +1,14 @@
 /// Hintergrund-Aktualisierung (data-sync, design D15): periodischer
 /// workmanager-Task (etwa stündlich, nur mit Netzwerk). Aktualisiert die
-/// RevenueCat-Übersicht, macht einen Transaktions-Quick-Sync und lädt neue
-/// AdMob-Tage – nie einen Full-Sync. Zeitbudget etwa 25 Sekunden.
+/// RevenueCat-Übersicht, lädt neue AdMob-Tage, aktualisiert die bekannten
+/// zahlenden Kunden und setzt mit der restlichen Zeit die Vervollständigung
+/// der Transaktionshistorie fort (fortsetzbar, Checkpoint je Block).
+/// Zeitbudget: iOS etwa 25 Sekunden (BGAppRefresh), Android 4 Minuten
+/// (WorkManager erlaubt bis zu 10).
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,13 +20,15 @@ import '../app/settings.dart';
 import '../core/errors.dart';
 import '../core/log.dart';
 import '../data/database.dart';
-import '../sources/revenuecat/tx_sync.dart';
 
 /// Eindeutiger Name und (unter iOS) BGTask-Kennung; muss mit Info.plist und
 /// AppDelegate übereinstimmen.
 const backgroundTaskId = 'dev.revenuewatch.revenuewatch.refresh';
 const backgroundDebugTaskId = 'dev.revenuewatch.revenuewatch.refresh.debug';
-const backgroundBudget = Duration(seconds: 25);
+Duration get backgroundBudget => Platform.isIOS ? const Duration(seconds: 25) : const Duration(minutes: 4);
+
+/// Reserve zwischen Ende des Transaktions-Syncs und Ablauf des Budgets.
+const _budgetReserve = Duration(seconds: 3);
 
 @pragma('vm:entry-point')
 void backgroundDispatcher() {
@@ -56,8 +62,9 @@ class BackgroundRunReport {
 Future<BackgroundRunReport> runBackgroundSync({
   required AppDatabase db,
   List<Override> overrides = const [],
-  Duration budget = backgroundBudget,
+  Duration? budget,
 }) async {
+  final limit = budget ?? backgroundBudget;
   final report = BackgroundRunReport();
   final settings = await SettingsStore(db).load();
   if (!settings.backgroundSync) {
@@ -91,19 +98,28 @@ Future<BackgroundRunReport> runBackgroundSync({
       }
     }
 
+    final clock = container.read(clockProvider);
+    final deadline = clock.now().add(limit - _budgetReserve);
     final run = () async {
       final rc = container.read(revenueCatRepositoryProvider);
       await step('rc-overview', settings.rcUsable && rc != null, () => rc!.fetchOverview());
-      final tx = container.read(transactionsRepositoryProvider);
-      await step('tx-quick', settings.rcUsable && tx != null, () async {
-        final r = await tx!.sync(TxSyncMode.quick); // nie Full-Sync im Hintergrund
-        if (r.error != null) throw r.error!;
-      });
       final ad = container.read(adMobRepositoryProvider);
       await step('admob-recent', settings.adMobUsable && ad != null, () => ad!.refresh());
+      // Zuletzt, weil er die restliche Zeit nutzt; endet am Checkpoint vor [deadline].
+      final tx = container.read(transactionsRepositoryProvider);
+      await step('tx', settings.rcUsable && tx != null, () async {
+        // Höchstens die halbe Restzeit für die Zahler, damit die
+        // Vervollständigung auch mit kurzem Budget (iOS) vorankommt.
+        final now = clock.now();
+        final half = now.add(deadline.difference(now) ~/ 2);
+        final payers = await tx!.sync(scan: false, deadline: half);
+        if (payers.error != null) throw payers.error!;
+        final scan = await tx.sync(payers: false, deadline: deadline);
+        if (scan.error != null) throw scan.error!;
+      });
     }();
     await run.timeout(
-      budget,
+      limit,
       onTimeout: () {
         report.timedOut = true;
       },
