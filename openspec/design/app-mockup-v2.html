@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RevenueWatch – Design-Mockup v2 (Demo-Modus)</title>
+<!--
+  Design-Mockup v2 – Neugestaltung auf Basis des implementierten Stands (app/lib).
+  Neutral-anthrazit, Frosted Glass, Light + Dark, Farbcodierung RevenueCat (Violett) / AdMob (Amber).
+  Navigation: Übersicht · RevenueCat (Übersicht | Transaktionen) · AdMob (Übersicht | Analyse) · Einstellungen.
+  Daten: JavaScript-Port von sources/demo/demo_generator.dart (Seed App-Version 1.0.0 + UTC-Datum).
+  Schrift/Icons: Inter + Material Symbols Rounded (Google Fonts).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=block" rel="stylesheet">
+<style>
+  /* ---------- Farbschema ---------- */
+  .t-dark {
+    --bg: #0A0A0C; --blob1: rgba(124,108,242,.22); --blob2: rgba(251,191,36,.12); --blob3: rgba(120,120,135,.16);
+    --surface: rgba(32,32,37,.58); --surface-2: rgba(46,46,52,.72); --sheet: rgba(30,30,34,.92);
+    --border: rgba(255,255,255,.08); --border-strong: rgba(255,255,255,.14);
+    --text: #F4F4F6; --text-2: #A3A3AD; --text-3: #6E6E78; --grid: rgba(255,255,255,.07); --chip: rgba(255,255,255,.07);
+    --rc: #A394FF; --rc-soft: rgba(163,148,255,.16); --ad: #FBBF24; --ad-soft: rgba(251,191,36,.15);
+    --up: #4ADE80; --down: #F87171; --ev-green: #4ADE80; --ev-blue: #60A5FA; --ev-cyan: #22D3EE; --ev-pink: #F472B6; --ev-red: #F87171; --ev-gray: #A3A3AD;
+    --nav: rgba(38,38,43,.72); --banner: #E9E9EC; --banner-text: #3F3F46; --scrim: rgba(0,0,0,.55); --shadow: 0 1px 0 rgba(255,255,255,.04) inset;
+    color-scheme: dark;
+  }
+  .t-light {
+    --bg: #F2F2F5; --blob1: rgba(109,90,230,.16); --blob2: rgba(245,158,11,.12); --blob3: rgba(160,160,175,.18);
+    --surface: rgba(255,255,255,.62); --surface-2: rgba(255,255,255,.85); --sheet: rgba(250,250,252,.94);
+    --border: rgba(20,20,30,.07); --border-strong: rgba(20,20,30,.12);
+    --text: #111114; --text-2: #5C5C68; --text-3: #92929E; --grid: rgba(0,0,0,.06); --chip: rgba(20,20,30,.05);
+    --rc: #6D5AE6; --rc-soft: rgba(109,90,230,.12); --ad: #D98A06; --ad-soft: rgba(217,138,6,.12);
+    --up: #16A34A; --down: #DC2626; --ev-green: #16A34A; --ev-blue: #2563EB; --ev-cyan: #0891B2; --ev-pink: #DB2777; --ev-red: #DC2626; --ev-gray: #71717A;
+    --nav: rgba(255,255,255,.72); --banner: #FFFFFF; --banner-text: #3F3F46; --scrim: rgba(20,20,30,.28); --shadow: 0 1px 2px rgba(20,20,30,.04), 0 8px 24px rgba(20,20,30,.04);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background: #161618; color: #F4F4F6; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  body.page-light { background: #E4E4E9; color: #111114; }
+  .ms { font-family: "Material Symbols Rounded"; font-weight: 400; font-style: normal; font-size: 22px; line-height: 1; display: inline-block; white-space: nowrap;
+        font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 450, "opsz" 24; user-select: none; overflow: hidden; vertical-align: middle; }
+  .ms.f { font-variation-settings: "FILL" 1, "wght" 450, "opsz" 24; }
+
+  /* ---------- Seite ---------- */
+  header.page { max-width: 1480px; margin: 0 auto; padding: 36px 32px 8px; display: flex; gap: 24px; align-items: flex-end; flex-wrap: wrap; }
+  header.page h1 { margin: 0; font-size: 26px; letter-spacing: -.5px; }
+  header.page p { margin: 6px 0 0; opacity: .65; font-size: 13.5px; max-width: 720px; line-height: 1.5; }
+  .controls { margin-left: auto; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .controls .seg-page { display: flex; background: rgba(127,127,140,.18); border-radius: 10px; padding: 3px; }
+  .controls .seg-page button { border: 0; background: transparent; color: inherit; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; opacity: .7; }
+  .controls .seg-page button.on { background: rgba(127,127,140,.35); opacity: 1; font-weight: 600; }
+  .controls input[type=date] { background: rgba(127,127,140,.18); color: inherit; border: 0; border-radius: 10px; padding: 7px 10px; font: inherit; }
+  .controls label { display: flex; gap: 6px; align-items: center; opacity: .85; }
+  main.gallery { max-width: 1480px; margin: 0 auto; padding: 24px 32px 64px; display: grid; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)); gap: 44px 24px; justify-items: center; }
+  main.gallery.both { grid-template-columns: repeat(auto-fill, minmax(820px, 1fr)); }
+  figure.shot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  figure.shot .pair { display: flex; gap: 24px; align-items: flex-start; }
+  figcaption { text-align: center; font-size: 14px; font-weight: 600; }
+  figcaption span { display: block; font-weight: 400; font-size: 12px; opacity: .6; margin-top: 2px; }
+  footer.page { max-width: 1480px; margin: 0 auto; padding: 0 32px 48px; font-size: 12px; opacity: .6; line-height: 1.6; }
+
+  /* ---------- Gerät ---------- */
+  .phone { width: 390px; height: 844px; border-radius: 52px; padding: 9px; background: #1B1B1F; box-shadow: 0 0 0 1px #2E2E34, 0 30px 80px rgba(0,0,0,.45); position: relative; flex: none; }
+  .screen { width: 100%; height: 100%; border-radius: 44px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--bg); color: var(--text); isolation: isolate; }
+  .screen::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(260px 260px at 85% 6%, var(--blob1), transparent 70%),
+                radial-gradient(240px 240px at 8% 42%, var(--blob2), transparent 70%),
+                radial-gradient(300px 300px at 70% 85%, var(--blob3), transparent 70%); }
+  body.full .phone:not(.fixed) { height: auto; min-height: 844px; }
+  body.full .phone:not(.fixed) .screen { height: auto; min-height: 826px; }
+  body.full .phone:not(.fixed) .body { overflow: visible; flex: 1 0 auto; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 112px; height: 32px; background: #000; border-radius: 20px; z-index: 20; }
+  .statusbar { height: 50px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 30px 0 34px; font-size: 15px; font-weight: 600; }
+  .statusbar .ms { font-size: 17px; }
+  .body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 16px 20px; scrollbar-width: none; position: relative; }
+  .body::-webkit-scrollbar { display: none; }
+
+  /* Kopf */
+  .topbar { display: flex; align-items: center; gap: 8px; height: 52px; }
+  .topbar .sp { flex: 1; }
+  .round { width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--border);
+           backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); color: var(--text); cursor: pointer; flex: none; }
+  .round .ms { font-size: 20px; }
+  .demo { font-size: 11px; font-weight: 700; letter-spacing: .8px; padding: 4px 8px; border-radius: 8px; background: var(--chip); color: var(--text-2); border: 1px solid var(--border); }
+  h2.large { font-size: 32px; font-weight: 700; letter-spacing: -.8px; margin: 2px 4px 4px; }
+  .meta { font-size: 13px; color: var(--text-2); margin: 0 4px 14px; display: flex; gap: 6px; align-items: center; }
+  .meta .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--up); }
+  .navtitle { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; height: 52px; }
+  .navtitle b { text-align: center; font-size: 17px; font-weight: 600; }
+
+  /* Glas */
+  .glass { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow);
+           backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); }
+  .tabs { display: flex; padding: 3px; border-radius: 14px; margin: 0 0 16px; }
+  .tabs div { flex: 1; text-align: center; font-size: 14px; font-weight: 500; padding: 8px 0; border-radius: 11px; color: var(--text-2); cursor: pointer; }
+  .tabs div.on { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .label { font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--text-3); margin: 22px 4px 10px; }
+  .gap { height: 12px; }
+
+  /* Heute-Hero */
+  .hero { padding: 18px 18px 16px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--rc), var(--ad)); opacity: .9; }
+  .hero .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .hero .k { font-size: 15px; font-weight: 600; }
+  .hero .cmp { font-size: 12px; color: var(--text-3); }
+  .hero .big { font-size: 46px; font-weight: 700; letter-spacing: -1.6px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .delta { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .delta.up { color: var(--up); } .delta.down { color: var(--down); } .delta.flat { color: var(--text-3); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .src { padding: 12px 12px 10px; border-radius: 16px; background: var(--chip); }
+  .src .n { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+  .src .n i { width: 8px; height: 8px; border-radius: 4px; display: inline-block; }
+  .src .v { font-size: 20px; font-weight: 650; margin-top: 6px; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+  .src .d { font-size: 11.5px; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 3px; overflow: hidden; display: flex; background: var(--chip); margin-top: 14px; }
+  .bar i { display: block; height: 100%; }
+
+  /* Periodenkarten */
+  .pcard { padding: 14px 16px; margin-bottom: 10px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; cursor: pointer; }
+  .pcard .t { font-size: 14px; font-weight: 600; }
+  .pcard .c { font-size: 12px; color: var(--text-3); }
+  .pcard .v { font-size: 24px; font-weight: 650; letter-spacing: -.6px; font-variant-numeric: tabular-nums; grid-column: 1; }
+  .pcard .r { grid-row: 1 / span 3; grid-column: 2; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .pcard .mini { width: 100%; grid-column: 1 / span 2; }
+  .legend2 { display: flex; gap: 14px; font-size: 11.5px; color: var(--text-2); margin-top: 8px; }
+  .legend2 span { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+  .legend2 i { width: 8px; height: 8px; border-radius: 4px; display: inline-block; }
+
+  /* KPI-Karten (RevenueCat-Übersicht) */
+  .kpi { padding: 14px 16px 14px; margin-bottom: 10px; display: grid; grid-template-columns: 1fr 132px; align-items: end; gap: 0 12px; cursor: pointer; }
+  .kpi .h { grid-column: 1 / span 2; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .kpi .h .ms { font-size: 19px; }
+  .kpi .h .chev { margin-left: auto; color: var(--text-3); font-size: 20px; }
+  .kpi .sub { font-size: 12px; color: var(--text-3); }
+  .kpi .v { font-size: 28px; font-weight: 650; letter-spacing: -.8px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kpi svg { width: 132px; height: 46px; display: block; }
+
+  /* Chips & Steuerung */
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; height: 34px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 17px; font-size: 13.5px; font-weight: 500; cursor: pointer; white-space: nowrap; user-select: none;
+          background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--text); }
+  .chip .ms { font-size: 18px; color: var(--text-2); }
+  .chip.on { background: var(--text); color: var(--bg); border-color: transparent; }
+  .chip.on .ms { color: var(--bg); }
+  .chip.icon { width: 34px; padding: 0; justify-content: center; }
+  .chip.rc.on { background: var(--rc); color: #fff; } .chip.ad.on { background: var(--ad); color: #1A1406; }
+  .chip.ad.on .ms { color: #1A1406; } .chip.rc.on .ms { color: #fff; }
+  .seg { display: flex; padding: 3px; border-radius: 12px; background: var(--chip); }
+  .seg div { flex: 1; text-align: center; font-size: 13px; font-weight: 500; padding: 7px 0; border-radius: 9px; color: var(--text-2); cursor: pointer; }
+  .seg div.on { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .ctl { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; padding: 10px 14px; }
+  .ctl + .ctl { border-top: 1px solid var(--border); }
+  .ctl .k { font-size: 13px; color: var(--text-2); }
+  .ctl .chips { margin: 0; padding: 0; }
+  .ctl .chip { height: 30px; font-size: 12.5px; padding: 0 10px; }
+
+  /* Detail */
+  .dhead { padding: 4px 4px 0; }
+  .dhead .k { font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+  .dhead .big { font-size: 38px; font-weight: 700; letter-spacing: -1.2px; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .chartcard { padding: 14px 10px 10px; }
+  .chart { position: relative; height: 200px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .readout { position: absolute; top: 0; transform: translate(-50%, -105%); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 10px; padding: 6px 9px; font-size: 11.5px; white-space: nowrap; pointer-events: none; display: none; z-index: 3; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: var(--text); }
+  .readout b { display: block; font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .stats > div { padding: 12px 14px; }
+  .stats > div + div { border-left: 1px solid var(--border); }
+  .stats .k { font-size: 11.5px; color: var(--text-3); }
+  .stats .v { font-size: 16px; font-weight: 650; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .clegend { display: flex; gap: 14px; font-size: 11.5px; color: var(--text-2); padding: 8px 6px 0; }
+  .clegend span { display: inline-flex; align-items: center; gap: 6px; }
+  .clegend i { width: 14px; height: 2px; display: inline-block; border-radius: 1px; }
+
+  /* Listen */
+  .list { padding: 0; overflow: hidden; }
+  .li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 52px; }
+  .li + .li { border-top: 1px solid var(--border); }
+  .li .c { flex: 1; min-width: 0; }
+  .li .t { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .s { font-size: 12.5px; color: var(--text-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .strike { text-decoration: line-through; color: var(--text-3); }
+  .adhero::after { background: var(--ad); }
+  .li .r { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; }
+  .li .amt { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 2px; }
+  .li .amt .ms { font-size: 18px; color: var(--text-3); }
+  .li .amt.strike { text-decoration: line-through; color: var(--text-3); }
+  .li .trail { color: var(--text-3); display: flex; align-items: center; gap: 4px; font-size: 14px; }
+  .li .lead { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .li .lead .ms { font-size: 19px; }
+  .appic { width: 40px; height: 40px; border-radius: 11px; background: var(--chip); border: 1px solid var(--border); position: relative; display: flex; align-items: center; justify-content: center; flex: none; color: var(--text-2); }
+  .appic .flag { position: absolute; right: -4px; bottom: -4px; font-size: 14px; line-height: 1; }
+  .appic svg { width: 20px; height: 20px; fill: currentColor; }
+  .pill { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .3px; padding: 3px 7px; border-radius: 7px; text-transform: uppercase; }
+  .pill .ms { font-size: 13px; }
+  .dayhead { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 6px 8px; }
+  .dayhead b { font-size: 15px; font-weight: 650; }
+  .dayhead span { font-size: 15px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .share { height: 4px; border-radius: 2px; background: var(--chip); margin-top: 6px; overflow: hidden; }
+  .share i { display: block; height: 100%; border-radius: 2px; }
+
+  .switch { width: 46px; height: 28px; border-radius: 14px; background: var(--chip); position: relative; flex: none; border: 1px solid var(--border); }
+  .switch::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 11px; background: #fff; top: 2px; left: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch.on { background: var(--up); border-color: transparent; }
+  .switch.on::after { left: 20px; }
+
+  /* Banner + Navigation */
+  .banner { flex: none; height: 54px; margin: 0 12px 8px; border-radius: 14px; background: var(--banner); color: var(--banner-text); display: none; align-items: center; gap: 10px; padding: 0 12px; font-size: 12px; border: 1px solid var(--border); }
+  .banner b { background: #F59E0B; color: #fff; font-size: 9.5px; padding: 1px 4px; border-radius: 3px; }
+  .banner .cta { margin-left: auto; background: #2563EB; color: #fff; font-weight: 600; padding: 7px 12px; border-radius: 8px; }
+  body.ads .banner { display: flex; }
+  .navwrap { flex: none; padding: 0 16px 26px; position: relative; }
+  .navwrap::after { content: ""; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--text); opacity: .85; }
+  nav.nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; border-radius: 30px; background: var(--nav); border: 1px solid var(--border);
+            backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+  .dest { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 25px; font-size: 10.5px; font-weight: 500; color: var(--text-2); cursor: pointer; }
+  .dest .ms { font-size: 23px; }
+  .dest.on { background: var(--chip); color: var(--text); font-weight: 600; }
+  .dest.on .ms { font-variation-settings: "FILL" 1, "wght" 500, "opsz" 24; }
+  .dest.on.rc { color: var(--rc); } .dest.on.ad { color: var(--ad); }
+  .homeonly { flex: none; height: 30px; position: relative; }
+  .homeonly::after { content: ""; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--text); opacity: .85; }
+
+  /* Sheet */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 10; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--sheet); border-radius: 30px 30px 0 0; padding: 10px 20px 40px; border-top: 1px solid var(--border-strong);
+           backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); }
+  .sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--text-3); opacity: .5; margin: 0 auto 16px; }
+  .sheet .sh { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .sheet .sh b { font-size: 20px; font-weight: 700; }
+  .sheet .sh span { font-size: 13px; color: var(--text-2); }
+  .kv2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 16px; padding-top: 16px; }
+  .kv2 .k { font-size: 12px; color: var(--text-3); }
+  .kv2 .v { font-size: 19px; font-weight: 650; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .apple svg { width: 20px; height: 20px; fill: currentColor; }
+</style>
+</head>
+<body class="ads full">
+<header class="page">
+  <div>
+    <h1>RevenueWatch – Design-Mockup v2</h1>
+    <p>Neugestaltung: neutrale Anthrazit-/Grautöne, Frosted Glass, Light und Dark Mode, Farbcodierung <b style="color:#A394FF">RevenueCat</b> / <b style="color:#FBBF24">AdMob</b>. Daten aus dem Demo-Generator der App (Version <span id="ver"></span>, Stichtag <span id="stamp"></span>). Chips, Tabs und Karten sind teilweise anklickbar.</p>
+  </div>
+  <div class="controls">
+    <div class="seg-page" id="themeSeg"><button data-t="dark" class="on">Dunkel</button><button data-t="light">Hell</button><button data-t="both">Beide</button></div>
+    <label>Stichtag <input type="date" id="day"></label>
+    <label><input type="checkbox" id="full" checked> Ganze Länge</label>
+    <label><input type="checkbox" id="ads" checked> Werbebanner</label>
+  </div>
+</header>
+<main class="gallery" id="gallery"></main>
+<footer class="page">Mockup v1 (aktueller Implementierungsstand): <code>app-mockup.html</code>. Grundlage der Daten: <code>app/lib/sources/demo/demo_generator.dart</code>. Filter in Analyse und Transaktionen sind im Mockup nur teilweise wirksam.</footer>
+<script>
+"use strict";
+/* =====================================================================
+   1) Datum-Helfer (UTC-Tage als ms)
+   ===================================================================== */
+const DAY = 86400000;
+const APP_VERSION = "1.0.0";
+const utc = (y, m, d) => Date.UTC(y, m - 1, d);
+const Y = t => new Date(t).getUTCFullYear();
+const M = t => new Date(t).getUTCMonth() + 1;
+const D = t => new Date(t).getUTCDate();
+const weekday = t => { const w = new Date(t).getUTCDay(); return w === 0 ? 7 : w; }; // Dart: Mo=1 … So=7
+const addDays = (t, n) => t + n * DAY;
+const iso = t => new Date(t).toISOString().slice(0, 10);
+const addMonths = (t, n) => { const i = Y(t) * 12 + M(t) - 1 + n; return utc(Math.floor(i / 12), (i % 12) + 1, 1); };
+const lastDayOfMonth = t => Date.UTC(Y(t), M(t), 0);
+const monthsBetween = (a, b) => (Y(b) - Y(a)) * 12 + M(b) - M(a);
+function daysIn(r) { const out = []; for (let t = r.start; t <= r.end; t += DAY) out.push(t); return out; }
+const rangeDays = r => Math.round((r.end - r.start) / DAY) + 1;
+function bucketStart(t, res) { return res === "day" ? t : res === "week" ? addDays(t, -(weekday(t) - 1)) : utc(Y(t), M(t), 1); }
+function bucketsIn(r, res) {
+  const out = []; let c = bucketStart(r.start, res);
+  while (c <= r.end) { out.push(c); c = res === "day" ? addDays(c, 1) : res === "week" ? addDays(c, 7) : addMonths(c, 1); }
+  return out;
+}
+const bucketEnd = (s, res) => res === "day" ? s : res === "week" ? addDays(s, 6) : lastDayOfMonth(s);
+
+const PERIODS = ["currentMonth", "lastMonth", "days30", "days90", "months3", "months6", "months12", "months24"];
+const CAL_PERIODS = new Set(["lastMonth", "months3", "months6", "months12", "months24"]);
+const periodAvailable = (p, today) => p !== "currentMonth" || D(today) !== 1;
+function periodRange(p, today) {
+  const yesterday = addDays(today, -1);
+  const lastMonthEnd = addDays(utc(Y(today), M(today), 1), -1);
+  const months = n => ({ start: addMonths(lastMonthEnd, -(n - 1)), end: lastMonthEnd });
+  switch (p) {
+    case "currentMonth": return { start: utc(Y(today), M(today), 1), end: yesterday };
+    case "lastMonth": return months(1);
+    case "days30": return { start: addDays(yesterday, -29), end: yesterday };
+    case "days90": return { start: addDays(yesterday, -89), end: yesterday };
+    case "months3": return months(3);
+    case "months6": return months(6);
+    case "months12": return months(12);
+    case "months24": return months(24);
+  }
+}
+function previousRange(r, calendarMonths) {
+  if (calendarMonths) { const m = monthsBetween(r.start, r.end) + 1; return { start: addMonths(r.start, -m), end: addDays(r.start, -1) }; }
+  const e = addDays(r.start, -1); return { start: addDays(e, -(rangeDays(r) - 1)), end: e };
+}
+
+/* =====================================================================
+   2) Demodaten-Generator – Port von sources/demo/demo_generator.dart
+   ===================================================================== */
+class DemoRandom {
+  constructor(seed) { this.s = seed >>> 0; }
+  next() {
+    this.s = (this.s + 0x6D2B79F5) >>> 0;
+    let t = this.s;
+    t = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+    t = (t ^ (t + (Math.imul(t ^ (t >>> 7), t | 61) >>> 0))) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  nextInt(max) { return Math.floor(this.next() * max); }
+  gaussian() { const u = Math.max(this.next(), 1e-9); const v = this.next(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+}
+function demoSeed(ver, today) {
+  let h = 0x811c9dc5;
+  for (const ch of `${ver}|${iso(today)}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h;
+}
+const fix2 = v => parseFloat(v.toFixed(2));
+
+function generateDemoData(ver, today) {
+  const rand = new DemoRandom(demoSeed(ver, today));
+  const start = addMonths(utc(Y(today), M(today), 1), -25);
+  const allDays = daysIn({ start, end: addDays(today, -1) });
+  const n = allDays.length;
+  const season = d => 1 + 0.12 * Math.sin((M(d) - 3) / 12 * 2 * Math.PI) + (M(d) === 12 ? 0.18 : 0);
+  const wd = d => weekday(d) >= 6 ? 1.22 : (weekday(d) === 1 ? 0.92 : 1.0);
+  const gross = new Map(), mrr = new Map(), subs = new Map(), newCustomers = new Map(), arpu = new Map(), activeCustomers = new Map();
+  const rcGaps = new Set([allDays[Math.floor(n / 3)], allDays[Math.floor(n / 3) + 1]]);
+  for (let i = 0; i < n; i++) {
+    const d = allDays[i];
+    const growth = 1 + i / n * 1.4;
+    const noise = 1 + rand.gaussian() * 0.12;
+    const dayRevenue = Math.max(0, 38 * growth * season(d) * wd(d) * noise);
+    if (!rcGaps.has(d)) gross.set(d, fix2(dayRevenue));
+    mrr.set(d, fix2(620 * growth * (1 + rand.gaussian() * 0.01)));
+    subs.set(d, Math.round(140 * growth));
+    newCustomers.set(d, Math.max(0, Math.round(22 * growth * wd(d) * (1 + rand.gaussian() * 0.2))));
+    arpu.set(d, fix2(1.15 + 0.25 * (i / n) + rand.gaussian() * 0.05));
+    if (i >= n - 28) activeCustomers.set(d, Math.round(1350 * growth * wd(d) * (1 + rand.gaussian() * 0.04)));
+  }
+  const apps = [
+    { appId: "ca-app-pub-0000000000000000~1000000001", name: "Demo Tracker", platform: "ANDROID" },
+    { appId: "ca-app-pub-0000000000000000~1000000002", name: "Demo Tracker", platform: "IOS" },
+    { appId: "ca-app-pub-0000000000000000~1000000003", name: "Demo Lite", platform: "ANDROID" },
+  ];
+  const adRows = [], covered = new Set(), provisional = new Set();
+  const adDaysAll = daysIn({ start: addMonths(utc(Y(today), M(today), 1), -24), end: today });
+  const adGap = new Set([0, 1, 2].map(k => adDaysAll[Math.floor(adDaysAll.length / 2) + k]));
+  for (let i = 0; i < adDaysAll.length; i++) {
+    const d = adDaysAll[i];
+    if (adGap.has(d)) continue;
+    covered.add(d);
+    if (d >= addDays(today, -6)) provisional.add(d);
+    const partial = d === today ? 0.45 : 1.0;
+    apps.forEach((app, idx) => {
+      const scale = [1.0, 0.7, 0.25][idx] * (1 + i / adDaysAll.length * 0.9) * season(d) * partial;
+      const requests = Math.max(0, Math.round(5200 * scale * (1 + rand.gaussian() * 0.08)));
+      const matched = Math.round(requests * (0.86 + rand.next() * 0.08));
+      const impressions = Math.round(matched * (0.62 + rand.next() * 0.12));
+      const clicks = Math.round(impressions * (0.008 + rand.next() * 0.006));
+      const ecpm = (app.platform === "IOS" ? 2.1 : 1.45) * (1 + rand.gaussian() * 0.1);
+      const micros = Math.max(0, Math.round(impressions / 1000 * ecpm * 1e6));
+      adRows.push({ date: d, appId: app.appId, platform: app.platform, c: { earningsMicros: micros, impressions, requests, matched, clicks } });
+    });
+  }
+  const transactions = genTransactions(rand, today);
+  const last28 = [...gross.entries()].filter(([k]) => k >= addDays(today, -28)).map(([, v]) => v);
+  const lastDay = allDays[n - 1];
+  return {
+    today, gross, rcDaily: { gross, newCustomers, activeCustomers, mrr, subscriptions: subs, churn: new Map(allDays.map(d => [d, 0])), arpu },
+    overview: {
+      mrr: mrr.get(lastDay), activeSubscriptions: subs.get(lastDay),
+      activeCustomers28d: Math.round([...activeCustomers.values()].reduce((a, b) => a + b, 0) / 28 * 2.6),
+      revenue28d: fix2(last28.reduce((a, b) => a + b, 0)),
+    },
+    transactions, apps, adRows, covered, provisional,
+  };
+}
+
+function genTransactions(rand, today) {
+  const products = [["demo.monthly", 4.99, "EUR"], ["demo.annual", 39.99, "EUR"], ["demo.monthly", 5.49, "USD"], ["demo.annual", 6000.0, "JPY"], ["demo.lifetime", 79.99, "EUR"]];
+  const countries = ["DE", "AT", "CH", "FR", "US", "GB", "JP", "NL", "ES", "IT"];
+  const stores = ["app_store", "play_store"];
+  const rows = [];
+  for (let i = 0; i < 420; i++) {
+    const daysAgo = Math.floor(Math.pow(rand.next(), 1.6) * 400);
+    const t = today - daysAgo * DAY - rand.nextInt(1440) * 60000;
+    const purchased = daysAgo === 0 ? today + rand.nextInt(600) * 60000 : t;
+    const [product, price, currency] = products[rand.nextInt(products.length)];
+    const roll = rand.next();
+    const type = product === "demo.lifetime" ? "nonRenewing" : roll < 0.55 ? "renewal" : roll < 0.85 ? "initialPurchase" : roll < 0.92 ? "productChange" : "unknown";
+    const refunded = rand.next() < 0.04;
+    const store = stores[rand.nextInt(2)];
+    const country = currency === "JPY" ? "JP" : (currency === "USD" ? "US" : countries[rand.nextInt(4)]);
+    const id = "demo-" + String(i).padStart(4, "0");
+    const tax = currency === "EUR" ? fix2(price - price / 1.19) : null;
+    const commission = fix2(price * 0.15);
+    rows.push({
+      publicId: store + ":" + id, transactionId: id, customerRef: "customer_demo" + String(i % 97).padStart(3, "0"),
+      product, purchasedAt: purchased, date: iso(Math.floor(purchased / DAY) * DAY), store,
+      type: refunded ? "refund" : type, country, amount: price, currency, amountReport: currency === "EUR" ? price : null,
+      reportCurrency: "EUR", status: refunded ? "refunded" : "paid", subscriptionId: "demo-sub-" + (i % 97),
+      expirationAt: product === "demo.lifetime" ? null : purchased + (product === "demo.annual" ? 365 : 30) * DAY,
+      gross: price, tax, commission, proceeds: fix2(price - (tax ?? 0) - commission),
+      sub: { status: daysAgo < 30 ? "active" : "expired", auto: daysAgo < 30 ? "will_renew" : "will_not_renew", access: daysAgo < 30 },
+      updatedAt: today,
+    });
+  }
+  rows.sort((a, b) => b.purchasedAt - a.purchasedAt);
+  return rows;
+}
+
+/* RevenueCat-Reihe in nativer Auflösung (DemoData.rcSeries) */
+const RC_AGG = { gross: "sum", net: "sum", newCustomers: "sum", activeCustomers: "none", mrr: "last", subscriptions: "last", churn: "none", arpu: "none" };
+const RC_UNIT = { gross: "currency", net: "currency", newCustomers: "count", activeCustomers: "count", mrr: "currency", subscriptions: "count", churn: "percent", arpu: "currency" };
+function rcSeries(data, metric, range, res) {
+  const src = data.rcDaily[metric === "net" ? "gross" : metric];
+  const yesterday = addDays(data.today, -1);
+  const pts = [];
+  for (const s of bucketsIn(range, res)) {
+    const end = bucketEnd(s, res);
+    if (end > yesterday) continue;
+    const days = daysIn({ start: s, end }).filter(d => src.has(d));
+    if (!days.length) continue;
+    let v;
+    if (metric === "churn") {
+      const r = new DemoRandom(Math.trunc(s / DAY));
+      const base = res === "day" ? 0.16 : res === "week" ? 1.1 : 4.3;
+      v = fix2(base * (0.85 + r.next() * 0.3));
+    } else if (metric === "arpu") {
+      if (!(addDays(s, 31) < data.today)) continue;
+      v = days.reduce((a, d) => a + src.get(d), 0) / days.length;
+    } else {
+      v = RC_AGG[metric] === "last" || RC_AGG[metric] === "none" ? src.get(days[days.length - 1]) : days.reduce((a, d) => a + src.get(d), 0);
+    }
+    pts.push({ date: s, value: fix2(v) });
+  }
+  return { points: pts, excluded: Math.max(0, bucketsIn(range, res).length - pts.length) };
+}
+
+/* AdMob-Tageswerte (alle Apps ausgewählt) */
+function adDays(data) {
+  const m = new Map();
+  for (const d of data.covered) m.set(d, zeroAd());
+  for (const r of data.adRows) {
+    const x = m.get(r.date);
+    x.earningsMicros += r.c.earningsMicros; x.impressions += r.c.impressions; x.requests += r.c.requests; x.matched += r.c.matched; x.clicks += r.c.clicks;
+    if (r.platform === "ANDROID") x.androidMicros += r.c.earningsMicros; else x.iosMicros += r.c.earningsMicros;
+  }
+  return m;
+}
+const zeroAd = () => ({ earningsMicros: 0, androidMicros: 0, iosMicros: 0, impressions: 0, requests: 0, matched: 0, clicks: 0 });
+const addAd = (a, b) => { const o = {}; for (const k in a) o[k] = a[k] + b[k]; return o; };
+const ratio = (a, b, f = 100) => b === 0 ? null : a / b * f;
+function adValue(c, metric) {
+  if (!c) return null;
+  const e = c.earningsMicros / 1e6;
+  switch (metric) {
+    case "revenue": return e;
+    case "ecpm": return ratio(e, c.impressions, 1000);
+    case "impressions": return c.impressions;
+    case "requests": return c.requests;
+    case "matchRate": return ratio(c.matched, c.requests);
+    case "showRate": return ratio(c.impressions, c.matched);
+    case "ctr": return ratio(c.clicks, c.impressions);
+    case "androidRevenue": return c.androidMicros / 1e6;
+    case "iosRevenue": return c.iosMicros / 1e6;
+  }
+}
+const AD_UNIT = m => ["revenue", "ecpm", "androidRevenue", "iosRevenue"].includes(m) ? "currency" : ["matchRate", "showRate", "ctr"].includes(m) ? "percent" : "count";
+function aggregateAd(days, range, res, prov) {
+  return bucketsIn(range, res).map(s => {
+    const e = bucketEnd(s, res);
+    const cl = { start: Math.max(s, range.start), end: Math.min(e, range.end) };
+    let sum = null, cov = 0, p = false;
+    for (const d of daysIn(cl)) { const c = days.get(d); if (!c) continue; cov++; sum = sum ? addAd(sum, c) : { ...c }; if (prov.has(d)) p = true; }
+    return { start: s, counts: sum, covered: cov, total: rangeDays(cl), provisional: p };
+  });
+}
+function summarizeAd(days, range) {
+  let sum = null, cov = 0;
+  for (const d of daysIn(range)) { const c = days.get(d); if (!c) continue; cov++; sum = sum ? addAd(sum, c) : { ...c }; }
+  return sum;
+}
+
+/* =====================================================================
+   3) Formatierung (de, wie core/format.dart mit intl)
+   ===================================================================== */
+const TZ = "Europe/Berlin";
+const fmtCur = (v, c = "EUR") => new Intl.NumberFormat("de-DE", { style: "currency", currency: c }).format(v);
+const fmtCurCompact = (v, c = "EUR") => new Intl.NumberFormat("de-DE", { style: "currency", currency: c, notation: "compact", maximumFractionDigits: v < 10 ? 1 : 0 }).format(v);
+const fmtNum = (v, d = 0) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: d }).format(v);
+const fmtCompact = v => new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 }).format(v);
+const fmtPct = (v, d = 1) => new Intl.NumberFormat("de-DE", { style: "percent", maximumFractionDigits: d }).format(v / 100);
+const fmtDate = t => new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(t);
+const fmtShort = t => new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", timeZone: "UTC" }).format(t);
+const fmtMonthYear = t => new Intl.DateTimeFormat("de-DE", { month: "short", year: "numeric", timeZone: "UTC" }).format(t);
+const fmtDateTime = t => {
+  const d = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }).format(t);
+  const h = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(t);
+  return `${d} ${h}`;
+};
+function fmtMetric(v, unit, cur = "EUR") {
+  if (v == null) return "unbekannt";
+  return unit === "currency" ? fmtCur(v, cur) : unit === "percent" ? fmtPct(v) : fmtNum(v);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* =====================================================================
+   4) Texte (Auszug aus l10n/app_de.arb)
+   ===================================================================== */
+const L = {
+  period: { currentMonth: "Laufender Monat bis gestern", lastMonth: "Letzter Monat", days30: "Letzte 30 Tage", days90: "Letzte 90 Tage", months3: "Letzte 3 Monate", months6: "Letzte 6 Monate", months12: "Letzte 12 Monate", months24: "Letzte 24 Monate" },
+  res: { day: "Tag", week: "Woche", month: "Monat" },
+  rc: { gross: "Bruttoumsatz", net: "Netto (Modell)", newCustomers: "Neue Kunden", activeCustomers: "Aktive Kunden", mrr: "MRR", subscriptions: "Aktive zahlende Abos", churn: "Churn-Rate", arpu: "Umsatz pro Nutzer" },
+  rcDesc: {
+    gross: "Abo- und Kaufumsatz nach Erstattungen in der Berichtswährung, wie von RevenueCat gemeldet.",
+    net: "Schätzung: Brutto ÷ (1 + USt.) × (1 − Store-Gebühr) mit deinen gespeicherten Prozentsätzen. Keine Auszahlung und keine Steuerberatung.",
+    newCustomers: "Neu erfasste RevenueCat-Kunden nach Kohortendatum. Keine Installationen und nicht nur zahlende Nutzer.",
+    activeCustomers: "Eindeutige Kunden mit RevenueCat-SDK-Aktivität je Tag, unabhängig vom Kauf. Nur die letzten 28 abgeschlossenen Tage sind zuverlässig verfügbar.",
+    mrr: "Monatlich wiederkehrender Umsatz am Ende jeder Periode. Bestandswert – nie über Perioden summiert.",
+    subscriptions: "Aktive zahlende Abos am Ende jeder Periode. Bestandswert; gekündigte Abos bleiben bis zum Zugangsende aktiv.",
+    churn: "Netto-Verlust zahlender Abos ÷ aktive Abos zu Periodenbeginn × 100. Native RevenueCat-Rate je Tag, Woche oder Monat – nie ein Mittel aus Tagesraten.",
+    arpu: "30-Tage-ARPU nach Neukundenkohorten: Umsatz an Tag 0–30 je neuem Kunden. Unreife Kohorten sind ausgeschlossen.",
+  },
+  ad: { revenue: "Werbeeinnahmen", ecpm: "eCPM", impressions: "Impressionen", requests: "Anzeigenanfragen", matchRate: "Match Rate", showRate: "Show Rate", ctr: "CTR", androidRevenue: "Einnahmen Android", iosRevenue: "Einnahmen iOS" },
+  ev: { renewal: "Verlängerung", initialPurchase: "Erstkauf", nonRenewing: "Einmalkauf", productChange: "Produktwechsel", refund: "Erstattung", unknown: "Unbekannt" },
+  evColor: { renewal: "var(--ev-renewal)", initialPurchase: "var(--ev-initial)", nonRenewing: "var(--ev-onetime)", productChange: "var(--ev-change)", refund: "var(--ev-refund)", unknown: "var(--ev-unknown)" },
+  store: { app_store: "App Store", play_store: "Google Play" },
+  status: { paid: "Bezahlt", refunded: "Erstattet" },
+};
+const NET = { vat: 19, fee: 15 };
+const netApply = v => v == null ? null : v / (1 + NET.vat / 100) * (1 - NET.fee / 100);
+const NET_LABEL = `Modell · USt. ${NET.vat}\u00a0% · Store-Gebühr ${NET.fee}\u00a0%`;
+const plural = (n, one, many) => n === 1 ? one : `${fmtNum(n)} ${many}`;
+
+
+/* =====================================================================
+   4) Ableitungen für das neue Design
+   ===================================================================== */
+const FX = { EUR: 1, USD: 0.92, JPY: 0.0061 }; // nur für die Mockup-Tageswerte aus Transaktionen
+let DATA, AD, NOW;
+const rcOn = d => DATA.gross.get(d) ?? 0;
+const adOn = d => { const c = AD.get(d); return c ? c.earningsMicros / 1e6 : 0; };
+const sumDays = (fn, s, e) => { let t = 0; for (let d = s; d <= e; d += DAY) t += fn(d); return t; };
+/* „Heute“ RevenueCat: Zahlungen des Tages bis jetzt (Berichtswährung) */
+function rcIntraday(day, untilMs) {
+  return DATA.transactions.filter(t => t.date === iso(day) && t.purchasedAt <= untilMs && t.status === "paid")
+    .reduce((a, t) => a + t.amount * FX[t.currency], 0);
+}
+const dayFraction = () => (NOW - DATA.today) / DAY;
+function todayFigures() {
+  const t = DATA.today, lw = addDays(t, -7), frac = dayFraction();
+  // Demo: RevenueCat-Tageswert bis jetzt = Vorwochentag × Tagesanteil × deterministischer Abweichung
+  const rnd = new DemoRandom(Math.trunc(t / DAY) ^ 0x5eed);
+  const rcPrev = rcOn(lw) * frac, rc = rcPrev * (0.85 + rnd.next() * 0.4);
+  const ad = adOn(t), adPrev = adOn(lw) * 0.45; // AdMob-Demo: heutiger Tag ist anteilig (45 %)
+  return { rc, rcPrev, ad, adPrev, total: rc + ad, totalPrev: rcPrev + adPrev, frac };
+}
+function periodCards() {
+  const t = DATA.today, y = addDays(t, -1);
+  const out = [];
+  const mk = (title, cmp, s, e, ps, pe) => {
+    const rc = sumDays(rcOn, s, e), ad = sumDays(adOn, s, e), prc = sumDays(rcOn, ps, pe), pad = sumDays(adOn, ps, pe);
+    out.push({ title, cmp, rc, ad, total: rc + ad, prev: prc + pad, s, e });
+  };
+  mk("Gestern", "ggü. gleichem Tag Vorwoche", y, y, addDays(y, -7), addDays(y, -7));
+  mk("Letzte 7 Tage", "ggü. 7 Tagen davor", addDays(t, -7), y, addDays(t, -14), addDays(t, -8));
+  const ms = utc(Y(t), M(t), 1);
+  if (D(t) > 1) { const pms = addMonths(ms, -1); mk("Dieser Monat", "ggü. gleichem Zeitraum Vormonat", ms, y, pms, Math.min(addDays(pms, D(y) - 1), lastDayOfMonth(pms))); }
+  const lm = addMonths(ms, -1);
+  mk("Letzter Monat", "ggü. Vorletztem Monat", lm, lastDayOfMonth(lm), addMonths(lm, -1), addDays(lm, -1));
+  const ys = utc(Y(t), 1, 1), pys = utc(Y(t) - 1, 1, 1);
+  mk("Dieses Jahr", "ggü. gleichem Zeitraum Vorjahr", ys, y, pys, utc(Y(t) - 1, M(y), D(y)));
+  return out;
+}
+
+/* =====================================================================
+   5) Formatierung & Bausteine
+   ===================================================================== */
+const pctChange = (c, p) => p ? (c - p) / Math.abs(p) * 100 : null;
+function delta(c, p, money = true) {
+  const ch = pctChange(c, p);
+  if (ch == null) return `<span class="delta flat">–</span>`;
+  const cls = Math.abs(ch) < 0.5 ? "flat" : ch > 0 ? "up" : "down";
+  const arrow = cls === "up" ? "▲" : cls === "down" ? "▼" : "•";
+  const abs = money ? fmtCur(Math.abs(c - p)) : fmtNum(Math.abs(c - p));
+  return `<span class="delta ${cls}">${arrow} ${abs} (${fmtNum(Math.abs(ch), 0)} %)</span>`;
+}
+const I = (n, cls = "") => `<span class="ms ${cls}">${n}</span>`;
+const APPLE_SVG = `<svg viewBox="0 0 24 24"><path d="M16.37 12.62c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.54 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.74 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.16c.6-.73 1-1.74.9-2.75-.86.04-1.91.58-2.53 1.3-.55.64-1.04 1.67-.91 2.66.96.07 1.94-.49 2.54-1.21z"/></svg>`;
+const FLAG = { DE: "🇩🇪", AT: "🇦🇹", CH: "🇨🇭", FR: "🇫🇷", US: "🇺🇸", JP: "🇯🇵", GB: "🇬🇧" };
+const NAV = [["space_dashboard", "Übersicht", ""], ["autorenew", "RevenueCat", "rc"], ["ads_click", "AdMob", "ad"], ["settings", "Einstellungen", ""]];
+const timeNow = () => new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(NOW);
+
+function phone({ theme, sel = 0, top = "", body, overlay = "", nav = true }) {
+  return `<div class="phone ${overlay ? "fixed" : ""}"><div class="screen t-${theme}">
+    <div class="island"></div>
+    <div class="statusbar"><span>${timeNow()}</span><span>${I("signal_cellular_alt")} ${I("wifi")} ${I("battery_full", "f")}</span></div>
+    <div class="body">${top}${body}</div>
+    ${nav ? `<div class="banner"><b>Anzeige</b>Adaptiver Banner – entfällt mit Premium<span class="cta">Öffnen</span></div>
+      <div class="navwrap"><nav class="nav">${NAV.map(([ic, lb, k], i) => `<div class="dest ${k} ${i === sel ? "on" : ""}">${I(ic)}${lb}</div>`).join("")}</nav></div>`
+      : `<div class="homeonly"></div>`}
+    ${overlay}
+  </div></div>`;
+}
+const largeHeader = (title, actions = "") => `<div class="topbar"><span class="sp"></span>${actions}<span class="demo">DEMO</span></div><h2 class="large">${esc(title)}</h2>`;
+const navHeader = (title, right = `<span class="demo">DEMO</span>`) => `<div class="navtitle"><span class="round">${I("chevron_left")}</span><b>${esc(title)}</b>${right}</div>`;
+const updated = () => `<div class="meta"><span class="dot"></span>Aktualisiert ${timeNow()}</div>`;
+const tabs = (items, on, act) => `<div class="tabs glass">${items.map((t, i) => `<div class="${i === on ? "on" : ""}" ${act ? `data-act="${act}" data-v="${i}"` : ""}>${t}</div>`).join("")}</div>`;
+
+/* ---------- Diagramme ---------- */
+const CHARTS = {}; let seq = 0;
+function cssVar(theme, v) { return `var(${v})`; }
+function spark(values, color, { area = true, w = 132, h = 46 } = {}) {
+  const vals = values.filter(v => v != null);
+  const max = Math.max(...vals), min = Math.min(...vals), r = max - min || 1;
+  const x = i => i * w / (values.length - 1), y = v => h - 3 - (v - min) / r * (h - 8);
+  const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const gid = "s" + (++seq);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    ${area ? `<path d="${line}L${w},${h}L0,${h}Z" fill="url(#${gid})"/>` : ""}<path d="${line}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function axis(maxV) { const step = niceStep(maxV / 3 || 1); return { step, max: Math.ceil(maxV / step) * step || step }; }
+/* Gestapelte Balken (RC + AdMob) */
+function stackedBars(pts, fx, fmtAxis) {
+  const id = "c" + (++seq), W = 340, H = 180, L = 40, T = 6, B = 20, pw = W - L - 4, ph = H - T - B;
+  const ax = axis(Math.max(...pts.map(p => p.a + p.b)));
+  const bw = pw / pts.length, y = v => T + ph - v / ax.max * ph;
+  let g = "";
+  for (let v = 0; v <= ax.max + 1e-9; v += ax.step) g += `<line x1="${L}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end" font-size="10" fill="var(--text-3)">${fmtAxis(v)}</text>`;
+  pts.forEach((p, i) => {
+    const x = L + i * bw + bw * 0.18, w = bw * 0.64;
+    g += `<rect x="${x}" y="${y(p.a)}" width="${w}" height="${Math.max(0, T + ph - y(p.a))}" rx="1.5" fill="var(--rc)"/>`;
+    g += `<rect x="${x}" y="${y(p.a + p.b)}" width="${w}" height="${Math.max(0, y(p.a) - y(p.a + p.b) - 1)}" rx="1.5" fill="var(--ad)"/>`;
+  });
+  [0, Math.floor(pts.length / 2), pts.length - 1].forEach((i, k) => g += `<text x="${L + i * bw + bw / 2}" y="${H - 5}" font-size="10" fill="var(--text-3)" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${fx(pts[i].date)}</text>`);
+  CHARTS[id] = { W, xs: pts.map((_, i) => L + i * bw + bw / 2), y: i => y(pts[i].a + pts[i].b), read: i => `${fx(pts[i].date)}<b>${fmtCur(pts[i].a + pts[i].b)}</b><span style="color:var(--rc)">● </span>${fmtCur(pts[i].a)}  <span style="color:var(--ad)">● </span>${fmtCur(pts[i].b)}` };
+  return `<div class="chart" data-chart="${id}" style="height:180px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}<g class="mark"></g></svg><div class="readout"></div></div>`;
+}
+/* Linie/Fläche mit optionaler Vorperiode */
+function lineChart(pts, prev, color, fx, fmtV, fmtAxis) {
+  const id = "c" + (++seq), W = 340, H = 200, L = 44, T = 6, B = 20, pw = W - L - 4, ph = H - T - B;
+  const vals = pts.concat(prev || []).map(p => p.value).filter(v => v != null);
+  const ax = axis(Math.max(...vals, 0));
+  const x = i => L + (pts.length === 1 ? pw / 2 : i * pw / (pts.length - 1)), y = v => T + ph - v / ax.max * ph;
+  let g = "";
+  for (let v = 0; v <= ax.max + 1e-9; v += ax.step) g += `<line x1="${L}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end" font-size="10" fill="var(--text-3)">${fmtAxis(v)}</text>`;
+  const path = arr => { let d = "", pen = false; arr.forEach((p, i) => { if (p.value == null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`; pen = true; }); return d; };
+  if (prev) g += `<path d="${path(prev)}" fill="none" stroke="var(--text-3)" stroke-width="1.4" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`;
+  const d = path(pts), gid = "g" + id;
+  const firstI = pts.findIndex(p => p.value != null), lastI = pts.length - 1 - [...pts].reverse().findIndex(p => p.value != null);
+  g += `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>`;
+  if (!pts.some(p => p.value == null)) g += `<path d="${d}L${x(lastI)},${T + ph}L${x(firstI)},${T + ph}Z" fill="url(#${gid})"/>`;
+  g += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  pts.forEach((p, i) => { if (p.provisional && p.value != null) g += `<circle cx="${x(i)}" cy="${y(p.value)}" r="2.6" fill="var(--bg)" stroke="${color}" stroke-width="1.4"/>`; });
+  [0, Math.floor(pts.length / 2), pts.length - 1].forEach((i, k) => g += `<text x="${x(i)}" y="${H - 5}" font-size="10" fill="var(--text-3)" text-anchor="${k === 0 ? "start" : k === 2 ? "end" : "middle"}">${fx(pts[i].date)}</text>`);
+  CHARTS[id] = { W, xs: pts.map((_, i) => x(i)), y: i => pts[i].value == null ? T + ph : y(pts[i].value), color,
+    read: i => `${fx(pts[i].date)}<b>${pts[i].value == null ? "–" : fmtV(pts[i].value)}</b>${prev && prev[i] && prev[i].value != null ? `<span style="color:var(--text-3)">Vorperiode ${fmtV(prev[i].value)}</span>` : ""}${pts[i].provisional ? `<span style="color:var(--text-3)"> · vorläufig</span>` : ""}` };
+  return `<div class="chart" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}<g class="mark"></g></svg><div class="readout"></div></div>`;
+}
+
+/* =====================================================================
+   6) Bildschirme
+   ===================================================================== */
+const ST = {
+  rcDetail: { period: "days30", res: "day", basis: "gross", store: "all", compare: true },
+  adDetail: { metric: "revenue", period: "days30", res: "day", app: "all", platform: "all" },
+  rcTab: 0, adTab: 0,
+};
+const DP = [["7T", "days7"], ["30T", "days30"], ["90T", "days90"], ["Monat", "currentMonth"], ["Vormonat", "lastMonth"], ["12M", "months12"], ["24M", "months24"]];
+function detailRange(p) {
+  const y = addDays(DATA.today, -1);
+  if (p === "days7") return { start: addDays(y, -6), end: y };
+  return periodRange(p, DATA.today);
+}
+
+/* --- 1 Übersicht --- */
+function scrOverview(theme) {
+  const f = todayFigures();
+  const share = f.total ? f.rc / f.total * 100 : 0;
+  let b = largeHeader("Übersicht", `<span class="round">${I("ios_share")}</span>`) + updated();
+  b += `<div class="glass hero">
+    <div class="row"><span class="k">Heute</span><span class="cmp">ggü. gleichem Tag Vorwoche</span></div>
+    <div class="big">${fmtCur(f.total)}</div>${delta(f.total, f.totalPrev)}
+    <div class="split">
+      <div class="src"><div class="n" style="color:var(--rc)"><i style="background:var(--rc)"></i>RevenueCat</div><div class="v">${fmtCur(f.rc)}</div><div class="d">${delta(f.rc, f.rcPrev)}</div></div>
+      <div class="src"><div class="n" style="color:var(--ad)"><i style="background:var(--ad)"></i>AdMob</div><div class="v">${fmtCur(f.ad)}</div><div class="d">${delta(f.ad, f.adPrev)}</div></div>
+    </div>
+    <div class="bar"><i style="width:${share}%;background:var(--rc)"></i><i style="width:${100 - share}%;background:var(--ad)"></i></div>
+  </div>`;
+  b += `<div class="label">Zeiträume</div>`;
+  for (const p of periodCards()) {
+    const sh = p.total ? p.rc / p.total * 100 : 0;
+    b += `<div class="glass pcard"><span class="t">${p.title}</span><div class="r">${delta(p.total, p.prev)}<span class="c">${esc(p.cmp)}</span></div>
+      <span class="v">${fmtCur(p.total)}</span>
+      <div class="mini"><div class="bar" style="margin-top:10px"><i style="width:${sh}%;background:var(--rc)"></i><i style="width:${100 - sh}%;background:var(--ad)"></i></div>
+      <div class="legend2"><span><i style="background:var(--rc)"></i>${fmtCur(p.rc)}</span><span><i style="background:var(--ad)"></i>${fmtCur(p.ad)}</span></div></div></div>`;
+  }
+  const y = addDays(DATA.today, -1), pts = [];
+  for (let d = addDays(y, -29); d <= y; d += DAY) pts.push({ date: d, a: rcOn(d), b: adOn(d) });
+  b += `<div class="label">Letzte 30 Tage</div><div class="glass chartcard">${stackedBars(pts, fmtShort, v => fmtCompact(v) + " €")}
+    <div class="clegend"><span><i style="background:var(--rc);height:8px;width:8px;border-radius:4px"></i>RevenueCat</span><span><i style="background:var(--ad);height:8px;width:8px;border-radius:4px"></i>AdMob</span></div></div>`;
+  return phone({ theme, sel: 0, body: b });
+}
+
+/* --- 2 RevenueCat · Übersicht --- */
+function rcKpis() {
+  const t = DATA.today, y = addDays(t, -1), last = n => { const a = []; for (let d = addDays(y, -(n - 1)); d <= y; d += DAY) a.push(d); return a; };
+  const d28 = last(28), d90 = last(90), r = DATA.rcDaily;
+  const sumOf = (m, ds) => ds.reduce((a, d) => a + (m.get(d) ?? 0), 0);
+  const prev28 = d28.map(d => addDays(d, -28));
+  const churn = rcSeries(DATA, "churn", periodRange("lastMonth", t), "month").points[0]?.value;
+  const arpuPts = rcSeries(DATA, "arpu", periodRange("months12", t), "month").points;
+  return [
+    { k: "mrr", ic: "autorenew", t: "MRR", sub: "aktuell", v: fmtCur(DATA.overview.mrr), sp: d90.map(d => r.mrr.get(d)), cur: DATA.overview.mrr, prev: r.mrr.get(addDays(y, -28)) },
+    { k: "gross", ic: "payments", t: "Umsatz", sub: "Letzte 28 Tage", v: fmtCur(sumOf(r.gross, d28)), sp: d28.map(d => r.gross.get(d) ?? null), cur: sumOf(r.gross, d28), prev: sumOf(r.gross, prev28) },
+    { k: "subscriptions", ic: "card_membership", t: "Aktive Abos", sub: "aktuell", v: fmtNum(DATA.overview.activeSubscriptions), sp: d90.map(d => r.subscriptions.get(d)), cur: DATA.overview.activeSubscriptions, prev: r.subscriptions.get(addDays(y, -28)), num: true },
+    { k: "newCustomers", ic: "person_add", t: "Neue Kunden", sub: "Letzte 28 Tage", v: fmtNum(sumOf(r.newCustomers, d28)), sp: d28.map(d => r.newCustomers.get(d)), cur: sumOf(r.newCustomers, d28), prev: sumOf(r.newCustomers, prev28), num: true },
+    { k: "activeCustomers", ic: "group", t: "Aktive Kunden", sub: "Letzte 28 Tage", v: fmtNum(DATA.overview.activeCustomers28d), sp: d28.map(d => r.activeCustomers.get(d) ?? null) },
+    { k: "churn", ic: "trending_down", t: "Churn-Rate", sub: "Letzter Monat", v: churn == null ? "–" : fmtPct(churn), sp: rcSeries(DATA, "churn", periodRange("months12", t), "month").points.map(p => p.value) },
+    { k: "arpu", ic: "person", t: "Umsatz pro Nutzer", sub: "30-Tage-ARPU", v: arpuPts.length ? fmtCur(arpuPts[arpuPts.length - 1].value) : "–", sp: arpuPts.map(p => p.value) },
+  ];
+}
+function rcTop(on) { return largeHeader("RevenueCat", `<span class="round">${I("tune")}</span>`) + updated() + tabs(["Übersicht", "Transaktionen"], on); }
+function scrRcOverview(theme) {
+  let b = "";
+  for (const k of rcKpis()) {
+    b += `<div class="glass kpi"><div class="h" style="color:var(--rc)">${I(k.ic)}${k.t}${I("chevron_right", "chev")}</div>
+      <div><div class="sub">${k.sub}</div><div class="v">${k.v}</div>${k.prev != null ? delta(k.cur, k.prev, !k.num) : ""}</div>${spark(k.sp.map(v => v ?? 0), "var(--rc)")}</div>`;
+  }
+  return phone({ theme, sel: 1, top: rcTop(0), body: b });
+}
+
+/* --- 3 RevenueCat · Detail-Analyse (Umsatz) --- */
+function scrRcDetail(theme) {
+  const st = ST.rcDetail, range = detailRange(st.period);
+  const res = st.res, prevR = previousRange(range, CAL_PERIODS.has(st.period));
+  const toPts = r => { const s = rcSeries(DATA, "gross", r, res); const by = new Map(s.points.map(p => [bucketStart(p.date, res), p.value])); return bucketsIn(r, res).map(b => ({ date: b, value: by.has(b) ? (st.basis === "net" ? netApply(by.get(b)) : by.get(b)) : null })); };
+  const pts = toPts(range), prev = toPts(prevR).slice(0, pts.length);
+  const vals = pts.map(p => p.value).filter(v => v != null), pv = prev.map(p => p.value).filter(v => v != null);
+  const sum = vals.reduce((a, b) => a + b, 0), psum = pv.reduce((a, b) => a + b, 0);
+  const fx = res === "month" ? fmtMonthYear : fmtShort;
+  let b = navHeader("Umsatz");
+  b += `<div class="dhead"><div class="k" style="color:var(--rc)">${I("payments")}RevenueCat · ${st.basis === "net" ? "Netto (Modell)" : "Brutto"}</div>
+    <div class="big">${fmtCur(sum)}</div>${delta(sum, psum)} <span style="font-size:12px;color:var(--text-3)">${fmtDate(range.start)} – ${fmtDate(range.end)}</span></div><div class="gap"></div>`;
+  b += `<div class="glass chartcard">${lineChart(pts, st.compare ? prev : null, "var(--rc)", fx, v => fmtCur(v), v => fmtCompact(v) + " €")}
+    <div class="clegend"><span><i style="background:var(--rc)"></i>Zeitraum</span>${st.compare ? `<span><i style="background:var(--text-3)"></i>Vorperiode</span>` : ""}</div></div><div class="gap"></div>`;
+  b += `<div class="glass stats"><div><div class="k">Summe</div><div class="v">${fmtCur(sum)}</div></div><div><div class="k">Ø je ${L.res[res]}</div><div class="v">${fmtCur(sum / (vals.length || 1))}</div></div><div><div class="k">Maximum</div><div class="v">${fmtCur(Math.max(...vals))}</div></div></div>`;
+  b += `<div class="label">Einstellungen</div><div class="glass">
+    <div class="ctl"><span class="k">Zeitraum</span><div class="chips">${DP.map(([l, p]) => `<div class="chip rc ${p === st.period ? "on" : ""}" data-act="rcPeriod" data-v="${p}">${l}</div>`).join("")}</div></div>
+    <div class="ctl"><span class="k">Aggregation</span><div class="seg">${["day", "week", "month"].map(r => `<div class="${r === res ? "on" : ""}" data-act="rcRes" data-v="${r}">${L.res[r]}</div>`).join("")}</div></div>
+    <div class="ctl"><span class="k">Basis</span><div class="seg"><div class="${st.basis === "gross" ? "on" : ""}" data-act="rcBasis" data-v="gross">Brutto</div><div class="${st.basis === "net" ? "on" : ""}" data-act="rcBasis" data-v="net">Netto</div></div></div>
+    <div class="ctl"><span class="k">Filter</span><div class="chips"><div class="chip">Store ${I("expand_more")}</div><div class="chip">Land ${I("expand_more")}</div><div class="chip">Produkt ${I("expand_more")}</div></div></div>
+    <div class="ctl"><span class="k">Vergleich</span><div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px">Vorperiode<span class="switch ${st.compare ? "on" : ""}" data-act="rcCompare" style="cursor:pointer"></span></div></div>
+  </div>`;
+  return phone({ theme, sel: 1, body: b });
+}
+
+/* --- 4 RevenueCat · Transaktionen --- */
+const EV = { renewal: ["Verlängerung", "autorenew", "--ev-green"], initialPurchase: ["Erstkauf", "add_shopping_cart", "--ev-blue"], nonRenewing: ["Einmalkauf", "shopping_bag", "--ev-cyan"], productChange: ["Wechsel", "swap_horiz", "--ev-pink"], refund: ["Erstattung", "undo", "--ev-red"], unknown: ["Unbekannt", "help", "--ev-gray"] };
+const pill = t => { const [l, ic, c] = EV[t]; return `<span class="pill" style="color:var(${c});background:color-mix(in srgb, var(${c}) 15%, transparent)">${I(ic)}${l}</span>`; };
+function relTime(ms) {
+  const m = Math.round((NOW - ms) / 60000);
+  if (m < 60) return `vor ${Math.max(1, m)} Min`;
+  const h = Math.round(m / 60); if (h < 24) return `vor ${h} Std`;
+  const d = Math.round(h / 24); return d === 1 ? "vor 1 Tag" : `vor ${d} Tagen`;
+}
+function sumTx(rows) {
+  let eur = 0; const o = {};
+  rows.forEach(r => { if (r.status !== "paid") return; if (r.currency === "EUR") eur += r.amount; else o[r.currency] = (o[r.currency] ?? 0) + r.amount; });
+  return [...(eur || !Object.keys(o).length ? [fmtCur(eur)] : []), ...Object.entries(o).map(([c, v]) => fmtCur(v, c))].join(" + ");
+}
+function scrRcTx(theme) {
+  const rows = DATA.transactions.filter(t => t.purchasedAt <= NOW).slice(0, 14);
+  let b = `<div class="chips" style="margin-bottom:4px"><div class="chip icon">${I("search")}</div><div class="chip on">30 Tage ${I("expand_more")}</div><div class="chip">Status ${I("expand_more")}</div><div class="chip">Typ ${I("expand_more")}</div><div class="chip">Store ${I("expand_more")}</div><div class="chip">Land ${I("expand_more")}</div><div class="chip">Produkt ${I("expand_more")}</div></div>`;
+  const groups = []; for (const r of rows) { const g = groups[groups.length - 1]; if (g && g.date === r.date) g.rows.push(r); else groups.push({ date: r.date, rows: [r] }); }
+  const todayIso = iso(DATA.today), yIso = iso(addDays(DATA.today, -1));
+  for (const g of groups) {
+    const all = DATA.transactions.filter(t => t.date === g.date && t.purchasedAt <= NOW);
+    const title = g.date === todayIso ? "Heute" : g.date === yIso ? "Gestern" : new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", timeZone: "UTC" }).format(Date.parse(g.date));
+    b += `<div class="dayhead"><b>${title}</b><span>${sumTx(all)}</span></div><div class="glass list">`;
+    for (const t of g.rows) {
+      b += `<div class="li"><div class="appic">${t.store === "app_store" ? APPLE_SVG : I("android")}<span class="flag">${FLAG[t.country] ?? ""}</span></div>
+        <div class="c"><div class="t">${esc(t.product)}</div><div class="s">${relTime(t.purchasedAt)} · ${t.store === "app_store" ? "App Store" : "Play Store"}</div></div>
+        <div class="r"><span class="amt"><span class="${t.status === "refunded" ? "strike" : ""}">${fmtCur(t.amount, t.currency)}</span>${I("chevron_right")}</span>${pill(t.type)}</div></div>`;
+    }
+    b += `</div>`;
+  }
+  return phone({ theme, sel: 1, top: rcTop(1), body: b });
+}
+
+/* --- 5 AdMob · Übersicht (+ Bottom Sheet) --- */
+function adCards() {
+  const t = DATA.today, y = addDays(t, -1), ms = utc(Y(t), M(t), 1), lm = addMonths(ms, -1);
+  const S = (s, e) => sumDays(adOn, s, e);
+  const cards = [
+    { t: "Heute", c: "Gleicher Tag Vorwoche", v: adOn(t), p: adOn(addDays(t, -7)) * 0.45, hero: true, day: t },
+    { t: "Gestern", c: "Gleicher Tag Vorwoche", v: adOn(y), p: adOn(addDays(y, -7)), day: y },
+  ];
+  if (D(t) > 1) cards.push({ t: "Dieser Monat", c: "Gleicher Zeitraum Vormonat", v: S(ms, y), p: S(lm, addDays(lm, D(y) - 1)) });
+  cards.push({ t: "Letzter Monat", c: "Vorletzter Monat", v: S(lm, lastDayOfMonth(lm)), p: S(addMonths(lm, -1), addDays(lm, -1)) });
+  cards.push({ t: "Dieses Jahr", c: "Gleicher Zeitraum Vorjahr", v: S(utc(Y(t), 1, 1), y), p: S(utc(Y(t) - 1, 1, 1), utc(Y(t) - 1, M(y), D(y))) });
+  return cards;
+}
+const adTop = on => largeHeader("AdMob", `<span class="round">${I("tune")}</span>`) + updated() + tabs(["Übersicht", "Analyse"], on);
+function adOverviewBody() {
+  let b = "";
+  for (const c of adCards()) {
+    if (c.hero) {
+      b += `<div class="glass hero adhero" style="cursor:pointer"><div class="row"><span class="k" style="color:var(--ad)">Heute</span><span class="cmp">${c.c}</span></div>
+        <div class="big">${fmtCur(c.v)}</div>${delta(c.v, c.p)}
+        <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--text-3)"><span>Vorläufig · Kontozeit America/Los_Angeles</span><span>Details ${I("expand_less")}</span></div></div><div class="gap"></div>`;
+      continue;
+    }
+    b += `<div class="glass pcard"><span class="t">${c.t}</span><div class="r">${delta(c.v, c.p)}<span class="c">${c.c}</span></div><span class="v">${fmtCur(c.v)}</span></div>`;
+  }
+  return b;
+}
+function scrAdOverview(theme) { return phone({ theme, sel: 2, top: adTop(0), body: adOverviewBody() }); }
+function scrAdSheet(theme) {
+  const c = AD.get(DATA.today);
+  const e = c.earningsMicros / 1e6;
+  const kv = [["Geschätzte Einnahmen", fmtCur(e)], ["eCPM", fmtCur(adValue(c, "ecpm"))], ["Anzeigenanfragen", fmtNum(c.requests)], ["Impressionen", fmtNum(c.impressions)],
+    ["Passende Anfragen", fmtNum(c.matched)], ["CTR", fmtPct(adValue(c, "ctr"), 2)], ["Match Rate", fmtPct(adValue(c, "matchRate"), 2)], ["Show Rate", fmtPct(adValue(c, "showRate"), 2)],
+    ["Klicks", fmtNum(c.clicks)], ["CPC", c.clicks ? fmtCur(e / c.clicks) : "–"]];
+  const apps = DATA.adRows.filter(r => r.date === DATA.today);
+  const overlay = `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+    <div class="sh"><b>Heute</b><span>${new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(DATA.today)}</span></div>
+    <div class="kv2">${kv.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
+    <div class="label" style="margin:20px 0 8px">Apps</div>
+    ${apps.map(r => { const a = DATA.apps.find(x => x.appId === r.appId); const v = r.c.earningsMicros / 1e6; return `<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0"><span>${a.name} <span style="color:var(--text-3)">${a.platform === "IOS" ? "iOS" : "Android"}</span></span><b style="font-weight:600">${fmtCur(v)}</b></div><div class="share"><i style="width:${v / e * 100}%;background:var(--ad)"></i></div>`; }).join("")}
+  </div>`;
+  return phone({ theme, sel: 2, top: adTop(0), body: adOverviewBody(), overlay });
+}
+
+/* --- 6 AdMob · Analyse --- */
+const AD_METRICS = [["revenue", "Einnahmen"], ["ecpm", "eCPM"], ["impressions", "Impressionen"], ["requests", "Anfragen"], ["matchRate", "Match Rate"], ["showRate", "Show Rate"], ["ctr", "CTR"]];
+function adDaysFiltered(appFilter, platform) {
+  const m = new Map();
+  for (const d of DATA.covered) m.set(d, zeroAd());
+  for (const r of DATA.adRows) {
+    if (appFilter !== "all" && DATA.apps.find(a => a.appId === r.appId).name !== appFilter) continue;
+    if (platform !== "all" && r.platform !== platform) continue;
+    const x = m.get(r.date);
+    x.earningsMicros += r.c.earningsMicros; x.impressions += r.c.impressions; x.requests += r.c.requests; x.matched += r.c.matched; x.clicks += r.c.clicks;
+    if (r.platform === "ANDROID") x.androidMicros += r.c.earningsMicros; else x.iosMicros += r.c.earningsMicros;
+  }
+  return m;
+}
+function scrAdAnalysis(theme) {
+  const st = ST.adDetail, range = detailRange(st.period), unit = AD_UNIT(st.metric);
+  const days = adDaysFiltered(st.app, st.platform);
+  const mkPts = r => aggregateAd(days, r, st.res, DATA.provisional).map(b => ({ date: b.start, value: adValue(b.counts, st.metric), provisional: b.provisional }));
+  const pts = mkPts(range), prevR = previousRange(range, CAL_PERIODS.has(st.period)), prev = mkPts(prevR).slice(0, pts.length);
+  const tot = summarizeAd(days, range), ptot = summarizeAd(days, prevR);
+  const fv = v => fmtMetric(v, unit), fx = st.res === "month" ? fmtMonthYear : fmtShort;
+  const cur = adValue(tot, st.metric), pcur = adValue(ptot, st.metric);
+  let b = "";
+  b += `<div class="chips">${AD_METRICS.map(([k, l]) => `<div class="chip ad ${k === st.metric ? "on" : ""}" data-act="adMetric" data-v="${k}">${l}</div>`).join("")}</div><div class="gap"></div>`;
+  b += `<div class="dhead"><div class="k" style="color:var(--ad)">${I("ads_click")}${L.ad[st.metric]} · ${fmtDate(range.start)} – ${fmtDate(range.end)}</div><div class="big">${fv(cur)}</div>${unit === "percent" ? "" : delta(cur, pcur, unit === "currency")}</div><div class="gap"></div>`;
+  b += `<div class="glass chartcard">${lineChart(pts, prev, "var(--ad)", fx, fv, v => unit === "currency" ? fmtCompact(v) + " €" : unit === "percent" ? fmtNum(v, 0) + " %" : fmtCompact(v))}
+    <div class="clegend"><span><i style="background:var(--ad)"></i>Zeitraum</span><span><i style="background:var(--text-3)"></i>Vorperiode</span><span>○ vorläufig</span></div></div>`;
+  b += `<div class="label">Einstellungen</div><div class="glass">
+    <div class="ctl"><span class="k">Zeitraum</span><div class="chips">${DP.map(([l, p]) => `<div class="chip ad ${p === st.period ? "on" : ""}" data-act="adPeriod" data-v="${p}">${l}</div>`).join("")}</div></div>
+    <div class="ctl"><span class="k">Aggregation</span><div class="seg">${["day", "week", "month"].map(r => `<div class="${r === st.res ? "on" : ""}" data-act="adRes" data-v="${r}">${L.res[r]}</div>`).join("")}</div></div>
+    <div class="ctl"><span class="k">App</span><div class="chips">${[["all", "Alle"], ["Demo Tracker", "Demo Tracker"], ["Demo Lite", "Demo Lite"]].map(([v, l]) => `<div class="chip ad ${v === st.app ? "on" : ""}" data-act="adApp" data-v="${v}">${l}</div>`).join("")}</div></div>
+    <div class="ctl"><span class="k">Plattform</span><div class="seg">${[["all", "Alle"], ["ANDROID", "Android"], ["IOS", "iOS"]].map(([v, l]) => `<div class="${v === st.platform ? "on" : ""}" data-act="adPlat" data-v="${v}">${l}</div>`).join("")}</div></div>
+  </div>`;
+  const all = adDaysFiltered("all", "all");
+  const per = DATA.apps.map(a => { let e = 0; for (const r of DATA.adRows) if (r.appId === a.appId && r.date >= range.start && r.date <= range.end) e += r.c.earningsMicros / 1e6; return { a, e }; });
+  const te = per.reduce((s, x) => s + x.e, 0);
+  b += `<div class="label">Nach App</div><div class="glass list">${per.map(({ a, e }) => `<div class="li"><div class="lead" style="background:var(--ad-soft);color:var(--ad)">${a.platform === "IOS" ? `<span class="apple">${APPLE_SVG}</span>` : I("android")}</div>
+    <div class="c"><div class="t">${a.name}</div><div class="share"><i style="width:${e / te * 100}%;background:var(--ad)"></i></div></div><div class="r"><span class="amt">${fmtCur(e)}</span><span style="font-size:11.5px;color:var(--text-3)">${fmtNum(e / te * 100, 0)} %</span></div></div>`).join("")}</div>`;
+  return phone({ theme, sel: 2, top: adTop(1), body: b });
+}
+
+/* --- 7 Einstellungen --- */
+function scrSettings(theme) {
+  const row = (ic, bg, t, trail = `<span class="trail">${I("chevron_right")}</span>`, sub = "") =>
+    `<div class="li"><div class="lead" style="background:${bg};color:#fff">${I(ic, "f")}</div><div class="c"><div class="t">${t}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>${trail}</div>`;
+  const val = v => `<span class="trail">${v}${I("chevron_right")}</span>`;
+  const sw = on => `<span class="switch ${on ? "on" : ""}"></span>`;
+  let b = largeHeader("Einstellungen");
+  b += `<div class="label">Datenquellen</div><div class="glass list">
+    ${row("autorenew", "var(--rc)", "RevenueCat", val("Demo"))}
+    ${row("ads_click", "var(--ad)", "AdMob", val("Demo"))}
+    ${row("science", "#71717A", "Demo-Modus", sw(true))}</div>`;
+  b += `<div class="label">Darstellung</div><div class="glass list">
+    ${row("contrast", "#52525B", "Erscheinungsbild", val(theme === "dark" ? "Dunkel" : "Hell"))}
+    ${row("euro", "#52525B", "Berichtswährung", val("EUR"))}
+    ${row("calculate", "#52525B", "Netto-Modell", val("19 % · 15 %"))}
+    ${row("translate", "#52525B", "Sprache", val("System"))}</div>`;
+  b += `<div class="label">Sicherheit</div><div class="glass list">
+    ${row("sync", "#52525B", "Hintergrund-Aktualisierung", sw(true))}
+    ${row("lock", "#52525B", "App-Sperre", sw(false))}</div>`;
+  b += `<div class="label">Über</div><div class="glass list">
+    ${row("workspace_premium", "#52525B", "Werbung entfernen", val(""))}
+    ${row("star", "#52525B", "App bewerten")}
+    ${row("mail", "#52525B", "Feedback senden")}
+    ${row("shield", "#52525B", "Datenschutz")}
+    ${row("info", "#52525B", "Version", `<span class="trail">${APP_VERSION}</span>`)}</div>`;
+  b += `<div class="gap"></div><div class="glass list"><div class="li" style="justify-content:center;color:var(--down);font-weight:500;font-size:15px">Alle lokalen Daten löschen</div></div>`;
+  return phone({ theme, sel: 3, body: b });
+}
+
+const SHOTS = [
+  ["Übersicht", "Heute oben, darunter Zeiträume und 30-Tage-Verlauf", scrOverview],
+  ["RevenueCat · Übersicht", "KPI-Karten – Tippen öffnet die Analyse", scrRcOverview],
+  ["RevenueCat · Analyse", "Detailseite „Umsatz“: Zeitraum, Aggregation, Basis, Filter", scrRcDetail],
+  ["RevenueCat · Transaktionen", "Alle Filter in einer Zeile", scrRcTx],
+  ["AdMob · Übersicht", "Heute-Karte + Zeiträume", scrAdOverview],
+  ["AdMob · Heute (Bottom Sheet)", "Tippen auf eine Karte", scrAdSheet],
+  ["AdMob · Analyse", "Kennzahl, Zeitraum, Aggregation, App/Plattform", scrAdAnalysis],
+  ["Einstellungen", "Gruppiert, ohne Erklärtexte", scrSettings],
+];
+
+/* =====================================================================
+   7) Rendern + Interaktion
+   ===================================================================== */
+let THEME = "dark";
+function renderAll() {
+  seq = 0; for (const k in CHARTS) delete CHARTS[k];
+  const themes = THEME === "both" ? ["dark", "light"] : [THEME];
+  const g = document.getElementById("gallery");
+  g.classList.toggle("both", THEME === "both");
+  document.body.classList.toggle("page-light", THEME === "light");
+  g.innerHTML = SHOTS.map(([t, s, f]) => `<figure class="shot"><div class="pair">${themes.map(th => f(th)).join("")}</div><figcaption>${esc(t)}<span>${esc(s)}</span></figcaption></figure>`).join("");
+}
+function load(dayIso) {
+  const [y, m, d] = dayIso.split("-").map(Number);
+  DATA = generateDemoData(APP_VERSION, utc(y, m, d));
+  AD = adDays(DATA);
+  const real = Date.now();
+  NOW = real >= DATA.today && real < DATA.today + DAY ? real : DATA.today + 14 * 3600000; // anderer Stichtag: 14:00 UTC
+  document.getElementById("ver").textContent = APP_VERSION;
+  document.getElementById("stamp").textContent = fmtDate(DATA.today);
+  renderAll();
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const v = el.dataset.v, R = ST.rcDetail, A = ST.adDetail;
+  switch (el.dataset.act) {
+    case "rcPeriod": R.period = v; if (["days7", "days30"].includes(v) && R.res === "month") R.res = "day"; break;
+    case "rcRes": R.res = v; break;
+    case "rcBasis": R.basis = v; break;
+    case "rcCompare": R.compare = !R.compare; break;
+    case "adMetric": A.metric = v; break;
+    case "adPeriod": A.period = v; break;
+    case "adRes": A.res = v; break;
+    case "adApp": A.app = v; break;
+    case "adPlat": A.platform = v; break;
+    default: return;
+  }
+  renderAll();
+});
+document.addEventListener("mousemove", e => {
+  document.querySelectorAll(".chart").forEach(h => { if (!h.contains(e.target)) { h.querySelector(".mark").innerHTML = ""; h.querySelector(".readout").style.display = "none"; } });
+  const host = e.target.closest(".chart"); if (!host) return;
+  const c = CHARTS[host.dataset.chart]; if (!c) return;
+  const rect = host.getBoundingClientRect(), sx = (e.clientX - rect.left) / rect.width * c.W;
+  let best = 0; c.xs.forEach((x, i) => { if (Math.abs(x - sx) < Math.abs(c.xs[best] - sx)) best = i; });
+  const X = c.xs[best];
+  host.querySelector(".mark").innerHTML = `<line x1="${X}" x2="${X}" y1="6" y2="${rect.height - 20}" stroke="var(--text-2)" stroke-width="1" vector-effect="non-scaling-stroke"/>${c.color ? `<circle cx="${X}" cy="${c.y(best)}" r="4" fill="${c.color}" stroke="var(--bg)" stroke-width="2"/>` : ""}`;
+  const ro = host.querySelector(".readout");
+  ro.innerHTML = c.read(best); ro.style.display = "block";
+  ro.style.left = Math.min(Math.max(X / c.W * rect.width, 70), rect.width - 70) + "px";
+});
+document.getElementById("themeSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  THEME = b.dataset.t;
+  document.querySelectorAll("#themeSeg button").forEach(x => x.classList.toggle("on", x === b));
+  renderAll();
+});
+const dayInput = document.getElementById("day");
+dayInput.value = new Date().toISOString().slice(0, 10);
+dayInput.addEventListener("change", () => dayInput.value && load(dayInput.value));
+document.getElementById("full").addEventListener("change", e => document.body.classList.toggle("full", e.target.checked));
+document.getElementById("ads").addEventListener("change", e => document.body.classList.toggle("ads", e.target.checked));
+load(dayInput.value);
+
+</script>
+</body>
+</html>
