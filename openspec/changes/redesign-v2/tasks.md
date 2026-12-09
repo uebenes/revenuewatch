@@ -8,10 +8,11 @@
 
 ## 2. Theme und Bausteine
 
-- [ ] 2.1 `core/theme.dart` auf helles und dunkles `ThemeData` mit `RwColors`-Extension umstellen (Werte aus den CSS-Variablen von `app-mockup-v2.html`); Unit-Test prüft WCAG-AA-Kontrast der Textfarben auf Fläche und Glas in beiden Modi
+- [ ] 2.1 `core/theme.dart` auf helles und dunkles `ThemeData` mit `RwColors`-Extension umstellen (Werte aus den CSS-Variablen von `app-mockup-v2.html`), Chart-Painter lesen Farben aus dem Theme statt aus `Palette`; Unit-Test prüft WCAG-AA-Kontrast der Textfarben auf Fläche und Glas in beiden Modi
 - [ ] 2.2 Einstellung Erscheinungsbild (System/Hell/Dunkel, Standard System) in `SettingsStore` und `MaterialApp.themeMode`; Widget-Test: Systemwechsel und feste Wahl nach Neustart
 - [ ] 2.3 Bausteine in `features/common/`: `LargeTitleHeader`, `SegmentTabs`, `GlassCard` (mit opakem Rückfall bei reduzierter Bewegung), `DeltaText`, `SplitBar`, `PeriodCard`, `KpiCard`, `FilterChipRow`, `InfoSheet`; Widget-Tests für Delta-Regeln (Pfeil + Text, < 0,5 % unverändert, Nenner 0 → „–“) und Goldens hell/dunkel
 - [ ] 2.4 Material-Symbols-Icons einbinden und Ereignisfarben (grün, blau, türkis, pink, rot, grau) samt Symbolen festlegen; Golden der Ereignis-Pills
+- [ ] 2.5 Screens außerhalb des Mockups (Onboarding, Verbindungsseiten, Premium, App-Sperre, Dialoge, Werbebanner, `data_stand`, `logo`) auf Theme-Farben und Bausteine umstellen, Abläufe unverändert (design.md Entscheidung 13); Prüfung: `grep` findet außerhalb von `core/theme.dart` keine `Palette.`/`Color(0x`-Verwendung, bestehende Tests dieser Screens grün, Goldens hell/dunkel für Onboarding und Premium
 
 ## 3. Navigation, Zeiträume und gespeicherte Auswahl
 
@@ -20,6 +21,8 @@
 - [ ] 3.3 `AppArea` auf vier Bereiche, `RcView`/`AdView`, neue Auswahlstrukturen (`rcDetail`, `adAnalysis`) und Migration alter Werte; Unit-Tests für `combined`, `transactions`, `months3`, `months6` und unbekannte Werte
 - [ ] 3.4 Shell mit vier Tabs, schwebender Navigation, Banner darüber und verschachteltem Navigator je Tab; Widget-Tests: Tabwechsel, Unteransicht wiederhergestellt, Zurück aus Detailseite erhält Scrollposition, Banner bleibt sichtbar
 - [ ] 3.5 Onboarding-Abschluss öffnet Übersicht; bestehenden Onboarding-Test anpassen
+- [ ] 3.6 Zustände im neuen Layout gemäß design.md Entscheidung 11: Meta-Zeile als Statusträger (frisch/veraltet/Fehler mit Wiederholen/offline, je Quelle in der Übersicht), Backfill-Fortschrittskarte, „nicht verbunden“-Karte; Widget-Tests für jeden Zustand
+- [ ] 3.7 Kopf-Aktionen gemäß design.md Entscheidung 12 („tune“ öffnet Verbindungsseite der Quelle, Teilen-Button, DEMO-Badge); Widget-Test der Navigation zur AdMob-App-Auswahl
 
 ## 4. Daten: RevenueCat-Erweiterungen
 
@@ -42,7 +45,7 @@
 - [ ] 6.2 Zeitraumkarten mit Split-Balken, Delta bzw. „Vergleich nicht verfügbar“/„unvollständig“; Widget-Tests für zu kurze AdMob-Historie und Lücke in 7 Tagen
 - [ ] 6.3 30-Tage-Verlauf als gestapelte Balken mit Long-Press-Ablesen (Gesamt + beide Anteile, „unvollständig“ bei fehlender Quelle), Haptik und Semantik; Gesten-Logik aus `revenue_chart.dart` gemeinsam nutzen; Widget-Tests für Ablesen und Scrollen
 - [ ] 6.4 CSV-Export der Übersicht über Teilen-Button (Zeilen RevenueCat/AdMob/Gesamt, DEMO-Kennzeichnung); Test der CSV-Inhalte
-- [ ] 6.5 Alten `combined_screen.dart` und nicht mehr genutzte Logik in `domain/combined.dart` entfernen; `flutter analyze` ohne Befunde
+- [ ] 6.5 Alten `combined_screen.dart` und nicht mehr genutzte Logik in `domain/combined.dart` entfernen (Regeln „nur vergleichbare Perioden summieren“ und Währungsprüfung bleiben für Karten und Balken erhalten, samt Tests); `flutter analyze` ohne Befunde
 
 ## 7. RevenueCat
 
@@ -52,7 +55,7 @@
 - [ ] 7.4 Basis Brutto/Netto auf der Seite Umsatz, Netto-Kennzeichnung mit Prozentsätzen; Test, dass eine Änderung des Netto-Modells sofort wirkt und Übersicht/Karten brutto bleiben
 - [ ] 7.5 Filter Store/Land/Produkt als Chips mit Werten aus Options, ausgeblendet bei nicht unterstützter Kennzahl, zurückgesetzt beim Verlassen; Widget-Tests
 - [ ] 7.6 CSV-Export der Detailseite mit Filtern und Netto-Basis in der Berechnungsbasis; Test der CSV-Inhalte
-- [ ] 7.7 Unteransicht Transaktionen: Filterzeile (Suche, Zeitraum, Status, Typ, Store, Land, Produkt), Tagesköpfe mit Anzahl und Summe, Zeile mit relativer Zeit, Flagge, Store-Symbol, Ereignis-Pill, durchgestrichener Erstattung und Screenreader-Texten; bestehende Transaktionstests anpassen und für Status/Produkt/relative Zeit ergänzen
+- [ ] 7.7 Unteransicht Transaktionen: Abdeckungskarte (design.md Entscheidung 11), Filterzeile (Suche, Zeitraum, Status, Typ, Store, Land, Produkt), Tagesköpfe mit Anzahl und Summe, Zeile mit relativer Zeit, Flagge, Store-Symbol, Ereignis-Pill, durchgestrichener Erstattung und Screenreader-Texten; bestehende Transaktionstests anpassen und für Status/Produkt/relative Zeit ergänzen
 - [ ] 7.8 Transaktionsdetail im neuen Stil (Inhalt unverändert, exakter Zeitpunkt); bestehenden Detailtest grün halten
 - [ ] 7.9 Alten `revenuecat_screen.dart`-Aufbau (Kennzahl-Chips + Kacheln) entfernen; `flutter analyze` ohne Befunde
 
@@ -65,7 +68,7 @@
 
 ## 9. Einstellungen und Texte
 
-- [ ] 9.1 Einstellungen gruppiert (Datenquellen, Darstellung mit Erscheinungsbild/Währung/Netto-Modell/Sprache, Sicherheit, Über, Daten löschen) ohne Erklärtexte, Funktionen unverändert; bestehende Settings-Tests grün
+- [ ] 9.1 Einstellungen gruppiert (Datenquellen inkl. Demo-Schalter, Darstellung mit Erscheinungsbild/Währung/Netto-Modell/Sprache, Sicherheit, Über inkl. Datenschutz und Nutzungsbedingungen, Daten löschen) ohne Erklärtexte in der Liste; von Specs verlangte Hinweise (Netto-Disclaimer, Lösch-Bestätigung, Hinweise der Verbindungsseiten) bleiben in den jeweiligen Dialogen bzw. Unterseiten; Funktionen unverändert; bestehende Settings-Tests grün
 - [ ] 9.2 Alle neuen Texte in `app_en.arb` und den übrigen elf Sprachen, veraltete Schlüssel entfernen; l10n-Vollständigkeitsprüfung grün
 - [ ] 9.3 Layoutprüfung bei 360 dp Breite und größter Systemschrift in Deutsch und Niederländisch (Tabs, Karten, Chips); Widget-Tests ohne Overflow
 

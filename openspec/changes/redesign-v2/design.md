@@ -68,7 +68,21 @@ Die Karten brauchen bis zu sieben Reihen: gross 56 Tage (für das Delta), mrr un
 ### 10. Widgets-Bausteine
 Die gemeinsamen Bausteine leiten sich aus dem Mockup ab: `LargeTitleHeader` (Titel, Aktionen, DEMO-Badge, „Aktualisiert HH:MM“), `SegmentTabs`, `GlassCard`, `PeriodCard` (Wert, Delta, Vergleichstext, optionaler Split), `DeltaText`, `SplitBar`, `KpiCard`, `FilterChipRow`, `InfoSheet`. Sie liegen in `features/common/`. Die Bereichs-Screens setzen sie nur noch zusammen.
 
-### 11. Demo-Modus
+### 11. Zustände und Status im neuen Layout
+Das Mockup zeigt nur den Normalfall. Die von den Specs verlangten Zustände werden so platziert:
+- **Datenstand / veraltet / Fehler** (local-cache, data-sync): Die Meta-Zeile unter dem großen Titel („● Aktualisiert 14:02“) wird zum Statusträger. Der Punkt ist grün bei frischen Daten, im Zustand veraltet erscheint „Veraltet · Stand 09:12“ mit Warnsymbol, bei einem Fehler die Fehlerklasse mit Wiederholen-Aktion. Gibt es mehrere Quellen (Übersicht), steht der Status je Quelle.
+- **AdMob-Backfill / erster Abruf** (admob-reporting, onboarding): ein Fortschrittsbalken in einer Glaskarte direkt unter der Meta-Zeile, solange der Backfill läuft. Karten ohne Daten zeigen dann einen Ladezustand statt „Vergleich nicht verfügbar“.
+- **Index-Abdeckung** (revenuecat-transactions): eine Glaskarte oberhalb der ersten Tagesgruppe in der Unteransicht Transaktionen, solange der Index nicht vollständig geprüft ist oder die Vervollständigung läuft.
+- **Nicht verbunden** (app-shell): Der Bereich zeigt eine Glaskarte mit Quellfarbe, Symbol und der Aktion „Verbinden“. In der Übersicht hat die fehlende Quelle eine kompakte Zeile unter der Heute-Karte (combined-overview).
+- **Offline:** Die Meta-Zeile zeigt „Offline · Stand …“, die Inhalte bleiben aus dem Cache.
+
+### 12. Kopf-Aktionen
+Das „tune“-Symbol im Kopf von RevenueCat bzw. AdMob öffnet die Verbindungsseite der Quelle aus den Einstellungen (RevenueCat: Projekt und Berichtswährung; AdMob: App-Auswahl, passend zur Angabe „2 von 4 Apps“). Der Teilen-Button (CSV) sitzt in der Übersicht oben rechts und auf Detail- und Analyseseiten rechts in der Navigationsleiste. Im Demo-Modus steht das DEMO-Badge immer ganz rechts.
+
+### 13. Screens außerhalb des Mockups
+Onboarding, Verbindungsseiten, Premium-Seite, App-Sperre, Transaktionsdetail, Dialoge (Netto-Modell, Löschen) und der Werbebanner verwenden heute feste `Palette`-Farben. Sie werden auf `RwColors`/`ThemeData` umgestellt und erhalten die Bausteine aus Entscheidung 10, ohne ihren Ablauf zu ändern. Ziel ist, dass nach dem Umbau außerhalb von `core/theme.dart` keine festen Farbwerte mehr vorkommen. So funktioniert der Hellmodus überall.
+
+### 14. Demo-Modus
 Der `demo_generator.dart` liefert zusätzlich:
 - einen Heute-Wert, der mit der Uhrzeit wächst (deterministisch je Tag, skaliert mit dem Tagesanteil), und dazu passende Transaktionszeitpunkte für das Delta;
 - gefilterte RC-Reihen als deterministische Anteile je Store, Land und Produkt (Gewichte je Dimension, Summe über alle Werte = ungefiltert);
