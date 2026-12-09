@@ -17,6 +17,18 @@ Die App MUST Transaktionen lesend über Kunden, Abos, Käufe und Events des verb
 - **WHEN** ein Kauf aus der Sandbox-Umgebung stammt
 - **THEN** wird er nicht in den Index aufgenommen
 
+### Requirement: Einmalkäufe erfassen
+Die App MUST neben Abo-Transaktionen auch Einmalkäufe (nicht verbrauchbare und verbrauchbare In-App-Käufe) jedes Kunden abrufen und als Typ „Einmalkauf“ in den Index aufnehmen, auch bei Kunden ohne Abo. Ein Kunde mit Einmalkauf MUST als zahlender Kunde gelten.
+
+#### Scenario: Nur Einmalkauf
+- **GIVEN** ein Kunde hat nur „Werbung entfernen“ gekauft und kein Abo
+- **WHEN** die Vervollständigung diesen Kunden prüft
+- **THEN** erscheint der Kauf als Einmalkauf in der Liste, und der Kunde wird bei späteren Aktualisierungen der Zahler berücksichtigt
+
+#### Scenario: Details eines Einmalkaufs
+- **WHEN** der Nutzer einen Einmalkauf öffnet
+- **THEN** zeigt die Detailansicht keine Abo-ID, keinen Ablauf und keinen Abo-Zustand
+
 ### Requirement: Schnelle Aktualisierung der Zahler
 Beim Öffnen des Bereichs Transaktionen MUST die App sofort den vorhandenen Index zeigen und, wenn die letzte Aktualisierung älter als 15 Minuten ist, die bekannten zahlenden Kunden aktualisieren, neueste Käufe zuerst, ohne vorher die vollständige Kundenliste abzurufen. Neue Transaktionen MUST bereits während des Laufs in der Liste erscheinen. Pull-to-Refresh MUST diese Aktualisierung unabhängig vom Alter auslösen. Zahler ohne Kauf seit mehr als 400 Tagen MAY übersprungen werden.
 
@@ -72,7 +84,7 @@ Jede Zeile MUST Produkt, Betrag in Originalwährung, Store mit Plattform-Symbol 
 - **THEN** zeigt die Zeile ein neutrales Symbol und den gelieferten Store-Namen, ohne eine Plattform zu vermuten
 
 ### Requirement: Ereignis-Kennzeichnung
-Ereignistypen MUST farbig und mit Textlabel gekennzeichnet sein: Verlängerung grün, Erstkauf blau, Einmalkauf orange, Produktwechsel violett, Erstattung rot, unbekannt grau. Ein Typ MUST nur bei explizitem Event-Match zugeordnet werden.
+Ereignistypen MUST farbig und mit Textlabel gekennzeichnet sein: Verlängerung grün, Erstkauf blau, Einmalkauf orange, Produktwechsel violett, Erstattung rot, unbekannt grau. Ein Typ MUST nur bei explizitem Event-Match zugeordnet werden; Ausnahme sind Einmalkäufe aus dem Kauf-Endpunkt, deren Typ durch die Quelle eindeutig ist.
 
 #### Scenario: Kein passendes Event
 - **WHEN** für eine Transaktion kein eindeutig zugeordnetes Event existiert
@@ -87,6 +99,10 @@ Die Liste MUST filterbar sein nach Zeitraum (heute, 7 Tage, 30 Tage, laufender M
 
 ### Requirement: Währungen nicht umrechnen
 Beträge MUST in Originalwährung angezeigt werden. Summen in der Berichtswährung MUST nur Beträge enthalten, für die der Anbieter einen expliziten Betrag in der Berichtswährung geliefert hat; andere Währungen MUST separat ausgewiesen werden. Eine Umrechnung mit aktuellen Wechselkursen ist verboten.
+
+#### Scenario: Einmalkauf ohne Event
+- **GIVEN** zu einem Einmalkauf liefert RevenueCat kein Event mit Kaufwährung, nur `revenue_in_usd`
+- **THEN** zeigt die App den USD-Betrag als USD an, und er zählt nur bei Berichtswährung USD zur Summe
 
 #### Scenario: USD-Kauf
 - **WHEN** eine Transaktion nur in USD ohne EUR-Betrag vorliegt

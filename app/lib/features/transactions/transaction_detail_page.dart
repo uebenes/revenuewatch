@@ -94,6 +94,7 @@ class _Detail extends ConsumerWidget {
     );
 
     final sub = row.subscription;
+    final oneTime = isOneTimePurchase(row);
     final netValue = row.amountReport == null ? null : net.apply(row.amountReport);
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -111,13 +112,13 @@ class _Detail extends ConsumerWidget {
           (l.txId, row.transactionId),
           (l.txCustomer, row.customerRef),
           (l.txProduct, row.product),
-          (l.txSubscription, row.subscriptionId.isEmpty ? '–' : row.subscriptionId),
+          if (!oneTime) (l.txSubscription, row.subscriptionId.isEmpty ? '–' : row.subscriptionId),
           (l.txStore, storeLabel(l, row.store)),
           (l.txCountry, row.country ?? '–'),
         ]),
         section(l.txDetailTitle, [
           (l.txPurchasedAt, time(row.purchasedAt)),
-          (l.txExpiresAt, time(row.effectiveExpirationAt ?? row.expirationAt)),
+          if (!oneTime) (l.txExpiresAt, time(row.effectiveExpirationAt ?? row.expirationAt)),
           (l.txType, txTypeLabel(l, row.type)),
           (l.txPaymentStatus, txStatusLabel(l, row.status)),
           (l.txAmount, money(row.amount, row.currency)),
@@ -139,7 +140,9 @@ class _Detail extends ConsumerWidget {
                 '${l.netModelDisclaimer}',
           ),
         ),
-        section(l.txSubscriptionState, [
+        // Einmalkäufe haben keinen Abo-Zustand.
+        if (!oneTime)
+          section(l.txSubscriptionState, [
           (l.txSubStatus, '${sub['status'] ?? l.unknownValue}'),
           (l.txAutoRenew, '${sub['auto_renewal_status'] ?? l.unknownValue}'),
           (l.txAccess, flag(sub['gives_access'])),

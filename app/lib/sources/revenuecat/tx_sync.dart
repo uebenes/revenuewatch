@@ -35,7 +35,7 @@ import '../../core/rate_limiter.dart';
 import '../../data/database.dart';
 import '../../data/tx_dao.dart';
 import '../../domain/transactions.dart';
-import 'rc_client.dart';
+import 'rc_client.dart' hide Json;
 
 enum TxSyncPhase { payers, scan }
 
@@ -442,20 +442,34 @@ class TxSync {
     return (await q.map((r) => r.read(c)).getSingle()) ?? 0;
   }
 
+  /// Abos und Einmalkäufe eines Kunden (beide Abfragen parallel); Events und
+  /// Abo-Transaktionen nur, wenn der Kunde überhaupt gekauft hat.
   Future<List<TxRow>> _customer(String id) async {
     final prefix = client.projectPath('/customers/${Uri.encodeComponent(id)}');
-    final subs = (await client.pages('$prefix/subscriptions?environment=production&limit=100'))
-        .where(
-          (s) =>
-              s['environment'] == 'production' &&
-              (s['store'] == 'app_store' || s['store'] == 'play_store') &&
-              s['ownership'] != 'family_shared',
-        )
-        .toList();
-    if (subs.isEmpty) return const [];
+    bool storeOk(Json x) =>
+        x['environment'] == 'production' &&
+        (x['store'] == 'app_store' || x['store'] == 'play_store') &&
+        x['ownership'] != 'family_shared';
+    final lists = await Future.wait([
+      client.pages('$prefix/subscriptions?environment=production&limit=100'),
+      client.pages('$prefix/purchases?environment=production&limit=100'),
+    ]);
+    final subs = lists[0].where(storeOk).toList();
+    final purchases = lists[1].where(storeOk).toList();
+    if (subs.isEmpty && purchases.isEmpty) return const [];
     final events = await client.pages('$prefix/events?environment=production&limit=100');
     final stamp = clock.now().toUtc();
     final rows = <TxRow>[];
+    for (final p in purchases) {
+      final row = normalizePurchase(
+        purchase: p,
+        events: events,
+        customerId: id,
+        updatedAt: stamp,
+        reportCurrency: reportCurrency,
+      );
+      if (row != null) rows.add(row);
+    }
     for (final s in subs) {
       final txs = await client.pages(
         client.projectPath('/subscriptions/${Uri.encodeComponent(s['id'].toString())}/transactions?limit=100'),

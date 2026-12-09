@@ -15,9 +15,14 @@ import '../helpers/fake_http.dart';
 /// Simuliertes Projekt mit [customers] Kunden auf Seiten zu je 2. Zahlende
 /// Kunden ([payers]) haben ein Abo mit einer Transaktion, alle anderen keins.
 class FakeProject {
-  FakeProject(this.customers, {Set<int>? payers}) : payers = payers ?? {for (var i = 0; i < customers; i++) i};
+  FakeProject(this.customers, {Set<int>? payers, Set<int>? oneTime})
+    : payers = payers ?? {for (var i = 0; i < customers; i++) i},
+      oneTime = oneTime ?? {};
   final int customers;
   final Set<int> payers;
+
+  /// Kunden mit einem Einmalkauf (z. B. „Werbung entfernen“).
+  final Set<int> oneTime;
   final lastSeen = <int, DateTime>{};
   int failAfterCustomerCalls = -1;
   int customerCalls = 0;
@@ -50,6 +55,26 @@ class FakeProject {
         'items': [
           if (payers.contains(i))
             {'id': 'sub-c$i', 'store': 'app_store', 'environment': 'production', 'ownership': 'purchased'},
+        ],
+      });
+    }
+    final purchases = RegExp(r'/customers/c(\d+)/purchases').firstMatch(p);
+    if (purchases != null) {
+      final i = int.parse(purchases.group(1)!);
+      return FakeReply(200, {
+        'items': [
+          if (oneTime.contains(i))
+            {
+              'id': 'purch-c$i',
+              'product_id': 'prod1',
+              'purchased_at': DateTime.utc(2026, 8, 3).add(Duration(hours: i)).millisecondsSinceEpoch,
+              'revenue_in_usd': {'currency': 'USD', 'gross': 5.49},
+              'status': 'owned',
+              'environment': 'production',
+              'store': 'play_store',
+              'store_purchase_identifier': 'GPA.c$i',
+              'ownership': 'purchased',
+            },
         ],
       });
     }
@@ -237,6 +262,23 @@ void main() {
     project.checked.clear();
     await sync().run(scan: true, payers: false);
     expect(project.checked, hasLength(6)); // alle außer den Zahlern c2, c5
+  });
+
+  test('Einmalkäufe: Kunde ohne Abo wird als Zahler gefunden und aktualisiert', () async {
+    project = FakeProject(4, payers: {0}, oneTime: {0, 3});
+    http.handler = project.handle;
+    await sync().run();
+    expect((await sync().knownPayers()).keys, unorderedEquals(['c0', 'c3']));
+    final rows = await TxDao(db, 'proj').page(const TxFilter());
+    final oneTime = rows.where((r) => r.type == TxType.nonRenewing).toList();
+    expect(oneTime.map((r) => r.transactionId), unorderedEquals(['GPA.c0', 'GPA.c3']));
+    expect(oneTime.first.currency, 'USD');
+    expect(rows, hasLength(3)); // plus die Abo-Transaktion von c0
+
+    // Zahler-Phase erfasst den reinen Einmalkäufer ebenfalls.
+    project.checked.clear();
+    await sync().run(scan: false);
+    expect(project.checked, unorderedEquals(['c0', 'c3']));
   });
 
   test('Ältere Zahlerliste (nur IDs) wird weiter gelesen', () async {

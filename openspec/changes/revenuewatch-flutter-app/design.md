@@ -123,7 +123,7 @@ Zwei Phasen (`sources/revenuecat/tx_sync.dart`):
 
 Im Vordergrund steuert `TxSyncController` beide Phasen unabhängig vom sichtbaren Bereich. Die Liste liest während des Laufs gedrosselt neu, und ein Wechsel in den Hintergrund pausiert am nächsten Checkpoint. Gleichzeitig laufen höchstens vier Kunden-Abrufe; 429 wird mit `Retry-After` wiederholt.
 
-Bekannte Lücke: Kunden mit ausschließlich Einmalkäufen (ohne Abo) werden nicht erfasst, weil nur `/customers/{id}/subscriptions` abgefragt wird.
+Pro Kunde fragt die App `/customers/{id}/subscriptions` und `/customers/{id}/purchases` parallel ab (Einmalkäufe wie „Werbung entfernen“). Events und Abo-Transaktionen lädt sie nur bei Kunden mit Kauf. Einmalkäufe (`normalizePurchase`) haben immer den Typ „Einmalkauf“ und nehmen die Store-Produktkennung aus den mitgelieferten Entitlements. Der Betrag kommt aus dem passenden `NON_RENEWING_PURCHASE`-Event in Kaufwährung, sonst aus `revenue_in_usd` als USD; das ist keine Umrechnung durch die App. Gemessen kostet die zweite Abfrage etwa 15 % Durchsatz (rund 930 statt 1.100 Kunden pro Minute).
 
 ### D8 AdMob-Reports
 

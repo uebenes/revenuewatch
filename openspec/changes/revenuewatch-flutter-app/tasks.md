@@ -66,6 +66,7 @@
 - [x] 8.3 Vervollständigung (Kundenliste seitenweise, Kandidaten sofort prüfen, inkrementell nach erstem Durchlauf) mit Fortschritt, Checkpoint pro Block, Pause bei Hintergrund und Fortsetzen; Test, der nach simuliertem Abbruch ab Checkpoint fortsetzt und erst bei Abschluss „vollständig geprüft“ setzt
 - [x] 8.4 Liste nach UTC-Kauftag mit Tagessummen, Zeilen (Produkt, Originalbetrag, Store-Icon, Land, Ereignis-Badge mit Text, Status), Filtern, Suche und Pagination aus der DB; Summen über alle gefilterten Zeilen, Fremdwährungen separat; DAO- und Widget-Tests
 - [x] 8.5 Detailansicht (Kennungen, Zeiten, Originalkomponenten, Netto-Modell separat, Abo-Zustand, Indexstand; keine E-Mail/Attribute, keine Provider-Aktionen) und Abdeckungsanzeige; Widget-Test
+- [x] 8.6 Einmalkäufe je Kunde über `/customers/{id}/purchases` (parallel zu den Abos) erfassen, Typ „Einmalkauf“, Betrag aus Event in Kaufwährung oder `revenue_in_usd`, Detailansicht ohne Abo-Felder; Unit-, Sync- und Widget-Tests, Live-Messung des Durchsatzes
 
 ## 9. AdMob-Verbindung
 

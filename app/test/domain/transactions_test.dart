@@ -154,4 +154,108 @@ void main() {
     final b = row([])!;
     expect(dedupeTransactions([a, b]).first.transactionId, 'later');
   });
+
+  group('Einmalkäufe', () {
+    late Map<String, Object?> purchase;
+    late Map<String, Object?> saleEvent;
+    setUp(() {
+      purchase = {
+        'id': 'purch-fixture',
+        'product_id': 'prod-rc-1',
+        'purchased_at': DateTime.utc(2026, 8, 14, 9).millisecondsSinceEpoch,
+        'revenue_in_usd': {'currency': 'USD', 'gross': 5.49, 'tax': 0.88, 'commission': 0.69, 'proceeds': 3.92},
+        'quantity': 1,
+        'status': 'owned',
+        'environment': 'production',
+        'store': 'play_store',
+        'store_purchase_identifier': 'GPA.1234-5678',
+        'ownership': 'purchased',
+        'country': 'at',
+        'entitlements': {
+          'items': [
+            {
+              'lookup_key': 'premium',
+              'products': {
+                'items': [
+                  {'id': 'prod-rc-1', 'store_identifier': 'revenuewatch_premium'},
+                ],
+              },
+            },
+          ],
+        },
+      };
+      saleEvent = {
+        'type': 'NON_RENEWING_PURCHASE',
+        'occurred_at': 1,
+        'body': {
+          'transaction_id': 'GPA.1234-5678',
+          'store': 'PLAY_STORE',
+          'environment': 'PRODUCTION',
+          'country_code': 'DE',
+          'currency': 'EUR',
+          'price_in_purchased_currency': 4.99,
+        },
+      };
+    });
+
+    TxRow? one([List<Map<String, Object?>>? events, String currency = 'EUR']) => normalizePurchase(
+      purchase: purchase,
+      events: events ?? [saleEvent],
+      customerId: 'cust-1',
+      updatedAt: stamp,
+      reportCurrency: currency,
+    );
+
+    test('Betrag in Kaufwährung aus dem Event, Typ Einmalkauf, Store-Produkt', () {
+      final r = one()!;
+      expect(r.type, TxType.nonRenewing);
+      expect((r.amount, r.currency, r.amountReport), (4.99, 'EUR', 4.99));
+      expect(r.product, 'revenuewatch_premium');
+      expect(r.country, 'DE');
+      expect(r.status, TxStatus.paid);
+      expect(r.store, 'play_store');
+      expect(r.transactionId, 'GPA.1234-5678');
+      // USD-Komponenten passen nicht zur Kaufwährung.
+      expect((r.tax, r.commission, r.proceeds), (null, null, null));
+      expect(isOneTimePurchase(r), isTrue);
+    });
+
+    test('ohne Event: von RevenueCat gelieferter USD-Betrag, nicht umgerechnet', () {
+      final r = one([])!;
+      expect(r.type, TxType.nonRenewing);
+      expect((r.amount, r.currency), (5.49, 'USD'));
+      expect(r.amountReport, isNull); // zählt nicht zur EUR-Summe
+      expect((r.tax, r.commission, r.proceeds), (0.88, 0.69, 3.92));
+      expect(r.country, 'AT');
+      expect(one([], 'USD')!.amountReport, 5.49);
+    });
+
+    test('Erstattung über Status oder passendes Event', () {
+      purchase['status'] = 'refunded';
+      expect(one()!.status, TxStatus.refunded);
+      purchase['status'] = 'owned';
+      final refund = {
+        'type': 'REFUND',
+        'occurred_at': 2,
+        'body': {'transaction_id': 'GPA.1234-5678', 'store': 'PLAY_STORE', 'environment': 'PRODUCTION'},
+      };
+      expect(one([saleEvent, refund])!.status, TxStatus.refunded);
+    });
+
+    test('Ausschlüsse: Sandbox, Familie, fremder Store, fehlende Kennung', () {
+      final original = Map<String, Object?>.from(purchase);
+      for (final change in <void Function()>[
+        () => purchase['environment'] = 'sandbox',
+        () => purchase['ownership'] = 'family_shared',
+        () => purchase['store'] = 'stripe',
+        () => purchase.remove('store_purchase_identifier'),
+      ]) {
+        purchase
+          ..clear()
+          ..addAll(original);
+        change();
+        expect(one(), isNull);
+      }
+    });
+  });
 }

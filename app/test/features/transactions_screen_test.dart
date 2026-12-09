@@ -22,6 +22,11 @@ TxRow txRow(
   String store = 'app_store',
   TxType type = TxType.renewal,
   TxStatus status = TxStatus.paid,
+  Map<String, Object?> subscription = const {
+    'status': 'active',
+    'auto_renewal_status': 'will_renew',
+    'gives_access': true,
+  },
 }) {
   final t = DateTime.parse('${date}T10:00:00Z');
   return TxRow(
@@ -45,7 +50,7 @@ TxRow txRow(
     tax: 1.6,
     commission: 1.5,
     proceeds: 6.89,
-    subscription: const {'status': 'active', 'auto_renewal_status': 'will_renew', 'gives_access': true},
+    subscription: subscription,
     event: null,
     updatedAt: t,
   );
@@ -156,6 +161,25 @@ void main() {
     expect(find.text('cust_ref_1'), findsOneWidget);
     expect(find.textContaining('@'), findsNothing);
     expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('Details eines Einmalkaufs: kein Abo-Zustand, keine Abo-ID, kein Ablauf', (t) async {
+    await pump(t, [
+      txRow(
+        'GPA.1',
+        '2026-08-15',
+        store: 'play_store',
+        type: TxType.nonRenewing,
+        subscription: const {'kind': oneTimePurchaseKind, 'status': 'owned'},
+      ),
+    ]);
+    await t.tap(find.byKey(ValueKey('tx-${publicTxId('play_store', 'GPA.1')}')));
+    await settle(t);
+    expect(find.text('One-time purchase'), findsWidgets);
+    expect(find.text('Subscription (current snapshot)'), findsNothing);
+    expect(find.text('Subscription ID'), findsNothing);
+    expect(find.text('Expires'), findsNothing);
+    expect(find.text('Provider amounts (original currency)'), findsOneWidget);
   });
 
   test('Listenzeiträume schließen heute ein', () {

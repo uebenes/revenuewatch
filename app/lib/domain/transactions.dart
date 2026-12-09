@@ -256,6 +256,111 @@ TxRow? normalizeTransaction({
   );
 }
 
+/// Kennzeichen im `subscription`-Feld einer Zeile, die aus einem Einmalkauf stammt.
+const oneTimePurchaseKind = 'one_time';
+
+bool isOneTimePurchase(TxRow row) => row.subscription['kind'] == oneTimePurchaseKind;
+
+/// Normalisiert einen Einmalkauf aus `/customers/{id}/purchases` (Werbung
+/// entfernen, Freischaltungen, Verbrauchsartikel). Der Typ ist immer
+/// „Einmalkauf“, weil die Quelle das eindeutig festlegt. Der Betrag kommt
+/// bevorzugt aus dem passenden Event in Kaufwährung; sonst gilt der von
+/// RevenueCat gelieferte USD-Betrag (`revenue_in_usd`) samt Komponenten.
+/// Gibt null zurück, wenn der Kauf keine eigenständige Production-Zahlung ist.
+TxRow? normalizePurchase({
+  required Json purchase,
+  required List<Json> events,
+  required String customerId,
+  required DateTime updatedAt,
+  required String reportCurrency,
+}) {
+  final p = purchase;
+  final store = _lower(p['store']);
+  if (_lower(p['environment'] ?? 'production') != 'production' || (store != 'app_store' && store != 'play_store')) {
+    return null;
+  }
+  const family = {'family_shared', 'family_share'};
+  if (family.contains(_lower(p['ownership']))) return null;
+
+  final tid = (p['store_purchase_identifier'] ?? '').toString();
+  final purchased = parseRcTime(p['purchased_at']);
+  if (tid.isEmpty || purchased == null) return null;
+
+  final matching = <Json>[];
+  for (final e in events) {
+    final body = (e['body'] as Map?)?.cast<String, Object?>() ?? const {};
+    if ((body['transaction_id'] ?? '').toString() == tid &&
+        _lower(body['store'] ?? store) == store &&
+        _lower(body['environment'] ?? 'production') == 'production') {
+      matching.add(e);
+    }
+  }
+  if (matching.any((e) => (e['body'] as Map?)?['is_family_share'] == true)) return null;
+  String evType(Json e) => (e['type'] ?? '').toString().replaceFirst('PURCHASES_', '');
+  final sales = matching.where((e) => evType(e) == 'NON_RENEWING_PURCHASE').toList()
+    ..sort((a, b) => ((_number(a['occurred_at']) ?? 0)).compareTo(_number(b['occurred_at']) ?? 0));
+  final sale = sales.isEmpty ? null : sales.last;
+  final body = (sale?['body'] as Map?)?.cast<String, Object?>() ?? const <String, Object?>{};
+
+  final usd = (p['revenue_in_usd'] as Map?)?.cast<String, Object?>() ?? const <String, Object?>{};
+  final eventGross = _number(body['price_in_purchased_currency']);
+  final fromEvent = eventGross != null && body['currency'] != null;
+  final currency = (fromEvent ? body['currency'] : usd['currency'] ?? (usd.isEmpty ? null : 'USD'))
+      ?.toString()
+      .toUpperCase();
+  final gross = fromEvent ? eventGross : _number(usd['gross']);
+  final report = reportCurrency.toUpperCase();
+
+  final refunded = _lower(p['status']) == 'refunded' || matching.any((e) => evType(e) == 'REFUND');
+  final status = refunded ? TxStatus.refunded : (gross != null && gross > 0 ? TxStatus.paid : TxStatus.unknown);
+
+  // Store-Produktkennung aus den mitgelieferten Entitlements, sonst Event bzw. RevenueCat-ID.
+  String? storeProduct;
+  final ents = ((p['entitlements'] as Map?)?['items'] as List?) ?? const [];
+  for (final ent in ents.whereType<Map<Object?, Object?>>()) {
+    final products = ((ent['products'] as Map?)?['items'] as List?) ?? const [];
+    for (final prod in products.whereType<Map<Object?, Object?>>()) {
+      if (prod['id'] == p['product_id'] && prod['store_identifier'] != null) {
+        storeProduct = prod['store_identifier'].toString();
+      }
+    }
+  }
+  final product = (storeProduct ?? body['product_id'] ?? p['product_id'] ?? '').toString();
+  final country = (body['country_code'] ?? p['country']) as String?;
+
+  return TxRow(
+    publicId: publicTxId(store, tid),
+    transactionId: tid,
+    customerRef: customerRef(customerId),
+    product: product,
+    purchasedAt: purchased,
+    store: store,
+    type: TxType.nonRenewing,
+    country: country == null || country.isEmpty ? null : country.toUpperCase(),
+    amount: gross,
+    currency: currency,
+    amountReport: currency == report ? gross : null,
+    reportCurrency: report,
+    status: status,
+    subscriptionId: (p['id'] ?? '').toString(),
+    expirationAt: null,
+    effectiveExpirationAt: null,
+    gross: gross,
+    // Komponenten liegen nur in USD vor; zur Kaufwährung des Events passen sie nicht.
+    tax: fromEvent ? null : _number(usd['tax']),
+    commission: fromEvent ? null : _number(usd['commission']),
+    proceeds: fromEvent ? null : _number(usd['proceeds']),
+    subscription: {
+      'kind': oneTimePurchaseKind,
+      'status': p['status'],
+      'quantity': p['quantity'],
+      'snapshot_at': updatedAt.toIso8601String(),
+    },
+    event: {'type': txTypeCode(TxType.nonRenewing), 'source': sale == null ? 'purchase' : 'event'},
+    updatedAt: updatedAt,
+  );
+}
+
 /// Dedupliziert nach (Store, Transaktions-ID). Bevorzugt Zeilen mit bekanntem
 /// Ereignistyp, dann den neueren Stand. Eine eindeutig zugeordnete Erstattung
 /// bleibt erhalten.

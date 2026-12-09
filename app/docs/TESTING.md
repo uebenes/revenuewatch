@@ -41,8 +41,10 @@ Umfang (`test/live/rc_live_test.dart`):
 
 Transaktions-Sync (`test/live/tx_sync_live_test.dart`, nur lesend, In-Memory-DB): misst eine
 Vervollständigungs-Etappe (Standard 60 s, `--dart-define=TX_LIVE_SECONDS=…`), das Fortsetzen ab
-Checkpoint und die Zahler-Aktualisierung. Messung vom 2026-12-09 (Projekt mit > 20.000 Kunden):
-erster Zahler nach 1,3 s, etwa 1.100 geprüfte Kunden pro Minute, 22 Zahler in 2,3 s aktualisiert.
+Checkpoint und die Zahler-Aktualisierung. Messung vom 2026-12-09 (Projekt mit > 20.000 Kunden,
+Abos und Einmalkäufe je Kunde parallel abgefragt): erster Zahler nach 1,6 s, etwa 930 geprüfte
+Kunden pro Minute, 18 Zahler in 1,6 s aktualisiert. Ohne Einmalkauf-Abfrage waren es etwa 1.100
+Kunden pro Minute.
 
 Die Live-Testdateien setzen `HttpOverrides.global = null`, weil das Test-Binding aus
 `test/flutter_test_config.dart` echte HTTP-Anfragen sonst mit Status 400 beantwortet.
