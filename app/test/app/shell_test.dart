@@ -99,13 +99,55 @@ void main() {
     expect(_selectedTab(t), 3);
   });
 
-  testWidgets('Bannerslot zwischen Inhalt und Navigation; ohne Banner entfällt der Platz', (t) async {
+  testWidgets('Dock: Banner direkt über der Navigation, Inhalt reicht darunter; ohne Banner entfällt der Platz', (
+    t,
+  ) async {
     await _pump(t, db, banner: const SizedBox(key: ValueKey('banner'), height: 50));
     final banner = t.getRect(find.byKey(const ValueKey('banner')));
-    final nav = t.getRect(find.byType(NavigationBar));
+    final nav = t.getRect(find.byKey(const ValueKey('nav-wrap')));
+    final dock = t.getRect(find.byKey(const ValueKey('shell-dock')));
     final content = t.getRect(find.byKey(const ValueKey('tab-overview')));
     expect(banner.bottom, nav.top);
-    expect(content.bottom, banner.top);
+    expect(dock.top, banner.top);
+    // Inhalt bis zum unteren Rand; die Dock-Höhe kommt als unterer Abstand an.
+    expect(content.bottom, 800);
+    final ctx = t.element(find.byKey(const ValueKey('tab-overview')));
+    expect(MediaQuery.paddingOf(ctx).bottom, dock.height);
+  });
+
+  testWidgets('Navigation: Inhalt scrollt darunter und bleibt bis zum Ende erreichbar', (t) async {
+    final c = await _pump(t, db);
+    // Ohne Banner: Dock nur noch die Navigation.
+    expect(
+      t.getRect(find.byKey(const ValueKey('shell-dock'))).height,
+      t.getRect(find.byKey(const ValueKey('nav-wrap'))).height,
+    );
+
+    await c.read(settingsProvider.notifier).setArea(AppArea.settings);
+    await t.pumpAndSettle();
+    final tab = find.byKey(const ValueKey('tab-settings'));
+    final list = find.descendant(of: tab, matching: find.byType(Scrollable)).first;
+    // Viewport der Liste reicht unter die Navigation.
+    expect(t.getRect(list).bottom, 800);
+    // Ganz nach unten: der letzte Eintrag endet oberhalb des Docks.
+    await t.drag(list, const Offset(0, -5000));
+    await t.pumpAndSettle();
+    final tiles = find.descendant(of: tab, matching: find.byType(ListTile)).hitTestable();
+    final last = t.getRect(tiles.last);
+    expect(last.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('shell-dock'))).top));
+  });
+
+  testWidgets('Navigation: so breit wie die Beschriftungen, mittig statt randvoll', (t) async {
+    await _pump(t, db, size: const Size(900, 800));
+    final pill = t.getRect(find.byKey(const ValueKey('nav-pill')));
+    expect(pill.width, lessThan(900 - 32));
+    expect(pill.center.dx, closeTo(450, 0.5));
+    // Jede Beschriftung passt in ihr Ziel.
+    for (final label in ['Overview', 'RevenueCat', 'AdMob', 'Settings']) {
+      final text = find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+      expect(t.getRect(text).width, lessThanOrEqualTo(pill.width / 4), reason: label);
+    }
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('Demo-Modus: DEMO in jedem Bereich', (t) async {

@@ -25,7 +25,7 @@ Premium MUST als einmaliger, nicht verbrauchbarer In-App-Kauf über App Store bz
 - **THEN** ist Premium sofort aktiv, der Banner verschwindet ohne Neustart, und die App bedankt sich
 
 ### Requirement: Kaufseite
-Die App MUST eine Kaufseite haben, erreichbar aus den Einstellungen und über den Hinweis „Werbung entfernen“. Sie erklärt, dass der Kauf einmalig ist, dauerhaft gilt und die Entwicklung unterstützt, und bietet „Kaufen“ und „Käufe wiederherstellen“ an.
+Die App MUST eine Kaufseite haben, erreichbar über „Werbung entfernen“ in den Einstellungen. Sie erklärt, dass der Kauf einmalig ist, dauerhaft gilt und die Entwicklung unterstützt, und bietet „Kaufen“ und „Käufe wiederherstellen“ an.
 
 #### Scenario: Kaufseite öffnen
 - **WHEN** der Nutzer in den Einstellungen „Premium“ antippt

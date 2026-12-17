@@ -154,7 +154,7 @@ void main() {
     expect(ads.consents + ads.inits, 0);
   });
 
-  testWidgets('Free: Einwilligung vor dem SDK-Start, Banner mit „Werbung entfernen“', (t) async {
+  testWidgets('Free: Einwilligung vor dem SDK-Start, Banner ohne Kauf-Hinweis', (t) async {
     await pump(t);
     expect(ads.consents, 1);
     expect(ads.inits, 1);
@@ -164,8 +164,11 @@ void main() {
     await t.tap(find.byKey(const ValueKey('settings-ad-privacy')));
     expect(ads.privacyShown, 1);
 
+    // „Werbung entfernen“ nur in den Einstellungen, nicht am Banner.
+    expect(find.descendant(of: banner, matching: find.byType(TextButton)), findsNothing);
+
     // Kaufseite: ohne Werbung, Preis aus dem Store.
-    await t.tap(find.byKey(const ValueKey('ad-remove')));
+    await t.tap(find.byKey(const ValueKey('settings-premium')));
     await settle(t);
     expect(banner, findsNothing);
     expect(find.text('Buy for €4.99'), findsOneWidget);

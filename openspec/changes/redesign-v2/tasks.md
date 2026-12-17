@@ -23,6 +23,7 @@
 - [x] 3.5 Onboarding-Abschluss öffnet Übersicht; bestehenden Onboarding-Test anpassen
 - [x] 3.6 Zustände im neuen Layout gemäß design.md Entscheidung 11: Meta-Zeile als Statusträger (frisch/veraltet/Fehler mit Wiederholen/offline, je Quelle in der Übersicht), Backfill-Fortschrittskarte, „nicht verbunden“-Karte; Widget-Tests für jeden Zustand
 - [x] 3.7 Kopf-Aktionen gemäß design.md Entscheidung 12 („tune“ öffnet Verbindungsseite der Quelle, Teilen-Button, DEMO-Badge); Widget-Test der Navigation zur AdMob-App-Auswahl
+- [x] 3.8 Navigation als kompakte, halbtransparente Pille mit Dock über dem Inhalt (design.md Entscheidung 1): Inhalt scrollt unter der Navigation, unterer Listenabstand aus der Dock-Höhe; Widget-Tests: Dock-Höhe als Abstand, Pille mittig und schmal, letzter Eintrag oberhalb des Docks
 
 ## 4. Daten: RevenueCat-Erweiterungen
 

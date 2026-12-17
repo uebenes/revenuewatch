@@ -21,6 +21,7 @@ import '../connections/admob_connect_page.dart';
 import '../connections/connectors.dart';
 import '../connections/rc_connect_page.dart';
 import '../common/glass.dart';
+import '../common/dock_padding.dart';
 
 String sourceStatusText(AppLocalizations l, SourceStatus s, {required bool adMob}) => switch (s) {
   SourceStatus.none => l.statusNotConnected,
@@ -124,7 +125,7 @@ class RcSettingsPage extends ConsumerWidget {
     return Scaffold(
       appBar: RwAppBar(title: l.rcSettingsTitle),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: dockListPadding(context, top: 16),
         children: [
           GlassCard(
             child: Column(
@@ -246,7 +247,7 @@ class _AdMobSettingsPageState extends ConsumerState<AdMobSettingsPage> {
     return Scaffold(
       appBar: RwAppBar(title: l.admobSettingsTitle),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: dockListPadding(context, top: 16),
         children: [
           GlassCard(
             child: Column(

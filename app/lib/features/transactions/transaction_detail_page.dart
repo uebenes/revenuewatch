@@ -18,6 +18,7 @@ import 'transactions_screen.dart';
 import '../common/glass.dart';
 import '../common/header.dart';
 import '../common/rw_icons.dart';
+import '../common/dock_padding.dart';
 
 final _txDetailProvider = FutureProvider.autoDispose.family<TxRow?, String>((ref, id) async {
   final repo = ref.watch(transactionsRepositoryProvider);
@@ -115,7 +116,7 @@ class _Detail extends ConsumerWidget {
     final refunded = row.status == TxStatus.refunded;
     final countryFlag = flagEmoji(row.country);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      padding: dockListPadding(context, top: 8),
       children: [
         // Kopf: Store-Symbol mit Flagge, Produkt, Betrag, Ereignis, exakter Zeitpunkt.
         GlassCard(

@@ -36,6 +36,7 @@ import '../common/status_meta.dart';
 import '../connections/connectors.dart';
 import '../rating/rating_service.dart';
 import '../settings/connection_pages.dart';
+import '../common/dock_padding.dart';
 
 bool _utcZone(String? tz) => tz == null || tz == 'UTC' || tz == 'Etc/UTC' || tz == 'GMT';
 
@@ -349,11 +350,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
 
     return RefreshIndicator(
       onRefresh: () => _load(force: true),
-      child: ListView(
-        key: const ValueKey('overview-list'),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-        children: children,
-      ),
+      child: ListView(key: const ValueKey('overview-list'), padding: dockListPadding(context), children: children),
     );
   }
 }

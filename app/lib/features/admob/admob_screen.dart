@@ -24,6 +24,7 @@ import '../settings/connection_pages.dart';
 import '../rating/rating_service.dart';
 import 'admob_analysis.dart';
 import 'admob_overview.dart';
+import '../common/dock_padding.dart';
 
 /// Frische-Grenze für AdMob (data-sync).
 
@@ -217,7 +218,7 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
     final body = view == AdView.overview
         ? ListView(
             key: const ValueKey('ad-overview'),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            padding: dockListPadding(context),
             children: [
               ...adOverviewChildren(context, snap: snap, today: today, currency: currency, leading: leading),
               ...footer,

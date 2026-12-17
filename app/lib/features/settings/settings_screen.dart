@@ -25,6 +25,7 @@ import '../premium/premium_page.dart';
 import '../rating/rating_service.dart';
 import 'connection_pages.dart';
 import '../common/glass.dart';
+import '../common/dock_padding.dart';
 
 /// Rechtstexte (statische Seiten, Task 1.5) per `--dart-define`.
 const privacyPolicyUrl = String.fromEnvironment('PRIVACY_URL');
@@ -84,7 +85,7 @@ class SettingsScreen extends ConsumerWidget {
     );
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+      padding: dockListPadding(context),
       children: [
         SettingsSection(
           title: l.settingsDataSources,

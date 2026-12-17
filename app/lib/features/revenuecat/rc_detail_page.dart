@@ -33,6 +33,7 @@ import '../common/info_sheet.dart';
 import '../common/labels.dart';
 import '../common/rw_icons.dart';
 import 'rc_fetch.dart';
+import '../common/dock_padding.dart';
 
 /// Tatsächliche Auswahl einer Detailseite: Aktive Kunden immer die letzten
 /// 28 Tage in Tagesauflösung.
@@ -386,7 +387,7 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
           onRefresh: () => _load(force: true),
           child: ListView(
             key: ValueKey('rc-detail-${widget.metric.name}'),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            padding: dockListPadding(context),
             children: [
               DetailHeader(
                 title: name,

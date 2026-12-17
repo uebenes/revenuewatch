@@ -1,6 +1,7 @@
 /// Werbung und Einwilligung (ads-consent, design D12): UMP-Einwilligung vor
 /// der ersten Werbeanfrage, lazy Initialisierung nur für Free-Nutzer,
-/// adaptiver verankerter Banner im Shell-Slot.
+/// fester Standardbanner (320×50) im Shell-Slot. „Werbung entfernen“ gibt es
+/// nur in den Einstellungen, nicht am Banner (keine Fehlklicks auf die Anzeige).
 library;
 
 import 'dart:async';
@@ -18,7 +19,6 @@ import '../../core/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../onboarding/onboarding.dart';
 import '../premium/premium.dart';
-import '../premium/premium_page.dart';
 
 /// Banner-Ad-Units per `--dart-define`; Debug-Builds nutzen Googles Test-Units.
 const _bannerAndroid = String.fromEnvironment('ADMOB_BANNER_ANDROID');
@@ -116,8 +116,10 @@ class GoogleAdsPlatform implements AdsPlatform {
   Future<LoadedBanner?> loadBanner(int width) async {
     final unit = bannerUnitId();
     if (unit.isEmpty) return null;
-    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
-    if (size == null) return null;
+    // Festes Standardformat (320×50): kleinster Werbeplatz. Die adaptiven
+    // Varianten sind höher, die kleine adaptive ist in google_mobile_ads veraltet.
+    const size = AdSize.banner;
+    if (width < size.width) return null;
     final loaded = Completer<bool>();
     final ad = BannerAd(
       adUnitId: unit,
@@ -247,39 +249,14 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
         if (w > 0 && w != _width) unawaited(Future.microtask(() => _load(w)));
         final b = _banner;
         if (b == null) return const SizedBox.shrink(key: ValueKey('ad-slot-empty'));
-        final l = AppLocalizations.of(context);
+        // Schlank: nur die Anzeige, bündig über der Navigation.
         return SafeArea(
           top: false,
           bottom: false,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            padding: const EdgeInsets.only(bottom: 6),
-            decoration: BoxDecoration(
-              color: context.rw.banner,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: context.rw.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              key: const ValueKey('ad-banner'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    key: const ValueKey('ad-remove'),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      foregroundColor: context.rw.bannerText,
-                      textStyle: Theme.of(context).textTheme.labelSmall,
-                    ),
-                    onPressed: () => openPremium(context),
-                    child: Text(l.removeAds),
-                  ),
-                ),
-                Center(child: b.widget),
-              ],
-            ),
+          child: ColoredBox(
+            key: const ValueKey('ad-banner'),
+            color: context.rw.banner,
+            child: Center(child: b.widget),
           ),
         );
       },

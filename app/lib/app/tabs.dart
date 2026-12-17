@@ -21,10 +21,16 @@ import 'settings.dart';
 
 Widget buildTab(BuildContext context, AppArea area) => AreaTab(area: area);
 
-Widget _notConnected(DataSource? source, VoidCallback onConnect) => Center(
-  child: SingleChildScrollView(
-    padding: const EdgeInsets.all(20),
-    child: NotConnectedCard(source: source, onConnect: onConnect),
+Widget _notConnected(DataSource? source, VoidCallback onConnect) => Builder(
+  builder: (context) => Padding(
+    // Mittig im sichtbaren Bereich oberhalb des Docks.
+    padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+    child: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: NotConnectedCard(source: source, onConnect: onConnect),
+      ),
+    ),
   ),
 );
 

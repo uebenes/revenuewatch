@@ -11,6 +11,7 @@ import '../../sources/admob/admob_client.dart';
 import '../common/common_widgets.dart';
 import 'connectors.dart';
 import '../common/glass.dart';
+import '../common/dock_padding.dart';
 
 String adMobErrorText(AppLocalizations l, AdMobConnectError e) => switch (e) {
   AdMobConnectError.notConfigured => l.googleNotConfigured,
@@ -121,7 +122,7 @@ class _AdMobConnectPageState extends ConsumerState<AdMobConnectPage> {
     return Scaffold(
       appBar: RwAppBar(title: l.admobConnectTitle),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: dockListPadding(context, top: 16),
         children: [
           if (error != null) ...[
             GlassCard(

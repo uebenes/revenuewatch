@@ -25,6 +25,7 @@ import '../common/labels.dart';
 import '../common/rw_icons.dart';
 import '../settings/connection_pages.dart';
 import 'admob_overview.dart';
+import '../common/dock_padding.dart';
 
 /// Effektive Auswahl: App-Filter nur innerhalb der ausgewählten Apps,
 /// verfügbarer Zeitraum, Vorperiode.
@@ -153,7 +154,7 @@ class AdAnalysisView extends ConsumerWidget {
 
     return ListView(
       key: const ValueKey('ad-analysis'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+      padding: dockListPadding(context),
       children: [
         ...leading,
         FilterChipRow(

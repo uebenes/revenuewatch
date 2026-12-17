@@ -29,6 +29,7 @@ import '../connections/connectors.dart';
 import '../settings/connection_pages.dart';
 import 'rc_detail_page.dart';
 import 'rc_fetch.dart';
+import '../common/dock_padding.dart';
 
 class RevenueCatScreen extends ConsumerStatefulWidget {
   const RevenueCatScreen({super.key});
@@ -151,7 +152,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
       onRefresh: () => _load(force: true),
       child: ListView(
         key: const ValueKey('rc-kpis'),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+        padding: dockListPadding(context),
         children: [
           if (s.rcStatus == SourceStatus.reauthRequired)
             Padding(

@@ -15,7 +15,7 @@ Die App MUST Werbung ausschließlich Nutzern ohne Premium zeigen. Für Premium-N
 - **THEN** wird das Werbe-SDK nicht initialisiert, und es erscheint keine Werbung und kein Werbe-Einwilligungsdialog
 
 ### Requirement: Ein fester Banner
-Die App MUST in der Free-Version höchstens einen verankerten, adaptiven Banner gleichzeitig zeigen, fest zwischen Inhalt und Tab-Navigation. Der Banner MUST NOT mit dem Inhalt scrollen. Interstitials, App-Open-Ads, Rewarded Ads und Native Ads im Inhalt MUST NOT verwendet werden.
+Die App MUST in der Free-Version höchstens einen verankerten Banner im festen Standardformat (320×50) gleichzeitig zeigen, deckend und fest direkt über der schwebenden Tab-Navigation. Der Banner MUST NOT mit dem Inhalt scrollen; Inhalt, der unter Banner und Navigation weiterläuft, MUST NOT den Banner überdecken. Interstitials, App-Open-Ads, Rewarded Ads und Native Ads im Inhalt MUST NOT verwendet werden.
 
 #### Scenario: Scrollen in der Übersicht
 - **WHEN** ein Free-Nutzer in einem Bereich scrollt
@@ -68,8 +68,12 @@ Die Werbung MUST über die AdMob-App- und Ad-Unit-IDs von RevenueWatch selbst la
 - **THEN** werden ausschließlich Google-Test-Anzeigen angefragt
 
 ### Requirement: Hinweis auf Premium
-Die App MAY neben dem Banner einen dezenten Hinweis „Werbung entfernen“ zeigen, der zur Premium-Kaufseite führt. Sie MUST NOT den Nutzer mit wiederkehrenden Kauf-Popups unterbrechen.
+Der Weg zu „Werbung entfernen“ MUST in den Einstellungen liegen. Die App MUST NOT am oder direkt neben dem Banner einen Kauf-Hinweis oder andere tippbare Elemente zeigen, damit Nutzer nicht versehentlich die Anzeige antippen. Sie MUST NOT den Nutzer mit wiederkehrenden Kauf-Popups unterbrechen.
 
-#### Scenario: Werbung entfernen antippen
-- **WHEN** der Nutzer den Hinweis „Werbung entfernen“ antippt
+#### Scenario: Werbung entfernen
+- **WHEN** ein Free-Nutzer in den Einstellungen „Werbung entfernen“ antippt
 - **THEN** öffnet sich die Premium-Kaufseite
+
+#### Scenario: Banner ohne Bedienelemente
+- **WHEN** ein Banner angezeigt wird
+- **THEN** enthält der Werbeplatz nur die Anzeige, ohne Schaltfläche „Werbung entfernen“

@@ -125,5 +125,7 @@ class _PremiumPageState extends ConsumerState<PremiumPage> {
   }
 }
 
+/// Über den Root-Navigator, damit die Kaufseite Banner und Tab-Leiste der
+/// Shell überdeckt (keine Werbung auf der Kaufseite).
 Future<void> openPremium(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PremiumPage()));
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const PremiumPage()));

@@ -30,6 +30,7 @@ import 'transaction_detail_page.dart';
 import 'tx_sync_controller.dart';
 import '../common/glass.dart';
 import '../common/rw_icons.dart';
+import '../common/dock_padding.dart';
 
 enum TxPeriod { today, days7, days30, days90, currentMonth, lastMonth, months12, months24 }
 
@@ -436,7 +437,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         await _reload();
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+        padding: dockListPadding(context),
         children: [
           ...header,
           if (_rows.isEmpty && _total != null)

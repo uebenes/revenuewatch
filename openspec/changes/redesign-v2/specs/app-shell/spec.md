@@ -47,6 +47,24 @@ Die App MUST in den Einstellungen das Erscheinungsbild System, Hell und Dunkel a
 - **WHEN** der Nutzer „Dunkel“ wählt und die App neu startet
 - **THEN** bleibt die App dunkel, unabhängig vom Systemmodus
 
+### Requirement: Kompakte schwebende Navigation
+Die Tab-Navigation MUST als halbtransparente Glaspille mittig über dem unteren Rand schweben. Ihre Breite MUST sich nach den Beschriftungen richten statt die volle Bildschirmbreite einzunehmen. Bei „Bewegung reduzieren“ MAY sie deckend und ohne Weichzeichnung erscheinen.
+
+#### Scenario: Kompakte Breite
+- **WHEN** die App auf einem breiten Gerät läuft
+- **THEN** ist die Navigation nur so breit wie ihre vier Ziele mit Beschriftung und steht mittig
+
+### Requirement: Inhalt unter der Navigation
+Der Inhalt MUST bis zum unteren Bildschirmrand reichen und beim Scrollen unter der Navigation sichtbar weiterlaufen. Der Werbebanner sitzt deckend direkt über der Navigation. Der letzte Inhalt MUST oberhalb von Navigation und Werbebanner erreichbar bleiben.
+
+#### Scenario: Scrollen unter der Navigation
+- **WHEN** der Nutzer eine Liste nach oben scrollt
+- **THEN** läuft der Inhalt unter der halbtransparenten Navigation weiter und bleibt dort verschwommen sichtbar
+
+#### Scenario: Ende der Liste
+- **WHEN** der Nutzer bis zum Ende einer Liste scrollt
+- **THEN** endet der letzte Eintrag oberhalb von Banner und Navigation und ist vollständig bedienbar
+
 ## MODIFIED Requirements
 
 ### Requirement: Startbereich und gespeicherte Auswahl

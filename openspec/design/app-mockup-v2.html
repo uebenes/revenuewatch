@@ -208,16 +208,19 @@
   .switch.on { background: var(--up); border-color: transparent; }
   .switch.on::after { left: 20px; }
 
-  /* Banner + Navigation */
-  .banner { flex: none; height: 54px; margin: 0 12px 8px; border-radius: 14px; background: var(--banner); color: var(--banner-text); display: none; align-items: center; gap: 10px; padding: 0 12px; font-size: 12px; border: 1px solid var(--border); }
+  /* Dock: Banner + schwebende Navigation liegen über dem Inhalt; der Inhalt scrollt
+     unter der halbtransparenten Navigation weiter (Platz unten über .hasnav .body). */
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; pointer-events: none; }
+  .hasnav .body { padding-bottom: 124px; }
+  body.ads .hasnav .body { padding-bottom: 174px; }
+  .banner { flex: none; height: 50px; background: var(--banner); color: var(--banner-text); display: none; align-items: center; justify-content: center; gap: 8px; font-size: 12px; border-top: 1px solid var(--border); pointer-events: auto; }
   .banner b { background: #F59E0B; color: #fff; font-size: 9.5px; padding: 1px 4px; border-radius: 3px; }
-  .banner .cta { margin-left: auto; background: #2563EB; color: #fff; font-weight: 600; padding: 7px 12px; border-radius: 8px; }
   body.ads .banner { display: flex; }
-  .navwrap { flex: none; padding: 0 16px 26px; position: relative; }
+  .navwrap { flex: none; padding: 8px 16px 26px; position: relative; display: flex; justify-content: center; }
   .navwrap::after { content: ""; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--text); opacity: .85; }
-  nav.nav { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; border-radius: 30px; background: var(--nav); border: 1px solid var(--border);
+  nav.nav { display: grid; grid-template-columns: repeat(4, minmax(72px, auto)); padding: 5px; border-radius: 30px; background: var(--nav); border: 1px solid var(--border); pointer-events: auto;
             backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 8px 30px rgba(0,0,0,.18); }
-  .dest { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 25px; font-size: 10.5px; font-weight: 500; color: var(--text-2); cursor: pointer; }
+  .dest { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 10px 6px; border-radius: 25px; font-size: 10.5px; font-weight: 500; color: var(--text-2); cursor: pointer; white-space: nowrap; }
   .dest .ms { font-size: 23px; }
   .dest.on { background: var(--chip); color: var(--text); font-weight: 600; }
   .dest.on .ms { font-variation-settings: "FILL" 1, "wght" 500, "opsz" 24; }
@@ -603,12 +606,12 @@ const NAV = [["space_dashboard", "Übersicht", ""], ["autorenew", "RevenueCat", 
 const timeNow = () => new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(NOW);
 
 function phone({ theme, sel = 0, top = "", body, overlay = "", nav = true }) {
-  return `<div class="phone ${overlay ? "fixed" : ""}"><div class="screen t-${theme}">
+  return `<div class="phone ${overlay ? "fixed" : ""}"><div class="screen t-${theme} ${nav ? "hasnav" : ""}">
     <div class="island"></div>
     <div class="statusbar"><span>${timeNow()}</span><span>${I("signal_cellular_alt")} ${I("wifi")} ${I("battery_full", "f")}</span></div>
     <div class="body">${top}${body}</div>
-    ${nav ? `<div class="banner"><b>Anzeige</b>Adaptiver Banner – entfällt mit Premium<span class="cta">Öffnen</span></div>
-      <div class="navwrap"><nav class="nav">${NAV.map(([ic, lb, k], i) => `<div class="dest ${k} ${i === sel ? "on" : ""}">${I(ic)}${lb}</div>`).join("")}</nav></div>`
+    ${nav ? `<div class="dock"><div class="banner"><b>Anzeige</b>Banner 320×50 – entfällt mit Premium</div>
+      <div class="navwrap"><nav class="nav">${NAV.map(([ic, lb, k], i) => `<div class="dest ${k} ${i === sel ? "on" : ""}">${I(ic)}${lb}</div>`).join("")}</nav></div></div>`
       : `<div class="homeonly"></div>`}
     ${overlay}
   </div></div>`;

@@ -11,6 +11,7 @@ import '../../sources/revenuecat/rc_client.dart';
 import '../common/common_widgets.dart';
 import 'connectors.dart';
 import '../common/glass.dart';
+import '../common/dock_padding.dart';
 
 String rcCheckErrorText(AppLocalizations l, RcCheckError e) => switch (e) {
   RcCheckError.empty => l.rcKeyEmpty,
@@ -103,7 +104,7 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
     return Scaffold(
       appBar: RwAppBar(title: l.rcConnectTitle),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: dockListPadding(context, top: 16),
         children: [
           GlassCard(
             child: Row(
