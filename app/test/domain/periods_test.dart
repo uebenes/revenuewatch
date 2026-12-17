@@ -22,7 +22,8 @@ void main() {
     expect(periodRange(PeriodId.days30, now), DateRange(DateTime.utc(2026, 7, 16), DateTime.utc(2026, 8, 14)));
     expect(periodRange(PeriodId.days30, now).days, 30);
     expect(periodRange(PeriodId.days90, now).days, 90);
-    expect(periodRange(PeriodId.months3, now), DateRange(DateTime.utc(2026, 5, 1), DateTime.utc(2026, 7, 31)));
+    expect(periodRange(PeriodId.days7, now), DateRange(DateTime.utc(2026, 8, 8), DateTime.utc(2026, 8, 14)));
+    expect(periodRange(PeriodId.months12, now), DateRange(DateTime.utc(2025, 8, 1), DateTime.utc(2026, 7, 31)));
     expect(periodRange(PeriodId.months24, now).start, DateTime.utc(2024, 8, 1));
   });
 
@@ -66,5 +67,44 @@ void main() {
     expect(r.previous(calendarMonths: true), DateRange(DateTime.utc(2026, 2, 1), DateTime.utc(2026, 4, 30)));
     final d = DateRange(DateTime.utc(2026, 7, 16), DateTime.utc(2026, 8, 14));
     expect(d.previous(), DateRange(DateTime.utc(2026, 6, 16), DateTime.utc(2026, 7, 15)));
+  });
+
+  test('Reihenfolge und Standardliste ohne 3/6 Monate', () {
+    expect(PeriodId.values, [
+      PeriodId.days7,
+      PeriodId.days30,
+      PeriodId.days90,
+      PeriodId.currentMonth,
+      PeriodId.lastMonth,
+      PeriodId.months12,
+      PeriodId.months24,
+    ]);
+    expect(periodFromName('months3'), isNull);
+    expect(periodFromName('months6'), isNull);
+    expect(periodFromName('quatsch'), isNull);
+    expect(periodFromName(42), isNull);
+    expect(periodFromName('days7'), PeriodId.days7);
+  });
+
+  test('Monatserster: alle Zeiträume außer laufendem Monat, korrekte Grenzen', () {
+    final first = DateTime.utc(2026, 3, 1, 8);
+    for (final p in PeriodId.values) {
+      if (p == PeriodId.currentMonth) {
+        expect(isPeriodAvailable(p, first), isFalse);
+        continue;
+      }
+      final r = periodRange(p, first);
+      expect(r.end, DateTime.utc(2026, 2, 28), reason: p.name);
+    }
+    expect(periodRange(PeriodId.days7, first).start, DateTime.utc(2026, 2, 22));
+    expect(periodRange(PeriodId.lastMonth, first), DateRange(DateTime.utc(2026, 2, 1), DateTime.utc(2026, 2, 28)));
+    expect(periodRange(PeriodId.months24, first).start, DateTime.utc(2024, 3, 1));
+  });
+
+  test('Vorperiode 7 Tage und Kalendermonate', () {
+    final r = periodRange(PeriodId.days7, now);
+    expect(r.previous(), DateRange(DateTime.utc(2026, 8, 1), DateTime.utc(2026, 8, 7)));
+    expect(isCalendarMonthPeriod(PeriodId.days7), isFalse);
+    expect(isCalendarMonthPeriod(PeriodId.months12), isTrue);
   });
 }

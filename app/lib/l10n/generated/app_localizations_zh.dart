@@ -13,9 +13,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTitle => 'RevenueWatch';
 
   @override
-  String get tabCombined => '总计';
-
-  @override
   String get tabRevenueCat => 'RevenueCat';
 
   @override
@@ -76,11 +73,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String offlineAsOf(Object time) {
-    return '离线 – 截至 $time';
-  }
-
-  @override
   String get staleHint => '更新失败 – 正在显示上次保存的数据';
 
   @override
@@ -105,13 +97,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noData => '该时段没有数据';
 
   @override
-  String get noDataAvailable => '暂无数据';
-
-  @override
   String get periodLabel => '时段';
-
-  @override
-  String get metricLabel => '指标';
 
   @override
   String get resolutionLabel => '粒度';
@@ -270,56 +256,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String chartPoint(Object date, Object value) {
-    return '$date：$value';
-  }
-
-  @override
   String get exportCsv => '导出 CSV';
-
-  @override
-  String get tileGross => '总收入';
-
-  @override
-  String get tileNet => '净额（模型）';
-
-  @override
-  String get tileMrr => '当前 MRR';
-
-  @override
-  String get tileSubscriptions => '有效订阅';
-
-  @override
-  String get tileActiveCustomers => '活跃客户（28 天）';
-
-  @override
-  String get tileAdRevenue => '广告收入';
-
-  @override
-  String get tileEcpm => 'eCPM';
-
-  @override
-  String get tileImpressions => '展示次数';
-
-  @override
-  String tilePlatformSplit(Object android, Object ios) {
-    return 'Android $android · iOS $ios';
-  }
-
-  @override
-  String get tileTotal => '总收入';
-
-  @override
-  String get tileSubscriptionShare => '订阅';
-
-  @override
-  String get tileAdShare => '广告';
-
-  @override
-  String get tileAdSharePercent => '广告占比';
-
-  @override
-  String get tileChange => '较上一时段';
 
   @override
   String netModelLabel(Object fee, Object vat) {
@@ -374,12 +311,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get connectAdMobHint => '连接 AdMob 以计入广告收入';
-
-  @override
-  String get connectRcHint => '连接 RevenueCat 以计入订阅收入';
-
-  @override
   String currencyDiffers(Object adCurrency, Object rcCurrency) {
     return 'AdMob 金额为 $adCurrency，订阅为 $rcCurrency – 不计算总计。';
   }
@@ -392,12 +323,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get firstLoad => '正在首次加载您的数据 …';
-
-  @override
-  String get seriesSubscriptions => '订阅';
-
-  @override
-  String get seriesAds => '广告';
 
   @override
   String txCoverageComplete(Object time) {
@@ -525,9 +450,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get txExpiresAt => '到期时间';
 
   @override
-  String get txEvent => '事件';
-
-  @override
   String get txCountry => '国家/地区';
 
   @override
@@ -573,15 +495,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String txIndexAsOf(Object time) {
     return '索引截至 $time';
   }
-
-  @override
-  String get settingsConnections => '连接';
-
-  @override
-  String get settingsDisplay => '显示与计算';
-
-  @override
-  String get settingsPrivacy => '隐私与安全';
 
   @override
   String get settingsAbout => '关于';
@@ -649,9 +562,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reportCurrency => '报告货币';
-
-  @override
-  String get reportCurrencyHint => 'RevenueCat 数据将以此货币请求。更改后会重新加载。';
 
   @override
   String get admobConnectTitle => '连接 AdMob';
@@ -768,13 +678,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backgroundRefresh => '后台刷新';
 
   @override
-  String get backgroundRefreshDesc => '在系统允许时大约每小时一次';
-
-  @override
   String get appLock => '应用锁';
-
-  @override
-  String get appLockDesc => '需要面容 ID、指纹或设备密码';
 
   @override
   String get privacyPolicy => '隐私政策';
@@ -811,9 +715,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get adPrivacyOptions => '广告隐私选项';
-
-  @override
-  String get syncStatus => '同步状态';
 
   @override
   String get welcomeTitle => '一眼掌握所有应用收入';
@@ -878,15 +779,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedbackSubject => 'RevenueWatch 反馈';
 
   @override
-  String get csvDemoNote => '演示 – 合成数据';
-
-  @override
-  String get unitPercent => '百分比';
-
-  @override
-  String get unitCount => '数量';
-
-  @override
   String get networkError => '无法连接到服务器，请重试。';
 
   @override
@@ -931,9 +823,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rcSettingsTitle => 'RevenueCat';
 
   @override
-  String get statusLabel => '状态';
-
-  @override
   String get includedApps => '包含的应用';
 
   @override
@@ -971,6 +860,250 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get txReportAmount => '报告货币金额';
+
+  @override
+  String get appearance => '外观';
+
+  @override
+  String get appearanceSystem => '跟随系统';
+
+  @override
+  String get appearanceLight => '浅色';
+
+  @override
+  String get appearanceDark => '深色';
+
+  @override
+  String deltaUp(String value) {
+    return '增加 $value';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return '减少 $value';
+  }
+
+  @override
+  String deltaFlat(String value) {
+    return '无变化（$value）';
+  }
+
+  @override
+  String get deltaNoBase => '无对比值';
+
+  @override
+  String splitSemantics(String rc, String ad) {
+    return 'RevenueCat $rc，AdMob $ad';
+  }
+
+  @override
+  String get comparisonUnavailable => '无法对比';
+
+  @override
+  String get periodDays7 => '最近 7 天';
+
+  @override
+  String get tabOverview => '概览';
+
+  @override
+  String metaUpdated(String time) {
+    return '$time 已更新';
+  }
+
+  @override
+  String metaStale(String time) {
+    return '已过时 · 截至 $time';
+  }
+
+  @override
+  String metaOffline(String time) {
+    return '离线 · 截至 $time';
+  }
+
+  @override
+  String get metaUpdating => '正在更新 …';
+
+  @override
+  String get cardToday => '今天';
+
+  @override
+  String get cardYesterday => '昨天';
+
+  @override
+  String get cardThisMonth => '本月';
+
+  @override
+  String get cardThisYear => '今年';
+
+  @override
+  String get cmpSameWeekday => '较上周同日';
+
+  @override
+  String get cmpPrev7 => '较前7天';
+
+  @override
+  String get cmpPrevMonthSame => '较上月同期';
+
+  @override
+  String get cmpPrevMonth => '较前一个月';
+
+  @override
+  String get cmpPrevYearSame => '较去年同期';
+
+  @override
+  String get sectionPeriods => '时间段';
+
+  @override
+  String todayAsOf(String time) {
+    return '截至 $time';
+  }
+
+  @override
+  String otherCurrencyPurchases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '+ 其他货币购买 $count 笔');
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewInfoTitle => '关于这些数字';
+
+  @override
+  String todayTzShort(String tz) {
+    return 'AdMob 日期：$tz';
+  }
+
+  @override
+  String get kpiCurrent => '当前';
+
+  @override
+  String get windowLast28 => '最近 28 天';
+
+  @override
+  String get windowArpu30 => '30 天 ARPU';
+
+  @override
+  String get kpiLoadError => '无法加载';
+
+  @override
+  String get legendPeriod => '时间段';
+
+  @override
+  String get previousPeriod => '上一时间段';
+
+  @override
+  String get statSum => '合计';
+
+  @override
+  String statAverage(String unit) {
+    return '每$unit平均';
+  }
+
+  @override
+  String get statMax => '最大值';
+
+  @override
+  String get statMin => '最小值';
+
+  @override
+  String get statLast => '最新值';
+
+  @override
+  String get basisLabel => '口径';
+
+  @override
+  String get filterLabel => '筛选';
+
+  @override
+  String get compareLabel => '对比';
+
+  @override
+  String get filterAllProducts => '所有产品';
+
+  @override
+  String filterChipValue(String name, String value) {
+    return '$name：$value';
+  }
+
+  @override
+  String relMinutes(int n) {
+    return '$n 分钟前';
+  }
+
+  @override
+  String relHours(int n) {
+    return '$n 小时前';
+  }
+
+  @override
+  String relDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 天前');
+    return '$_temp0';
+  }
+
+  @override
+  String get txFilterStatus => '状态';
+
+  @override
+  String get filterAllStatuses => '所有状态';
+
+  @override
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  ) {
+    return '$product，$amount，$status，$type，$store，国家 $country，$time';
+  }
+
+  @override
+  String get tabAnalysis => '分析';
+
+  @override
+  String adTodayProvisional(String tz) {
+    return '暂定 · 账户时间 $tz';
+  }
+
+  @override
+  String get metricClicks => '点击次数';
+
+  @override
+  String get metricMatched => '匹配的请求';
+
+  @override
+  String get metricCpc => 'CPC';
+
+  @override
+  String get sectionByApp => '按应用';
+
+  @override
+  String get filterApp => '应用';
+
+  @override
+  String get filterPlatform => '平台';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String appShareSemantics(String app, String amount, String share) {
+    return '$app：$amount，占收入 $share';
+  }
+
+  @override
+  String get settingsDataSources => '数据源';
+
+  @override
+  String get settingsPresentation => '显示';
+
+  @override
+  String get settingsSecurity => '安全';
+
+  @override
+  String get settingsData => '数据';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -981,9 +1114,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get appTitle => 'RevenueWatch';
 
   @override
-  String get tabCombined => '总计';
-
-  @override
   String get tabRevenueCat => 'RevenueCat';
 
   @override
@@ -1044,11 +1174,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String offlineAsOf(Object time) {
-    return '离线 – 截至 $time';
-  }
-
-  @override
   String get staleHint => '更新失败 – 正在显示上次保存的数据';
 
   @override
@@ -1073,13 +1198,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get noData => '该时段没有数据';
 
   @override
-  String get noDataAvailable => '暂无数据';
-
-  @override
   String get periodLabel => '时段';
-
-  @override
-  String get metricLabel => '指标';
 
   @override
   String get resolutionLabel => '粒度';
@@ -1238,56 +1357,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String chartPoint(Object date, Object value) {
-    return '$date：$value';
-  }
-
-  @override
   String get exportCsv => '导出 CSV';
-
-  @override
-  String get tileGross => '总收入';
-
-  @override
-  String get tileNet => '净额（模型）';
-
-  @override
-  String get tileMrr => '当前 MRR';
-
-  @override
-  String get tileSubscriptions => '有效订阅';
-
-  @override
-  String get tileActiveCustomers => '活跃客户（28 天）';
-
-  @override
-  String get tileAdRevenue => '广告收入';
-
-  @override
-  String get tileEcpm => 'eCPM';
-
-  @override
-  String get tileImpressions => '展示次数';
-
-  @override
-  String tilePlatformSplit(Object android, Object ios) {
-    return 'Android $android · iOS $ios';
-  }
-
-  @override
-  String get tileTotal => '总收入';
-
-  @override
-  String get tileSubscriptionShare => '订阅';
-
-  @override
-  String get tileAdShare => '广告';
-
-  @override
-  String get tileAdSharePercent => '广告占比';
-
-  @override
-  String get tileChange => '较上一时段';
 
   @override
   String netModelLabel(Object fee, Object vat) {
@@ -1342,12 +1412,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get connectAdMobHint => '连接 AdMob 以计入广告收入';
-
-  @override
-  String get connectRcHint => '连接 RevenueCat 以计入订阅收入';
-
-  @override
   String currencyDiffers(Object adCurrency, Object rcCurrency) {
     return 'AdMob 金额为 $adCurrency，订阅为 $rcCurrency – 不计算总计。';
   }
@@ -1360,12 +1424,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get firstLoad => '正在首次加载您的数据 …';
-
-  @override
-  String get seriesSubscriptions => '订阅';
-
-  @override
-  String get seriesAds => '广告';
 
   @override
   String txCoverageComplete(Object time) {
@@ -1493,9 +1551,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get txExpiresAt => '到期时间';
 
   @override
-  String get txEvent => '事件';
-
-  @override
   String get txCountry => '国家/地区';
 
   @override
@@ -1541,15 +1596,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String txIndexAsOf(Object time) {
     return '索引截至 $time';
   }
-
-  @override
-  String get settingsConnections => '连接';
-
-  @override
-  String get settingsDisplay => '显示与计算';
-
-  @override
-  String get settingsPrivacy => '隐私与安全';
 
   @override
   String get settingsAbout => '关于';
@@ -1617,9 +1663,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get reportCurrency => '报告货币';
-
-  @override
-  String get reportCurrencyHint => 'RevenueCat 数据将以此货币请求。更改后会重新加载。';
 
   @override
   String get admobConnectTitle => '连接 AdMob';
@@ -1736,13 +1779,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get backgroundRefresh => '后台刷新';
 
   @override
-  String get backgroundRefreshDesc => '在系统允许时大约每小时一次';
-
-  @override
   String get appLock => '应用锁';
-
-  @override
-  String get appLockDesc => '需要面容 ID、指纹或设备密码';
 
   @override
   String get privacyPolicy => '隐私政策';
@@ -1779,9 +1816,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get adPrivacyOptions => '广告隐私选项';
-
-  @override
-  String get syncStatus => '同步状态';
 
   @override
   String get welcomeTitle => '一眼掌握所有应用收入';
@@ -1846,15 +1880,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get feedbackSubject => 'RevenueWatch 反馈';
 
   @override
-  String get csvDemoNote => '演示 – 合成数据';
-
-  @override
-  String get unitPercent => '百分比';
-
-  @override
-  String get unitCount => '数量';
-
-  @override
   String get networkError => '无法连接到服务器，请重试。';
 
   @override
@@ -1899,9 +1924,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get rcSettingsTitle => 'RevenueCat';
 
   @override
-  String get statusLabel => '状态';
-
-  @override
   String get includedApps => '包含的应用';
 
   @override
@@ -1939,4 +1961,248 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get txReportAmount => '报告货币金额';
+
+  @override
+  String get appearance => '外观';
+
+  @override
+  String get appearanceSystem => '跟随系统';
+
+  @override
+  String get appearanceLight => '浅色';
+
+  @override
+  String get appearanceDark => '深色';
+
+  @override
+  String deltaUp(String value) {
+    return '增加 $value';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return '减少 $value';
+  }
+
+  @override
+  String deltaFlat(String value) {
+    return '无变化（$value）';
+  }
+
+  @override
+  String get deltaNoBase => '无对比值';
+
+  @override
+  String splitSemantics(String rc, String ad) {
+    return 'RevenueCat $rc，AdMob $ad';
+  }
+
+  @override
+  String get comparisonUnavailable => '无法对比';
+
+  @override
+  String get periodDays7 => '最近 7 天';
+
+  @override
+  String get tabOverview => '概览';
+
+  @override
+  String metaUpdated(String time) {
+    return '$time 已更新';
+  }
+
+  @override
+  String metaStale(String time) {
+    return '已过时 · 截至 $time';
+  }
+
+  @override
+  String metaOffline(String time) {
+    return '离线 · 截至 $time';
+  }
+
+  @override
+  String get metaUpdating => '正在更新 …';
+
+  @override
+  String get cardToday => '今天';
+
+  @override
+  String get cardYesterday => '昨天';
+
+  @override
+  String get cardThisMonth => '本月';
+
+  @override
+  String get cardThisYear => '今年';
+
+  @override
+  String get cmpSameWeekday => '较上周同日';
+
+  @override
+  String get cmpPrev7 => '较前7天';
+
+  @override
+  String get cmpPrevMonthSame => '较上月同期';
+
+  @override
+  String get cmpPrevMonth => '较前一个月';
+
+  @override
+  String get cmpPrevYearSame => '较去年同期';
+
+  @override
+  String get sectionPeriods => '时间段';
+
+  @override
+  String todayAsOf(String time) {
+    return '截至 $time';
+  }
+
+  @override
+  String otherCurrencyPurchases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '+ 其他货币购买 $count 笔');
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewInfoTitle => '关于这些数字';
+
+  @override
+  String todayTzShort(String tz) {
+    return 'AdMob 日期：$tz';
+  }
+
+  @override
+  String get kpiCurrent => '当前';
+
+  @override
+  String get windowLast28 => '最近 28 天';
+
+  @override
+  String get windowArpu30 => '30 天 ARPU';
+
+  @override
+  String get kpiLoadError => '无法加载';
+
+  @override
+  String get legendPeriod => '时间段';
+
+  @override
+  String get previousPeriod => '上一时间段';
+
+  @override
+  String get statSum => '合计';
+
+  @override
+  String statAverage(String unit) {
+    return '每$unit平均';
+  }
+
+  @override
+  String get statMax => '最大值';
+
+  @override
+  String get statMin => '最小值';
+
+  @override
+  String get statLast => '最新值';
+
+  @override
+  String get basisLabel => '口径';
+
+  @override
+  String get filterLabel => '筛选';
+
+  @override
+  String get compareLabel => '对比';
+
+  @override
+  String get filterAllProducts => '所有产品';
+
+  @override
+  String filterChipValue(String name, String value) {
+    return '$name：$value';
+  }
+
+  @override
+  String relMinutes(int n) {
+    return '$n 分钟前';
+  }
+
+  @override
+  String relHours(int n) {
+    return '$n 小时前';
+  }
+
+  @override
+  String relDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 天前');
+    return '$_temp0';
+  }
+
+  @override
+  String get txFilterStatus => '状态';
+
+  @override
+  String get filterAllStatuses => '所有状态';
+
+  @override
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  ) {
+    return '$product，$amount，$status，$type，$store，国家 $country，$time';
+  }
+
+  @override
+  String get tabAnalysis => '分析';
+
+  @override
+  String adTodayProvisional(String tz) {
+    return '暂定 · 账户时间 $tz';
+  }
+
+  @override
+  String get metricClicks => '点击次数';
+
+  @override
+  String get metricMatched => '匹配的请求';
+
+  @override
+  String get metricCpc => 'CPC';
+
+  @override
+  String get sectionByApp => '按应用';
+
+  @override
+  String get filterApp => '应用';
+
+  @override
+  String get filterPlatform => '平台';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String appShareSemantics(String app, String amount, String share) {
+    return '$app：$amount，占收入 $share';
+  }
+
+  @override
+  String get settingsDataSources => '数据源';
+
+  @override
+  String get settingsPresentation => '显示';
+
+  @override
+  String get settingsSecurity => '安全';
+
+  @override
+  String get settingsData => '数据';
 }

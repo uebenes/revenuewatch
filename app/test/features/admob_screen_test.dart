@@ -8,7 +8,10 @@ import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/domain/ad_analysis.dart';
+import 'package:revenuewatch/domain/metrics.dart';
 import 'package:revenuewatch/domain/periods.dart';
+import 'package:revenuewatch/features/admob/admob_analysis.dart';
 import 'package:revenuewatch/features/admob/admob_screen.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
@@ -29,7 +32,14 @@ void main() {
   tearDown(() => db.close());
 
   /// Zwei Apps (Android ausgewählt, iOS nicht) mit Tageswerten im Juli.
-  Future<void> seed(WidgetTester t, {bool backfillDone = true, String? cursor, String? oldest}) => t.runAsync(() async {
+  Future<void> seed(
+    WidgetTester t, {
+    bool backfillDone = true,
+    String? cursor,
+    String? oldest,
+    bool bothSelected = false,
+    int clicks = 10,
+  }) => t.runAsync(() async {
     await db
         .into(db.admobApps)
         .insert(AdmobAppsCompanion.insert(publisher: 'pub-1', appId: androidApp, name: 'Alpha', platform: 'Android'));
@@ -41,7 +51,7 @@ void main() {
             appId: iosApp,
             name: 'Beta',
             platform: 'iOS',
-            selected: const Value(false),
+            selected: Value(bothSelected),
           ),
         );
     for (final d in daysIn(DateRange(DateTime.utc(2026, 7, 1), DateTime.utc(2026, 7, 31)))) {
@@ -59,7 +69,7 @@ void main() {
                 impressions: const Value(1000),
                 requests: const Value(2000),
                 matched: const Value(1500),
-                clicks: const Value(10),
+                clicks: Value(clicks),
                 fetchedAt: 0,
               ),
             );
@@ -81,7 +91,11 @@ void main() {
         );
   });
 
-  Future<ProviderContainer> pump(WidgetTester t, {Resolution resolution = Resolution.day}) async {
+  Future<ProviderContainer> pump(
+    WidgetTester t, {
+    Resolution resolution = Resolution.day,
+    AdView view = AdView.analysis,
+  }) async {
     await t.binding.setSurfaceSize(const Size(420, 1600));
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(
@@ -93,13 +107,13 @@ void main() {
           adMobAuthProvider.overrideWithValue(FakeAuth()),
           initialSettingsProvider.overrideWithValue(
             AppSettings(
-              area: AppArea.adMob,
               adMob: const AdMobConnection(publisherId: 'pub-1', currency: 'EUR', timeZone: 'Europe/Berlin'),
               adMobStatus: SourceStatus.connected,
-              selections: {
-                ...defaultSelections,
-                AppArea.adMob: AreaSelection(metric: 'revenue', period: PeriodId.lastMonth, resolution: resolution),
-              },
+              nav: NavState(
+                area: AppArea.adMob,
+                adView: view,
+                adAnalysis: AdAnalysisSelection(period: PeriodId.lastMonth, resolution: resolution),
+              ),
             ),
           ),
         ],
@@ -110,31 +124,122 @@ void main() {
     return ProviderScope.containerOf(t.element(find.byType(RevenueWatchApp)));
   }
 
-  testWidgets('Kacheln nur ausgewählte Apps, Plattformaufteilung, Umfang, Zeitzone', (t) async {
+  String textOf(WidgetTester t, String key, {Finder? within}) => t
+      .widget<Text>(
+        within == null ? find.byKey(ValueKey(key)) : find.descendant(of: within, matching: find.byKey(ValueKey(key))),
+      )
+      .data!;
+
+  testWidgets('Übersicht: Heute vorläufig mit Kontozeit, Zeitraumkarten, Umfang', (t) async {
     await seed(t);
-    await pump(t);
-    expect(find.text('€62.00'), findsOneWidget); // 31 × 2 € nur Android
-    expect(find.text('Android €62.00 · iOS €0.00'), findsOneWidget);
-    expect(find.text('€2.00'), findsOneWidget); // eCPM = 62 / 31000 × 1000
-    expect(find.text('31,000'), findsOneWidget);
-    expect(find.text('1 of 2 apps'), findsOneWidget);
+    await pump(t, view: AdView.overview);
+    expect(textOf(t, 'ad-today-provisional'), 'Provisional · account time Europe/Berlin');
+    expect(textOf(t, 'ad-apps-included'), '1 of 2 apps');
+    // Letzter Monat (Juli) nur mit der ausgewählten Android-App: 31 × 2 €.
+    expect(textOf(t, 'period-value', within: find.byKey(const ValueKey('ad-period-lastMonth'))), '€62.00');
     expect(find.text('Report days in Europe/Berlin'), findsOneWidget);
-    expect(t.widget<RevenueChart>(find.byType(RevenueChart)).points, hasLength(31));
     expect(http.requests, isEmpty); // frisch: kein Abruf
   });
 
-  testWidgets('Auflösungs- und App-Auswahlwechsel ohne API-Aufruf', (t) async {
+  testWidgets('Detail-Sheet: alle Kennzahlen inkl. CPC und App-Aufteilung', (t) async {
+    await seed(t, bothSelected: true);
+    await pump(t, view: AdView.overview);
+    await t.ensureVisible(find.byKey(const ValueKey('ad-period-lastMonth')));
+    await t.tap(find.byKey(const ValueKey('ad-period-lastMonth')));
+    await t.pumpAndSettle();
+    final sheet = find.byKey(const ValueKey('ad-sheet'));
+    expect(sheet, findsOneWidget);
+    expect(textOf(t, 'ad-stat-revenue'), '€124.00');
+    expect(textOf(t, 'ad-stat-ecpm'), '€2.00'); // 124 / 62.000 × 1000
+    expect(textOf(t, 'ad-stat-requests'), '124,000');
+    expect(textOf(t, 'ad-stat-matched'), '93,000');
+    expect(textOf(t, 'ad-stat-clicks'), '620');
+    expect(textOf(t, 'ad-stat-cpc'), '€0.20'); // 124 / 620
+    expect(textOf(t, 'ad-stat-matchRate'), '75%');
+    expect(find.byKey(const ValueKey('ad-share-$androidApp')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ad-share-$iosApp')), findsOneWidget);
+    expect(t.widgetList<Text>(find.byKey(const ValueKey('ad-share-pct'))).map((w) => w.data), ['50%', '50%']);
+  });
+
+  testWidgets('Detail-Sheet: 0 Klicks → CPC unbekannt', (t) async {
+    await seed(t, clicks: 0);
+    await pump(t, view: AdView.overview);
+    await t.ensureVisible(find.byKey(const ValueKey('ad-period-lastMonth')));
+    await t.tap(find.byKey(const ValueKey('ad-period-lastMonth')));
+    await t.pumpAndSettle();
+    expect(textOf(t, 'ad-stat-cpc'), 'unknown');
+  });
+
+  testWidgets('Analyse: gewichtete Quoten im Kopf ohne Delta, Filter ohne Abruf, Anteile 100 %', (t) async {
+    await seed(t, bothSelected: true);
+    await pump(t);
+    expect(textOf(t, 'ad-head'), '€124.00');
+    expect(t.widget<RevenueChart>(find.byKey(const ValueKey('ad-chart'))).points, hasLength(31));
+    // Keine Plattform-Einnahmen als Kennzahl (über den Plattformfilter).
+    expect(find.byKey(const ValueKey('ad-metric-androidRevenue')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('ad-metric-ecpm')));
+    await settle(t);
+    expect(textOf(t, 'ad-head'), '€2.00'); // Summe Einnahmen / Summe Impressionen × 1000
+    await t.ensureVisible(find.byKey(const ValueKey('ad-metric-matchRate')));
+    await t.tap(find.byKey(const ValueKey('ad-metric-matchRate')));
+    await settle(t);
+    expect(textOf(t, 'ad-head'), '75%');
+    expect(find.byKey(const ValueKey('ad-head-delta')), findsNothing);
+    await t.ensureVisible(find.byKey(const ValueKey('ad-metric-revenue')));
+    await t.tap(find.byKey(const ValueKey('ad-metric-revenue')));
+    await settle(t);
+    // Plattform iOS: nur die iOS-App, ohne Anfrage an AdMob.
+    await t.ensureVisible(find.byKey(const ValueKey('inline-AdPlatformFilter.ios')));
+    await t.tap(find.byKey(const ValueKey('inline-AdPlatformFilter.ios')));
+    await settle(t);
+    expect(textOf(t, 'ad-head'), '€62.00');
+    await t.tap(find.byKey(const ValueKey('inline-AdPlatformFilter.all')));
+    await settle(t);
+    // App-Filter: nur die Android-App.
+    await t.ensureVisible(find.byKey(const ValueKey('ad-app-$androidApp')));
+    await t.tap(find.byKey(const ValueKey('ad-app-$androidApp')));
+    await settle(t);
+    expect(textOf(t, 'ad-head'), '€62.00');
+    // Nach App: beide Apps, Anteile zusammen 100 %.
+    expect(t.widgetList<Text>(find.byKey(const ValueKey('ad-share-pct'))).map((w) => w.data), ['50%', '50%']);
+    expect(http.requests, isEmpty);
+  });
+
+  testWidgets('Analyse: nicht ausgewählte App fehlt im App-Filter; Auswahlwechsel ohne Abruf', (t) async {
     await seed(t);
     final c = await pump(t);
-    await t.tap(find.text('Month'));
+    expect(find.byKey(const ValueKey('ad-app-$iosApp')), findsNothing);
+    expect(textOf(t, 'ad-head'), '€62.00');
+    await t.ensureVisible(find.byKey(const ValueKey('inline-Resolution.month')));
+    await t.tap(find.byKey(const ValueKey('inline-Resolution.month')));
     await settle(t);
-    expect(t.widget<RevenueChart>(find.byType(RevenueChart)).points, hasLength(1));
+    expect(t.widget<RevenueChart>(find.byKey(const ValueKey('ad-chart'))).points, hasLength(1));
     await t.runAsync(() => c.read(adMobRepositoryProvider)!.setSelection({androidApp, iosApp}));
     c.read(dataVersionProvider.notifier).bump();
     await settle(t);
-    expect(find.text('€124.00'), findsOneWidget);
-    expect(find.text('2 of 2 apps'), findsOneWidget);
+    expect(textOf(t, 'ad-head'), '€124.00');
+    expect(textOf(t, 'ad-apps-included'), '2 of 2 apps');
     expect(http.requests, isEmpty);
+  });
+
+  test('CPC: Einnahmen / Klicks, 0 Klicks unbekannt; CSV-Basis mit Filter', () {
+    expect(adCpc(const AdCounts(earningsMicros: 3000000, clicks: 12)), 0.25);
+    expect(adCpc(const AdCounts(earningsMicros: 3000000)), isNull);
+    expect(adCsvBasis(null, AdPlatformFilter.all), 'admob_estimated');
+    expect(adCsvBasis('app1', AdPlatformFilter.ios), 'admob_estimated; filter app=app1 platform=ios');
+  });
+
+  test('Anteile nach App ergeben 100 %', () {
+    final d = DateTime.utc(2026, 7, 1);
+    final rows = [
+      AdRow(d, 'a', 'ANDROID', const AdCounts(earningsMicros: 1000000)),
+      AdRow(d, 'b', 'IOS', const AdCounts(earningsMicros: 2000000)),
+      AdRow(d, 'c', 'IOS', const AdCounts(earningsMicros: 0)),
+    ];
+    final s = appShares(['a', 'b', 'c'], rows, DateRange(d, d));
+    expect(s.map((x) => x.share!).fold<double>(0, (a, b) => a + b), closeTo(1, 1e-9));
+    expect(s[1].earnings, 2.0);
+    expect(appShares(['a'], const [], DateRange(d, d)).single.share, isNull);
   });
 
   testWidgets('Backfill-Fortschritt und nicht verfügbare Historie', (t) async {

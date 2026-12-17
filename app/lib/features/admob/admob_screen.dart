@@ -12,20 +12,18 @@ import '../../app/sync_policy.dart';
 import '../../app/settings.dart';
 import '../../core/errors.dart';
 import '../../core/theme.dart';
-import '../../domain/metrics.dart';
 import '../../domain/periods.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/repositories.dart';
 import '../../sources/admob/admob_sync.dart';
-import '../charts/csv_export.dart';
-import '../charts/revenue_chart.dart';
-import '../common/area_widgets.dart';
 import '../common/common_widgets.dart';
-import '../common/data_stand.dart';
-import '../common/labels.dart';
+import '../common/header.dart';
+import '../common/rw_icons.dart';
 import '../connections/connectors.dart';
 import '../settings/connection_pages.dart';
 import '../rating/rating_service.dart';
+import 'admob_analysis.dart';
+import 'admob_overview.dart';
 
 /// Frische-Grenze für AdMob (data-sync).
 
@@ -47,7 +45,6 @@ class AdMobScreen extends ConsumerStatefulWidget {
 
 class _AdMobScreenState extends ConsumerState<AdMobScreen> {
   AdMobSnapshot? _snap;
-  bool _loading = false;
   bool _backfilling = false;
   ProviderSubscription<Object?>? _sub;
   ProviderSubscription<Object?>? _dataSub;
@@ -90,7 +87,6 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
     final last = _snap?.lastOk;
     final now = ref.read(clockProvider).now();
     if (isStale(last, now, adMobFreshness, force: force)) {
-      setState(() => _loading = true);
       final rating = ref.read(ratingServiceProvider);
       try {
         await ref.read(syncStatusProvider.notifier).track(DataSource.adMob, repo.refresh);
@@ -103,7 +99,6 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
         rating.sessionError();
       }
       if (!mounted) return;
-      setState(() => _loading = false);
       await _read();
     }
     await _backfill();
@@ -149,102 +144,45 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final f = formattersOf(context);
     final s = ref.watch(settingsProvider);
-    final sel = ref.watch(selectionProvider(AppArea.adMob));
-    final controller = ref.read(settingsProvider.notifier);
-    void select(AreaSelection n) => controller.setSelection(AppArea.adMob, n);
+    final rw = context.rw;
+    final view = s.nav.adView;
     final snap = _snap;
     final now = ref.read(clockProvider).now();
+    // „Heute“ ist der Kontotag (Reporting-Zeitzone).
     final today = todayInZone(snap?.timeZone ?? s.adMob?.timeZone, now);
-    final metric = AdMetric.values.asNameMap()[sel.metric] ?? AdMetric.revenue;
-    final unit = adMetricUnit(metric);
-    final period = isPeriodAvailable(sel.period, today) ? sel.period : PeriodId.lastMonth;
-    // Zeitraum in der Konto-Zeitzone: „heute“ ist der Kontotag.
-    final range = periodRange(period, today);
     final currency = snap?.currency ?? s.reportCurrency;
 
-    String fmt(double? v, MetricUnit u) => f.metric(v, u, currencyCode: currency, unknown: l.unknownValue);
-
-    if (snap == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    // Kacheln
-    final sum = summarizeAdDays(snap.days, range);
-    final c = sum.counts;
-    final tiles = [
-      MetricTile(
-        label: l.tileAdRevenue,
-        value: fmt(c?.earnings, MetricUnit.currency),
-        sub: c == null
-            ? null
-            : l.tilePlatformSplit(
-                fmt(c.androidMicros / 1e6, MetricUnit.currency),
-                fmt(c.iosMicros / 1e6, MetricUnit.currency),
-              ),
-      ),
-      MetricTile(label: l.tileEcpm, value: fmt(c?.ecpm, MetricUnit.currency)),
-      MetricTile(label: l.tileImpressions, value: fmt(c?.impressions.toDouble(), MetricUnit.count)),
-    ];
-
-    // Kurve
-    final buckets = aggregateAdDays(
-      days: snap.days,
-      range: range,
-      resolution: sel.resolution,
-      provisionalDays: snap.provisional,
-    );
-    final points = [
-      for (final b in buckets)
-        ChartPoint(b.start, b.value(metric), provisional: b.provisional, incomplete: b.coveredDays < b.totalDays),
-    ];
-    final st = chartStats(points);
-    final name = l.adMetric(metric);
-    final labels = ChartLabels(
-      metric: name,
-      formatValue: (v) => fmt(v, unit),
-      formatAxis: (v) => unit == MetricUnit.currency
-          ? f.currency(v, currency, compact: true)
-          : unit == MetricUnit.percent
-          ? f.percent(v, fractionDigits: 0)
-          : f.compactNumber(v),
-      formatDate: (d) => sel.resolution == Resolution.month ? f.monthYear(d) : f.shortDate(d),
-      provisional: l.provisional,
-      incomplete: l.incomplete,
-      unknown: l.unknownValue,
-      summary: l.chartSummary(
-        metric: name,
-        start: f.date(range.start),
-        end: f.date(range.end),
-        min: fmt(st.min, unit),
-        max: fmt(st.max, unit),
-        last: fmt(st.last, unit),
+    final tabs = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: SegmentTabs<AdView>(
+        values: AdView.values,
+        labels: [l.tabOverview, l.tabAnalysis],
+        selected: view,
+        onChanged: (v) => ref.read(settingsProvider.notifier).setNav((n) => n.copyWith(adView: v)),
       ),
     );
+    if (snap == null) return Column(children: [tabs, const Spacer()]);
 
-    final oldest = snap.oldestData;
-    final percent = backfillPercent(snap, today);
-    final notes = <Widget>[
+    final leading = <Widget>[
       if (s.adMobStatus == SourceStatus.reauthRequired)
         StatusLine(
-          icon: Icons.key_off,
-          color: Palette.peach,
+          icon: RwIcons.linkOff,
+          color: rw.downText,
           text: l.admobReauth,
           action: TextButton(onPressed: () => openAdMobConnect(context), child: Text(l.reconnect)),
         ),
-      if (s.adMobStatus == SourceStatus.historical) StatusLine(icon: Icons.history, text: l.historicalBadge),
+      if (s.adMobStatus == SourceStatus.historical) StatusLine(icon: RwIcons.schedule, text: l.historicalBadge),
       if (snap.stale && snap.lastError != null)
         StatusLine(
-          icon: Icons.cloud_off,
-          color: Palette.peach,
+          icon: RwIcons.offline,
+          color: rw.text2,
           text: '${l.staleHint} · ${errorKindText(l, snap.lastError!)}',
         ),
-      StatusLine(icon: Icons.apps, text: l.appsIncluded(snap.selectedCount, snap.apps.length)),
       if (snap.hasUnacknowledgedApps && !s.demoMode)
         StatusLine(
-          icon: Icons.fiber_new_outlined,
-          color: Palette.mint,
+          icon: RwIcons.info,
+          color: rw.adText,
           text: l.newAppsHint,
           action: TextButton(
             onPressed: () =>
@@ -254,77 +192,46 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
             child: Text(l.includedApps),
           ),
         ),
-      DataStandLine(snap.lastOk),
+      if (!snap.backfillDone && !s.demoMode)
+        StatusLine(
+          key: const ValueKey('backfill-progress'),
+          icon: RwIcons.sync,
+          text: l.backfillProgress(backfillPercent(snap, today)),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        child: Text(
+          l.appsIncluded(snap.selectedCount, snap.apps.length),
+          key: const ValueKey('ad-apps-included'),
+          style: TextStyle(fontSize: 12.5, color: rw.text3),
+        ),
+      ),
+    ];
+    final footer = <Widget>[
+      const SizedBox(height: 14),
+      if (snap.timeZone != null) StatusLine(icon: RwIcons.schedule, text: l.admobTimezone(snap.timeZone!)),
+      StatusLine(icon: RwIcons.info, text: l.admobDelay),
+      if (snap.currencyMismatch) StatusLine(icon: RwIcons.currency, text: l.currencyMismatch(currency)),
     ];
 
-    return RefreshIndicator(
-      onRefresh: () => _load(force: true),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          ...notes,
-          const SizedBox(height: 8),
-          TileGrid(tiles: tiles),
-          const SizedBox(height: 16),
-          SelectionBar<AdMetric>(
-            metrics: [for (final m in AdMetric.values) MetricOption(m, l.adMetric(m), l.adMetricDesc(m))],
-            metric: metric,
-            onMetric: (m) => select(sel.copyWith(metric: m.name)),
-            period: period,
-            onPeriod: (p) => select(sel.copyWith(period: p)),
-            resolution: sel.resolution,
-            onResolution: (r) => select(sel.copyWith(resolution: r)),
-            rangeText: l.range(f.date(range.start), f.date(range.end)),
-            disabledPeriods: {
-              for (final p in PeriodId.values)
-                if (!isPeriodAvailable(p, today)) p,
-            },
-          ),
-          const SizedBox(height: 12),
-          ChartCard(
-            points: points,
-            labels: labels,
-            loading: _loading,
-            footer: [
-              if (snap.timeZone != null) StatusLine(icon: Icons.public, text: l.admobTimezone(snap.timeZone!)),
-              StatusLine(icon: Icons.hourglass_bottom, text: l.admobDelay),
-              if (snap.currencyMismatch) StatusLine(icon: Icons.currency_exchange, text: l.currencyMismatch(currency)),
-              if (!snap.backfillDone && !s.demoMode)
-                StatusLine(
-                  key: const ValueKey('backfill-progress'),
-                  icon: Icons.downloading,
-                  text: l.backfillProgress(percent),
-                ),
-              if (oldest != null && range.start.isBefore(oldest))
-                StatusLine(icon: Icons.block, text: l.historyUnavailable(f.date(oldest))),
-              if (points.any((p) => p.hasValue))
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    key: const ValueKey('export-csv'),
-                    onPressed: () {
-                      final demo = ref.read(demoModeProvider);
-                      shareCsv(
-                        context,
-                        fileName: csvFileName(area: 'admob', metricId: metric.name, range: range, demo: demo),
-                        csv: buildCsv(
-                          rows: [for (final p in points) CsvRow(p.date, p.value, provisional: p.provisional)],
-                          metricId: metric.name,
-                          unit: unit == MetricUnit.currency ? currency : unit.name,
-                          resolution: sel.resolution,
-                          basis: 'admob_estimated',
-                          demo: demo,
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.ios_share),
-                    label: Text(l.exportCsv),
-                  ),
-                ),
+    final body = view == AdView.overview
+        ? ListView(
+            key: const ValueKey('ad-overview'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            children: [
+              ...adOverviewChildren(context, snap: snap, today: today, currency: currency, leading: leading),
+              ...footer,
             ],
-          ),
-        ],
-      ),
+          )
+        : AdAnalysisView(snap: snap, today: today, currency: currency, leading: leading, footer: footer);
+
+    return Column(
+      children: [
+        tabs,
+        Expanded(
+          child: RefreshIndicator(onRefresh: () => _load(force: true), child: body),
+        ),
+      ],
     );
   }
 }

@@ -25,7 +25,7 @@ final _points = [
 
 Widget _host(Widget chart, {bool inList = false}) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: buildTheme(),
+  theme: buildTheme(Brightness.dark),
   builder: (context, child) => GlassBackground(child: child!),
   home: Scaffold(
     body: inList

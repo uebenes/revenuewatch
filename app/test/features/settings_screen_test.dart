@@ -189,7 +189,7 @@ void main() {
     expect(c.read(demoModeProvider), isTrue);
     expect(find.byKey(const ValueKey('demo-badge')), findsWidgets);
     // In jedem Bereich gekennzeichnet.
-    for (final tab in ['Total', 'RevenueCat', 'AdMob', 'Transactions', 'Settings']) {
+    for (final tab in ['Overview', 'RevenueCat', 'AdMob', 'Settings']) {
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
       await settle(t);
       expect(find.byKey(const ValueKey('demo-badge')).hitTestable(), findsOneWidget, reason: tab);

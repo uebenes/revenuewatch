@@ -94,7 +94,7 @@ Kampagnendaten).
      der Scope als „sensitive“ gilt; das ist für die spätere Veröffentlichung relevant.
    - Unter **Zielgruppe → Testnutzer** das Google-Konto eintragen, dem dein AdMob-Konto gehört.
 4. **OAuth-Clients** (Google Auth Platform → Clients → Client erstellen):
-   - **Android:** Paketname `dev.revenuewatch.revenuewatch`, SHA-1 der Signatur.
+   - **Android:** Paketname `org.smartdeer.revenuewatch`, SHA-1 der Signatur.
      Debug-Keystore dieses Rechners:
      `8C:F1:23:FA:0F:E3:29:84:2E:92:38:75:98:43:F5:03:BA:52:4C:99`
      (Release-Builds sind derzeit ebenfalls mit dem Debug-Schlüssel signiert. Sobald ein eigener
@@ -103,7 +103,7 @@ Kampagnendaten).
    - **Webanwendung:** ohne Weiterleitungs-URIs. Die Client-ID als `GOOGLE_SERVER_CLIENT_ID` in
      `app/.secrets/app.json` eintragen (google_sign_in 7 verlangt sie unter Android als
      `serverClientId`; ein Client-Secret wird **nicht** verwendet).
-   - **iOS** (erst für iOS-Builds nötig): Bundle-ID `dev.revenuewatch.revenuewatch`. Client-ID als
+   - **iOS** (erst für iOS-Builds nötig): Bundle-ID `org.smartdeer.revenuewatch`. Client-ID als
      `GOOGLE_IOS_CLIENT_ID`, umgekehrte Form als `GOOGLE_REVERSED_CLIENT_ID` (siehe oben).
 5. SHA-1 eines Keystores selbst ermitteln:
    `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`

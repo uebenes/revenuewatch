@@ -10,6 +10,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../sources/admob/admob_client.dart';
 import '../common/common_widgets.dart';
 import 'connectors.dart';
+import '../common/glass.dart';
 
 String adMobErrorText(AppLocalizations l, AdMobConnectError e) => switch (e) {
   AdMobConnectError.notConfigured => l.googleNotConfigured,
@@ -124,7 +125,7 @@ class _AdMobConnectPageState extends ConsumerState<AdMobConnectPage> {
         children: [
           if (error != null) ...[
             GlassCard(
-              child: StatusLine(icon: Icons.error_outline, color: Palette.peach, text: adMobErrorText(l, error)),
+              child: StatusLine(icon: Icons.error_outline, color: context.rw.text2, text: adMobErrorText(l, error)),
             ),
             const SizedBox(height: 16),
           ],
@@ -134,7 +135,7 @@ class _AdMobConnectPageState extends ConsumerState<AdMobConnectPage> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.lock_outline, color: Palette.mint),
+                    Icon(Icons.lock_outline, color: context.rw.text2),
                     const SizedBox(width: 12),
                     Expanded(child: Text(l.admobConnectBody, style: t.bodyMedium)),
                   ],
@@ -182,7 +183,7 @@ class _AdMobConnectPageState extends ConsumerState<AdMobConnectPage> {
                 onChanged: _busy ? null : (s) => setState(() => _selected = s),
               ),
               if (_selected.isEmpty)
-                StatusLine(icon: Icons.warning_amber, color: Palette.peach, text: l.admobMinOneApp),
+                StatusLine(icon: Icons.warning_amber, color: context.rw.text2, text: l.admobMinOneApp),
               const SizedBox(height: 16),
               FilledButton(
                 key: const ValueKey('admob-complete'),
@@ -235,10 +236,10 @@ class AdMobAppChecklist extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Palette.mint.withValues(alpha: 0.16),
+                      color: context.rw.upText.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(l.newBadge, style: const TextStyle(color: Palette.mint, fontSize: 12)),
+                    child: Text(l.newBadge, style: TextStyle(color: context.rw.upText, fontSize: 12)),
                   ),
                 ],
               ],

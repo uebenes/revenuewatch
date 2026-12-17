@@ -1,0 +1,65 @@
+/// RevenueCat-Abrufe der neuen Seiten: Ladeplan mit Sync-Status,
+/// Reauth-Markierung bei Autorisierungsfehlern und Bewertungs-Signalen.
+library;
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/connectivity.dart';
+import '../../app/providers.dart';
+import '../../app/sync_status.dart';
+import '../../core/errors.dart';
+import '../../domain/load_plan.dart';
+import '../../repositories/rc_loader.dart';
+import '../connections/connectors.dart';
+import '../rating/rating_service.dart';
+
+/// Liest [plan] aus dem Cache und ruft veraltete Reihen ab, sofern die
+/// Verbindung nutzbar und das Gerät online ist. [onCached] erhält zuerst den
+/// Cache-Stand (sofortige Anzeige).
+Future<List<RcFetchOutcome>> loadRcPlan(
+  WidgetRef ref,
+  List<RcFetch> plan, {
+  bool force = false,
+  void Function(List<RcFetchOutcome>)? onCached,
+}) async {
+  final repo = ref.read(revenueCatRepositoryProvider);
+  if (repo == null) return const [];
+  final s = ref.read(settingsProvider);
+  final now = ref.read(clockProvider).now();
+  final cached = await runRcPlan(repo, plan, now: now, allowFetch: false);
+  onCached?.call(cached);
+  if (!s.rcUsable || !ref.isOnline) return cached;
+  final tracker = ref.read(syncStatusProvider.notifier);
+  Future<List<RcFetchOutcome>> run() => runRcPlan(repo, plan, now: now, force: force);
+  // Ein Plan = ein protokollierter Abruf; Fehler einzelner Reihen bleiben je
+  // Reihe erhalten (unabhängige Karten), der erste wird protokolliert.
+  late List<RcFetchOutcome> out;
+  if (s.demoMode || plan.isEmpty) {
+    out = await run();
+  } else {
+    try {
+      await tracker.track(DataSource.revenueCat, () async {
+        out = await run();
+        final first = out.map((o) => o.error).whereType<SourceException>().firstOrNull;
+        if (first != null) throw first;
+      });
+    } on SourceException {
+      // bereits je Reihe in [out]
+    }
+  }
+  final errors = out.map((o) => o.error).whereType<SourceException>().toList();
+  if (!s.demoMode) {
+    if (errors.any((e) => e.isAuthorization)) await ref.read(rcConnectorProvider).markReauthRequired();
+    final rating = ref.read(ratingServiceProvider);
+    final fetched = out.any((o) => o.snapshot?.fetchedAt != null && !o.snapshot!.fetchedAt.isBefore(now));
+    if (errors.isNotEmpty) {
+      rating.sessionError();
+    } else if (fetched) {
+      await rating.realFetchSucceeded();
+      if (force) unawaited(rating.positiveMoment());
+    }
+  }
+  return out;
+}

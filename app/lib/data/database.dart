@@ -19,8 +19,11 @@ class RcChartPoints extends Table {
   BoolColumn get incomplete => boolean().withDefault(const Constant(false))();
   IntColumn get fetchedAt => integer()(); // ms seit Epoch
 
+  /// Filter als kanonisch sortiertes JSON; '' = ungefiltert (Schema v2).
+  TextColumn get filterKey => text().withDefault(const Constant(''))();
+
   @override
-  Set<Column<Object>> get primaryKey => {project, chart, resolution, currency, date};
+  Set<Column<Object>> get primaryKey => {project, chart, resolution, currency, filterKey, date};
 }
 
 /// Metadaten je abgerufenem Kurvenausschnitt (Stand, Abdeckung, Ausschlüsse).
@@ -33,9 +36,38 @@ class RcChartFetches extends Table {
   TextColumn get rangeEnd => text()();
   IntColumn get excluded => integer().withDefault(const Constant(0))();
   IntColumn get fetchedAt => integer()();
+  TextColumn get filterKey => text().withDefault(const Constant(''))();
 
   @override
-  Set<Column<Object>> get primaryKey => {project, chart, resolution, currency, rangeStart, rangeEnd};
+  Set<Column<Object>> get primaryKey => {project, chart, resolution, currency, filterKey, rangeStart, rangeEnd};
+}
+
+/// Heutiger, unvollständiger Umsatzpunkt (`realtime`), getrennt von den
+/// Kurven, damit unvollständige Punkte nie in `RcChartPoints` landen.
+@DataClassName('RcTodayRow')
+class RcToday extends Table {
+  @override
+  String get tableName => 'rc_today';
+
+  TextColumn get project => text()();
+  TextColumn get currency => text()();
+  TextColumn get date => text()(); // ISO-Datum (UTC)
+  RealColumn get value => real().nullable()();
+  IntColumn get fetchedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project, currency};
+}
+
+/// Filter-Optionen je Projekt und Chart (`/charts/{name}/options`), 24 h gültig.
+class RcChartOptions extends Table {
+  TextColumn get project => text()();
+  TextColumn get chart => text()();
+  TextColumn get json => text()();
+  IntColumn get fetchedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project, chart};
 }
 
 /// Übersicht aus `/metrics/overview` (Kacheln), getrennt von Kurven.
@@ -181,6 +213,8 @@ class Settings extends Table {
     RcChartPoints,
     RcChartFetches,
     RcOverview,
+    RcToday,
+    RcChartOptions,
     RcTransactions,
     RcTxDetails,
     RcSyncState,
@@ -198,18 +232,19 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'revenuewatch'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      // Cache-Tabellen dürfen verworfen werden, Einstellungen bleiben erhalten
-      // (local-cache: Schema-Migration ohne Datenverlust bei Präferenzen).
-      for (final table in allTables) {
-        if (table is Settings) continue;
-        await m.deleteTable(table.actualTableName);
-        await m.createTable(table);
+      // local-cache: Migration ohne Datenverlust.
+      if (from < 2) {
+        // v2: Filterdimension im Kurven-Cache, Heute-Wert, Filter-Optionen.
+        await m.alterTable(TableMigration(rcChartPoints, newColumns: [rcChartPoints.filterKey]));
+        await m.alterTable(TableMigration(rcChartFetches, newColumns: [rcChartFetches.filterKey]));
+        await m.createTable(rcToday);
+        await m.createTable(rcChartOptions);
       }
     },
     beforeOpen: (details) async {
@@ -237,6 +272,8 @@ class AppDatabase extends _$AppDatabase {
       rcChartPoints,
       rcChartFetches,
       rcOverview,
+      rcToday,
+      rcChartOptions,
       rcTransactions,
       rcTxDetails,
       rcSyncState,
@@ -249,6 +286,8 @@ class AppDatabase extends _$AppDatabase {
     await delete(rcChartPoints).go();
     await delete(rcChartFetches).go();
     await delete(rcOverview).go();
+    await delete(rcToday).go();
+    await delete(rcChartOptions).go();
   });
 
   Future<void> clearAdMob() => transaction(() async {

@@ -10,6 +10,7 @@ import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/data/tx_dao.dart';
 import 'package:revenuewatch/domain/transactions.dart';
 import 'package:revenuewatch/features/transactions/transactions_screen.dart';
+import 'package:revenuewatch/l10n/generated/app_localizations.dart';
 
 import '../helpers/fake_http.dart';
 
@@ -83,7 +84,7 @@ void main() {
           clockProvider.overrideWithValue(FakeClock(now)),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(
-              area: AppArea.transactions,
+              nav: NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
               rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
               // Historisch: Index lesbar, kein automatischer Sync.
               rcStatus: SourceStatus.historical,
@@ -96,26 +97,48 @@ void main() {
     await settle(t);
   }
 
-  testWidgets('Tagesgruppen (neueste zuerst, heute eingeschlossen), Zeilen, Abdeckung', (t) async {
+  Finder tile(String store, String id) => find.byKey(ValueKey('tx-${publicTxId(store, id)}'));
+  Text inTile(WidgetTester t, Finder tile, String key) =>
+      t.widget<Text>(find.descendant(of: tile, matching: find.byKey(ValueKey(key))));
+
+  Future<void> choose(WidgetTester t, String chip, String option) async {
+    await t.ensureVisible(find.byKey(ValueKey(chip)));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(ValueKey(chip)));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(ValueKey('tx-option-$option')));
+    await settle(t);
+  }
+
+  testWidgets('Tagesköpfe Heute/Gestern/Datum mit Anzahl und Summe, Zeilen, Abdeckung', (t) async {
+    final handle = t.ensureSemantics();
     await pump(t, [
       txRow('a', '2026-08-15'),
       txRow('b', '2026-08-14', type: TxType.initialPurchase, store: 'play_store', country: 'US'),
       txRow('c', '2026-08-14', type: TxType.unknown, store: 'stripe', status: TxStatus.refunded),
       txRow('d', '2026-08-13', currency: 'USD', country: 'US'),
     ]);
-    final headers = find.textContaining(RegExp(r'^Aug 1[345], 2026$'));
-    expect(t.widgetList<Text>(headers).map((w) => w.data), ['Aug 15, 2026', 'Aug 14, 2026', 'Aug 13, 2026']);
+    expect(t.widget<Text>(find.byKey(const ValueKey('tx-day-2026-08-15'))).data, 'Today');
+    expect(t.widget<Text>(find.byKey(const ValueKey('tx-day-2026-08-14'))).data, 'Yesterday');
+    expect(t.widget<Text>(find.byKey(const ValueKey('tx-day-2026-08-13'))).data, 'August 13');
     expect(find.text('2 payments · €19.98'), findsOneWidget);
     expect(find.text('1 payment · \$9.99'), findsOneWidget); // nur USD: keine 0,00 €
     expect(find.text('4 payments in total · €29.97 + \$9.99'), findsOneWidget);
-    // Ereignis mit Textlabel, unbekannt grau, Store neutral.
+    // Ereignis mit Textlabel, unbekannt grau, Store neutral mit geliefertem Namen.
     expect(find.text('First purchase'), findsOneWidget);
     expect(find.text('Unknown'), findsOneWidget);
-    expect(find.textContaining('stripe · DE · Refunded'), findsOneWidget);
+    expect(inTile(t, tile('stripe', 'c'), 'tx-subtitle').data, '1 day ago · stripe');
     expect(find.byIcon(Icons.storefront_outlined), findsOneWidget);
     expect(find.byIcon(Icons.android), findsOneWidget);
+    // Relative Zeit, Flagge, durchgestrichene Erstattung, Screenreader mit Land und Status.
+    expect(inTile(t, tile('app_store', 'a'), 'tx-subtitle').data, '2 h ago · App Store');
+    expect(inTile(t, tile('app_store', 'a'), 'tx-flag').data, '🇩🇪');
+    expect(inTile(t, tile('stripe', 'c'), 'tx-amount').style!.decoration, TextDecoration.lineThrough);
+    expect(inTile(t, tile('app_store', 'a'), 'tx-amount').style!.decoration, isNull);
+    expect(find.bySemanticsLabel(RegExp(r'Refunded.*country DE')), findsOneWidget);
     expect(find.text('History not fully checked yet – completing in the background'), findsOneWidget);
     expect(find.byKey(const ValueKey('tx-progress')), findsNothing); // historisch: kein Sync
+    handle.dispose();
   });
 
   testWidgets('Filter Land: Summen über alle gefilterten Zeilen, nicht nur geladene', (t) async {
@@ -124,23 +147,51 @@ void main() {
       txRow('us1', '2026-08-10', country: 'US'),
     ]);
     expect(find.text('61 payments in total · €609.39'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('tx-country')));
-    await t.pumpAndSettle();
-    await t.tap(find.text('DE').last);
-    await settle(t);
+    await choose(t, 'tx-filter-country', 'DE');
+    expect(find.text('Country: 🇩🇪 DE'), findsOneWidget); // aktiver Filter hervorgehoben
     expect(find.text('60 payments in total · €599.40'), findsOneWidget);
     // Liste lädt seitenweise (50), die Summen gelten trotzdem für alle 60.
     final more = find.byKey(const ValueKey('tx-more'));
     await t.scrollUntilVisible(more, 600, scrollable: find.byType(Scrollable).first);
     await t.tap(more);
     await settle(t);
-    await t.scrollUntilVisible(find.text('Aug 1, 2026'), 600, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(
+      find.byKey(const ValueKey('tx-day-2026-08-01')),
+      600,
+      scrollable: find.byType(Scrollable).first,
+    );
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('tx-more')), findsNothing);
   });
 
+  testWidgets('Filter Status = Erstattet und Produkt (nur vorhandene Produkte)', (t) async {
+    await pump(t, [
+      txRow('p1', '2026-08-14'),
+      txRow('r1', '2026-08-14', status: TxStatus.refunded),
+      txRow('x1', '2026-08-13', store: 'play_store'),
+    ]);
+    await choose(t, 'tx-filter-status', 'refunded');
+    expect(find.text('1 payment in total · €9.99'), findsOneWidget);
+    expect(tile('app_store', 'r1'), findsOneWidget);
+    expect(tile('app_store', 'p1'), findsNothing);
+    await choose(t, 'tx-filter-status', 'all');
+    expect(find.text('3 payments in total · €29.97'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('tx-filter-product')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('tx-filter-product')));
+    await t.pumpAndSettle();
+    // Auswahl: „Alle Produkte“ + die im Index vorhandenen.
+    expect(find.byKey(const ValueKey('tx-option-premium_monthly')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tx-option-demo.annual')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('tx-option-premium_monthly')));
+    await settle(t);
+    expect(find.text('3 payments in total · €29.97'), findsOneWidget);
+  });
+
   testWidgets('Suche nach Transaktions-ID', (t) async {
     await pump(t, [txRow('alpha1', '2026-08-14'), txRow('beta2', '2026-08-14')]);
+    await t.tap(find.byKey(const ValueKey('tx-search-toggle')));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const ValueKey('tx-search')), 'beta2');
     await t.pump(const Duration(milliseconds: 400));
     await settle(t);
@@ -152,6 +203,8 @@ void main() {
     await t.tap(find.byKey(ValueKey('tx-${publicTxId('app_store', 'a')}')));
     await settle(t);
     expect(find.text('Provider amounts (original currency)'), findsOneWidget);
+    // Exakter Zeitpunkt (Datum und Uhrzeit) im Kopf.
+    expect(t.widget<Text>(find.byKey(const ValueKey('tx-detail-time'))).data, contains(':'));
     for (final v in ['€9.99', '€1.60', '€1.50', '€6.89']) {
       expect(find.text(v), findsWidgets, reason: v);
     }
@@ -180,6 +233,19 @@ void main() {
     expect(find.text('Subscription ID'), findsNothing);
     expect(find.text('Expires'), findsNothing);
     expect(find.text('Provider amounts (original currency)'), findsOneWidget);
+  });
+
+  testWidgets('Relative Zeit: Minuten, Stunden, Tage', (t) async {
+    await t.pumpWidget(const MaterialApp(home: SizedBox()));
+    final l = await AppLocalizations.delegate.load(const Locale('de'));
+    expect(relativeTime(l, now.subtract(const Duration(minutes: 40)), now), 'vor 40 Min');
+    expect(relativeTime(l, now.subtract(const Duration(seconds: 10)), now), 'vor 1 Min');
+    expect(relativeTime(l, now.subtract(const Duration(hours: 3)), now), 'vor 3 Std');
+    expect(relativeTime(l, now.subtract(const Duration(days: 1)), now), 'vor 1 Tag');
+    expect(relativeTime(l, now.subtract(const Duration(days: 2)), now), 'vor 2 Tagen');
+    expect(flagEmoji('us'), '🇺🇸');
+    expect(flagEmoji(null), '');
+    expect(flagEmoji('XYZ'), '');
   });
 
   test('Listenzeiträume schließen heute ein', () {

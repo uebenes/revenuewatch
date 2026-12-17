@@ -17,7 +17,7 @@
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>dev.revenuewatch.revenuewatch.refresh</string>
+		<string>org.smartdeer.revenuewatch.refresh</string>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>RevenueWatch uses Face ID to unlock the app when the app lock is on.</string>

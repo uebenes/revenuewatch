@@ -82,8 +82,28 @@ class $RcChartPointsTable extends RcChartPoints with TableInfo<$RcChartPointsTab
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _filterKeyMeta = const VerificationMeta('filterKey');
   @override
-  List<GeneratedColumn> get $columns => [project, chart, resolution, currency, date, value, incomplete, fetchedAt];
+  late final GeneratedColumn<String> filterKey = GeneratedColumn<String>(
+    'filter_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    project,
+    chart,
+    resolution,
+    currency,
+    date,
+    value,
+    incomplete,
+    fetchedAt,
+    filterKey,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -129,11 +149,14 @@ class $RcChartPointsTable extends RcChartPoints with TableInfo<$RcChartPointsTab
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
+    if (data.containsKey('filter_key')) {
+      context.handle(_filterKeyMeta, filterKey.isAcceptableOrUnknown(data['filter_key']!, _filterKeyMeta));
+    }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {project, chart, resolution, currency, date};
+  Set<GeneratedColumn> get $primaryKey => {project, chart, resolution, currency, filterKey, date};
   @override
   RcChartPoint map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -146,6 +169,7 @@ class $RcChartPointsTable extends RcChartPoints with TableInfo<$RcChartPointsTab
       value: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}value']),
       incomplete: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}incomplete'])!,
       fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+      filterKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}filter_key'])!,
     );
   }
 
@@ -164,6 +188,9 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
   final double? value;
   final bool incomplete;
   final int fetchedAt;
+
+  /// Filter als kanonisch sortiertes JSON; '' = ungefiltert (Schema v2).
+  final String filterKey;
   const RcChartPoint({
     required this.project,
     required this.chart,
@@ -173,6 +200,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
     this.value,
     required this.incomplete,
     required this.fetchedAt,
+    required this.filterKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -187,6 +215,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
     }
     map['incomplete'] = Variable<bool>(incomplete);
     map['fetched_at'] = Variable<int>(fetchedAt);
+    map['filter_key'] = Variable<String>(filterKey);
     return map;
   }
 
@@ -200,6 +229,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
       value: value == null && nullToAbsent ? const Value.absent() : Value(value),
       incomplete: Value(incomplete),
       fetchedAt: Value(fetchedAt),
+      filterKey: Value(filterKey),
     );
   }
 
@@ -214,6 +244,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
       value: serializer.fromJson<double?>(json['value']),
       incomplete: serializer.fromJson<bool>(json['incomplete']),
       fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+      filterKey: serializer.fromJson<String>(json['filterKey']),
     );
   }
   @override
@@ -228,6 +259,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
       'value': serializer.toJson<double?>(value),
       'incomplete': serializer.toJson<bool>(incomplete),
       'fetchedAt': serializer.toJson<int>(fetchedAt),
+      'filterKey': serializer.toJson<String>(filterKey),
     };
   }
 
@@ -240,6 +272,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
     Value<double?> value = const Value.absent(),
     bool? incomplete,
     int? fetchedAt,
+    String? filterKey,
   }) => RcChartPoint(
     project: project ?? this.project,
     chart: chart ?? this.chart,
@@ -249,6 +282,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
     value: value.present ? value.value : this.value,
     incomplete: incomplete ?? this.incomplete,
     fetchedAt: fetchedAt ?? this.fetchedAt,
+    filterKey: filterKey ?? this.filterKey,
   );
   RcChartPoint copyWithCompanion(RcChartPointsCompanion data) {
     return RcChartPoint(
@@ -260,6 +294,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
       value: data.value.present ? data.value.value : this.value,
       incomplete: data.incomplete.present ? data.incomplete.value : this.incomplete,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      filterKey: data.filterKey.present ? data.filterKey.value : this.filterKey,
     );
   }
 
@@ -273,13 +308,14 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
           ..write('date: $date, ')
           ..write('value: $value, ')
           ..write('incomplete: $incomplete, ')
-          ..write('fetchedAt: $fetchedAt')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('filterKey: $filterKey')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(project, chart, resolution, currency, date, value, incomplete, fetchedAt);
+  int get hashCode => Object.hash(project, chart, resolution, currency, date, value, incomplete, fetchedAt, filterKey);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -291,7 +327,8 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
           other.date == this.date &&
           other.value == this.value &&
           other.incomplete == this.incomplete &&
-          other.fetchedAt == this.fetchedAt);
+          other.fetchedAt == this.fetchedAt &&
+          other.filterKey == this.filterKey);
 }
 
 class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
@@ -303,6 +340,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
   final Value<double?> value;
   final Value<bool> incomplete;
   final Value<int> fetchedAt;
+  final Value<String> filterKey;
   final Value<int> rowid;
   const RcChartPointsCompanion({
     this.project = const Value.absent(),
@@ -313,6 +351,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
     this.value = const Value.absent(),
     this.incomplete = const Value.absent(),
     this.fetchedAt = const Value.absent(),
+    this.filterKey = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RcChartPointsCompanion.insert({
@@ -324,6 +363,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
     this.value = const Value.absent(),
     this.incomplete = const Value.absent(),
     required int fetchedAt,
+    this.filterKey = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : project = Value(project),
        chart = Value(chart),
@@ -340,6 +380,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
     Expression<double>? value,
     Expression<bool>? incomplete,
     Expression<int>? fetchedAt,
+    Expression<String>? filterKey,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -351,6 +392,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
       if (value != null) 'value': value,
       if (incomplete != null) 'incomplete': incomplete,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (filterKey != null) 'filter_key': filterKey,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -364,6 +406,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
     Value<double?>? value,
     Value<bool>? incomplete,
     Value<int>? fetchedAt,
+    Value<String>? filterKey,
     Value<int>? rowid,
   }) {
     return RcChartPointsCompanion(
@@ -375,6 +418,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
       value: value ?? this.value,
       incomplete: incomplete ?? this.incomplete,
       fetchedAt: fetchedAt ?? this.fetchedAt,
+      filterKey: filterKey ?? this.filterKey,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -406,6 +450,9 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
     if (fetchedAt.present) {
       map['fetched_at'] = Variable<int>(fetchedAt.value);
     }
+    if (filterKey.present) {
+      map['filter_key'] = Variable<String>(filterKey.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -423,6 +470,7 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
           ..write('value: $value, ')
           ..write('incomplete: $incomplete, ')
           ..write('fetchedAt: $fetchedAt, ')
+          ..write('filterKey: $filterKey, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -507,6 +555,16 @@ class $RcChartFetchesTable extends RcChartFetches with TableInfo<$RcChartFetches
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _filterKeyMeta = const VerificationMeta('filterKey');
+  @override
+  late final GeneratedColumn<String> filterKey = GeneratedColumn<String>(
+    'filter_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     project,
@@ -517,6 +575,7 @@ class $RcChartFetchesTable extends RcChartFetches with TableInfo<$RcChartFetches
     rangeEnd,
     excluded,
     fetchedAt,
+    filterKey,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -565,11 +624,14 @@ class $RcChartFetchesTable extends RcChartFetches with TableInfo<$RcChartFetches
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
+    if (data.containsKey('filter_key')) {
+      context.handle(_filterKeyMeta, filterKey.isAcceptableOrUnknown(data['filter_key']!, _filterKeyMeta));
+    }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {project, chart, resolution, currency, rangeStart, rangeEnd};
+  Set<GeneratedColumn> get $primaryKey => {project, chart, resolution, currency, filterKey, rangeStart, rangeEnd};
   @override
   RcChartFetche map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -582,6 +644,7 @@ class $RcChartFetchesTable extends RcChartFetches with TableInfo<$RcChartFetches
       rangeEnd: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}range_end'])!,
       excluded: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}excluded'])!,
       fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+      filterKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}filter_key'])!,
     );
   }
 
@@ -600,6 +663,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
   final String rangeEnd;
   final int excluded;
   final int fetchedAt;
+  final String filterKey;
   const RcChartFetche({
     required this.project,
     required this.chart,
@@ -609,6 +673,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
     required this.rangeEnd,
     required this.excluded,
     required this.fetchedAt,
+    required this.filterKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -621,6 +686,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
     map['range_end'] = Variable<String>(rangeEnd);
     map['excluded'] = Variable<int>(excluded);
     map['fetched_at'] = Variable<int>(fetchedAt);
+    map['filter_key'] = Variable<String>(filterKey);
     return map;
   }
 
@@ -634,6 +700,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
       rangeEnd: Value(rangeEnd),
       excluded: Value(excluded),
       fetchedAt: Value(fetchedAt),
+      filterKey: Value(filterKey),
     );
   }
 
@@ -648,6 +715,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
       rangeEnd: serializer.fromJson<String>(json['rangeEnd']),
       excluded: serializer.fromJson<int>(json['excluded']),
       fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+      filterKey: serializer.fromJson<String>(json['filterKey']),
     );
   }
   @override
@@ -662,6 +730,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
       'rangeEnd': serializer.toJson<String>(rangeEnd),
       'excluded': serializer.toJson<int>(excluded),
       'fetchedAt': serializer.toJson<int>(fetchedAt),
+      'filterKey': serializer.toJson<String>(filterKey),
     };
   }
 
@@ -674,6 +743,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
     String? rangeEnd,
     int? excluded,
     int? fetchedAt,
+    String? filterKey,
   }) => RcChartFetche(
     project: project ?? this.project,
     chart: chart ?? this.chart,
@@ -683,6 +753,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
     rangeEnd: rangeEnd ?? this.rangeEnd,
     excluded: excluded ?? this.excluded,
     fetchedAt: fetchedAt ?? this.fetchedAt,
+    filterKey: filterKey ?? this.filterKey,
   );
   RcChartFetche copyWithCompanion(RcChartFetchesCompanion data) {
     return RcChartFetche(
@@ -694,6 +765,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
       rangeEnd: data.rangeEnd.present ? data.rangeEnd.value : this.rangeEnd,
       excluded: data.excluded.present ? data.excluded.value : this.excluded,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      filterKey: data.filterKey.present ? data.filterKey.value : this.filterKey,
     );
   }
 
@@ -707,13 +779,15 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
           ..write('rangeStart: $rangeStart, ')
           ..write('rangeEnd: $rangeEnd, ')
           ..write('excluded: $excluded, ')
-          ..write('fetchedAt: $fetchedAt')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('filterKey: $filterKey')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(project, chart, resolution, currency, rangeStart, rangeEnd, excluded, fetchedAt);
+  int get hashCode =>
+      Object.hash(project, chart, resolution, currency, rangeStart, rangeEnd, excluded, fetchedAt, filterKey);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -725,7 +799,8 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
           other.rangeStart == this.rangeStart &&
           other.rangeEnd == this.rangeEnd &&
           other.excluded == this.excluded &&
-          other.fetchedAt == this.fetchedAt);
+          other.fetchedAt == this.fetchedAt &&
+          other.filterKey == this.filterKey);
 }
 
 class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
@@ -737,6 +812,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
   final Value<String> rangeEnd;
   final Value<int> excluded;
   final Value<int> fetchedAt;
+  final Value<String> filterKey;
   final Value<int> rowid;
   const RcChartFetchesCompanion({
     this.project = const Value.absent(),
@@ -747,6 +823,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
     this.rangeEnd = const Value.absent(),
     this.excluded = const Value.absent(),
     this.fetchedAt = const Value.absent(),
+    this.filterKey = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RcChartFetchesCompanion.insert({
@@ -758,6 +835,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
     required String rangeEnd,
     this.excluded = const Value.absent(),
     required int fetchedAt,
+    this.filterKey = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : project = Value(project),
        chart = Value(chart),
@@ -775,6 +853,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
     Expression<String>? rangeEnd,
     Expression<int>? excluded,
     Expression<int>? fetchedAt,
+    Expression<String>? filterKey,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -786,6 +865,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
       if (rangeEnd != null) 'range_end': rangeEnd,
       if (excluded != null) 'excluded': excluded,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (filterKey != null) 'filter_key': filterKey,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -799,6 +879,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
     Value<String>? rangeEnd,
     Value<int>? excluded,
     Value<int>? fetchedAt,
+    Value<String>? filterKey,
     Value<int>? rowid,
   }) {
     return RcChartFetchesCompanion(
@@ -810,6 +891,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
       rangeEnd: rangeEnd ?? this.rangeEnd,
       excluded: excluded ?? this.excluded,
       fetchedAt: fetchedAt ?? this.fetchedAt,
+      filterKey: filterKey ?? this.filterKey,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -841,6 +923,9 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
     if (fetchedAt.present) {
       map['fetched_at'] = Variable<int>(fetchedAt.value);
     }
+    if (filterKey.present) {
+      map['filter_key'] = Variable<String>(filterKey.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -858,6 +943,7 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
           ..write('rangeEnd: $rangeEnd, ')
           ..write('excluded: $excluded, ')
           ..write('fetchedAt: $fetchedAt, ')
+          ..write('filterKey: $filterKey, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1304,6 +1390,585 @@ class RcOverviewCompanion extends UpdateCompanion<RcOverviewData> {
           ..write('activeCustomers28d: $activeCustomers28d, ')
           ..write('activeTrials: $activeTrials, ')
           ..write('revenue28d: $revenue28d, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RcTodayTable extends RcToday with TableInfo<$RcTodayTable, RcTodayRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcTodayTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
+  @override
+  late final GeneratedColumn<String> project = GeneratedColumn<String>(
+    'project',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<double> value = GeneratedColumn<double>(
+    'value',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
+  @override
+  late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [project, currency, date, value, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_today';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcTodayRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project')) {
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
+    } else if (isInserting) {
+      context.missing(_projectMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(_dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(_valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {project, currency};
+  @override
+  RcTodayRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcTodayRow(
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      date: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}date'])!,
+      value: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}value']),
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+    );
+  }
+
+  @override
+  $RcTodayTable createAlias(String alias) {
+    return $RcTodayTable(attachedDatabase, alias);
+  }
+}
+
+class RcTodayRow extends DataClass implements Insertable<RcTodayRow> {
+  final String project;
+  final String currency;
+  final String date;
+  final double? value;
+  final int fetchedAt;
+  const RcTodayRow({
+    required this.project,
+    required this.currency,
+    required this.date,
+    this.value,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project'] = Variable<String>(project);
+    map['currency'] = Variable<String>(currency);
+    map['date'] = Variable<String>(date);
+    if (!nullToAbsent || value != null) {
+      map['value'] = Variable<double>(value);
+    }
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  RcTodayCompanion toCompanion(bool nullToAbsent) {
+    return RcTodayCompanion(
+      project: Value(project),
+      currency: Value(currency),
+      date: Value(date),
+      value: value == null && nullToAbsent ? const Value.absent() : Value(value),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory RcTodayRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcTodayRow(
+      project: serializer.fromJson<String>(json['project']),
+      currency: serializer.fromJson<String>(json['currency']),
+      date: serializer.fromJson<String>(json['date']),
+      value: serializer.fromJson<double?>(json['value']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'project': serializer.toJson<String>(project),
+      'currency': serializer.toJson<String>(currency),
+      'date': serializer.toJson<String>(date),
+      'value': serializer.toJson<double?>(value),
+      'fetchedAt': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  RcTodayRow copyWith({
+    String? project,
+    String? currency,
+    String? date,
+    Value<double?> value = const Value.absent(),
+    int? fetchedAt,
+  }) => RcTodayRow(
+    project: project ?? this.project,
+    currency: currency ?? this.currency,
+    date: date ?? this.date,
+    value: value.present ? value.value : this.value,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  RcTodayRow copyWithCompanion(RcTodayCompanion data) {
+    return RcTodayRow(
+      project: data.project.present ? data.project.value : this.project,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      date: data.date.present ? data.date.value : this.date,
+      value: data.value.present ? data.value.value : this.value,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcTodayRow(')
+          ..write('project: $project, ')
+          ..write('currency: $currency, ')
+          ..write('date: $date, ')
+          ..write('value: $value, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(project, currency, date, value, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcTodayRow &&
+          other.project == this.project &&
+          other.currency == this.currency &&
+          other.date == this.date &&
+          other.value == this.value &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class RcTodayCompanion extends UpdateCompanion<RcTodayRow> {
+  final Value<String> project;
+  final Value<String> currency;
+  final Value<String> date;
+  final Value<double?> value;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const RcTodayCompanion({
+    this.project = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.date = const Value.absent(),
+    this.value = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RcTodayCompanion.insert({
+    required String project,
+    required String currency,
+    required String date,
+    this.value = const Value.absent(),
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : project = Value(project),
+       currency = Value(currency),
+       date = Value(date),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<RcTodayRow> custom({
+    Expression<String>? project,
+    Expression<String>? currency,
+    Expression<String>? date,
+    Expression<double>? value,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (project != null) 'project': project,
+      if (currency != null) 'currency': currency,
+      if (date != null) 'date': date,
+      if (value != null) 'value': value,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RcTodayCompanion copyWith({
+    Value<String>? project,
+    Value<String>? currency,
+    Value<String>? date,
+    Value<double?>? value,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return RcTodayCompanion(
+      project: project ?? this.project,
+      currency: currency ?? this.currency,
+      date: date ?? this.date,
+      value: value ?? this.value,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (project.present) {
+      map['project'] = Variable<String>(project.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<double>(value.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcTodayCompanion(')
+          ..write('project: $project, ')
+          ..write('currency: $currency, ')
+          ..write('date: $date, ')
+          ..write('value: $value, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RcChartOptionsTable extends RcChartOptions with TableInfo<$RcChartOptionsTable, RcChartOption> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcChartOptionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
+  @override
+  late final GeneratedColumn<String> project = GeneratedColumn<String>(
+    'project',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chartMeta = const VerificationMeta('chart');
+  @override
+  late final GeneratedColumn<String> chart = GeneratedColumn<String>(
+    'chart',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
+  @override
+  late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [project, chart, json, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_chart_options';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcChartOption> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project')) {
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
+    } else if (isInserting) {
+      context.missing(_projectMeta);
+    }
+    if (data.containsKey('chart')) {
+      context.handle(_chartMeta, chart.isAcceptableOrUnknown(data['chart']!, _chartMeta));
+    } else if (isInserting) {
+      context.missing(_chartMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(_jsonMeta, json.isAcceptableOrUnknown(data['json']!, _jsonMeta));
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {project, chart};
+  @override
+  RcChartOption map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcChartOption(
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      chart: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}chart'])!,
+      json: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}json'])!,
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+    );
+  }
+
+  @override
+  $RcChartOptionsTable createAlias(String alias) {
+    return $RcChartOptionsTable(attachedDatabase, alias);
+  }
+}
+
+class RcChartOption extends DataClass implements Insertable<RcChartOption> {
+  final String project;
+  final String chart;
+  final String json;
+  final int fetchedAt;
+  const RcChartOption({required this.project, required this.chart, required this.json, required this.fetchedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project'] = Variable<String>(project);
+    map['chart'] = Variable<String>(chart);
+    map['json'] = Variable<String>(json);
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  RcChartOptionsCompanion toCompanion(bool nullToAbsent) {
+    return RcChartOptionsCompanion(
+      project: Value(project),
+      chart: Value(chart),
+      json: Value(json),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory RcChartOption.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcChartOption(
+      project: serializer.fromJson<String>(json['project']),
+      chart: serializer.fromJson<String>(json['chart']),
+      json: serializer.fromJson<String>(json['json']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'project': serializer.toJson<String>(project),
+      'chart': serializer.toJson<String>(chart),
+      'json': serializer.toJson<String>(json),
+      'fetchedAt': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  RcChartOption copyWith({String? project, String? chart, String? json, int? fetchedAt}) => RcChartOption(
+    project: project ?? this.project,
+    chart: chart ?? this.chart,
+    json: json ?? this.json,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  RcChartOption copyWithCompanion(RcChartOptionsCompanion data) {
+    return RcChartOption(
+      project: data.project.present ? data.project.value : this.project,
+      chart: data.chart.present ? data.chart.value : this.chart,
+      json: data.json.present ? data.json.value : this.json,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcChartOption(')
+          ..write('project: $project, ')
+          ..write('chart: $chart, ')
+          ..write('json: $json, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(project, chart, json, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcChartOption &&
+          other.project == this.project &&
+          other.chart == this.chart &&
+          other.json == this.json &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class RcChartOptionsCompanion extends UpdateCompanion<RcChartOption> {
+  final Value<String> project;
+  final Value<String> chart;
+  final Value<String> json;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const RcChartOptionsCompanion({
+    this.project = const Value.absent(),
+    this.chart = const Value.absent(),
+    this.json = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RcChartOptionsCompanion.insert({
+    required String project,
+    required String chart,
+    required String json,
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : project = Value(project),
+       chart = Value(chart),
+       json = Value(json),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<RcChartOption> custom({
+    Expression<String>? project,
+    Expression<String>? chart,
+    Expression<String>? json,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (project != null) 'project': project,
+      if (chart != null) 'chart': chart,
+      if (json != null) 'json': json,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RcChartOptionsCompanion copyWith({
+    Value<String>? project,
+    Value<String>? chart,
+    Value<String>? json,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return RcChartOptionsCompanion(
+      project: project ?? this.project,
+      chart: chart ?? this.chart,
+      json: json ?? this.json,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (project.present) {
+      map['project'] = Variable<String>(project.value);
+    }
+    if (chart.present) {
+      map['chart'] = Variable<String>(chart.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcChartOptionsCompanion(')
+          ..write('project: $project, ')
+          ..write('chart: $chart, ')
+          ..write('json: $json, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5177,6 +5842,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RcChartPointsTable rcChartPoints = $RcChartPointsTable(this);
   late final $RcChartFetchesTable rcChartFetches = $RcChartFetchesTable(this);
   late final $RcOverviewTable rcOverview = $RcOverviewTable(this);
+  late final $RcTodayTable rcToday = $RcTodayTable(this);
+  late final $RcChartOptionsTable rcChartOptions = $RcChartOptionsTable(this);
   late final $RcTransactionsTable rcTransactions = $RcTransactionsTable(this);
   late final $RcTxDetailsTable rcTxDetails = $RcTxDetailsTable(this);
   late final $RcSyncStateTable rcSyncState = $RcSyncStateTable(this);
@@ -5192,6 +5859,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     rcChartPoints,
     rcChartFetches,
     rcOverview,
+    rcToday,
+    rcChartOptions,
     rcTransactions,
     rcTxDetails,
     rcSyncState,
@@ -5212,6 +5881,7 @@ typedef $$RcChartPointsTableCreateCompanionBuilder = RcChartPointsCompanion Func
   Value<double?> value,
   Value<bool> incomplete,
   required int fetchedAt,
+  Value<String> filterKey,
   Value<int> rowid,
 });
 typedef $$RcChartPointsTableUpdateCompanionBuilder = RcChartPointsCompanion Function({
@@ -5223,6 +5893,7 @@ typedef $$RcChartPointsTableUpdateCompanionBuilder = RcChartPointsCompanion Func
   Value<double?> value,
   Value<bool> incomplete,
   Value<int> fetchedAt,
+  Value<String> filterKey,
   Value<int> rowid,
 });
 
@@ -5256,6 +5927,9 @@ class $$RcChartPointsTableFilterComposer extends Composer<_$AppDatabase, $RcChar
 
   ColumnFilters<int> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnFilters(column));
 }
 
 class $$RcChartPointsTableOrderingComposer extends Composer<_$AppDatabase, $RcChartPointsTable> {
@@ -5289,6 +5963,9 @@ class $$RcChartPointsTableOrderingComposer extends Composer<_$AppDatabase, $RcCh
 
   ColumnOrderings<int> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnOrderings(column));
 }
 
 class $$RcChartPointsTableAnnotationComposer extends Composer<_$AppDatabase, $RcChartPointsTable> {
@@ -5314,6 +5991,8 @@ class $$RcChartPointsTableAnnotationComposer extends Composer<_$AppDatabase, $Rc
   GeneratedColumn<bool> get incomplete => $composableBuilder(column: $table.incomplete, builder: (column) => column);
 
   GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get filterKey => $composableBuilder(column: $table.filterKey, builder: (column) => column);
 }
 
 class $$RcChartPointsTableTableManager
@@ -5349,6 +6028,7 @@ class $$RcChartPointsTableTableManager
                 Value<double?> value = const Value.absent(),
                 Value<bool> incomplete = const Value.absent(),
                 Value<int> fetchedAt = const Value.absent(),
+                Value<String> filterKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RcChartPointsCompanion(
                 project: project,
@@ -5359,6 +6039,7 @@ class $$RcChartPointsTableTableManager
                 value: value,
                 incomplete: incomplete,
                 fetchedAt: fetchedAt,
+                filterKey: filterKey,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5371,6 +6052,7 @@ class $$RcChartPointsTableTableManager
                 Value<double?> value = const Value.absent(),
                 Value<bool> incomplete = const Value.absent(),
                 required int fetchedAt,
+                Value<String> filterKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RcChartPointsCompanion.insert(
                 project: project,
@@ -5381,6 +6063,7 @@ class $$RcChartPointsTableTableManager
                 value: value,
                 incomplete: incomplete,
                 fetchedAt: fetchedAt,
+                filterKey: filterKey,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5419,6 +6102,7 @@ typedef $$RcChartFetchesTableCreateCompanionBuilder = RcChartFetchesCompanion Fu
   required String rangeEnd,
   Value<int> excluded,
   required int fetchedAt,
+  Value<String> filterKey,
   Value<int> rowid,
 });
 typedef $$RcChartFetchesTableUpdateCompanionBuilder = RcChartFetchesCompanion Function({
@@ -5430,6 +6114,7 @@ typedef $$RcChartFetchesTableUpdateCompanionBuilder = RcChartFetchesCompanion Fu
   Value<String> rangeEnd,
   Value<int> excluded,
   Value<int> fetchedAt,
+  Value<String> filterKey,
   Value<int> rowid,
 });
 
@@ -5464,6 +6149,9 @@ class $$RcChartFetchesTableFilterComposer extends Composer<_$AppDatabase, $RcCha
 
   ColumnFilters<int> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnFilters(column));
 }
 
 class $$RcChartFetchesTableOrderingComposer extends Composer<_$AppDatabase, $RcChartFetchesTable> {
@@ -5497,6 +6185,9 @@ class $$RcChartFetchesTableOrderingComposer extends Composer<_$AppDatabase, $RcC
 
   ColumnOrderings<int> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnOrderings(column));
 }
 
 class $$RcChartFetchesTableAnnotationComposer extends Composer<_$AppDatabase, $RcChartFetchesTable> {
@@ -5522,6 +6213,8 @@ class $$RcChartFetchesTableAnnotationComposer extends Composer<_$AppDatabase, $R
   GeneratedColumn<int> get excluded => $composableBuilder(column: $table.excluded, builder: (column) => column);
 
   GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get filterKey => $composableBuilder(column: $table.filterKey, builder: (column) => column);
 }
 
 class $$RcChartFetchesTableTableManager
@@ -5557,6 +6250,7 @@ class $$RcChartFetchesTableTableManager
                 Value<String> rangeEnd = const Value.absent(),
                 Value<int> excluded = const Value.absent(),
                 Value<int> fetchedAt = const Value.absent(),
+                Value<String> filterKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RcChartFetchesCompanion(
                 project: project,
@@ -5567,6 +6261,7 @@ class $$RcChartFetchesTableTableManager
                 rangeEnd: rangeEnd,
                 excluded: excluded,
                 fetchedAt: fetchedAt,
+                filterKey: filterKey,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5579,6 +6274,7 @@ class $$RcChartFetchesTableTableManager
                 required String rangeEnd,
                 Value<int> excluded = const Value.absent(),
                 required int fetchedAt,
+                Value<String> filterKey = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RcChartFetchesCompanion.insert(
                 project: project,
@@ -5589,6 +6285,7 @@ class $$RcChartFetchesTableTableManager
                 rangeEnd: rangeEnd,
                 excluded: excluded,
                 fetchedAt: fetchedAt,
+                filterKey: filterKey,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5826,6 +6523,315 @@ typedef $$RcOverviewTableProcessedTableManager =
       $$RcOverviewTableUpdateCompanionBuilder,
       (RcOverviewData, BaseReferences<_$AppDatabase, $RcOverviewTable, RcOverviewData>),
       RcOverviewData,
+      PrefetchHooks Function()
+    >;
+typedef $$RcTodayTableCreateCompanionBuilder = RcTodayCompanion Function({
+  required String project,
+  required String currency,
+  required String date,
+  Value<double?> value,
+  required int fetchedAt,
+  Value<int> rowid,
+});
+typedef $$RcTodayTableUpdateCompanionBuilder = RcTodayCompanion Function({
+  Value<String> project,
+  Value<String> currency,
+  Value<String> date,
+  Value<double?> value,
+  Value<int> fetchedAt,
+  Value<int> rowid,
+});
+
+class $$RcTodayTableFilterComposer extends Composer<_$AppDatabase, $RcTodayTable> {
+  $$RcTodayTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get date => $composableBuilder(column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcTodayTableOrderingComposer extends Composer<_$AppDatabase, $RcTodayTable> {
+  $$RcTodayTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcTodayTableAnnotationComposer extends Composer<_$AppDatabase, $RcTodayTable> {
+  $$RcTodayTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
+
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get date => $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<double> get value => $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$RcTodayTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcTodayTable,
+          RcTodayRow,
+          $$RcTodayTableFilterComposer,
+          $$RcTodayTableOrderingComposer,
+          $$RcTodayTableAnnotationComposer,
+          $$RcTodayTableCreateCompanionBuilder,
+          $$RcTodayTableUpdateCompanionBuilder,
+          (RcTodayRow, BaseReferences<_$AppDatabase, $RcTodayTable, RcTodayRow>),
+          RcTodayRow,
+          PrefetchHooks Function()
+        > {
+  $$RcTodayTableTableManager(_$AppDatabase db, $RcTodayTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcTodayTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcTodayTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcTodayTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> project = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<double?> value = const Value.absent(),
+                Value<int> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RcTodayCompanion(
+                project: project,
+                currency: currency,
+                date: date,
+                value: value,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String project,
+                required String currency,
+                required String date,
+                Value<double?> value = const Value.absent(),
+                required int fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RcTodayCompanion.insert(
+                project: project,
+                currency: currency,
+                date: date,
+                value: value,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcTodayTable, RcTodayRow>(table),
+                  BaseReferences<_$AppDatabase, $RcTodayTable, RcTodayRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcTodayTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcTodayTable,
+      RcTodayRow,
+      $$RcTodayTableFilterComposer,
+      $$RcTodayTableOrderingComposer,
+      $$RcTodayTableAnnotationComposer,
+      $$RcTodayTableCreateCompanionBuilder,
+      $$RcTodayTableUpdateCompanionBuilder,
+      (RcTodayRow, BaseReferences<_$AppDatabase, $RcTodayTable, RcTodayRow>),
+      RcTodayRow,
+      PrefetchHooks Function()
+    >;
+typedef $$RcChartOptionsTableCreateCompanionBuilder = RcChartOptionsCompanion Function({
+  required String project,
+  required String chart,
+  required String json,
+  required int fetchedAt,
+  Value<int> rowid,
+});
+typedef $$RcChartOptionsTableUpdateCompanionBuilder = RcChartOptionsCompanion Function({
+  Value<String> project,
+  Value<String> chart,
+  Value<String> json,
+  Value<int> fetchedAt,
+  Value<int> rowid,
+});
+
+class $$RcChartOptionsTableFilterComposer extends Composer<_$AppDatabase, $RcChartOptionsTable> {
+  $$RcChartOptionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get json => $composableBuilder(column: $table.json, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcChartOptionsTableOrderingComposer extends Composer<_$AppDatabase, $RcChartOptionsTable> {
+  $$RcChartOptionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcChartOptionsTableAnnotationComposer extends Composer<_$AppDatabase, $RcChartOptionsTable> {
+  $$RcChartOptionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
+
+  GeneratedColumn<String> get chart => $composableBuilder(column: $table.chart, builder: (column) => column);
+
+  GeneratedColumn<String> get json => $composableBuilder(column: $table.json, builder: (column) => column);
+
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$RcChartOptionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcChartOptionsTable,
+          RcChartOption,
+          $$RcChartOptionsTableFilterComposer,
+          $$RcChartOptionsTableOrderingComposer,
+          $$RcChartOptionsTableAnnotationComposer,
+          $$RcChartOptionsTableCreateCompanionBuilder,
+          $$RcChartOptionsTableUpdateCompanionBuilder,
+          (RcChartOption, BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>),
+          RcChartOption,
+          PrefetchHooks Function()
+        > {
+  $$RcChartOptionsTableTableManager(_$AppDatabase db, $RcChartOptionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcChartOptionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcChartOptionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcChartOptionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> project = const Value.absent(),
+            Value<String> chart = const Value.absent(),
+            Value<String> json = const Value.absent(),
+            Value<int> fetchedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => RcChartOptionsCompanion(project: project, chart: chart, json: json, fetchedAt: fetchedAt, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String project,
+                required String chart,
+                required String json,
+                required int fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RcChartOptionsCompanion.insert(
+                project: project,
+                chart: chart,
+                json: json,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcChartOptionsTable, RcChartOption>(table),
+                  BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcChartOptionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcChartOptionsTable,
+      RcChartOption,
+      $$RcChartOptionsTableFilterComposer,
+      $$RcChartOptionsTableOrderingComposer,
+      $$RcChartOptionsTableAnnotationComposer,
+      $$RcChartOptionsTableCreateCompanionBuilder,
+      $$RcChartOptionsTableUpdateCompanionBuilder,
+      (RcChartOption, BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>),
+      RcChartOption,
       PrefetchHooks Function()
     >;
 typedef $$RcTransactionsTableCreateCompanionBuilder = RcTransactionsCompanion Function({
@@ -7613,6 +8619,8 @@ class $AppDatabaseManager {
   $$RcChartPointsTableTableManager get rcChartPoints => $$RcChartPointsTableTableManager(_db, _db.rcChartPoints);
   $$RcChartFetchesTableTableManager get rcChartFetches => $$RcChartFetchesTableTableManager(_db, _db.rcChartFetches);
   $$RcOverviewTableTableManager get rcOverview => $$RcOverviewTableTableManager(_db, _db.rcOverview);
+  $$RcTodayTableTableManager get rcToday => $$RcTodayTableTableManager(_db, _db.rcToday);
+  $$RcChartOptionsTableTableManager get rcChartOptions => $$RcChartOptionsTableTableManager(_db, _db.rcChartOptions);
   $$RcTransactionsTableTableManager get rcTransactions => $$RcTransactionsTableTableManager(_db, _db.rcTransactions);
   $$RcTxDetailsTableTableManager get rcTxDetails => $$RcTxDetailsTableTableManager(_db, _db.rcTxDetails);
   $$RcSyncStateTableTableManager get rcSyncState => $$RcSyncStateTableTableManager(_db, _db.rcSyncState);

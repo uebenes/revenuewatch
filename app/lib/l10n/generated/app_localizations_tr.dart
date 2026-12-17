@@ -13,9 +13,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get appTitle => 'RevenueWatch';
 
   @override
-  String get tabCombined => 'Toplam';
-
-  @override
   String get tabRevenueCat => 'RevenueCat';
 
   @override
@@ -76,11 +73,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String offlineAsOf(Object time) {
-    return 'Çevrimdışı – durum: $time';
-  }
-
-  @override
   String get staleHint => 'Güncelleme başarısız – son kaydedilen veriler gösteriliyor';
 
   @override
@@ -105,13 +97,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noData => 'Bu dönem için veri yok';
 
   @override
-  String get noDataAvailable => 'Veri yok';
-
-  @override
   String get periodLabel => 'Dönem';
-
-  @override
-  String get metricLabel => 'Metrik';
 
   @override
   String get resolutionLabel => 'Çözünürlük';
@@ -284,56 +270,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String chartPoint(Object date, Object value) {
-    return '$date: $value';
-  }
-
-  @override
   String get exportCsv => 'CSV dışa aktar';
-
-  @override
-  String get tileGross => 'Brüt gelir';
-
-  @override
-  String get tileNet => 'Net (model)';
-
-  @override
-  String get tileMrr => 'Güncel MRR';
-
-  @override
-  String get tileSubscriptions => 'Aktif abonelikler';
-
-  @override
-  String get tileActiveCustomers => 'Aktif müşteriler (28 gün)';
-
-  @override
-  String get tileAdRevenue => 'Reklam geliri';
-
-  @override
-  String get tileEcpm => 'eCPM';
-
-  @override
-  String get tileImpressions => 'Gösterimler';
-
-  @override
-  String tilePlatformSplit(Object android, Object ios) {
-    return 'Android $android · iOS $ios';
-  }
-
-  @override
-  String get tileTotal => 'Toplam gelir';
-
-  @override
-  String get tileSubscriptionShare => 'Abonelikler';
-
-  @override
-  String get tileAdShare => 'Reklamlar';
-
-  @override
-  String get tileAdSharePercent => 'Reklam payı';
-
-  @override
-  String get tileChange => 'önceki döneme göre';
 
   @override
   String netModelLabel(Object fee, Object vat) {
@@ -389,12 +326,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get connectAdMobHint => 'Reklam gelirini dahil etmek için AdMob\'u bağlayın';
-
-  @override
-  String get connectRcHint => 'Abonelik gelirini dahil etmek için RevenueCat\'i bağlayın';
-
-  @override
   String currencyDiffers(Object adCurrency, Object rcCurrency) {
     return 'AdMob tutarları $adCurrency, abonelikler $rcCurrency – toplam oluşturulmaz.';
   }
@@ -407,12 +338,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get firstLoad => 'Verileriniz ilk kez yükleniyor …';
-
-  @override
-  String get seriesSubscriptions => 'Abonelikler';
-
-  @override
-  String get seriesAds => 'Reklamlar';
 
   @override
   String txCoverageComplete(Object time) {
@@ -540,9 +465,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get txExpiresAt => 'Sona eriyor';
 
   @override
-  String get txEvent => 'Olay';
-
-  @override
   String get txCountry => 'Ülke';
 
   @override
@@ -588,15 +510,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String txIndexAsOf(Object time) {
     return 'Dizin durumu: $time';
   }
-
-  @override
-  String get settingsConnections => 'Bağlantılar';
-
-  @override
-  String get settingsDisplay => 'Görünüm ve hesaplama';
-
-  @override
-  String get settingsPrivacy => 'Gizlilik ve güvenlik';
 
   @override
   String get settingsAbout => 'Hakkında';
@@ -666,10 +579,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get reportCurrency => 'Rapor para birimi';
-
-  @override
-  String get reportCurrencyHint =>
-      'RevenueCat rakamları bu para biriminde istenir. Değiştirmek verileri yeniden yükler.';
 
   @override
   String get admobConnectTitle => 'AdMob\'u bağla';
@@ -788,13 +697,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get backgroundRefresh => 'Arka planda yenileme';
 
   @override
-  String get backgroundRefreshDesc => 'Sistem izin verdiğinde yaklaşık saatte bir';
-
-  @override
   String get appLock => 'Uygulama kilidi';
-
-  @override
-  String get appLockDesc => 'Face ID, parmak izi veya cihaz kodu iste';
 
   @override
   String get privacyPolicy => 'Gizlilik politikası';
@@ -832,9 +735,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get adPrivacyOptions => 'Reklam gizlilik seçenekleri';
-
-  @override
-  String get syncStatus => 'Senkronizasyon durumu';
 
   @override
   String get welcomeTitle => 'Tüm uygulama gelirleriniz bir bakışta';
@@ -901,15 +801,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get feedbackSubject => 'RevenueWatch geri bildirimi';
 
   @override
-  String get csvDemoNote => 'DEMO – sentetik veriler';
-
-  @override
-  String get unitPercent => 'Yüzde';
-
-  @override
-  String get unitCount => 'Adet';
-
-  @override
   String get networkError => 'Sunucuya bağlantı yok. Lütfen tekrar deneyin.';
 
   @override
@@ -955,9 +846,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rcSettingsTitle => 'RevenueCat';
 
   @override
-  String get statusLabel => 'Durum';
-
-  @override
   String get includedApps => 'Dahil edilen uygulamalar';
 
   @override
@@ -995,4 +883,253 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get txReportAmount => 'Rapor para birimindeki tutar';
+
+  @override
+  String get appearance => 'Görünüm';
+
+  @override
+  String get appearanceSystem => 'Sistem';
+
+  @override
+  String get appearanceLight => 'Açık';
+
+  @override
+  String get appearanceDark => 'Koyu';
+
+  @override
+  String deltaUp(String value) {
+    return '$value artış';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return '$value düşüş';
+  }
+
+  @override
+  String deltaFlat(String value) {
+    return 'Değişmedi ($value)';
+  }
+
+  @override
+  String get deltaNoBase => 'Karşılaştırma değeri yok';
+
+  @override
+  String splitSemantics(String rc, String ad) {
+    return 'RevenueCat $rc, AdMob $ad';
+  }
+
+  @override
+  String get comparisonUnavailable => 'Karşılaştırma yok';
+
+  @override
+  String get periodDays7 => 'Son 7 gün';
+
+  @override
+  String get tabOverview => 'Genel bakış';
+
+  @override
+  String metaUpdated(String time) {
+    return 'Güncellendi $time';
+  }
+
+  @override
+  String metaStale(String time) {
+    return 'Güncel değil · $time itibarıyla';
+  }
+
+  @override
+  String metaOffline(String time) {
+    return 'Çevrimdışı · $time itibarıyla';
+  }
+
+  @override
+  String get metaUpdating => 'Güncelleniyor …';
+
+  @override
+  String get cardToday => 'Bugün';
+
+  @override
+  String get cardYesterday => 'Dün';
+
+  @override
+  String get cardThisMonth => 'Bu ay';
+
+  @override
+  String get cardThisYear => 'Bu yıl';
+
+  @override
+  String get cmpSameWeekday => 'geçen haftanın aynı gününe göre';
+
+  @override
+  String get cmpPrev7 => 'önceki 7 güne göre';
+
+  @override
+  String get cmpPrevMonthSame => 'geçen ayın aynı dönemine göre';
+
+  @override
+  String get cmpPrevMonth => 'önceki aya göre';
+
+  @override
+  String get cmpPrevYearSame => 'geçen yılın aynı dönemine göre';
+
+  @override
+  String get sectionPeriods => 'Dönemler';
+
+  @override
+  String todayAsOf(String time) {
+    return '$time itibarıyla';
+  }
+
+  @override
+  String otherCurrencyPurchases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count başka para biriminde satın alma',
+      one: '+ 1 başka para biriminde satın alma',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewInfoTitle => 'Bu rakamlar hakkında';
+
+  @override
+  String todayTzShort(String tz) {
+    return 'AdMob günü: $tz';
+  }
+
+  @override
+  String get kpiCurrent => 'Güncel';
+
+  @override
+  String get windowLast28 => 'Son 28 gün';
+
+  @override
+  String get windowArpu30 => '30 günlük ARPU';
+
+  @override
+  String get kpiLoadError => 'Yüklenemedi';
+
+  @override
+  String get legendPeriod => 'Dönem';
+
+  @override
+  String get previousPeriod => 'Önceki dönem';
+
+  @override
+  String get statSum => 'Toplam';
+
+  @override
+  String statAverage(String unit) {
+    return '$unit başına ort.';
+  }
+
+  @override
+  String get statMax => 'En yüksek';
+
+  @override
+  String get statMin => 'En düşük';
+
+  @override
+  String get statLast => 'Son değer';
+
+  @override
+  String get basisLabel => 'Temel';
+
+  @override
+  String get filterLabel => 'Filtre';
+
+  @override
+  String get compareLabel => 'Karşılaştırma';
+
+  @override
+  String get filterAllProducts => 'Tüm ürünler';
+
+  @override
+  String filterChipValue(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String relMinutes(int n) {
+    return '$n dk önce';
+  }
+
+  @override
+  String relHours(int n) {
+    return '$n sa önce';
+  }
+
+  @override
+  String relDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n gün önce', one: '1 gün önce');
+    return '$_temp0';
+  }
+
+  @override
+  String get txFilterStatus => 'Durum';
+
+  @override
+  String get filterAllStatuses => 'Tüm durumlar';
+
+  @override
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  ) {
+    return '$product, $amount, $status, $type, $store, ülke $country, $time';
+  }
+
+  @override
+  String get tabAnalysis => 'Analiz';
+
+  @override
+  String adTodayProvisional(String tz) {
+    return 'Geçici · hesap saati $tz';
+  }
+
+  @override
+  String get metricClicks => 'Tıklamalar';
+
+  @override
+  String get metricMatched => 'Eşleşen istekler';
+
+  @override
+  String get metricCpc => 'TBM';
+
+  @override
+  String get sectionByApp => 'Uygulamaya göre';
+
+  @override
+  String get filterApp => 'Uygulama';
+
+  @override
+  String get filterPlatform => 'Platform';
+
+  @override
+  String get filterAll => 'Tümü';
+
+  @override
+  String appShareSemantics(String app, String amount, String share) {
+    return '$app: $amount, gelirin $share kadarı';
+  }
+
+  @override
+  String get settingsDataSources => 'Veri kaynakları';
+
+  @override
+  String get settingsPresentation => 'Görünüm';
+
+  @override
+  String get settingsSecurity => 'Güvenlik';
+
+  @override
+  String get settingsData => 'Veriler';
 }

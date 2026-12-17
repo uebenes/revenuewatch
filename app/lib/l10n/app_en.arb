@@ -1,7 +1,6 @@
 {
   "@@locale": "en",
   "appTitle": "RevenueWatch",
-  "tabCombined": "Total",
   "tabRevenueCat": "RevenueCat",
   "tabAdMob": "AdMob",
   "tabTransactions": "Transactions",
@@ -20,7 +19,6 @@
   "skip": "Skip",
   "done": "Done",
   "asOf": "As of {time}",
-  "offlineAsOf": "Offline – as of {time}",
   "staleHint": "Update failed – showing last saved data",
   "never": "never",
   "loading": "Loading …",
@@ -29,9 +27,7 @@
   "provisional": "provisional",
   "incomplete": "incomplete",
   "noData": "No data for this period",
-  "noDataAvailable": "No data available",
   "periodLabel": "Period",
-  "metricLabel": "Metric",
   "resolutionLabel": "Resolution",
   "periodCurrentMonth": "This month to yesterday",
   "periodLastMonth": "Last month",
@@ -95,22 +91,7 @@
   },
   "chartError": "Could not load the chart.",
   "chartSemantics": "{metric}, {start} to {end}. Minimum {min}, maximum {max}, latest {last}.",
-  "chartPoint": "{date}: {value}",
   "exportCsv": "Export CSV",
-  "tileGross": "Gross revenue",
-  "tileNet": "Net (model)",
-  "tileMrr": "MRR now",
-  "tileSubscriptions": "Active subscriptions",
-  "tileActiveCustomers": "Active customers (28 days)",
-  "tileAdRevenue": "Ad revenue",
-  "tileEcpm": "eCPM",
-  "tileImpressions": "Impressions",
-  "tilePlatformSplit": "Android {android} · iOS {ios}",
-  "tileTotal": "Total revenue",
-  "tileSubscriptionShare": "Subscriptions",
-  "tileAdShare": "Ads",
-  "tileAdSharePercent": "Ad share",
-  "tileChange": "vs. previous period",
   "netModelLabel": "Model · VAT {vat} % · store fee {fee} %",
   "netModelDisclaimer": "Estimate – not a payout and not tax advice.",
   "appsIncluded": "{selected} of {total} apps",
@@ -123,14 +104,10 @@
   "historyUnavailable": "No data available before {date}",
   "mixedBasisHint": "Total = booked subscription revenue + estimated ad revenue. Mixed basis, not a payout.",
   "tzHint": "AdMob days in {tz}, RevenueCat days in UTC",
-  "connectAdMobHint": "Connect AdMob to include ad revenue",
-  "connectRcHint": "Connect RevenueCat to include subscription revenue",
   "currencyDiffers": "AdMob amounts are in {adCurrency}, subscriptions in {rcCurrency} – no total is formed.",
   "basisGross": "Gross",
   "basisNet": "Net model",
   "firstLoad": "Loading your data for the first time …",
-  "seriesSubscriptions": "Subscriptions",
-  "seriesAds": "Ads",
   "txCoverageComplete": "Fully checked · {time}",
   "txCoveragePartial": "History not fully checked yet – completing in the background",
   "txScanProgress": "Completing history in the background · {count} customers checked",
@@ -188,7 +165,6 @@
   "txSubscription": "Subscription ID",
   "txPurchasedAt": "Purchased",
   "txExpiresAt": "Expires",
-  "txEvent": "Event",
   "txCountry": "Country",
   "txComponents": "Provider amounts (original currency)",
   "txGross": "Gross",
@@ -204,9 +180,6 @@
   "yes": "Yes",
   "no": "No",
   "txIndexAsOf": "Index as of {time}",
-  "settingsConnections": "Connections",
-  "settingsDisplay": "Display & calculation",
-  "settingsPrivacy": "Privacy & security",
   "settingsAbout": "About",
   "rcConnectTitle": "Connect RevenueCat",
   "rcKeyLabel": "Secret API key (v2)",
@@ -229,7 +202,6 @@
   "project": "Project",
   "apiKey": "API key",
   "reportCurrency": "Report currency",
-  "reportCurrencyHint": "RevenueCat figures are requested in this currency. Changing it reloads them.",
   "admobConnectTitle": "Connect AdMob",
   "admobConnectBody": "Sign in with Google and allow read-only access to AdMob reports. No password is entered in RevenueWatch.",
   "admobScopeDenied": "Access to AdMob reports is required to show your ad revenue.",
@@ -266,9 +238,7 @@
   "language": "Language",
   "systemLanguage": "System language",
   "backgroundRefresh": "Background refresh",
-  "backgroundRefreshDesc": "About hourly, when the system allows it",
   "appLock": "App lock",
-  "appLockDesc": "Require Face ID, fingerprint or device code",
   "privacyPolicy": "Privacy policy",
   "terms": "Terms of use",
   "deleteAll": "Delete all local data",
@@ -281,7 +251,6 @@
   "rateApp": "Rate app",
   "sendFeedback": "Send feedback",
   "adPrivacyOptions": "Ad privacy options",
-  "syncStatus": "Sync status",
   "welcomeTitle": "All your app revenue at a glance",
   "welcomeBody": "Subscriptions from RevenueCat and ad revenue from AdMob – combined, read-only and offline-capable.",
   "noBackend": "No backend of our own – your data stays on your device.",
@@ -302,9 +271,6 @@
   "unlock": "Unlock",
   "unlockReason": "Unlock to view your revenue",
   "feedbackSubject": "RevenueWatch feedback",
-  "csvDemoNote": "DEMO – synthetic data",
-  "unitPercent": "Percent",
-  "unitCount": "Count",
   "networkError": "No connection to the server. Please try again.",
   "@networkError": {
     "description": "Generic network error"
@@ -366,10 +332,6 @@
   "@rcSettingsTitle": {
     "description": "RevenueCat settings page title"
   },
-  "statusLabel": "Status",
-  "@statusLabel": {
-    "description": "Connection status label"
-  },
   "includedApps": "Included apps",
   "@includedApps": {
     "description": "Settings row for app selection"
@@ -421,5 +383,389 @@
   "txReportAmount": "Amount in report currency",
   "@txReportAmount": {
     "description": "Detail label"
+  },
+  "appearance": "Appearance",
+  "@appearance": {
+    "description": "Settings: appearance (light/dark) row title"
+  },
+  "appearanceSystem": "System",
+  "@appearanceSystem": {
+    "description": "Appearance option: follow the device setting"
+  },
+  "appearanceLight": "Light",
+  "@appearanceLight": {
+    "description": "Appearance option: light mode"
+  },
+  "appearanceDark": "Dark",
+  "@appearanceDark": {
+    "description": "Appearance option: dark mode"
+  },
+  "deltaUp": "Up {value}",
+  "@deltaUp": {
+    "description": "Screen reader: increase vs. comparison, value e.g. '€20.00 (20 %)'",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "deltaDown": "Down {value}",
+  "@deltaDown": {
+    "description": "Screen reader: decrease vs. comparison",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "deltaFlat": "Unchanged ({value})",
+  "@deltaFlat": {
+    "description": "Screen reader: change below 0.5 % counts as unchanged",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "deltaNoBase": "No comparison value",
+  "@deltaNoBase": {
+    "description": "Screen reader: comparison value is zero, no percentage"
+  },
+  "splitSemantics": "RevenueCat {rc}, AdMob {ad}",
+  "@splitSemantics": {
+    "description": "Screen reader: share bar RevenueCat vs. AdMob",
+    "placeholders": {
+      "rc": {
+        "type": "String"
+      },
+      "ad": {
+        "type": "String"
+      }
+    }
+  },
+  "comparisonUnavailable": "Comparison not available",
+  "@comparisonUnavailable": {
+    "description": "Period card: comparison period not fully covered"
+  },
+  "periodDays7": "Last 7 days",
+  "@periodDays7": {
+    "description": "Period: the last 7 completed days"
+  },
+  "tabOverview": "Overview",
+  "@tabOverview": {
+    "description": "Bottom navigation tab: combined overview of all sources"
+  },
+  "metaUpdated": "Updated {time}",
+  "@metaUpdated": {
+    "description": "Meta line under the large title: data is fresh; {time} is a time (14:02) or date and time",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "metaStale": "Outdated · as of {time}",
+  "@metaStale": {
+    "description": "Meta line: data is outdated, showing the time of the last successful fetch",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "metaOffline": "Offline · as of {time}",
+  "@metaOffline": {
+    "description": "Meta line: device is offline, showing cached data as of the given time",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "metaUpdating": "Updating …",
+  "@metaUpdating": {
+    "description": "Meta line: data is currently being refreshed"
+  },
+  "cardToday": "Today",
+  "@cardToday": {
+    "description": "Period card: today"
+  },
+  "cardYesterday": "Yesterday",
+  "@cardYesterday": {
+    "description": "Period card: yesterday"
+  },
+  "cardThisMonth": "This month",
+  "@cardThisMonth": {
+    "description": "Period card: this month up to yesterday"
+  },
+  "cardThisYear": "This year",
+  "@cardThisYear": {
+    "description": "Period card: this year up to yesterday"
+  },
+  "cmpSameWeekday": "vs. same day last week",
+  "@cmpSameWeekday": {
+    "description": "Comparison: same weekday previous week"
+  },
+  "cmpPrev7": "vs. previous 7 days",
+  "@cmpPrev7": {
+    "description": "Comparison: the 7 days before"
+  },
+  "cmpPrevMonthSame": "vs. same period last month",
+  "@cmpPrevMonthSame": {
+    "description": "Comparison: same number of days of previous month"
+  },
+  "cmpPrevMonth": "vs. month before",
+  "@cmpPrevMonth": {
+    "description": "Comparison: the month before last month"
+  },
+  "cmpPrevYearSame": "vs. same period last year",
+  "@cmpPrevYearSame": {
+    "description": "Comparison: same period previous year"
+  },
+  "sectionPeriods": "Periods",
+  "@sectionPeriods": {
+    "description": "Section label above period cards"
+  },
+  "todayAsOf": "As of {time}",
+  "@todayAsOf": {
+    "description": "Today card: value as of a time",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otherCurrencyPurchases": "{count, plural, =1{+ 1 purchase in another currency} other{+ {count} purchases in other currencies}}",
+  "@otherCurrencyPurchases": {
+    "description": "Today card: purchases in another currency not included",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "overviewInfoTitle": "About these figures",
+  "@overviewInfoTitle": {
+    "description": "Info sheet title on the today card"
+  },
+  "todayTzShort": "AdMob day in {tz}",
+  "@todayTzShort": {
+    "description": "Short hint on today card when AdMob time zone differs",
+    "placeholders": {
+      "tz": {
+        "type": "String"
+      }
+    }
+  },
+  "kpiCurrent": "Current",
+  "@kpiCurrent": {
+    "description": "KPI card window: current value"
+  },
+  "windowLast28": "Last 28 days",
+  "@windowLast28": {
+    "description": "KPI card window: last 28 completed days"
+  },
+  "windowArpu30": "30-day ARPU",
+  "@windowArpu30": {
+    "description": "KPI card window for revenue per user"
+  },
+  "kpiLoadError": "Could not be loaded",
+  "@kpiLoadError": {
+    "description": "KPI card could not be loaded"
+  },
+  "legendPeriod": "Period",
+  "@legendPeriod": {
+    "description": "Chart legend: selected period line"
+  },
+  "previousPeriod": "Previous period",
+  "@previousPeriod": {
+    "description": "Comparison line of the previous period"
+  },
+  "statSum": "Sum",
+  "@statSum": {
+    "description": "Statistic: sum"
+  },
+  "statAverage": "Avg. per {unit}",
+  "@statAverage": {
+    "description": "Statistic: average per resolution step, {unit} is Day/Week/Month",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "statMax": "Maximum",
+  "@statMax": {
+    "description": "Statistic: maximum"
+  },
+  "statMin": "Minimum",
+  "@statMin": {
+    "description": "Statistic: minimum"
+  },
+  "statLast": "Last value",
+  "@statLast": {
+    "description": "Statistic: last value"
+  },
+  "basisLabel": "Basis",
+  "@basisLabel": {
+    "description": "Detail settings: revenue basis gross/net"
+  },
+  "filterLabel": "Filter",
+  "@filterLabel": {
+    "description": "Detail settings: filters"
+  },
+  "compareLabel": "Compare",
+  "@compareLabel": {
+    "description": "Detail settings: comparison"
+  },
+  "filterAllProducts": "All products",
+  "@filterAllProducts": {
+    "description": "Filter option: all products"
+  },
+  "filterChipValue": "{name}: {value}",
+  "@filterChipValue": {
+    "description": "Active filter chip, e.g. 'Country: DE'",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "relMinutes": "{n} min ago",
+  "@relMinutes": {
+    "description": "Relative purchase time in minutes",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "relHours": "{n} h ago",
+  "@relHours": {
+    "description": "Relative purchase time in hours",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "relDays": "{n, plural, =1{1 day ago} other{{n} days ago}}",
+  "@relDays": {
+    "description": "Relative purchase time in days",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "txFilterStatus": "Status",
+  "@txFilterStatus": {
+    "description": "Transactions filter chip: payment status"
+  },
+  "filterAllStatuses": "All statuses",
+  "@filterAllStatuses": {
+    "description": "Filter option: all payment statuses"
+  },
+  "txRowSemantics": "{product}, {amount}, {status}, {type}, {store}, country {country}, {time}",
+  "@txRowSemantics": {
+    "description": "Screen reader text of a transaction row",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "store": {
+        "type": "String"
+      },
+      "country": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tabAnalysis": "Analysis",
+  "@tabAnalysis": {
+    "description": "AdMob subview: analysis"
+  },
+  "adTodayProvisional": "Provisional · account time {tz}",
+  "@adTodayProvisional": {
+    "description": "AdMob today card: provisional with account time zone",
+    "placeholders": {
+      "tz": {
+        "type": "String"
+      }
+    }
+  },
+  "metricClicks": "Clicks",
+  "@metricClicks": {
+    "description": "AdMob metric: clicks"
+  },
+  "metricMatched": "Matched requests",
+  "@metricMatched": {
+    "description": "AdMob metric: matched requests"
+  },
+  "metricCpc": "CPC",
+  "@metricCpc": {
+    "description": "AdMob metric: cost per click"
+  },
+  "sectionByApp": "By app",
+  "@sectionByApp": {
+    "description": "Section: revenue split by app"
+  },
+  "filterApp": "App",
+  "@filterApp": {
+    "description": "Analysis filter label: app"
+  },
+  "filterPlatform": "Platform",
+  "@filterPlatform": {
+    "description": "Analysis filter label: platform"
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Filter option: all (apps or platforms)"
+  },
+  "appShareSemantics": "{app}: {amount}, {share} of revenue",
+  "@appShareSemantics": {
+    "description": "Screen reader text for an app's revenue share",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDataSources": "Data sources",
+  "@settingsDataSources": {
+    "description": "Settings group: data sources"
+  },
+  "settingsPresentation": "Display",
+  "@settingsPresentation": {
+    "description": "Settings group: presentation (appearance, currency, net model, language)"
+  },
+  "settingsSecurity": "Security",
+  "@settingsSecurity": {
+    "description": "Settings group: security"
+  },
+  "settingsData": "Data",
+  "@settingsData": {
+    "description": "Settings group: local data (delete)"
   }
 }

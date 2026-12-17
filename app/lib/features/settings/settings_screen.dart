@@ -24,6 +24,7 @@ import '../premium/premium.dart';
 import '../premium/premium_page.dart';
 import '../rating/rating_service.dart';
 import 'connection_pages.dart';
+import '../common/glass.dart';
 
 /// Rechtstexte (statische Seiten, Task 1.5) per `--dart-define`.
 const privacyPolicyUrl = String.fromEnvironment('PRIVACY_URL');
@@ -38,24 +39,12 @@ class SettingsSection extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Semantics(
-            header: true,
-            child: Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Palette.mint)),
-          ),
-        ),
-        GlassCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(children: children),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SectionLabel(title),
+      GlassList(children: children),
+    ],
   );
 }
 
@@ -75,7 +64,7 @@ class SettingsScreen extends ConsumerWidget {
       required String? detail,
     }) => ListTile(
       key: key,
-      leading: Icon(sourceStatusIcon(status), color: sourceStatusColor(status)),
+      leading: Icon(sourceStatusIcon(status), color: sourceStatusColor(context, status)),
       title: Text(name),
       subtitle: Text(
         [sourceStatusText(l, status, adMob: adMob), ?detail].join(' · '),
@@ -95,10 +84,10 @@ class SettingsScreen extends ConsumerWidget {
     );
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
       children: [
         SettingsSection(
-          title: l.settingsConnections,
+          title: l.settingsDataSources,
           children: [
             sourceTile(
               key: const ValueKey('settings-rc'),
@@ -134,13 +123,30 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: l.settingsDisplay,
+          title: l.settingsPresentation,
           children: [
+            ListTile(
+              key: const ValueKey('settings-appearance'),
+              leading: const Icon(Icons.contrast),
+              title: Text(l.appearance),
+              trailing: DropdownButton<ThemeMode>(
+                key: const ValueKey('appearance-select'),
+                value: s.themeMode,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(value: ThemeMode.system, child: Text(l.appearanceSystem)),
+                  DropdownMenuItem(value: ThemeMode.light, child: Text(l.appearanceLight)),
+                  DropdownMenuItem(value: ThemeMode.dark, child: Text(l.appearanceDark)),
+                ],
+                onChanged: (m) {
+                  if (m != null) ref.read(settingsProvider.notifier).setThemeMode(m);
+                },
+              ),
+            ),
             ListTile(
               key: const ValueKey('settings-currency'),
               leading: const Icon(Icons.currency_exchange),
               title: Text(l.reportCurrency),
-              subtitle: Text(l.reportCurrencyHint),
               trailing: DropdownButton<String>(
                 value: s.reportCurrency,
                 underline: const SizedBox.shrink(),
@@ -181,13 +187,12 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: l.settingsPrivacy,
+          title: l.settingsSecurity,
           children: [
             SwitchListTile(
               key: const ValueKey('settings-background'),
               secondary: const Icon(Icons.sync),
               title: Text(l.backgroundRefresh),
-              subtitle: Text(l.backgroundRefreshDesc),
               value: s.backgroundSync,
               onChanged: (v) async {
                 await ref.read(settingsProvider.notifier).update((x) => x.copyWith(backgroundSync: v));
@@ -206,7 +211,6 @@ class SettingsScreen extends ConsumerWidget {
               key: const ValueKey('settings-app-lock'),
               secondary: const Icon(Icons.lock_outline),
               title: Text(l.appLock),
-              subtitle: Text(l.appLockDesc),
               value: s.appLock,
               onChanged: (v) async {
                 // Einschalten nur nach erfolgreicher Geräte-Authentifizierung.
@@ -217,27 +221,6 @@ class SettingsScreen extends ConsumerWidget {
                 await ref.read(settingsProvider.notifier).update((x) => x.copyWith(appLock: v));
               },
             ),
-            if (privacyPolicyUrl.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: Text(l.privacyPolicy),
-                trailing: const Icon(Icons.open_in_new),
-                onTap: () => launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.externalApplication),
-              ),
-            if (termsUrl.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: Text(l.terms),
-                trailing: const Icon(Icons.open_in_new),
-                onTap: () => launchUrl(Uri.parse(termsUrl), mode: LaunchMode.externalApplication),
-              ),
-            if (ref.watch(adsPlatformProvider) != null && !ref.watch(premiumProvider)) const AdPrivacyTile(),
-            ListTile(
-              key: const ValueKey('settings-delete-all'),
-              leading: const Icon(Icons.delete_forever_outlined, color: Palette.danger),
-              title: Text(l.deleteAll, style: const TextStyle(color: Palette.danger)),
-              onTap: () => _deleteAll(context, ref),
-            ),
           ],
         ),
         SettingsSection(
@@ -246,7 +229,7 @@ class SettingsScreen extends ConsumerWidget {
             if (ref.watch(premiumProvider))
               ListTile(
                 key: const ValueKey('settings-premium'),
-                leading: const Icon(Icons.workspace_premium, color: Palette.mint),
+                leading: Icon(Icons.workspace_premium, color: context.rw.text),
                 title: Text(l.premium),
                 subtitle: Text(l.premiumActive),
               )
@@ -278,10 +261,36 @@ class SettingsScreen extends ConsumerWidget {
                   language: localeTag(Localizations.localeOf(context)),
                 ),
               ),
+            if (privacyPolicyUrl.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(l.privacyPolicy),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.externalApplication),
+              ),
+            if (termsUrl.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(l.terms),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => launchUrl(Uri.parse(termsUrl), mode: LaunchMode.externalApplication),
+              ),
+            if (ref.watch(adsPlatformProvider) != null && !ref.watch(premiumProvider)) const AdPrivacyTile(),
             ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(l.appTitle),
               subtitle: Text(ref.watch(appVersionProvider)),
+            ),
+          ],
+        ),
+        SettingsSection(
+          title: l.settingsData,
+          children: [
+            ListTile(
+              key: const ValueKey('settings-delete-all'),
+              leading: Icon(Icons.delete_forever_outlined, color: context.rw.downText),
+              title: Text(l.deleteAll, style: TextStyle(color: context.rw.downText)),
+              onTap: () => _deleteAll(context, ref),
             ),
           ],
         ),
@@ -300,7 +309,7 @@ class SettingsScreen extends ConsumerWidget {
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
           FilledButton(
             key: const ValueKey('delete-all-confirm'),
-            style: FilledButton.styleFrom(backgroundColor: Palette.danger),
+            style: FilledButton.styleFrom(backgroundColor: context.rw.downText),
             onPressed: () => Navigator.pop(c, true),
             child: Text(l.delete),
           ),

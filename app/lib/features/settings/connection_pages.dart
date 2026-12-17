@@ -10,15 +10,17 @@ import '../../app/providers.dart';
 import '../../core/errors.dart';
 import '../../app/sync_status.dart';
 import '../../app/settings.dart';
-import '../../core/format.dart';
-import '../../core/locale.dart';
 import '../../core/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/repositories.dart';
 import '../common/common_widgets.dart';
+import '../common/formatting.dart';
+
+export '../common/formatting.dart' show formattersOf;
 import '../connections/admob_connect_page.dart';
 import '../connections/connectors.dart';
 import '../connections/rc_connect_page.dart';
+import '../common/glass.dart';
 
 String sourceStatusText(AppLocalizations l, SourceStatus s, {required bool adMob}) => switch (s) {
   SourceStatus.none => l.statusNotConnected,
@@ -34,10 +36,10 @@ IconData sourceStatusIcon(SourceStatus s) => switch (s) {
   SourceStatus.historical => Icons.history,
 };
 
-Color sourceStatusColor(SourceStatus s) => switch (s) {
-  SourceStatus.connected => Palette.mint,
-  SourceStatus.reauthRequired => Palette.peach,
-  _ => Palette.muted,
+Color sourceStatusColor(BuildContext context, SourceStatus s) => switch (s) {
+  SourceStatus.connected => context.rw.upText,
+  SourceStatus.reauthRequired => context.rw.text2,
+  _ => context.rw.text2,
 };
 
 String errorKindText(AppLocalizations l, String kind) => switch (kind) {
@@ -49,8 +51,6 @@ String errorKindText(AppLocalizations l, String kind) => switch (kind) {
   'invalidResponse' => l.errInvalid,
   _ => l.errUnknown,
 };
-
-Formatters formattersOf(BuildContext context) => Formatters(intlLocaleName(Localizations.localeOf(context)));
 
 Future<bool?> openRcConnect(BuildContext context) =>
     Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const RcConnectPage()));
@@ -98,7 +98,7 @@ class _InfoRow extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: Text(label, style: t.bodyMedium?.copyWith(color: Palette.muted)),
+            child: Text(label, style: t.bodyMedium?.copyWith(color: context.rw.text2)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -131,7 +131,7 @@ class RcSettingsPage extends ConsumerWidget {
               children: [
                 StatusLine(
                   icon: sourceStatusIcon(s.rcStatus),
-                  color: sourceStatusColor(s.rcStatus),
+                  color: sourceStatusColor(context, s.rcStatus),
                   text: sourceStatusText(l, s.rcStatus, adMob: false),
                 ),
                 if (rc != null) ...[
@@ -253,7 +253,7 @@ class _AdMobSettingsPageState extends ConsumerState<AdMobSettingsPage> {
               children: [
                 StatusLine(
                   icon: sourceStatusIcon(s.adMobStatus),
-                  color: sourceStatusColor(s.adMobStatus),
+                  color: sourceStatusColor(context, s.adMobStatus),
                   text: sourceStatusText(l, s.adMobStatus, adMob: true),
                 ),
                 if (conn != null) ...[
@@ -268,7 +268,7 @@ class _AdMobSettingsPageState extends ConsumerState<AdMobSettingsPage> {
                   if (snap.lastError != null && snap.lastErrorAt != null)
                     StatusLine(
                       icon: Icons.warning_amber,
-                      color: Palette.peach,
+                      color: context.rw.text2,
                       text: l.lastError(errorKindText(l, snap.lastError!), f.dateTime(snap.lastErrorAt!)),
                     ),
                 ],
@@ -280,7 +280,7 @@ class _AdMobSettingsPageState extends ConsumerState<AdMobSettingsPage> {
             const SizedBox(height: 16),
             Text(l.admobChooseApps, style: Theme.of(context).textTheme.titleSmall),
             if (snap!.hasUnacknowledgedApps)
-              StatusLine(icon: Icons.fiber_new_outlined, color: Palette.mint, text: l.newAppsHint),
+              StatusLine(icon: Icons.fiber_new_outlined, color: context.rw.upText, text: l.newAppsHint),
             AdMobAppChecklist(
               apps: [for (final a in apps) (id: a.appId, name: a.name, platform: a.platform, isNew: !a.acknowledged)],
               selected: selection,
@@ -288,7 +288,7 @@ class _AdMobSettingsPageState extends ConsumerState<AdMobSettingsPage> {
             ),
             if (_editSelection != null) ...[
               if (selection.isEmpty)
-                StatusLine(icon: Icons.warning_amber, color: Palette.peach, text: l.admobMinOneApp),
+                StatusLine(icon: Icons.warning_amber, color: context.rw.text2, text: l.admobMinOneApp),
               FilledButton(
                 key: const ValueKey('admob-save-apps'),
                 onPressed: selection.isEmpty ? null : _saveSelection,
@@ -342,11 +342,11 @@ class SyncStatusRows extends ConsumerWidget {
           if (st.failedLast && st.lastError != null)
             StatusLine(
               icon: Icons.warning_amber,
-              color: Palette.peach,
+              color: context.rw.text2,
               text: l.lastError(errorKindText(l, st.lastError!.name), f.dateTime(st.lastErrorAt!)),
             ),
         ],
-        if (st.isRunning) StatusLine(icon: Icons.sync, color: Palette.mint, text: l.syncRunning),
+        if (st.isRunning) StatusLine(icon: Icons.sync, color: context.rw.upText, text: l.syncRunning),
       ],
     );
   }

@@ -3,6 +3,7 @@
 /// nie erzeugt.
 library;
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -60,10 +61,15 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> setNetModel(NetModel m) => update((s) => s.copyWith(netModel: m));
 
+  Future<void> setThemeMode(ThemeMode mode) => update((s) => s.copyWith(themeMode: mode));
+
   Future<void> setArea(AppArea area) => update((s) => s.copyWith(area: area));
 
-  Future<void> setSelection(AppArea area, AreaSelection selection) =>
-      update((s) => s.copyWith(selections: {...s.selections, area: selection}));
+  Future<void> setNav(NavState Function(NavState) change) => update((s) => s.copyWith(nav: change(s.nav)));
+
+  Future<void> setRcDetail(RcDetailSelection d) => setNav((n) => n.copyWith(rcDetail: d));
+
+  Future<void> setAdAnalysis(AdAnalysisSelection a) => setNav((n) => n.copyWith(adAnalysis: a));
 }
 
 /// Zähler für lokale Datenänderungen (z. B. App-Auswahl), damit Bereiche
@@ -90,11 +96,6 @@ final settingsProvider = NotifierProvider<SettingsController, AppSettings>(Setti
 
 final demoModeProvider = Provider<bool>((ref) => ref.watch(settingsProvider.select((s) => s.demoMode)));
 
-/// Gespeicherte Kennzahl/Zeitraum/Auflösung je Bereich.
-final selectionProvider = Provider.family<AreaSelection, AppArea>(
-  (ref, area) => ref.watch(settingsProvider.select((s) => s.selections[area] ?? defaultSelections[area]!)),
-);
-
 /// Platz für den Werbebanner zwischen Inhalt und Navigation (in-app-advertising).
 /// `null` → der Platz entfällt.
 final bannerSlotProvider = Provider<Widget?>((ref) => null);
@@ -114,7 +115,10 @@ final _rcClientProvider = FutureProvider<RevenueCatClient>((ref) async {
 });
 
 final revenueCatRepositoryProvider = Provider<RevenueCatRepository?>((ref) {
-  if (ref.watch(demoModeProvider)) return DemoRevenueCatRepository(ref.watch(demoDataProvider));
+  if (ref.watch(demoModeProvider)) {
+    final clock = ref.read(clockProvider);
+    return DemoRevenueCatRepository(ref.watch(demoDataProvider), now: clock.now);
+  }
   final s = ref.watch(settingsProvider);
   if (s.rc == null || s.rcStatus == SourceStatus.none) return null;
   return RealRevenueCatRepository(

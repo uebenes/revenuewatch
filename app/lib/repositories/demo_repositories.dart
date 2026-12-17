@@ -4,16 +4,21 @@ library;
 import 'package:dio/dio.dart';
 
 import '../data/tx_dao.dart';
+import '../domain/delta.dart';
 import '../domain/periods.dart';
+import '../domain/rc_filters.dart';
+import '../domain/ad_analysis.dart';
 import '../domain/rc_metrics.dart';
+import '../domain/rc_today.dart';
 import '../domain/transactions.dart';
 import '../sources/demo/demo_generator.dart';
 import '../sources/revenuecat/tx_sync.dart';
 import 'repositories.dart';
 
 class DemoRevenueCatRepository implements RevenueCatRepository {
-  DemoRevenueCatRepository(this.data);
+  DemoRevenueCatRepository(this.data, {DateTime Function()? now}) : now = now ?? DateTime.now;
   final DemoData data;
+  final DateTime Function() now;
 
   @override
   Future<RcOverviewSnapshot?> cachedOverview() async => RcOverviewSnapshot(
@@ -28,8 +33,13 @@ class DemoRevenueCatRepository implements RevenueCatRepository {
   Future<void> fetchOverview() async {}
 
   @override
-  Future<RcSeriesSnapshot?> cachedSeries(RcMetric metric, DateRange range, Resolution resolution) async {
-    final points = data.rcSeries(chartMetricFor(metric), range, resolution);
+  Future<RcSeriesSnapshot?> cachedSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  }) async {
+    final points = data.rcSeries(chartMetricFor(metric), range, resolution, filter: filter);
     final expected = bucketsIn(range, resolution).length;
     return RcSeriesSnapshot(
       points: points,
@@ -40,7 +50,31 @@ class DemoRevenueCatRepository implements RevenueCatRepository {
   }
 
   @override
-  Future<void> fetchSeries(RcMetric metric, DateRange range, Resolution resolution) async {}
+  Future<void> fetchSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  }) async {}
+
+  @override
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric) async => data.filterOptions(metric);
+
+  @override
+  Future<RcTodaySnapshot?> cachedToday() async {
+    final t = now();
+    final today = data.rcToday(t);
+    return RcTodaySnapshot(
+      date: data.today,
+      value: double.parse(today.value.toStringAsFixed(2)),
+      source: RcTodaySource.api,
+      fetchedAt: t,
+      delta: computeDelta(today.value, today.previous),
+    );
+  }
+
+  @override
+  Future<void> fetchToday() async {}
 }
 
 class DemoAdMobRepository implements AdMobRepository {
@@ -51,6 +85,10 @@ class DemoAdMobRepository implements AdMobRepository {
   @override
   Future<AdMobSnapshot> snapshot() async => AdMobSnapshot(
     days: data.adDays(_selected),
+    rows: [
+      for (final r in data.adRows)
+        if (_selected.contains(r.appId)) AdRow(r.date, r.appId, r.platform, r.counts),
+    ],
     provisional: data.adProvisionalDays,
     apps: [
       for (final a in data.adApps)
@@ -93,6 +131,8 @@ class DemoTransactionsRepository implements TransactionsRepository {
           (f.store == null || t.store == f.store) &&
           (f.type == null || t.type == f.type) &&
           (f.country == null || t.country == f.country) &&
+          (f.status == null || t.status == f.status) &&
+          (f.product == null || t.product == f.product) &&
           (q.isEmpty ||
               [t.product, t.transactionId, t.customerRef, t.publicId].any((s) => s.toLowerCase().contains(q))),
     );
@@ -137,6 +177,7 @@ class DemoTransactionsRepository implements TransactionsRepository {
       stores: sorted(data.transactions.map((t) => t.store)),
       countries: sorted(data.transactions.map((t) => t.country)),
       types: data.transactions.map((t) => t.type).toSet().toList()..sort((a, b) => a.index.compareTo(b.index)),
+      products: sorted(data.transactions.map((t) => t.product)),
     );
   }
 
@@ -167,6 +208,5 @@ class DemoTransactionsRepository implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-  }) async =>
-      const TxSyncResult(TxSyncOutcome.completed);
+  }) async => const TxSyncResult(TxSyncOutcome.completed);
 }

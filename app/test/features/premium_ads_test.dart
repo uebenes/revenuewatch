@@ -122,7 +122,11 @@ void main() {
           bannerSlotProvider.overrideWith(adBannerSlot),
           connectivitySourceProvider.overrideWithValue(net ?? FakeConnectivity()),
           initialSettingsProvider.overrideWithValue(
-            AppSettings(area: area, premiumCached: premium, onboardingDone: onboardingDone),
+            AppSettings(
+              nav: NavState(area: area),
+              premiumCached: premium,
+              onboardingDone: onboardingDone,
+            ),
           ),
         ],
         child: const RevenueWatchApp(tabBuilder: buildTab, onboarding: true),

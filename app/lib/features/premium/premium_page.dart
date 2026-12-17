@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'premium.dart';
+import '../common/glass.dart';
 
 class PremiumPage extends ConsumerStatefulWidget {
   const PremiumPage({super.key});
@@ -76,7 +77,7 @@ class _PremiumPageState extends ConsumerState<PremiumPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.workspace_premium_outlined, size: 48, color: Palette.mint),
+                Icon(Icons.workspace_premium_outlined, size: 48, color: context.rw.text),
                 const SizedBox(height: 12),
                 Text(l.premiumBody, textAlign: TextAlign.center),
                 const SizedBox(height: 20),
@@ -85,7 +86,7 @@ class _PremiumPageState extends ConsumerState<PremiumPage> {
                     l.premiumActive,
                     key: const ValueKey('premium-active'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Palette.mint, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: context.rw.upText, fontWeight: FontWeight.w600),
                   )
                 else ...[
                   if (_pending)

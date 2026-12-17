@@ -185,3 +185,23 @@ double? summarizeSeries(List<SeriesPoint> points, RcAggregate aggregate) {
     RcAggregate.none => known.last.value,
   };
 }
+
+/// Wert des Punkts für [today] aus einer Echtzeit-Antwort (auch wenn er als
+/// unvollständig markiert ist); null, wenn die API keinen Punkt liefert.
+double? rcTodayValue(Map<String, Object?> chart, String measureName, DateTime today) {
+  final measures = chart['measures'];
+  if (measures is! List) return null;
+  final idx = measures.indexWhere((m) => m is Map && m['display_name'] == measureName);
+  if (idx < 0) return null;
+  final day = dateOnly(today);
+  final values = chart['values'];
+  for (final raw in values is List ? values : const <Object?>[]) {
+    if (raw is! Map || ((raw['measure'] as num?) ?? 0).toInt() != idx) continue;
+    final cohort = raw['cohort'];
+    if (cohort is! num) continue;
+    if (dateOnly(DateTime.fromMillisecondsSinceEpoch(cohort.toInt() * 1000, isUtc: true)) != day) continue;
+    final v = raw['value'];
+    return v is num && v.isFinite ? v.toDouble() : null;
+  }
+  return null;
+}

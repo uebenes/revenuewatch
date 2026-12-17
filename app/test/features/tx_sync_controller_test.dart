@@ -117,7 +117,7 @@ void main() {
           revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(
-              area: AppArea.transactions,
+              nav: NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
               rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
               rcStatus: SourceStatus.connected,
             ),

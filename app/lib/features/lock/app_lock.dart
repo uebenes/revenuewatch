@@ -142,10 +142,10 @@ class _PrivacyCover extends StatelessWidget {
   const _PrivacyCover();
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-    key: ValueKey('privacy-cover'),
-    color: Palette.bg,
-    child: Center(child: LogoMark(size: 72)),
+  Widget build(BuildContext context) => ColoredBox(
+    key: const ValueKey('privacy-cover'),
+    color: context.rw.bg,
+    child: const Center(child: LogoMark(size: 72)),
   );
 }
 
@@ -158,7 +158,7 @@ class _LockScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     key: const ValueKey('lock-screen'),
-    color: Palette.bg,
+    color: context.rw.bg,
     child: SafeArea(
       child: Center(
         child: Column(

@@ -3,53 +3,241 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show ThemeMode;
+
 import '../data/database.dart';
 import '../domain/net_model.dart';
 import '../domain/periods.dart';
 
-enum AppArea { combined, revenueCat, adMob, transactions, settings }
+/// Hauptbereiche (app-shell „Hauptnavigation mit vier Bereichen“).
+enum AppArea { overview, revenueCat, adMob, settings }
 
-/// Auswahl eines Datenbereichs (Kennzahl, Zeitraum, Auflösung).
-class AreaSelection {
-  const AreaSelection({required this.metric, required this.period, required this.resolution});
-  final String metric;
+/// Unteransichten von RevenueCat bzw. AdMob.
+enum RcView { overview, transactions }
+
+enum AdView { overview, analysis }
+
+/// Basis der RevenueCat-Detailseite Umsatz.
+enum RcBasis { gross, net }
+
+/// Plattformfilter der AdMob-Analyse.
+enum AdPlatformFilter { all, android, ios }
+
+/// Bei 7 und 30 Tagen ist die Monatsauflösung nicht wählbar → Tag.
+Resolution allowedResolution(PeriodId p, Resolution r) =>
+    r == Resolution.month && (p == PeriodId.days7 || p == PeriodId.days30) ? Resolution.day : r;
+
+T? _byName<T extends Enum>(List<T> values, Object? name) => name is String ? values.asNameMap()[name] : null;
+
+/// Gemeinsame Einstellungen aller RevenueCat-Detailseiten. Filter werden
+/// bewusst nicht gespeichert.
+class RcDetailSelection {
+  const RcDetailSelection({
+    this.period = PeriodId.days30,
+    this.resolution = Resolution.day,
+    this.basis = RcBasis.gross,
+    this.compare = true,
+  });
+
   final PeriodId period;
   final Resolution resolution;
+  final RcBasis basis;
 
-  AreaSelection copyWith({String? metric, PeriodId? period, Resolution? resolution}) => AreaSelection(
-    metric: metric ?? this.metric,
-    period: period ?? this.period,
-    resolution: resolution ?? this.resolution,
-  );
+  /// Vorperioden-Linie anzeigen.
+  final bool compare;
 
-  Map<String, Object?> toJson() => {'metric': metric, 'period': period.name, 'resolution': resolution.name};
+  RcDetailSelection copyWith({PeriodId? period, Resolution? resolution, RcBasis? basis, bool? compare}) {
+    final p = period ?? this.period;
+    return RcDetailSelection(
+      period: p,
+      resolution: allowedResolution(p, resolution ?? this.resolution),
+      basis: basis ?? this.basis,
+      compare: compare ?? this.compare,
+    );
+  }
 
-  static AreaSelection? fromJson(Object? j) {
-    if (j is! Map) return null;
-    try {
-      return AreaSelection(
-        metric: j['metric']! as String,
-        period: PeriodId.values.byName(j['period']! as String),
-        resolution: Resolution.values.byName(j['resolution']! as String),
-      );
-    } catch (_) {
-      return null;
-    }
+  Map<String, Object?> toJson() => {
+    'period': period.name,
+    'resolution': resolution.name,
+    'basis': basis.name,
+    'compare': compare,
+  };
+
+  /// Unbekannte oder entfallene Werte fallen einzeln auf den Standard.
+  static RcDetailSelection fromJson(Object? j) {
+    if (j is! Map) return const RcDetailSelection();
+    const d = RcDetailSelection();
+    final period = periodFromName(j['period']) ?? d.period;
+    return RcDetailSelection(
+      period: period,
+      resolution: allowedResolution(period, _byName(Resolution.values, j['resolution']) ?? d.resolution),
+      basis: _byName(RcBasis.values, j['basis']) ?? d.basis,
+      compare: j['compare'] is bool ? j['compare']! as bool : d.compare,
+    );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is AreaSelection && other.metric == metric && other.period == period && other.resolution == resolution;
+      other is RcDetailSelection &&
+      other.period == period &&
+      other.resolution == resolution &&
+      other.basis == basis &&
+      other.compare == compare;
 
   @override
-  int get hashCode => Object.hash(metric, period, resolution);
+  int get hashCode => Object.hash(period, resolution, basis, compare);
 }
 
-const defaultSelections = <AppArea, AreaSelection>{
-  AppArea.combined: AreaSelection(metric: 'gross', period: PeriodId.months6, resolution: Resolution.month),
-  AppArea.revenueCat: AreaSelection(metric: 'gross', period: PeriodId.days30, resolution: Resolution.day),
-  AppArea.adMob: AreaSelection(metric: 'revenue', period: PeriodId.days30, resolution: Resolution.day),
-};
+/// Kennzahlen der AdMob-Analyse (ohne „Einnahmen Android/iOS“).
+const adAnalysisMetrics = ['revenue', 'ecpm', 'impressions', 'requests', 'matchRate', 'showRate', 'ctr'];
+
+class AdAnalysisSelection {
+  const AdAnalysisSelection({
+    this.metric = 'revenue',
+    this.period = PeriodId.days30,
+    this.resolution = Resolution.day,
+    this.appId,
+    this.platform = AdPlatformFilter.all,
+    this.compare = true,
+  });
+
+  final String metric;
+  final PeriodId period;
+  final Resolution resolution;
+
+  /// null = alle ausgewählten Apps.
+  final String? appId;
+  final AdPlatformFilter platform;
+  final bool compare;
+
+  AdAnalysisSelection copyWith({
+    String? metric,
+    PeriodId? period,
+    Resolution? resolution,
+    String? Function()? appId,
+    AdPlatformFilter? platform,
+    bool? compare,
+  }) {
+    final p = period ?? this.period;
+    return AdAnalysisSelection(
+      metric: metric ?? this.metric,
+      period: p,
+      resolution: allowedResolution(p, resolution ?? this.resolution),
+      appId: appId == null ? this.appId : appId(),
+      platform: platform ?? this.platform,
+      compare: compare ?? this.compare,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'metric': metric,
+    'period': period.name,
+    'resolution': resolution.name,
+    'appId': appId,
+    'platform': platform.name,
+    'compare': compare,
+  };
+
+  static AdAnalysisSelection fromJson(Object? j) {
+    if (j is! Map) return const AdAnalysisSelection();
+    const d = AdAnalysisSelection();
+    final period = periodFromName(j['period']) ?? d.period;
+    final metric = j['metric'];
+    return AdAnalysisSelection(
+      metric: adAnalysisMetrics.contains(metric) ? metric! as String : d.metric,
+      period: period,
+      resolution: allowedResolution(period, _byName(Resolution.values, j['resolution']) ?? d.resolution),
+      appId: j['appId'] is String ? j['appId']! as String : null,
+      platform: _byName(AdPlatformFilter.values, j['platform']) ?? d.platform,
+      compare: j['compare'] is bool ? j['compare']! as bool : d.compare,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is AdAnalysisSelection &&
+      other.metric == metric &&
+      other.period == period &&
+      other.resolution == resolution &&
+      other.appId == appId &&
+      other.platform == platform &&
+      other.compare == compare;
+
+  @override
+  int get hashCode => Object.hash(metric, period, resolution, appId, platform, compare);
+}
+
+/// Gespeicherter Navigationszustand.
+class NavState {
+  const NavState({
+    this.area = AppArea.overview,
+    this.rcView = RcView.overview,
+    this.adView = AdView.overview,
+    this.rcDetail = const RcDetailSelection(),
+    this.adAnalysis = const AdAnalysisSelection(),
+  });
+
+  final AppArea area;
+  final RcView rcView;
+  final AdView adView;
+  final RcDetailSelection rcDetail;
+  final AdAnalysisSelection adAnalysis;
+
+  NavState copyWith({
+    AppArea? area,
+    RcView? rcView,
+    AdView? adView,
+    RcDetailSelection? rcDetail,
+    AdAnalysisSelection? adAnalysis,
+  }) => NavState(
+    area: area ?? this.area,
+    rcView: rcView ?? this.rcView,
+    adView: adView ?? this.adView,
+    rcDetail: rcDetail ?? this.rcDetail,
+    adAnalysis: adAnalysis ?? this.adAnalysis,
+  );
+
+  Map<String, Object?> toJson() => {
+    'version': 2,
+    'area': area.name,
+    'rcView': rcView.name,
+    'adView': adView.name,
+    'rcDetail': rcDetail.toJson(),
+    'adAnalysis': adAnalysis.toJson(),
+  };
+
+  /// Liest den gespeicherten Zustand, auch im Format vor redesign-v2
+  /// (`area` aus fünf Bereichen, `selections` je Bereich).
+  static NavState fromJson(Object? j) {
+    if (j is! Map) return const NavState();
+    final rawArea = j['area'];
+    var area = _byName(AppArea.values, rawArea) ?? AppArea.overview;
+    var rcView = _byName(RcView.values, j['rcView']) ?? RcView.overview;
+    if (rawArea == 'combined') area = AppArea.overview;
+    if (rawArea == 'transactions') {
+      area = AppArea.revenueCat;
+      rcView = RcView.transactions;
+    }
+    var rcDetail = RcDetailSelection.fromJson(j['rcDetail']);
+    var adAnalysis = AdAnalysisSelection.fromJson(j['adAnalysis']);
+    final legacy = j['selections'];
+    if (j['version'] == null && legacy is Map) {
+      final rc = legacy['revenueCat'];
+      if (rc is Map) {
+        rcDetail = RcDetailSelection.fromJson({...rc, 'basis': rc['metric'] == 'net' ? 'net' : 'gross'});
+      }
+      final ad = legacy['adMob'];
+      if (ad is Map) adAnalysis = AdAnalysisSelection.fromJson(ad);
+    }
+    return NavState(
+      area: area,
+      rcView: rcView,
+      adView: _byName(AdView.values, j['adView']) ?? AdView.overview,
+      rcDetail: rcDetail,
+      adAnalysis: adAnalysis,
+    );
+  }
+}
 
 class RcConnection {
   const RcConnection({required this.projectId, required this.projectName, required this.maskedKey});
@@ -105,14 +293,13 @@ class AppSettings {
     this.appLock = false,
     this.demoMode = false,
     this.onboardingDone = false,
-    this.area = AppArea.combined,
-    this.selections = defaultSelections,
+    this.nav = const NavState(),
     this.rc,
     this.rcStatus = SourceStatus.none,
     this.adMob,
     this.adMobStatus = SourceStatus.none,
-    this.combinedNet = false,
     this.premiumCached = false,
+    this.themeMode = ThemeMode.system,
   });
 
   final NetModel netModel;
@@ -124,16 +311,20 @@ class AppSettings {
   final bool appLock;
   final bool demoMode;
   final bool onboardingDone;
-  final AppArea area;
-  final Map<AppArea, AreaSelection> selections;
+  final NavState nav;
+  AppArea get area => nav.area;
+
+  /// Transaktionsliste sichtbar (RevenueCat-Bereich, Unteransicht Transaktionen).
+  bool get transactionsVisible => nav.area == AppArea.revenueCat && nav.rcView == RcView.transactions;
   final RcConnection? rc;
   final SourceStatus rcStatus;
   final AdMobConnection? adMob;
   final SourceStatus adMobStatus;
 
-  /// Gesamtsicht: Abo-Anteil als Netto-Modell statt Brutto.
-  final bool combinedNet;
   final bool premiumCached;
+
+  /// Erscheinungsbild: System (Standard), Hell oder Dunkel.
+  final ThemeMode themeMode;
 
   bool get rcUsable => demoMode || (rc != null && rcStatus == SourceStatus.connected);
   bool get adMobUsable => demoMode || (adMob != null && adMobStatus == SourceStatus.connected);
@@ -141,8 +332,6 @@ class AppSettings {
   /// Daten anzeigen (auch veraltete oder historische).
   bool get rcHasData => demoMode || rcStatus != SourceStatus.none;
   bool get adMobHasData => demoMode || adMobStatus != SourceStatus.none;
-
-  AreaSelection selection(AppArea a) => selections[a] ?? defaultSelections[a]!;
 
   AppSettings copyWith({
     NetModel? netModel,
@@ -153,13 +342,13 @@ class AppSettings {
     bool? demoMode,
     bool? onboardingDone,
     AppArea? area,
-    Map<AppArea, AreaSelection>? selections,
+    NavState? nav,
     RcConnection? Function()? rc,
     SourceStatus? rcStatus,
     AdMobConnection? Function()? adMob,
     SourceStatus? adMobStatus,
-    bool? combinedNet,
     bool? premiumCached,
+    ThemeMode? themeMode,
   }) => AppSettings(
     netModel: netModel ?? this.netModel,
     localeTag: localeTag == null ? this.localeTag : localeTag(),
@@ -168,14 +357,13 @@ class AppSettings {
     appLock: appLock ?? this.appLock,
     demoMode: demoMode ?? this.demoMode,
     onboardingDone: onboardingDone ?? this.onboardingDone,
-    area: area ?? this.area,
-    selections: selections ?? this.selections,
+    nav: (nav ?? this.nav).copyWith(area: area),
     rc: rc == null ? this.rc : rc(),
     rcStatus: rcStatus ?? this.rcStatus,
     adMob: adMob == null ? this.adMob : adMob(),
     adMobStatus: adMobStatus ?? this.adMobStatus,
-    combinedNet: combinedNet ?? this.combinedNet,
     premiumCached: premiumCached ?? this.premiumCached,
+    themeMode: themeMode ?? this.themeMode,
   );
 }
 
@@ -203,20 +391,7 @@ class SettingsStore {
         net = NetModel.validated(vatPercent: nm['vat'] as num, storeFeePercent: nm['fee'] as num);
       } catch (_) {}
     }
-    final nav = json('nav_state');
-    final selections = Map<AppArea, AreaSelection>.of(defaultSelections);
-    var area = AppArea.combined;
-    if (nav is Map) {
-      area = AppArea.values.asNameMap()[nav['area']] ?? AppArea.combined;
-      final sel = nav['selections'];
-      if (sel is Map) {
-        for (final e in sel.entries) {
-          final a = AppArea.values.asNameMap()[e.key];
-          final s = AreaSelection.fromJson(e.value);
-          if (a != null && s != null) selections[a] = s;
-        }
-      }
-    }
+    final nav = NavState.fromJson(json('nav_state'));
     SourceStatus status(String k) => SourceStatus.values.asNameMap()[rows[k]] ?? SourceStatus.none;
     return AppSettings(
       netModel: net,
@@ -226,14 +401,13 @@ class SettingsStore {
       appLock: rows['app_lock'] == 'true',
       demoMode: rows['demo_mode'] == 'true',
       onboardingDone: rows['onboarding_done'] != null,
-      area: area,
-      selections: selections,
+      nav: nav,
       rc: RcConnection.fromJson(json('rc_connection')),
       rcStatus: status('rc_status'),
       adMob: AdMobConnection.fromJson(json('admob_connection')),
       adMobStatus: status('admob_status'),
-      combinedNet: rows['combined_net'] == 'true',
       premiumCached: rows['premium_cached'] == 'true',
+      themeMode: ThemeMode.values.asNameMap()[rows['theme_mode']] ?? ThemeMode.system,
     );
   }
 
@@ -246,18 +420,13 @@ class SettingsStore {
     await put('app_lock', '${s.appLock}');
     await put('demo_mode', '${s.demoMode}');
     await put('onboarding_done', s.onboardingDone ? '1' : null);
-    await put(
-      'nav_state',
-      jsonEncode({
-        'area': s.area.name,
-        'selections': {for (final e in s.selections.entries) e.key.name: e.value.toJson()},
-      }),
-    );
+    await put('nav_state', jsonEncode(s.nav.toJson()));
     await put('rc_connection', s.rc == null ? null : jsonEncode(s.rc!.toJson()));
     await put('rc_status', s.rcStatus.name);
     await put('admob_connection', s.adMob == null ? null : jsonEncode(s.adMob!.toJson()));
     await put('admob_status', s.adMobStatus.name);
-    await put('combined_net', '${s.combinedNet}');
+    await put('combined_net', null); // vor redesign-v2: Netto-Umschalter der Gesamtsicht
     await put('premium_cached', '${s.premiumCached}');
+    await put('theme_mode', s.themeMode.name);
   });
 }

@@ -1,7 +1,14 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:revenuewatch/core/errors.dart';
+import 'package:revenuewatch/data/tx_dao.dart';
+import 'package:revenuewatch/domain/transactions.dart';
+import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 import 'package:revenuewatch/domain/metrics.dart';
 import 'package:revenuewatch/domain/periods.dart';
+import 'package:revenuewatch/domain/rc_filters.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
+import 'package:revenuewatch/domain/delta.dart';
+import 'package:revenuewatch/domain/rc_today.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
 
 class FakeRcRepo implements RevenueCatRepository {
@@ -9,8 +16,24 @@ class FakeRcRepo implements RevenueCatRepository {
   final DateTime now;
   bool failSeries = false;
   final List<(RcMetric, DateRange, Resolution)> fetches = [];
-  final Map<(RcMetric, DateRange, Resolution), RcSeriesSnapshot> _cache = {};
+  final List<(RcMetric, DateRange, Resolution, RcFilterSelection)> filteredFetches = [];
+  final Map<(RcMetric, DateRange, Resolution, RcFilterSelection), RcSeriesSnapshot> _cache = {};
   RcOverviewSnapshot? _overview;
+
+  /// Heute-Wert nach fetchToday; null = API ohne Punkt.
+  double? todayValue = 12.5;
+
+  /// Vorwochenwert bis zur gleichen Uhrzeit; gesetzt → Delta.
+  double? todayPrevious;
+  RcTodaySnapshot? _today;
+  int todayFetches = 0;
+  bool failToday = false;
+  RcChartFilterOptions options = RcChartFilterOptions.empty;
+  final Map<RcMetric, int> optionCalls = {};
+  final Set<RcMetric> failingMetrics = {};
+
+  /// Wert je Kennzahl und Bucket; Standard 10. null = Lücke.
+  double? Function(RcMetric metric, DateTime bucket, RcFilterSelection filter)? valueOf;
 
   @override
   Future<RcOverviewSnapshot?> cachedOverview() async => _overview;
@@ -25,18 +48,55 @@ class FakeRcRepo implements RevenueCatRepository {
   );
 
   @override
-  Future<RcSeriesSnapshot?> cachedSeries(RcMetric metric, DateRange range, Resolution resolution) async =>
-      _cache[(chartMetricFor(metric), range, resolution)];
+  Future<RcSeriesSnapshot?> cachedSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  }) async => _cache[(chartMetricFor(metric), range, resolution, filter)];
 
   @override
-  Future<void> fetchSeries(RcMetric metric, DateRange range, Resolution resolution) async {
+  Future<void> fetchSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  }) async {
     fetches.add((metric, range, resolution));
-    if (failSeries) throw const SourceException(ErrorKind.server, source: DataSource.revenueCat, status: 500);
-    _cache[(chartMetricFor(metric), range, resolution)] = RcSeriesSnapshot(
-      points: [for (final b in bucketsIn(range, resolution)) SeriesPoint(b, 10)],
+    filteredFetches.add((metric, range, resolution, filter));
+    if (failSeries || failingMetrics.contains(metric)) {
+      throw const SourceException(ErrorKind.server, source: DataSource.revenueCat, status: 500);
+    }
+    _cache[(chartMetricFor(metric), range, resolution, filter)] = RcSeriesSnapshot(
+      points: [
+        for (final b in bucketsIn(range, resolution))
+          if (valueOf == null) SeriesPoint(b, 10) else if (valueOf!(metric, b, filter) case final v?) SeriesPoint(b, v),
+      ],
       excluded: 1,
       fetchedAt: now,
       currency: 'EUR',
+    );
+  }
+
+  @override
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric) async {
+    optionCalls[metric] = (optionCalls[metric] ?? 0) + 1;
+    return options;
+  }
+
+  @override
+  Future<RcTodaySnapshot?> cachedToday() async => _today;
+
+  @override
+  Future<void> fetchToday() async {
+    todayFetches++;
+    if (failToday) throw const SourceException(ErrorKind.network, source: DataSource.revenueCat);
+    _today = RcTodaySnapshot(
+      date: dateOnly(now),
+      value: todayValue,
+      source: RcTodaySource.api,
+      fetchedAt: now,
+      delta: todayPrevious == null || todayValue == null ? null : computeDelta(todayValue!, todayPrevious!),
     );
   }
 }
@@ -70,4 +130,50 @@ class FakeAdRepo implements AdMobRepository {
 
   @override
   Future<void> setSelection(Set<String> appIds) async {}
+}
+
+/// Transaktionsindex ohne Zeilen, dessen Sync sofort fertig ist (für Tests,
+/// die den RevenueCat-Bereich öffnen, aber keine Transaktionen prüfen).
+class IdleTxRepo implements TransactionsRepository {
+  int syncs = 0;
+  DateTime? lastPayers;
+
+  @override
+  Future<TxSyncResult> sync({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  }) async {
+    syncs++;
+    if (payers) lastPayers = DateTime.now().toUtc();
+    return const TxSyncResult(TxSyncOutcome.completed);
+  }
+
+  @override
+  Future<TxCoverage> coverage() async => TxCoverage(
+    lastPayers: lastPayers,
+    lastComplete: lastPayers,
+    complete: true,
+    scanPending: false,
+    scanChecked: 0,
+    scanListed: 0,
+    running: false,
+  );
+
+  @override
+  Future<List<TxRow>> page(TxFilter filter, {int offset = 0, int limit = 50}) async => const [];
+  @override
+  Future<List<TxDayGroup>> dayGroups(TxFilter filter) async => const [];
+  @override
+  Future<TxAggregate> total(TxFilter filter) async => const TxAggregate(count: 0, reportSum: null, otherCurrencies: {});
+  @override
+  Future<TxFacets> facets() async => const TxFacets(stores: [], countries: [], types: []);
+  @override
+  Future<TxRow?> detail(String publicId) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
 }

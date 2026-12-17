@@ -51,7 +51,7 @@ void main() {
   test('Aktive Kunden nur 28 Tage, ARPU ohne unreife Kohorten', () {
     final d = generateDemoData(appVersion: '1.0.0', now: now);
     expect(d.rcDaily[RcMetric.activeCustomers], hasLength(28));
-    final arpu = d.rcSeries(RcMetric.arpu, periodRange(PeriodId.months3, now), Resolution.month);
+    final arpu = d.rcSeries(RcMetric.arpu, monthsRange(3, now), Resolution.month);
     expect(arpu.every((p) => p.date.add(const Duration(days: 31)).isBefore(DateTime.utc(2026, 8, 15))), isTrue);
   });
 }

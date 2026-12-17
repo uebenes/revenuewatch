@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/core/logo.dart';
+import 'package:revenuewatch/core/theme.dart';
 
 Future<List<int>> _render(int px, void Function(Canvas c, double s) draw) async {
   final rec = ui.PictureRecorder();

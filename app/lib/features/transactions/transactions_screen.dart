@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/providers.dart';
 import '../../app/connectivity.dart';
@@ -21,12 +22,16 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/repositories.dart';
 import '../../sources/revenuecat/tx_sync.dart';
 import '../common/common_widgets.dart';
-import '../common/data_stand.dart';
+import '../common/cards.dart';
+import '../common/chips.dart';
+import '../common/info_sheet.dart';
 import '../settings/connection_pages.dart';
 import 'transaction_detail_page.dart';
 import 'tx_sync_controller.dart';
+import '../common/glass.dart';
+import '../common/rw_icons.dart';
 
-enum TxPeriod { today, days7, days30, currentMonth, lastMonth, days90, months3, months6, months12, months24 }
+enum TxPeriod { today, days7, days30, days90, currentMonth, lastMonth, months12, months24 }
 
 /// Kauftage (UTC, inklusive) eines Listenzeitraums. „Heute“ ist eingeschlossen.
 DateRange txPeriodRange(TxPeriod p, DateTime now) {
@@ -39,21 +44,10 @@ DateRange txPeriodRange(TxPeriod p, DateTime now) {
     TxPeriod.currentMonth => DateRange(DateTime.utc(today.year, today.month, 1), today),
     TxPeriod.lastMonth => periodRange(PeriodId.lastMonth, now),
     TxPeriod.days90 => back(90),
-    TxPeriod.months3 => periodRange(PeriodId.months3, now),
-    TxPeriod.months6 => periodRange(PeriodId.months6, now),
     TxPeriod.months12 => periodRange(PeriodId.months12, now),
     TxPeriod.months24 => periodRange(PeriodId.months24, now),
   };
 }
-
-Color txTypeColor(TxType t) => switch (t) {
-  TxType.renewal => Palette.eventRenewal,
-  TxType.initialPurchase => Palette.eventInitial,
-  TxType.nonRenewing => Palette.eventOneTime,
-  TxType.productChange => Palette.eventChange,
-  TxType.refund => Palette.eventRefund,
-  TxType.unknown => Palette.eventUnknown,
-};
 
 String txTypeLabel(AppLocalizations l, TxType t) => switch (t) {
   TxType.renewal => l.eventRenewal,
@@ -95,21 +89,7 @@ class EventBadge extends StatelessWidget {
   final TxType type;
 
   @override
-  Widget build(BuildContext context) {
-    final c = txTypeColor(type);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: c.withValues(alpha: 0.5)),
-      ),
-      child: Text(
-        txTypeLabel(AppLocalizations.of(context), type),
-        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => EventPill(type: type, label: txTypeLabel(AppLocalizations.of(context), type));
 }
 
 class TransactionsScreen extends ConsumerStatefulWidget {
@@ -124,6 +104,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   TxPeriod _period = TxPeriod.days30;
   TxFilter _filter = const TxFilter();
   final _search = TextEditingController();
+  bool _searchOpen = false;
   Timer? _debounce;
 
   List<TxRow> _rows = [];
@@ -155,8 +136,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       _reloadTimer = Timer(const Duration(milliseconds: 700), _reload);
     });
     // Sync erst, wenn der Bereich sichtbar wird (IndexedStack baut alle Tabs).
-    _areaSub = ref.listenManual(settingsProvider.select((s) => s.area), (_, area) {
-      if (area == AppArea.transactions) _open();
+    _areaSub = ref.listenManual(settingsProvider.select((s) => s.transactionsVisible), (_, visible) {
+      if (visible == true) _open();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
@@ -182,7 +163,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     await _reload();
     final repo = _repo;
     final s = ref.read(settingsProvider);
-    if (repo == null || !s.rcUsable || s.demoMode || s.area != AppArea.transactions || !mounted) return;
+    if (repo == null || !s.rcUsable || s.demoMode || !s.transactionsVisible || !mounted) return;
     if (!ref.isOnline) return;
     // Zahler, wenn älter als die RevenueCat-Frischegrenze; danach Vervollständigung.
     await ref.read(txSyncControllerProvider.notifier).refresh();
@@ -229,137 +210,225 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     _reload();
   }
 
+  /// Auswahl-Sheet für einen Filter; liefert `(value: …)` oder null bei Abbruch.
+  Future<({T? value})?> _pick<T>(String title, Map<T?, String> items, T? current) => showRwSheet<({T? value})>(
+    context,
+    builder: (c) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetHeader(title: title),
+        for (final e in items.entries)
+          ListTile(
+            key: ValueKey('tx-option-${e.key is Enum ? (e.key as Enum).name : e.key ?? 'all'}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(e.value, style: TextStyle(color: c.rw.text)),
+            trailing: e.key == current ? Icon(Icons.check_rounded, color: c.rw.rcText) : null,
+            onTap: () => Navigator.of(c).pop((value: e.key)),
+          ),
+      ],
+    ),
+  );
+
+  Widget _filterChip<T>({
+    required String key,
+    required String name,
+    required T? value,
+    required Map<T?, String> items,
+    required void Function(T?) onChanged,
+  }) {
+    final l = AppLocalizations.of(context);
+    return RwChip(
+      key: ValueKey(key),
+      label: value == null ? name : l.filterChipValue(name, items[value] ?? '$value'),
+      selected: value != null,
+      accent: ChipAccent.rc,
+      dropdown: true,
+      onTap: () async {
+        final r = await _pick<T>(name, items, value);
+        if (r != null && r.value != value) onChanged(r.value);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final f = formattersOf(context);
     final s = ref.watch(settingsProvider);
+    final rw = context.rw;
     final currency = s.reportCurrency;
     final cov = _coverage;
     final facets = _facets;
+    final now = ref.read(clockProvider).now();
+
+    final filters = FilterChipRow(
+      key: const ValueKey('tx-filters'),
+      bleed: 0,
+      children: [
+        RwChip(
+          key: const ValueKey('tx-search-toggle'),
+          label: '',
+          icon: RwIcons.search,
+          selected: _searchOpen || _filter.query.isNotEmpty,
+          accent: ChipAccent.rc,
+          semanticsLabel: l.searchHint,
+          onTap: () => setState(() => _searchOpen = !_searchOpen),
+        ),
+        RwChip(
+          key: const ValueKey('tx-filter-period'),
+          label: _periodLabel(l, _period),
+          selected: true,
+          accent: ChipAccent.rc,
+          dropdown: true,
+          onTap: () async {
+            final r = await _pick<TxPeriod>(l.periodLabel, {
+              for (final p in TxPeriod.values) p: _periodLabel(l, p),
+            }, _period);
+            if (r?.value != null && r!.value != _period) {
+              _period = r.value!;
+              unawaited(_reload());
+            }
+          },
+        ),
+        _filterChip<TxStatus>(
+          key: 'tx-filter-status',
+          name: l.txFilterStatus,
+          value: _filter.status,
+          items: {null: l.filterAllStatuses, for (final st in TxStatus.values) st: txStatusLabel(l, st)},
+          onChanged: (v) => _setFilter(_filter.copyWith(status: () => v)),
+        ),
+        _filterChip<TxType>(
+          key: 'tx-filter-type',
+          name: l.txType,
+          value: _filter.type,
+          items: {null: l.filterAllTypes, for (final t in TxType.values) t: txTypeLabel(l, t)},
+          onChanged: (v) => _setFilter(_filter.copyWith(type: () => v)),
+        ),
+        _filterChip<String>(
+          key: 'tx-filter-store',
+          name: l.txStore,
+          value: _filter.store,
+          items: {null: l.filterAllStores, for (final st in facets?.stores ?? const <String>[]) st: storeLabel(l, st)},
+          onChanged: (v) => _setFilter(_filter.copyWith(store: () => v)),
+        ),
+        _filterChip<String>(
+          key: 'tx-filter-country',
+          name: l.txCountry,
+          value: _filter.country,
+          items: {
+            null: l.filterAllCountries,
+            for (final c in facets?.countries ?? const <String>[]) c: '${flagEmoji(c)} $c'.trim(),
+          },
+          onChanged: (v) => _setFilter(_filter.copyWith(country: () => v)),
+        ),
+        _filterChip<String>(
+          key: 'tx-filter-product',
+          name: l.txProduct,
+          value: _filter.product,
+          items: {null: l.filterAllProducts, for (final p in facets?.products ?? const <String>[]) p: p},
+          onChanged: (v) => _setFilter(_filter.copyWith(product: () => v)),
+        ),
+      ],
+    );
 
     final header = <Widget>[
       if (s.rcStatus == SourceStatus.reauthRequired)
         StatusLine(
-          icon: Icons.key_off,
-          color: Palette.peach,
+          icon: RwIcons.linkOff,
+          color: rw.downText,
           text: l.rcReauth,
           action: TextButton(onPressed: () => openRcConnect(context), child: Text(l.reconnect)),
         ),
-      if (s.rcStatus == SourceStatus.historical) StatusLine(icon: Icons.history, text: l.historicalBadge),
-      if (!s.demoMode) DataStandLine(cov?.lastPayers),
-      _coverageCard(l, f, cov, s),
-      const SizedBox(height: 12),
-      TextField(
-        key: const ValueKey('tx-search'),
-        controller: _search,
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: l.searchHint,
-          border: const OutlineInputBorder(),
-          isDense: true,
-        ),
-        onChanged: (q) {
-          _debounce?.cancel();
-          _debounce = Timer(const Duration(milliseconds: 300), () => _setFilter(_filter.copyWith(query: q.trim())));
-        },
-      ),
-      const SizedBox(height: 8),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final p in TxPeriod.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  key: ValueKey('tx-period-${p.name}'),
-                  label: Text(_periodLabel(l, p)),
-                  selected: p == _period,
-                  onSelected: (_) {
-                    _period = p;
-                    _reload();
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          _dropdown<String?>(
-            key: 'tx-store',
-            value: _filter.store,
-            items: {
-              null: l.filterAllStores,
-              for (final st in facets?.stores ?? const <String>[]) st: storeLabel(l, st),
+      if (s.rcStatus == SourceStatus.historical) StatusLine(icon: RwIcons.schedule, text: l.historicalBadge),
+      filters,
+      if (_searchOpen || _filter.query.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: TextField(
+            key: const ValueKey('tx-search'),
+            controller: _search,
+            autofocus: _filter.query.isEmpty,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(RwIcons.search),
+              hintText: l.searchHint,
+              isDense: true,
+              filled: true,
+              fillColor: rw.surface,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
+            onChanged: (q) {
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 300), () => _setFilter(_filter.copyWith(query: q.trim())));
             },
-            onChanged: (v) => _setFilter(_filter.copyWith(store: () => v)),
           ),
-          _dropdown<TxType?>(
-            key: 'tx-type',
-            value: _filter.type,
-            items: {null: l.filterAllTypes, for (final t in TxType.values) t: txTypeLabel(l, t)},
-            onChanged: (v) => _setFilter(_filter.copyWith(type: () => v)),
-          ),
-          _dropdown<String?>(
-            key: 'tx-country',
-            value: _filter.country,
-            items: {null: l.filterAllCountries, for (final c in facets?.countries ?? const <String>[]) c: c},
-            onChanged: (v) => _setFilter(_filter.copyWith(country: () => v)),
-          ),
-        ],
-      ),
+        ),
       if (_total != null)
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
           child: Text(
             l.totalHeader(_total!.count, formatAggregate(l, f, _total!, currency)),
             key: const ValueKey('tx-total'),
-            style: Theme.of(context).textTheme.titleSmall,
+            style: TextStyle(fontSize: 12.5, color: rw.text3),
           ),
         ),
+      ?_coverageCard(l, f, cov, s),
     ];
 
-    // Zeilen mit Tagesüberschriften (neueste zuerst).
+    // Tagesgruppen (neueste zuerst) mit Anzahl und Summe aller gefilterten Zeilen.
     final items = <Widget>[];
-    String? day;
-    for (final r in _rows) {
-      if (r.date != day) {
-        day = r.date;
-        final agg = _days[day];
-        items.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
-            child: Semantics(
-              header: true,
-              child: Row(
-                children: [
-                  Expanded(
+    final today = isoDate(dateOnly(now));
+    final yesterday = isoDate(dateOnly(now).subtract(const Duration(days: 1)));
+    var group = <TxRow>[];
+    void flush() {
+      if (group.isEmpty) return;
+      final day = group.first.date;
+      final agg = _days[day];
+      final title = day == today
+          ? l.cardToday
+          : day == yesterday
+          ? l.cardYesterday
+          : DateFormat.MMMMd(f.locale).format(parseIsoDate(day));
+      items.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+          child: Semantics(
+            header: true,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    key: ValueKey('tx-day-$day'),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: rw.text),
+                  ),
+                ),
+                if (agg != null)
+                  Flexible(
                     child: Text(
-                      f.date(parseIsoDate(day)),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Palette.mint),
+                      l.dayHeader(agg.count, formatAggregate(l, f, agg, currency)),
+                      style: TextStyle(fontSize: 12.5, color: rw.text2),
+                      textAlign: TextAlign.end,
                     ),
                   ),
-                  if (agg != null)
-                    Flexible(
-                      child: Text(
-                        l.dayHeader(agg.count, formatAggregate(l, f, agg, currency)),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Palette.muted),
-                        textAlign: TextAlign.end,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
-        );
-      }
-      items.add(_TxTile(row: r, formatters: f));
+        ),
+      );
+      items.add(
+        GlassList(
+          children: [for (final r in group) _TxTile(row: r, formatters: f, now: now)],
+        ),
+      );
+      group = [];
     }
+
+    for (final r in _rows) {
+      if (group.isNotEmpty && group.first.date != r.date) flush();
+      group.add(r);
+    }
+    flush();
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -367,13 +436,19 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         await _reload();
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
         children: [
           ...header,
           if (_rows.isEmpty && _total != null)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Center(child: Text(l.noTransactions, textAlign: TextAlign.center)),
+              child: Center(
+                child: Text(
+                  l.noTransactions,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: rw.text2),
+                ),
+              ),
             ),
           ...items,
           if (_hasMore)
@@ -397,130 +472,205 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     TxPeriod.currentMonth => l.filterCurrentMonth,
     TxPeriod.lastMonth => l.periodLastMonth,
     TxPeriod.days90 => l.periodDays90,
-    TxPeriod.months3 => l.periodMonths(3),
-    TxPeriod.months6 => l.periodMonths(6),
     TxPeriod.months12 => l.periodMonths(12),
     TxPeriod.months24 => l.periodMonths(24),
   };
 
-  Widget _dropdown<T>({
-    required String key,
-    required T value,
-    required Map<T, String> items,
-    required ValueChanged<T> onChanged,
-  }) => LayoutBuilder(
-    // So breit wie der längste Eintrag, höchstens so breit wie der Bildschirm;
-    // lange Übersetzungen werden gekürzt statt überzulaufen.
-    builder: (context, c) => ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: c.maxWidth),
-      child: IntrinsicWidth(
-        child: DropdownButton<T>(
-          key: ValueKey(key),
-          isExpanded: true,
-          value: items.containsKey(value) ? value : null,
-          items: [
-            for (final e in items.entries)
-              DropdownMenuItem<T>(
-                value: e.key,
-                child: Text(e.value, overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: (v) => onChanged(v as T),
-        ),
-      ),
-    ),
-  );
-
-  Widget _coverageCard(AppLocalizations l, Formatters f, TxCoverage? cov, AppSettings s) {
+  /// Abdeckungskarte oberhalb der ersten Tagesgruppe (design.md
+  /// Entscheidung 11): nur solange der Index nicht vollständig geprüft ist,
+  /// die Vervollständigung oder die Zahler-Aktualisierung läuft.
+  Widget? _coverageCard(AppLocalizations l, Formatters f, TxCoverage? cov, AppSettings s) {
     final sync = ref.watch(txSyncControllerProvider);
     final p = sync.progress;
     final online = ref.watch(onlineProvider).value ?? true;
     final active = s.rcUsable && !s.demoMode && online;
     final scanning = sync.phase == TxSyncPhase.scan;
+    final payers = sync.phase == TxSyncPhase.payers;
+    final complete = cov != null && cov.complete && !(cov.scanPending || scanning);
+    if (s.demoMode || (complete && !payers) || cov == null && !payers) return null;
     final checked = scanning ? p!.done : (cov?.scanChecked ?? 0);
-    return GlassCard(
-      key: const ValueKey('tx-coverage'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (cov != null && cov.complete && cov.lastComplete != null && !(cov.scanPending || scanning))
-            StatusLine(
-              icon: Icons.verified,
-              color: Palette.mint,
-              text: l.txCoverageComplete(f.dateTime(cov.lastComplete!)),
-            )
-          else if (active && (scanning || (cov?.scanPending ?? false)) && checked > 0)
-            StatusLine(
-              key: const ValueKey('tx-scan'),
-              icon: scanning ? Icons.sync : Icons.pause_circle_outline,
-              text: l.txScanProgress(f.number(checked)),
-            )
-          else
-            StatusLine(icon: Icons.history_toggle_off, color: Palette.warning, text: l.txCoveragePartial),
-          if (sync.phase == TxSyncPhase.payers) ...[
-            const SizedBox(height: 8),
-            LinearProgressIndicator(key: const ValueKey('tx-progress'), value: p?.fraction),
-            const SizedBox(height: 4),
-            Text(
-              p == null || p.total == 0 ? l.syncRunning : l.txPayersProgress(p.done, p.total),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+    final rw = context.rw;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassCard(
+        key: const ValueKey('tx-coverage'),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (complete && cov.lastComplete != null)
+              StatusLine(
+                icon: RwIcons.shield,
+                color: rw.upText,
+                text: l.txCoverageComplete(f.dateTime(cov.lastComplete!)),
+              )
+            else if (active && (scanning || (cov?.scanPending ?? false)) && checked > 0)
+              StatusLine(key: const ValueKey('tx-scan'), icon: RwIcons.sync, text: l.txScanProgress(f.number(checked)))
+            else
+              StatusLine(icon: RwIcons.schedule, color: rw.text2, text: l.txCoveragePartial),
+            if (payers) ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  key: const ValueKey('tx-progress'),
+                  value: p?.fraction,
+                  minHeight: 5,
+                  color: rw.rc,
+                  backgroundColor: rw.chip,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                p == null || p.total == 0 ? l.syncRunning : l.txPayersProgress(p.done, p.total),
+                style: TextStyle(fontSize: 12, color: rw.text2),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
+/// Flagge aus dem ISO-Ländercode (Regionalindikatoren); leer bei ungültigem Code.
+String flagEmoji(String? code) {
+  if (code == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(code)) return '';
+  final up = code.toUpperCase();
+  return String.fromCharCodes(up.codeUnits.map((c) => 0x1F1E6 + c - 65));
+}
+
+/// Kaufzeitpunkt relativ zu [now]: „vor 5 Min“, „vor 3 Std“, „vor 2 Tagen“.
+String relativeTime(AppLocalizations l, DateTime at, DateTime now) {
+  final m = (now.difference(at).inSeconds / 60).round();
+  if (m < 60) return l.relMinutes(m < 1 ? 1 : m);
+  final h = (m / 60).round();
+  if (h < 24) return l.relHours(h);
+  return l.relDays((h / 24).round());
+}
+
 class _TxTile extends StatelessWidget {
-  const _TxTile({required this.row, required this.formatters});
+  const _TxTile({required this.row, required this.formatters, required this.now});
   final TxRow row;
   final Formatters formatters;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
+    final rw = context.rw;
     final amount = row.amount == null || row.currency == null
         ? l.unknownValue
         : formatters.currency(row.amount!, row.currency!);
-    final sub = [
-      storeLabel(l, row.store),
-      if (row.country != null) row.country!,
-      txStatusLabel(l, row.status),
-    ].join(' · ');
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
+    final refunded = row.status == TxStatus.refunded;
+    final time = relativeTime(l, row.purchasedAt, now);
+    final store = storeLabel(l, row.store);
+    final flag = flagEmoji(row.country);
+    final stacked = largeText(context);
+    final amountText = Text(
+      amount,
+      key: const ValueKey('tx-amount'),
+      style: TextStyle(
+        fontSize: 14.5,
+        fontWeight: FontWeight.w600,
+        color: refunded ? rw.text3 : rw.text,
+        decoration: refunded ? TextDecoration.lineThrough : null,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: l.txRowSemantics(
+        row.product,
+        amount,
+        txStatusLabel(l, row.status),
+        txTypeLabel(l, row.type),
+        store,
+        row.country ?? l.unknownValue,
+        time,
+      ),
+      excludeSemantics: true,
+      child: InkWell(
         key: ValueKey('tx-${row.publicId}'),
-        leading: Icon(storeIcon(row.store), semanticLabel: storeLabel(l, row.store)),
-        title: Row(
-          children: [
-            Expanded(child: Text(row.product, overflow: TextOverflow.ellipsis)),
-            const SizedBox(width: 8),
-            Text(
-              amount,
-              style: t.titleSmall?.copyWith(
-                decoration: row.status == TxStatus.refunded ? TextDecoration.lineThrough : null,
-              ),
-            ),
-          ],
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              EventBadge(row.type),
-              Text(sub, style: t.bodySmall?.copyWith(color: Palette.muted)),
-            ],
-          ),
-        ),
         onTap: () =>
             Navigator.of(context)
                 .push(MaterialPageRoute<void>(builder: (_) => TransactionDetailPage(publicId: row.publicId))),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(color: rw.chip, borderRadius: BorderRadius.circular(10)),
+                      child: Icon(storeIcon(row.store), size: 21, color: rw.text),
+                    ),
+                    if (flag.isNotEmpty)
+                      Positioned(
+                        right: -3,
+                        bottom: -3,
+                        child: Text(flag, key: const ValueKey('tx-flag'), style: const TextStyle(fontSize: 14)),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.product,
+                      maxLines: stacked ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: rw.text),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$time · $store',
+                      key: const ValueKey('tx-subtitle'),
+                      maxLines: stacked ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.5, color: rw.text3),
+                    ),
+                    // Große Schrift: Betrag und Ereignis unter dem Produkt.
+                    if (stacked) ...[
+                      const SizedBox(height: 4),
+                      amountText,
+                      const SizedBox(height: 4),
+                      EventBadge(row.type),
+                    ],
+                  ],
+                ),
+              ),
+              if (stacked)
+                Icon(RwIcons.chevronRight, size: 18, color: rw.text3)
+              else ...[
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        amountText,
+                        Icon(RwIcons.chevronRight, size: 18, color: rw.text3),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    EventBadge(row.type),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

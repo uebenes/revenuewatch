@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.revenuewatch.revenuewatch"
+    namespace = "org.smartdeer.revenuewatch"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // Platzhalter-ID, endgültige ID siehe docs/SETUP.md.
-        applicationId = "dev.revenuewatch.revenuewatch"
+        applicationId = "org.smartdeer.revenuewatch"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24

@@ -15,6 +15,9 @@ import '../common/common_widgets.dart';
 import '../common/labels.dart';
 import '../settings/connection_pages.dart';
 import 'transactions_screen.dart';
+import '../common/glass.dart';
+import '../common/header.dart';
+import '../common/rw_icons.dart';
 
 final _txDetailProvider = FutureProvider.autoDispose.family<TxRow?, String>((ref, id) async {
   final repo = ref.watch(transactionsRepositoryProvider);
@@ -30,11 +33,25 @@ class TransactionDetailPage extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final tx = ref.watch(_txDetailProvider(publicId));
     return Scaffold(
-      appBar: RwAppBar(title: l.txDetailTitle),
-      body: tx.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(child: Text(l.txNotFound)),
-        data: (row) => row == null ? Center(child: Text(l.txNotFound)) : _Detail(row: row),
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DetailHeader(title: l.txDetailTitle),
+            ),
+            Expanded(
+              child: tx.when(
+                loading: () => const SizedBox.shrink(),
+                error: (_, _) => Center(child: Text(l.txNotFound)),
+                data: (row) => row == null ? Center(child: Text(l.txNotFound)) : _Detail(row: row),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -49,7 +66,7 @@ class _Detail extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final f = formattersOf(context);
     final net = ref.watch(netModelProvider);
-    final t = Theme.of(context).textTheme;
+    final rw = context.rw;
     String money(double? v, String? c) => v == null || c == null ? l.unknownValue : f.currency(v, c);
     String time(DateTime? d) => d == null ? '–' : f.dateTime(d);
     String flag(Object? v) => v == true
@@ -58,56 +75,103 @@ class _Detail extends ConsumerWidget {
         ? l.no
         : l.unknownValue;
 
-    Widget section(String title, List<(String, String)> rows, {Widget? trailing}) => Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: GlassCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    Widget section(String title, List<(String, String)> rows, {Widget? trailing}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(title, uppercase: false),
+        GlassList(
           children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: t.titleSmall?.copyWith(color: Palette.mint)),
-            ),
-            const SizedBox(height: 8),
             for (final (k, v) in rows)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       flex: 2,
-                      child: Text(k, style: t.bodyMedium?.copyWith(color: Palette.muted)),
+                      child: Text(k, style: TextStyle(fontSize: 14, color: rw.text2)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       flex: 3,
-                      child: SelectableText(v, style: t.bodyMedium, textAlign: TextAlign.end),
+                      child: SelectableText(
+                        v,
+                        style: TextStyle(fontSize: 14, color: rw.text, fontWeight: FontWeight.w500),
+                        textAlign: TextAlign.end,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ?trailing,
+            if (trailing != null) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 10), child: trailing),
           ],
         ),
-      ),
+      ],
     );
 
     final sub = row.subscription;
     final oneTime = isOneTimePurchase(row);
     final netValue = row.amountReport == null ? null : net.apply(row.amountReport);
+    final refunded = row.status == TxStatus.refunded;
+    final countryFlag = flagEmoji(row.country);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
       children: [
-        Row(
-          children: [
-            Icon(storeIcon(row.store)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(row.product, style: t.titleMedium)),
-            EventBadge(row.type),
-          ],
+        // Kopf: Store-Symbol mit Flagge, Produkt, Betrag, Ereignis, exakter Zeitpunkt.
+        GlassCard(
+          key: const ValueKey('tx-detail-head'),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: rw.chip, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(storeIcon(row.store), size: 24, color: rw.text),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      row.product,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: rw.text),
+                    ),
+                  ),
+                  if (countryFlag.isNotEmpty) Text(countryFlag, style: const TextStyle(fontSize: 22)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                money(row.amount, row.currency),
+                key: const ValueKey('tx-detail-amount'),
+                style: TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.8,
+                  color: refunded ? rw.text3 : rw.text,
+                  decoration: refunded ? TextDecoration.lineThrough : null,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  EventBadge(row.type),
+                  Text(
+                    time(row.purchasedAt),
+                    key: const ValueKey('tx-detail-time'),
+                    style: TextStyle(fontSize: 13, color: rw.text2),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
         section(l.txIdentifiers, [
           (l.txId, row.transactionId),
           (l.txCustomer, row.customerRef),
@@ -134,7 +198,7 @@ class _Detail extends ConsumerWidget {
           l.txNetModel,
           [(l.txNetModel, netValue == null ? l.txNetModelUnavailable : money(netValue, row.reportCurrency))],
           trailing: StatusLine(
-            icon: Icons.calculate_outlined,
+            icon: RwIcons.calculate,
             text:
                 '${l.netModel(vat: compactPercent(net.vatPercent), fee: compactPercent(net.storeFeePercent))}. '
                 '${l.netModelDisclaimer}',
@@ -143,11 +207,14 @@ class _Detail extends ConsumerWidget {
         // Einmalkäufe haben keinen Abo-Zustand.
         if (!oneTime)
           section(l.txSubscriptionState, [
-          (l.txSubStatus, '${sub['status'] ?? l.unknownValue}'),
-          (l.txAutoRenew, '${sub['auto_renewal_status'] ?? l.unknownValue}'),
-          (l.txAccess, flag(sub['gives_access'])),
-        ]),
-        Text(l.txIndexAsOf(f.dateTime(row.updatedAt)), style: t.bodySmall?.copyWith(color: Palette.muted)),
+            (l.txSubStatus, '${sub['status'] ?? l.unknownValue}'),
+            (l.txAutoRenew, '${sub['auto_renewal_status'] ?? l.unknownValue}'),
+            (l.txAccess, flag(sub['gives_access'])),
+          ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+          child: Text(l.txIndexAsOf(f.dateTime(row.updatedAt)), style: TextStyle(fontSize: 12, color: rw.text3)),
+        ),
       ],
     );
   }

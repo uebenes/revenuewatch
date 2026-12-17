@@ -58,18 +58,25 @@ void main() {
     return ProviderScope.containerOf(t.element(find.byType(RevenueWatchApp)));
   }
 
+  /// Übersicht ist ausgewählt und sichtbar.
+  void expectOverview(WidgetTester t) {
+    expect(t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
+    expect(find.byKey(const ValueKey('tab-overview')).hitTestable(), findsOneWidget);
+  }
+
   Future<void> tap(WidgetTester t, String key) async {
     await t.tap(find.byKey(ValueKey(key)));
     await wait(t);
   }
 
-  testWidgets('Pfad Demo: Willkommen → Demo → Gesamt; zweiter Start ohne Onboarding', (t) async {
+  testWidgets('Pfad Demo: Willkommen → Demo → Übersicht; zweiter Start ohne Onboarding', (t) async {
     await start(t);
     expect(find.byKey(const ValueKey('onb-welcome')), findsOneWidget);
     expect(find.text('No backend of our own – your data stays on your device.'), findsOneWidget);
     expect(find.byType(AppShell), findsNothing);
     await tap(t, 'onb-demo');
     expect(find.byType(AppShell), findsOneWidget);
+    expectOverview(t);
     expect(find.byKey(const ValueKey('demo-badge')), findsWidgets);
     expect(http.requests, isEmpty); // Demo ohne Netzwerk
 
@@ -78,7 +85,7 @@ void main() {
     expect(find.byType(AppShell), findsOneWidget);
   });
 
-  testWidgets('Pfad Verbinden: beide überspringen → Hinweis; RevenueCat verbinden → Gesamt', (t) async {
+  testWidgets('Pfad Verbinden: beide überspringen → Hinweis; RevenueCat verbinden → Übersicht', (t) async {
     http.path(
       '/projects',
       const FakeReply(200, {
@@ -110,15 +117,16 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(find.byType(AppShell), findsOneWidget);
-    // Gesamt zeigt den Fortschritt des ersten Abrufs statt leerer Kurven.
-    expect(find.byKey(const ValueKey('first-load')), findsOneWidget);
+    // Übersicht zeigt den Fortschritt des ersten Abrufs statt leerer Kurven.
+    expect(find.byKey(const ValueKey('backfill-card')), findsOneWidget);
     expect(find.text('Loading your data for the first time …'), findsOneWidget);
     gate.complete();
     await wait(t);
-    expect(find.byKey(const ValueKey('first-load')), findsNothing);
+    expect(find.byKey(const ValueKey('backfill-card')), findsNothing);
     final s = c.read(settingsProvider);
     expect(s.onboardingDone, isTrue);
-    expect(s.area, AppArea.combined);
+    expect(s.area, AppArea.overview);
+    expectOverview(t);
     expect(s.rc!.projectId, 'p1');
     expect((await t.runAsync(() => SettingsStore(db).load()))!.onboardingDone, isTrue);
   });
@@ -134,5 +142,14 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  testWidgets('Onboarding nach „Alle Daten löschen“ aus den Einstellungen endet in der Übersicht', (t) async {
+    await t.runAsync(() => SettingsStore(db).save(const AppSettings(nav: NavState(area: AppArea.settings))));
+    final c = await start(t);
+    expect(find.byKey(const ValueKey('onb-welcome')), findsOneWidget);
+    await tap(t, 'onb-demo');
+    expect(c.read(settingsProvider).area, AppArea.overview);
+    expectOverview(t);
   });
 }

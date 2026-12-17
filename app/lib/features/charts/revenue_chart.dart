@@ -11,12 +11,11 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
+import 'chart_scrubber.dart';
 
 class ChartPoint {
   const ChartPoint(this.date, this.value, {this.secondary, this.provisional = false, this.incomplete = false});
@@ -51,6 +50,7 @@ class ChartLabels {
     required this.summary,
     this.primaryName,
     this.secondaryName,
+    this.previousName,
   });
 
   final String metric;
@@ -65,6 +65,9 @@ class ChartLabels {
   final String summary;
   final String? primaryName;
   final String? secondaryName;
+
+  /// Beschriftung der Vergleichslinie („Vorperiode“).
+  final String? previousName;
 }
 
 class RevenueChart extends StatefulWidget {
@@ -73,17 +76,25 @@ class RevenueChart extends StatefulWidget {
     required this.points,
     required this.labels,
     this.stacked = false,
-    this.color = Palette.mint,
-    this.secondaryColor = Palette.peach,
+    this.color,
+    this.secondaryColor,
     this.height = 220,
     this.longPressDuration = const Duration(milliseconds: 450),
+    this.previous,
   });
+
+  /// Vorperiode, nach Position zu [points] ausgerichtet (gestrichelt, neutral).
+  final List<double?>? previous;
 
   final List<ChartPoint> points;
   final ChartLabels labels;
   final bool stacked;
-  final Color color;
-  final Color secondaryColor;
+
+  /// Linien- bzw. unterer Stapelfarbe; Standard RevenueCat-Violett aus dem Theme.
+  final Color? color;
+
+  /// Oberer Stapelanteil; Standard AdMob-Amber aus dem Theme.
+  final Color? secondaryColor;
   final double height;
   final Duration longPressDuration;
 
@@ -149,7 +160,12 @@ class RevenueChartState extends State<RevenueChart> {
     }
     if (p.provisional) parts.add(l.provisional);
     if (p.incomplete || (widget.stacked && p.total == null)) parts.add(l.incomplete);
-    return parts.join(' · ');
+    final text = parts.join(' · ');
+    final prev = widget.previous;
+    if (prev == null || l.previousName == null) return text;
+    final i = widget.points.indexOf(p);
+    final pv = i >= 0 && i < prev.length ? prev[i] : null;
+    return '$text\n${l.previousName} ${pv == null ? l.unknown : l.formatValue(pv)}';
   }
 
   @override
@@ -157,70 +173,37 @@ class RevenueChartState extends State<RevenueChart> {
     // Wechsel des Bereichs (TickerMode aus) entfernt die Markierung.
     if (!TickerMode.valuesOf(context).enabled && _selected != null) _selected = null;
     final selected = _selected == null || _selected! >= widget.points.length ? null : widget.points[_selected!];
-    final style = Theme.of(context).textTheme.bodyMedium!;
+    final rw = context.rw;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Ablesezeile oberhalb der Kurve (kein Tooltip-Kasten); Höhe fest, damit nichts springt.
-        SizedBox(
-          height: 40,
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: selected == null
-                ? const SizedBox.shrink()
-                : ExcludeSemantics(
-                    child: Text(
-                      _readout(selected),
-                      key: const ValueKey('chart-readout'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: style.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-          ),
-        ),
-        LayoutBuilder(
-          builder: (context, c) => RawGestureDetector(
-            gestures: {
-              LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-                () => LongPressGestureRecognizer(duration: widget.longPressDuration, debugOwner: this),
-                (r) => r
-                  ..onLongPressStart = (d) {
-                    final i = _nearest(d.localPosition.dx, c.maxWidth);
-                    if (i == null) return;
-                    HapticFeedback.lightImpact();
-                    setState(() => _selected = i);
-                  }
-                  ..onLongPressMoveUpdate = (d) {
-                    final i = _nearest(d.localPosition.dx, c.maxWidth);
-                    if (i != null && i != _selected) {
-                      HapticFeedback.selectionClick();
-                      setState(() => _selected = i);
-                    }
-                  }
-                  ..onLongPressEnd = ((_) {
-                    _clear();
-                  })
-                  ..onLongPressCancel = _clear,
-              ),
-            },
-            child: Semantics(
-              label: widget.labels.summary,
-              container: true,
-              explicitChildNodes: true,
-              child: CustomPaint(
-                key: const ValueKey('revenue-chart'),
-                size: Size(c.maxWidth, widget.height),
-                painter: ChartPainter(
-                  points: widget.points,
-                  labels: widget.labels,
-                  stacked: widget.stacked,
-                  color: widget.color,
-                  secondaryColor: widget.secondaryColor,
-                  selected: _selected,
-                  textStyle: Theme.of(context).textTheme.labelSmall!.copyWith(color: Palette.muted, fontSize: 10.5),
-                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
-                ),
+        ChartReadout(selected == null ? null : _readout(selected)),
+        ChartScrubber(
+          duration: widget.longPressDuration,
+          nearest: _nearest,
+          selected: _selected,
+          onSelected: (i) {
+            if (i == null) return _clear();
+            setState(() => _selected = i);
+          },
+          builder: (context, width) => Semantics(
+            label: widget.labels.summary,
+            container: true,
+            explicitChildNodes: true,
+            child: CustomPaint(
+              key: const ValueKey('revenue-chart'),
+              size: Size(width, widget.height),
+              painter: ChartPainter(
+                points: widget.points,
+                labels: widget.labels,
+                stacked: widget.stacked,
+                previous: widget.previous,
+                color: widget.color ?? rw.rc,
+                secondaryColor: widget.secondaryColor ?? rw.ad,
+                colors: rw,
+                selected: _selected,
+                textStyle: Theme.of(context).textTheme.labelSmall!.copyWith(color: rw.text3, fontSize: 10.5),
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
               ),
             ),
           ),
@@ -253,16 +236,20 @@ class ChartPainter extends CustomPainter {
     required this.stacked,
     required this.color,
     required this.secondaryColor,
+    required this.colors,
     required this.selected,
     required this.textStyle,
     required this.textScaler,
+    this.previous,
   });
 
   final List<ChartPoint> points;
+  final List<double?>? previous;
   final ChartLabels labels;
   final bool stacked;
   final Color color;
   final Color secondaryColor;
+  final RwColors colors;
   final int? selected;
   final TextStyle textStyle;
   final TextScaler textScaler;
@@ -271,6 +258,7 @@ class ChartPainter extends CustomPainter {
     final values = <double>[
       for (final p in points)
         if (stacked) ...[if (p.hasValue) p.stackTop, if (p.hasValue) 0] else if (p.value != null) p.value!,
+      ...?previous?.whereType<double>(),
     ];
     if (values.isEmpty) return (min: 0, max: 1);
     var lo = values.reduce(math.min);
@@ -292,7 +280,7 @@ class ChartPainter extends CustomPainter {
 
     // Gitter und y-Achse (3 Linien) rechts.
     final grid = Paint()
-      ..color = Palette.line
+      ..color = colors.grid
       ..strokeWidth = 1;
     for (var k = 0; k <= 2; k++) {
       final v = b.min + (b.max - b.min) * k / 2;
@@ -315,6 +303,7 @@ class ChartPainter extends CustomPainter {
       _paintStack(canvas, geo, y, (p) => p.value, color, base: (_) => 0);
       _paintStack(canvas, geo, y, (p) => p.secondary, secondaryColor, base: (p) => p.value ?? 0);
     } else {
+      _paintPrevious(canvas, geo, y);
       _paintLine(canvas, geo, y);
     }
 
@@ -324,13 +313,13 @@ class ChartPainter extends CustomPainter {
         Offset(sx, ChartGeometry.topPad),
         Offset(sx, ChartGeometry.topPad + geo.plotHeight),
         Paint()
-          ..color = Palette.ink.withValues(alpha: 0.7)
+          ..color = colors.text2
           ..strokeWidth = 1.2,
       );
       final p = points[selected!];
       final v = stacked ? p.stackTop : p.value;
       if (v != null) {
-        canvas.drawCircle(Offset(sx, y(v)), 4.5, Paint()..color = stacked ? Palette.ink : color);
+        canvas.drawCircle(Offset(sx, y(v)), 4.5, Paint()..color = stacked ? colors.text : color);
       }
     }
   }
@@ -398,6 +387,28 @@ class ChartPainter extends CustomPainter {
     }
   }
 
+  /// Vorperiode: gestrichelt in neutraler Farbe, Lücken unterbrechen.
+  void _paintPrevious(Canvas canvas, ChartGeometry geo, double Function(double) y) {
+    final prev = previous;
+    if (prev == null) return;
+    final paint = Paint()
+      ..color = colors.text3
+      ..strokeWidth = 1.4
+      ..style = PaintingStyle.stroke;
+    final n = math.min(prev.length, points.length);
+    for (var i = 1; i < n; i++) {
+      final a = prev[i - 1];
+      final b = prev[i];
+      if (a == null || b == null) continue;
+      _dash(canvas, Offset(geo.x(i - 1), y(a)), Offset(geo.x(i), y(b)), paint);
+    }
+    for (var i = 0; i < n; i++) {
+      final v = prev[i];
+      final isolated = v != null && (i == 0 || prev[i - 1] == null) && (i == n - 1 || prev[i + 1] == null);
+      if (isolated) canvas.drawCircle(Offset(geo.x(i), y(v)), 1.8, Paint()..color = colors.text3);
+    }
+  }
+
   void _paintStack(
     Canvas canvas,
     ChartGeometry geo,
@@ -412,7 +423,7 @@ class ChartPainter extends CustomPainter {
       ..strokeWidth = 1.6
       ..style = PaintingStyle.stroke;
     final dashPaint = Paint()
-      ..color = Palette.ink.withValues(alpha: 0.8)
+      ..color = colors.text2
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke;
     for (final seg in _segments((p) => part(p) != null)) {
@@ -459,7 +470,7 @@ class ChartPainter extends CustomPainter {
   }
 
   void _dot(Canvas canvas, Offset o, {required bool dashed}) {
-    canvas.drawCircle(o, 3.2, Paint()..color = dashed ? Palette.bg : color);
+    canvas.drawCircle(o, 3.2, Paint()..color = dashed ? colors.bg : color);
     canvas.drawCircle(
       o,
       3.2,
@@ -511,13 +522,17 @@ class ChartPainter extends CustomPainter {
       if (!p.hasValue) continue;
       final v = stacked ? p.total : p.value;
       final suffix = [if (p.provisional) labels.provisional, if (p.incomplete) labels.incomplete].join(', ');
+      final pv = previous != null && i < previous!.length ? previous![i] : null;
+      final prevText = previous == null || labels.previousName == null
+          ? ''
+          : '; ${labels.previousName} ${pv == null ? labels.unknown : labels.formatValue(pv)}';
       nodes.add(
         CustomPainterSemantics(
           rect: Rect.fromCenter(center: Offset(geo.x(i), size.height / 2), width: 8, height: size.height),
           properties: SemanticsProperties(
             label:
                 '${labels.formatDate(p.date)}: ${v == null ? labels.unknown : labels.formatValue(v)}'
-                '${suffix.isEmpty ? '' : ', $suffix'}',
+                '${suffix.isEmpty ? '' : ', $suffix'}$prevText',
             textDirection: TextDirection.ltr,
             sortKey: OrdinalSortKey(i.toDouble()),
           ),
@@ -533,9 +548,11 @@ class ChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(ChartPainter oldDelegate) =>
       oldDelegate.points != points ||
+      oldDelegate.previous != previous ||
       oldDelegate.selected != selected ||
       oldDelegate.stacked != stacked ||
-      oldDelegate.color != color;
+      oldDelegate.color != color ||
+      oldDelegate.colors != colors;
 }
 
 /// Zusammenfassung für Screenreader.

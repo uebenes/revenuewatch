@@ -123,12 +123,6 @@ abstract class AppLocalizations {
   /// **'RevenueWatch'**
   String get appTitle;
 
-  /// No description provided for @tabCombined.
-  ///
-  /// In en, this message translates to:
-  /// **'Total'**
-  String get tabCombined;
-
   /// No description provided for @tabRevenueCat.
   ///
   /// In en, this message translates to:
@@ -237,12 +231,6 @@ abstract class AppLocalizations {
   /// **'As of {time}'**
   String asOf(Object time);
 
-  /// No description provided for @offlineAsOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline – as of {time}'**
-  String offlineAsOf(Object time);
-
   /// No description provided for @staleHint.
   ///
   /// In en, this message translates to:
@@ -291,23 +279,11 @@ abstract class AppLocalizations {
   /// **'No data for this period'**
   String get noData;
 
-  /// No description provided for @noDataAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'No data available'**
-  String get noDataAvailable;
-
   /// No description provided for @periodLabel.
   ///
   /// In en, this message translates to:
   /// **'Period'**
   String get periodLabel;
-
-  /// No description provided for @metricLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Metric'**
-  String get metricLabel;
 
   /// No description provided for @resolutionLabel.
   ///
@@ -603,101 +579,11 @@ abstract class AppLocalizations {
   /// **'{metric}, {start} to {end}. Minimum {min}, maximum {max}, latest {last}.'**
   String chartSemantics(Object end, Object last, Object max, Object metric, Object min, Object start);
 
-  /// No description provided for @chartPoint.
-  ///
-  /// In en, this message translates to:
-  /// **'{date}: {value}'**
-  String chartPoint(Object date, Object value);
-
   /// No description provided for @exportCsv.
   ///
   /// In en, this message translates to:
   /// **'Export CSV'**
   String get exportCsv;
-
-  /// No description provided for @tileGross.
-  ///
-  /// In en, this message translates to:
-  /// **'Gross revenue'**
-  String get tileGross;
-
-  /// No description provided for @tileNet.
-  ///
-  /// In en, this message translates to:
-  /// **'Net (model)'**
-  String get tileNet;
-
-  /// No description provided for @tileMrr.
-  ///
-  /// In en, this message translates to:
-  /// **'MRR now'**
-  String get tileMrr;
-
-  /// No description provided for @tileSubscriptions.
-  ///
-  /// In en, this message translates to:
-  /// **'Active subscriptions'**
-  String get tileSubscriptions;
-
-  /// No description provided for @tileActiveCustomers.
-  ///
-  /// In en, this message translates to:
-  /// **'Active customers (28 days)'**
-  String get tileActiveCustomers;
-
-  /// No description provided for @tileAdRevenue.
-  ///
-  /// In en, this message translates to:
-  /// **'Ad revenue'**
-  String get tileAdRevenue;
-
-  /// No description provided for @tileEcpm.
-  ///
-  /// In en, this message translates to:
-  /// **'eCPM'**
-  String get tileEcpm;
-
-  /// No description provided for @tileImpressions.
-  ///
-  /// In en, this message translates to:
-  /// **'Impressions'**
-  String get tileImpressions;
-
-  /// No description provided for @tilePlatformSplit.
-  ///
-  /// In en, this message translates to:
-  /// **'Android {android} · iOS {ios}'**
-  String tilePlatformSplit(Object android, Object ios);
-
-  /// No description provided for @tileTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Total revenue'**
-  String get tileTotal;
-
-  /// No description provided for @tileSubscriptionShare.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscriptions'**
-  String get tileSubscriptionShare;
-
-  /// No description provided for @tileAdShare.
-  ///
-  /// In en, this message translates to:
-  /// **'Ads'**
-  String get tileAdShare;
-
-  /// No description provided for @tileAdSharePercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Ad share'**
-  String get tileAdSharePercent;
-
-  /// No description provided for @tileChange.
-  ///
-  /// In en, this message translates to:
-  /// **'vs. previous period'**
-  String get tileChange;
 
   /// No description provided for @netModelLabel.
   ///
@@ -771,18 +657,6 @@ abstract class AppLocalizations {
   /// **'AdMob days in {tz}, RevenueCat days in UTC'**
   String tzHint(Object tz);
 
-  /// No description provided for @connectAdMobHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect AdMob to include ad revenue'**
-  String get connectAdMobHint;
-
-  /// No description provided for @connectRcHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect RevenueCat to include subscription revenue'**
-  String get connectRcHint;
-
   /// No description provided for @currencyDiffers.
   ///
   /// In en, this message translates to:
@@ -806,18 +680,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading your data for the first time …'**
   String get firstLoad;
-
-  /// No description provided for @seriesSubscriptions.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscriptions'**
-  String get seriesSubscriptions;
-
-  /// No description provided for @seriesAds.
-  ///
-  /// In en, this message translates to:
-  /// **'Ads'**
-  String get seriesAds;
 
   /// No description provided for @txCoverageComplete.
   ///
@@ -1041,12 +903,6 @@ abstract class AppLocalizations {
   /// **'Expires'**
   String get txExpiresAt;
 
-  /// No description provided for @txEvent.
-  ///
-  /// In en, this message translates to:
-  /// **'Event'**
-  String get txEvent;
-
   /// No description provided for @txCountry.
   ///
   /// In en, this message translates to:
@@ -1136,24 +992,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Index as of {time}'**
   String txIndexAsOf(Object time);
-
-  /// No description provided for @settingsConnections.
-  ///
-  /// In en, this message translates to:
-  /// **'Connections'**
-  String get settingsConnections;
-
-  /// No description provided for @settingsDisplay.
-  ///
-  /// In en, this message translates to:
-  /// **'Display & calculation'**
-  String get settingsDisplay;
-
-  /// No description provided for @settingsPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy & security'**
-  String get settingsPrivacy;
 
   /// No description provided for @settingsAbout.
   ///
@@ -1286,12 +1124,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report currency'**
   String get reportCurrency;
-
-  /// No description provided for @reportCurrencyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'RevenueCat figures are requested in this currency. Changing it reloads them.'**
-  String get reportCurrencyHint;
 
   /// No description provided for @admobConnectTitle.
   ///
@@ -1509,23 +1341,11 @@ abstract class AppLocalizations {
   /// **'Background refresh'**
   String get backgroundRefresh;
 
-  /// No description provided for @backgroundRefreshDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'About hourly, when the system allows it'**
-  String get backgroundRefreshDesc;
-
   /// No description provided for @appLock.
   ///
   /// In en, this message translates to:
   /// **'App lock'**
   String get appLock;
-
-  /// No description provided for @appLockDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Require Face ID, fingerprint or device code'**
-  String get appLockDesc;
 
   /// No description provided for @privacyPolicy.
   ///
@@ -1598,12 +1418,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ad privacy options'**
   String get adPrivacyOptions;
-
-  /// No description provided for @syncStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync status'**
-  String get syncStatus;
 
   /// No description provided for @welcomeTitle.
   ///
@@ -1725,24 +1539,6 @@ abstract class AppLocalizations {
   /// **'RevenueWatch feedback'**
   String get feedbackSubject;
 
-  /// No description provided for @csvDemoNote.
-  ///
-  /// In en, this message translates to:
-  /// **'DEMO – synthetic data'**
-  String get csvDemoNote;
-
-  /// No description provided for @unitPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Percent'**
-  String get unitPercent;
-
-  /// No description provided for @unitCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Count'**
-  String get unitCount;
-
   /// Generic network error
   ///
   /// In en, this message translates to:
@@ -1827,12 +1623,6 @@ abstract class AppLocalizations {
   /// **'RevenueCat'**
   String get rcSettingsTitle;
 
-  /// Connection status label
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get statusLabel;
-
   /// Settings row for app selection
   ///
   /// In en, this message translates to:
@@ -1910,6 +1700,410 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Amount in report currency'**
   String get txReportAmount;
+
+  /// Settings: appearance (light/dark) row title
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// Appearance option: follow the device setting
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get appearanceSystem;
+
+  /// Appearance option: light mode
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get appearanceLight;
+
+  /// Appearance option: dark mode
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get appearanceDark;
+
+  /// Screen reader: increase vs. comparison, value e.g. '€20.00 (20 %)'
+  ///
+  /// In en, this message translates to:
+  /// **'Up {value}'**
+  String deltaUp(String value);
+
+  /// Screen reader: decrease vs. comparison
+  ///
+  /// In en, this message translates to:
+  /// **'Down {value}'**
+  String deltaDown(String value);
+
+  /// Screen reader: change below 0.5 % counts as unchanged
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged ({value})'**
+  String deltaFlat(String value);
+
+  /// Screen reader: comparison value is zero, no percentage
+  ///
+  /// In en, this message translates to:
+  /// **'No comparison value'**
+  String get deltaNoBase;
+
+  /// Screen reader: share bar RevenueCat vs. AdMob
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueCat {rc}, AdMob {ad}'**
+  String splitSemantics(String rc, String ad);
+
+  /// Period card: comparison period not fully covered
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison not available'**
+  String get comparisonUnavailable;
+
+  /// Period: the last 7 completed days
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get periodDays7;
+
+  /// Bottom navigation tab: combined overview of all sources
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get tabOverview;
+
+  /// Meta line under the large title: data is fresh; {time} is a time (14:02) or date and time
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String metaUpdated(String time);
+
+  /// Meta line: data is outdated, showing the time of the last successful fetch
+  ///
+  /// In en, this message translates to:
+  /// **'Outdated · as of {time}'**
+  String metaStale(String time);
+
+  /// Meta line: device is offline, showing cached data as of the given time
+  ///
+  /// In en, this message translates to:
+  /// **'Offline · as of {time}'**
+  String metaOffline(String time);
+
+  /// Meta line: data is currently being refreshed
+  ///
+  /// In en, this message translates to:
+  /// **'Updating …'**
+  String get metaUpdating;
+
+  /// Period card: today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get cardToday;
+
+  /// Period card: yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get cardYesterday;
+
+  /// Period card: this month up to yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get cardThisMonth;
+
+  /// Period card: this year up to yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get cardThisYear;
+
+  /// Comparison: same weekday previous week
+  ///
+  /// In en, this message translates to:
+  /// **'vs. same day last week'**
+  String get cmpSameWeekday;
+
+  /// Comparison: the 7 days before
+  ///
+  /// In en, this message translates to:
+  /// **'vs. previous 7 days'**
+  String get cmpPrev7;
+
+  /// Comparison: same number of days of previous month
+  ///
+  /// In en, this message translates to:
+  /// **'vs. same period last month'**
+  String get cmpPrevMonthSame;
+
+  /// Comparison: the month before last month
+  ///
+  /// In en, this message translates to:
+  /// **'vs. month before'**
+  String get cmpPrevMonth;
+
+  /// Comparison: same period previous year
+  ///
+  /// In en, this message translates to:
+  /// **'vs. same period last year'**
+  String get cmpPrevYearSame;
+
+  /// Section label above period cards
+  ///
+  /// In en, this message translates to:
+  /// **'Periods'**
+  String get sectionPeriods;
+
+  /// Today card: value as of a time
+  ///
+  /// In en, this message translates to:
+  /// **'As of {time}'**
+  String todayAsOf(String time);
+
+  /// Today card: purchases in another currency not included
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{+ 1 purchase in another currency} other{+ {count} purchases in other currencies}}'**
+  String otherCurrencyPurchases(int count);
+
+  /// Info sheet title on the today card
+  ///
+  /// In en, this message translates to:
+  /// **'About these figures'**
+  String get overviewInfoTitle;
+
+  /// Short hint on today card when AdMob time zone differs
+  ///
+  /// In en, this message translates to:
+  /// **'AdMob day in {tz}'**
+  String todayTzShort(String tz);
+
+  /// KPI card window: current value
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get kpiCurrent;
+
+  /// KPI card window: last 28 completed days
+  ///
+  /// In en, this message translates to:
+  /// **'Last 28 days'**
+  String get windowLast28;
+
+  /// KPI card window for revenue per user
+  ///
+  /// In en, this message translates to:
+  /// **'30-day ARPU'**
+  String get windowArpu30;
+
+  /// KPI card could not be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be loaded'**
+  String get kpiLoadError;
+
+  /// Chart legend: selected period line
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get legendPeriod;
+
+  /// Comparison line of the previous period
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period'**
+  String get previousPeriod;
+
+  /// Statistic: sum
+  ///
+  /// In en, this message translates to:
+  /// **'Sum'**
+  String get statSum;
+
+  /// Statistic: average per resolution step, {unit} is Day/Week/Month
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. per {unit}'**
+  String statAverage(String unit);
+
+  /// Statistic: maximum
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get statMax;
+
+  /// Statistic: minimum
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get statMin;
+
+  /// Statistic: last value
+  ///
+  /// In en, this message translates to:
+  /// **'Last value'**
+  String get statLast;
+
+  /// Detail settings: revenue basis gross/net
+  ///
+  /// In en, this message translates to:
+  /// **'Basis'**
+  String get basisLabel;
+
+  /// Detail settings: filters
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filterLabel;
+
+  /// Detail settings: comparison
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get compareLabel;
+
+  /// Filter option: all products
+  ///
+  /// In en, this message translates to:
+  /// **'All products'**
+  String get filterAllProducts;
+
+  /// Active filter chip, e.g. 'Country: DE'
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {value}'**
+  String filterChipValue(String name, String value);
+
+  /// Relative purchase time in minutes
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min ago'**
+  String relMinutes(int n);
+
+  /// Relative purchase time in hours
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String relHours(int n);
+
+  /// Relative purchase time in days
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 day ago} other{{n} days ago}}'**
+  String relDays(int n);
+
+  /// Transactions filter chip: payment status
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get txFilterStatus;
+
+  /// Filter option: all payment statuses
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get filterAllStatuses;
+
+  /// Screen reader text of a transaction row
+  ///
+  /// In en, this message translates to:
+  /// **'{product}, {amount}, {status}, {type}, {store}, country {country}, {time}'**
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  );
+
+  /// AdMob subview: analysis
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis'**
+  String get tabAnalysis;
+
+  /// AdMob today card: provisional with account time zone
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional · account time {tz}'**
+  String adTodayProvisional(String tz);
+
+  /// AdMob metric: clicks
+  ///
+  /// In en, this message translates to:
+  /// **'Clicks'**
+  String get metricClicks;
+
+  /// AdMob metric: matched requests
+  ///
+  /// In en, this message translates to:
+  /// **'Matched requests'**
+  String get metricMatched;
+
+  /// AdMob metric: cost per click
+  ///
+  /// In en, this message translates to:
+  /// **'CPC'**
+  String get metricCpc;
+
+  /// Section: revenue split by app
+  ///
+  /// In en, this message translates to:
+  /// **'By app'**
+  String get sectionByApp;
+
+  /// Analysis filter label: app
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get filterApp;
+
+  /// Analysis filter label: platform
+  ///
+  /// In en, this message translates to:
+  /// **'Platform'**
+  String get filterPlatform;
+
+  /// Filter option: all (apps or platforms)
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// Screen reader text for an app's revenue share
+  ///
+  /// In en, this message translates to:
+  /// **'{app}: {amount}, {share} of revenue'**
+  String appShareSemantics(String app, String amount, String share);
+
+  /// Settings group: data sources
+  ///
+  /// In en, this message translates to:
+  /// **'Data sources'**
+  String get settingsDataSources;
+
+  /// Settings group: presentation (appearance, currency, net model, language)
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get settingsPresentation;
+
+  /// Settings group: security
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurity;
+
+  /// Settings group: local data (delete)
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get settingsData;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

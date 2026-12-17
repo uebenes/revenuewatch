@@ -111,10 +111,11 @@ void main() {
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FakeClock(now)),
           revenueCatRepositoryProvider.overrideWithValue(repo),
+          transactionsRepositoryProvider.overrideWithValue(IdleTxRepo()),
           reviewClientProvider.overrideWithValue(review),
           initialSettingsProvider.overrideWithValue(
             AppSettings(
-              area: area,
+              nav: NavState(area: area),
               rc: const RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…1'),
               rcStatus: SourceStatus.connected,
             ),

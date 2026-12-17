@@ -9,12 +9,11 @@ import '../../l10n/generated/app_localizations.dart';
 
 extension Labels on AppLocalizations {
   String period(PeriodId p) => switch (p) {
+    PeriodId.days7 => periodDays7,
     PeriodId.currentMonth => periodCurrentMonth,
     PeriodId.lastMonth => periodLastMonth,
     PeriodId.days30 => periodDays30,
     PeriodId.days90 => periodDays90,
-    PeriodId.months3 => periodMonths(3),
-    PeriodId.months6 => periodMonths(6),
     PeriodId.months12 => periodMonths(12),
     PeriodId.months24 => periodMonths(24),
   };

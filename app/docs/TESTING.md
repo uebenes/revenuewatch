@@ -60,11 +60,11 @@ AdMob-Live-Prüfungen erfolgen manuell in der App (OAuth benötigt eine interakt
 
 ## Hintergrund-Aktualisierung manuell prüfen
 
-Die Hintergrund-Aktualisierung läuft als `workmanager`-Task `dev.revenuewatch.revenuewatch.refresh` (etwa stündlich, nur mit Netzwerk). Wann sie wirklich läuft, entscheidet das Betriebssystem.
+Die Hintergrund-Aktualisierung läuft als `workmanager`-Task `org.smartdeer.revenuewatch.refresh` (etwa stündlich, nur mit Netzwerk). Wann sie wirklich läuft, entscheidet das Betriebssystem.
 
-- **Android (Debug-Build):** In den Einstellungen „Debug: run background refresh now“ antippen. Der Task wird einmalig über WorkManager eingeplant. Im Log erscheint dann kein Fehler, und beim nächsten Öffnen ist der „Stand“ aktualisiert. Alternativ: `adb shell cmd jobscheduler run -f dev.revenuewatch.revenuewatch <job-id>`.
+- **Android (Debug-Build):** In den Einstellungen „Debug: run background refresh now“ antippen. Der Task wird einmalig über WorkManager eingeplant. Im Log erscheint dann kein Fehler, und beim nächsten Öffnen ist der „Stand“ aktualisiert. Alternativ: `adb shell cmd jobscheduler run -f org.smartdeer.revenuewatch <job-id>`.
 - **iOS (nur echtes Gerät oder Simulator mit Xcode):** App in Xcode starten, in den Hintergrund schicken, pausieren und in der LLDB-Konsole ausführen:
-  `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"dev.revenuewatch.revenuewatch.refresh"]`
+  `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"org.smartdeer.revenuewatch.refresh"]`
 - **Abgeschaltet:** Schalter „Background refresh“ aus. Der periodische Task wird entfernt, ein Lauf bricht sofort mit „disabled“ ab.
 
 Ein Hintergrundlauf aktualisiert die Zahler (höchstens die halbe Restzeit) und setzt danach die Vervollständigung der Transaktionshistorie bis kurz vor Budgetende fort (iOS etwa 25 s, Android 4 min). Bei Autorisierungsfehlern verändert er den Verbindungsstatus nicht; das entscheidet der nächste Vordergrundstart.

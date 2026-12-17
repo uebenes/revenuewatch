@@ -34,6 +34,7 @@ void main() {
     FakeRcRepo repo,
     FakeConnectivity net,
     AppArea area, {
+    bool tx = false,
     FakeClock? clock,
   }) async {
     await t.binding.setSurfaceSize(const Size(420, 1400));
@@ -44,10 +45,13 @@ void main() {
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(clock ?? FakeClock(now)),
           revenueCatRepositoryProvider.overrideWithValue(repo),
+          transactionsRepositoryProvider.overrideWithValue(IdleTxRepo()),
           connectivitySourceProvider.overrideWithValue(net),
           initialSettingsProvider.overrideWithValue(
             AppSettings(
-              area: area,
+              nav: area == AppArea.revenueCat && tx
+                  ? const NavState(area: AppArea.revenueCat, rcView: RcView.transactions)
+                  : NavState(area: area),
               rc: const RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…1'),
               rcStatus: SourceStatus.connected,
             ),
@@ -70,22 +74,22 @@ void main() {
     await pump(t, repo, net, AppArea.revenueCat);
     expect(repo.fetches, isEmpty);
     expect(find.text('€529.38'), findsOneWidget); // gecachte Übersicht sichtbar
-    expect(find.byKey(const ValueKey('offline-line')), findsWidgets);
-    expect(find.textContaining('Offline – as of'), findsWidgets);
-    expect(find.text('Could not load the chart.'), findsNothing); // kein Fehler
+    // Meta-Zeile im Kopf: offline mit Stand; keine Fehlerkarten.
+    expect(find.byKey(const ValueKey('meta-offline')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kpi-retry')), findsNothing);
 
     net.set(true);
     await settle(t);
     expect(repo.fetches, isNotEmpty);
-    expect(find.byKey(const ValueKey('offline-line')), findsNothing);
-    expect(find.byKey(const ValueKey('asof-line')), findsWidgets);
+    expect(find.byKey(const ValueKey('meta-offline')), findsNothing);
+    expect(find.byKey(const ValueKey('meta-fresh')), findsOneWidget);
   });
 
   testWidgets('Transaktionen offline: kein Sync, Offline-Hinweis', (t) async {
     final net = FakeConnectivity(online: false);
-    await pump(t, FakeRcRepo(now), net, AppArea.transactions);
+    await pump(t, FakeRcRepo(now), net, AppArea.revenueCat, tx: true);
     expect(find.byKey(const ValueKey('tx-progress')), findsNothing);
-    expect(find.byKey(const ValueKey('offline-line')), findsOneWidget);
+    expect(find.byKey(const ValueKey('meta-offline')), findsOneWidget);
   });
 
   testWidgets('Sync-Status in den Einstellungen: letzter Abruf und letzter Fehler', (t) async {

@@ -35,7 +35,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   SettingsController get _settings => ref.read(settingsProvider.notifier);
 
   Future<void> _startDemo() =>
-      _settings.update((s) => s.copyWith(demoMode: true, onboardingDone: true, area: AppArea.combined));
+      _settings.update((s) => s.copyWith(demoMode: true, onboardingDone: true, area: AppArea.overview));
 
   Future<void> _finish() async {
     final s = ref.read(settingsProvider);
@@ -43,7 +43,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       setState(() => _step = _Step.needOne);
       return;
     }
-    await _settings.update((x) => x.copyWith(onboardingDone: true, area: AppArea.combined));
+    await _settings.update((x) => x.copyWith(onboardingDone: true, area: AppArea.overview));
   }
 
   @override
@@ -57,7 +57,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         title: l.welcomeTitle,
         text: l.welcomeBody,
         extra: [
-          StatusLine(icon: Icons.phone_iphone, color: Palette.mint, text: l.noBackend),
+          StatusLine(icon: Icons.phone_iphone, color: context.rw.upText, text: l.noBackend),
           const SizedBox(height: 8),
           const _LegalLinks(),
         ],
@@ -66,12 +66,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       ),
       _Step.revenueCat => _Page(
         key: const ValueKey('onb-rc'),
-        hero: const Icon(Icons.autorenew, size: 72, color: Palette.mint),
+        hero: Icon(Icons.autorenew, size: 72, color: context.rw.rcText),
         title: l.rcConnectTitle,
         text: l.onboardingRcBody,
         extra: [
           if (s.rc != null)
-            StatusLine(icon: Icons.check_circle, color: Palette.mint, text: l.rcConnectedTo(s.rc!.projectName)),
+            StatusLine(icon: Icons.check_circle, color: context.rw.upText, text: l.rcConnectedTo(s.rc!.projectName)),
         ],
         primary: s.rc != null
             ? (l.next, () => setState(() => _step = _Step.adMob), const ValueKey('onb-next'))
@@ -89,7 +89,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       ),
       _Step.adMob => _Page(
         key: const ValueKey('onb-admob'),
-        hero: const Icon(Icons.campaign_outlined, size: 72, color: Palette.mint),
+        hero: Icon(Icons.campaign_outlined, size: 72, color: context.rw.adText),
         title: l.admobConnectTitle,
         text: l.onboardingAdBody,
         primary: s.adMob != null
@@ -106,7 +106,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       ),
       _Step.needOne => _Page(
         key: const ValueKey('onb-need-one'),
-        hero: const Icon(Icons.info_outline, size: 72, color: Palette.peach),
+        hero: Icon(Icons.info_outline, size: 72, color: context.rw.text2),
         title: l.onboardingNeedOne,
         text: '',
         primary: (l.demoStart, _startDemo, const ValueKey('onb-demo')),
@@ -170,7 +170,7 @@ class _Page extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   text,
-                  style: t.bodyLarge?.copyWith(color: Palette.muted),
+                  style: t.bodyLarge?.copyWith(color: context.rw.text2),
                   textAlign: TextAlign.center,
                 ),
               ],

@@ -1,0 +1,96 @@
+/// Ladeumfang je Ansicht (data-sync „Nur benötigte Daten laden“,
+/// design.md Entscheidungen 4 und 7). Reine Funktionen: welche RevenueCat-
+/// Reihen eine Ansicht braucht. Ausgeführt von [runRcPlan].
+library;
+
+import 'period_cards.dart';
+import 'periods.dart';
+import 'rc_filters.dart';
+import 'rc_metrics.dart';
+
+class RcFetch {
+  const RcFetch(this.metric, this.range, this.resolution, {this.filter = RcFilterSelection.none});
+  final RcMetric metric;
+  final DateRange range;
+  final Resolution resolution;
+  final RcFilterSelection filter;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RcFetch &&
+      other.metric == metric &&
+      other.range == range &&
+      other.resolution == resolution &&
+      other.filter == filter;
+
+  @override
+  int get hashCode => Object.hash(metric, range, resolution, filter);
+
+  @override
+  String toString() => 'RcFetch(${metric.name}, $range, ${resolution.name})';
+}
+
+/// Tage des 30-Tage-Verlaufs der Übersicht (bis gestern).
+DateRange overviewHistoryRange(DateTime todayUtc) {
+  final y = dateOnly(todayUtc).subtract(const Duration(days: 1));
+  return DateRange(y.subtract(const Duration(days: 29)), y);
+}
+
+/// Übersicht: genau eine Tagesreihe Bruttoumsatz über alle Zeitraumkarten
+/// (inkl. Vergleichszeiträume) und den 30-Tage-Verlauf, bis gestern. Der
+/// laufende Tag kommt getrennt aus `fetchToday`, AdMob aus dem eigenen Sync.
+List<RcFetch> overviewPlan(DateTime todayUtc) {
+  final today = dateOnly(todayUtc);
+  final y = today.subtract(const Duration(days: 1));
+  var start = overviewHistoryRange(today).start;
+  for (final c in comparisonCards(today)) {
+    if (c.period == CardPeriod.today) continue;
+    for (final r in [c.range, c.compare]) {
+      if (r.start.isBefore(start)) start = r.start;
+    }
+  }
+  return [RcFetch(RcMetric.gross, DateRange(start, y), Resolution.day)];
+}
+
+/// Gemeinsames Tagesfenster der Kennzahlkarten (90 Tage bis gestern).
+DateRange kpiDayWindow(DateTime todayUtc) {
+  final y = dateOnly(todayUtc).subtract(const Duration(days: 1));
+  return DateRange(y.subtract(const Duration(days: 89)), y);
+}
+
+/// Monatsfenster für Churn und ARPU (12 abgeschlossene Monate).
+DateRange kpiMonthWindow(DateTime todayUtc) => periodRange(PeriodId.months12, todayUtc);
+
+/// RevenueCat-Übersicht: die Reihen der sieben Kennzahlkarten. Umsatz, MRR,
+/// Abos und Neue Kunden aus dem gemeinsamen 90-Tage-Fenster, Aktive Kunden
+/// 28 Tage, Churn und ARPU 12 Monate → 7 Anfragen bei leerem Cache.
+List<RcFetch> kpiPlan(DateTime todayUtc) {
+  final days = kpiDayWindow(todayUtc);
+  final months = kpiMonthWindow(todayUtc);
+  return [
+    RcFetch(RcMetric.gross, days, Resolution.day),
+    RcFetch(RcMetric.mrr, days, Resolution.day),
+    RcFetch(RcMetric.subscriptions, days, Resolution.day),
+    RcFetch(RcMetric.newCustomers, days, Resolution.day),
+    RcFetch(RcMetric.activeCustomers, last28Days(todayUtc), Resolution.day),
+    RcFetch(RcMetric.churn, months, Resolution.month),
+    RcFetch(RcMetric.arpu, months, Resolution.month),
+  ];
+}
+
+/// Detailseite: gewählte Kennzahl samt Vorperiode, mit Filter.
+List<RcFetch> detailPlan(
+  RcMetric metric,
+  PeriodId period,
+  Resolution resolution,
+  DateTime todayUtc, {
+  RcFilterSelection filter = RcFilterSelection.none,
+  bool compare = true,
+}) {
+  final range = periodRange(period, todayUtc);
+  return [
+    RcFetch(metric, range, resolution, filter: filter),
+    if (compare)
+      RcFetch(metric, range.previous(calendarMonths: isCalendarMonthPeriod(period)), resolution, filter: filter),
+  ];
+}

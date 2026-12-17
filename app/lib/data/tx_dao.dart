@@ -5,11 +5,21 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../domain/rc_today.dart';
 import '../domain/transactions.dart';
 import 'database.dart';
 
 class TxFilter {
-  const TxFilter({this.start, this.end, this.store, this.type, this.country, this.query = ''});
+  const TxFilter({
+    this.start,
+    this.end,
+    this.store,
+    this.type,
+    this.country,
+    this.status,
+    this.product,
+    this.query = '',
+  });
 
   /// UTC-Kauftage (inklusive), ISO-Format.
   final String? start;
@@ -17,6 +27,8 @@ class TxFilter {
   final String? store;
   final TxType? type;
   final String? country;
+  final TxStatus? status;
+  final String? product;
   final String query;
 
   TxFilter copyWith({
@@ -25,6 +37,8 @@ class TxFilter {
     String? Function()? store,
     TxType? Function()? type,
     String? Function()? country,
+    TxStatus? Function()? status,
+    String? Function()? product,
     String? query,
   }) => TxFilter(
     start: start ?? this.start,
@@ -32,6 +46,8 @@ class TxFilter {
     store: store == null ? this.store : store(),
     type: type == null ? this.type : type(),
     country: country == null ? this.country : country(),
+    status: status == null ? this.status : status(),
+    product: product == null ? this.product : product(),
     query: query ?? this.query,
   );
 }
@@ -56,8 +72,11 @@ class TxDayGroup {
 }
 
 class TxFacets {
-  const TxFacets({required this.stores, required this.countries, required this.types});
+  const TxFacets({required this.stores, required this.countries, required this.types, this.products = const []});
   final List<String> stores;
+
+  /// Produkte, die im Index vorkommen.
+  final List<String> products;
   final List<String> countries;
   final List<TxType> types;
 }
@@ -182,6 +201,8 @@ class TxDao {
     if (f.store != null) e = e & t.store.equals(f.store!);
     if (f.type != null) e = e & t.type.equals(txTypeCode(f.type!));
     if (f.country != null) e = e & t.country.equals(f.country!);
+    if (f.status != null) e = e & t.status.equals(f.status!.name);
+    if (f.product != null) e = e & t.product.equals(f.product!);
     final q = f.query.trim().toLowerCase();
     if (q.isNotEmpty) {
       final like = '%${q.replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
@@ -232,6 +253,34 @@ class TxDao {
     ];
   }
 
+  /// Bezahlte Käufe mit Zeitpunkt in [from, to) (UTC): Summe der Beträge in
+  /// [currency] und Anzahl ohne Betrag in dieser Währung (Heute-Wert/-Delta).
+  Future<PaidSum> paidSum(DateTime from, DateTime to, String currency) async {
+    final t = db.rcTransactions;
+    final inRange =
+        t.project.equals(project) &
+        t.status.equals('paid') &
+        t.purchasedAt.isBiggerOrEqualValue(from.toUtc().toIso8601String()) &
+        t.purchasedAt.isSmallerThanValue(to.toUtc().toIso8601String());
+    final reported = t.amountReport.isNotNull() & t.reportCurrency.equals(currency);
+    final sum = t.amountReport.sum();
+    final known =
+        await (db.selectOnly(t)
+              ..addColumns([sum])
+              ..where(inRange & reported))
+            .getSingle();
+    final count = t.publicId.count();
+    final other =
+        await (db.selectOnly(t)
+              ..addColumns([count])
+              ..where(
+                inRange &
+                    (t.amountReport.isNull() | t.reportCurrency.isNull() | t.reportCurrency.equals(currency).not()),
+              ))
+            .getSingle();
+    return PaidSum(sum: known.read(sum) ?? 0, otherCurrency: other.read(count) ?? 0);
+  }
+
   Future<TxAggregate> total(TxFilter f) async {
     final t = db.rcTransactions;
     final count = t.publicId.count();
@@ -273,6 +322,7 @@ class TxDao {
       stores: await distinct(t.store),
       countries: await distinct(t.country),
       types: (await distinct(t.type)).map(txTypeFromCode).toList(),
+      products: await distinct(t.product),
     );
   }
 }

@@ -1,0 +1,110 @@
+// Schema-Migration v1 → v2 ohne Datenverlust (redesign-v2 Task 4.1).
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/data/database.dart';
+
+/// Datenbank im Schema v1 (Stand vor redesign-v2) mit Beispieldaten.
+NativeDatabase _v1() => NativeDatabase.memory(
+  setup: (raw) {
+    for (final stmt in File('test/fixtures/schema_v1.sql').readAsStringSync().split(';\n')) {
+      final sql = stmt.trim().replaceAll(RegExp(r';$'), '');
+      if (sql.isNotEmpty) raw.execute(sql);
+    }
+    raw.execute("INSERT INTO settings VALUES ('nav_state', '{\"area\":\"transactions\"}')");
+    raw.execute("INSERT INTO rc_chart_points VALUES ('p', 'revenue', 'day', 'EUR', '2026-12-01', 12.5, 0, 1000)");
+    raw.execute("INSERT INTO rc_chart_points VALUES ('p', 'revenue', 'day', 'EUR', '2026-12-02', NULL, 0, 1000)");
+    raw.execute(
+      "INSERT INTO rc_chart_fetches VALUES ('p', 'revenue', 'day', 'EUR', '2026-12-01', '2026-12-02', 1, 1000)",
+    );
+    raw.execute("INSERT INTO rc_overview VALUES ('p', 'EUR', 100, 5, 7, 1, 300, 1000)");
+    raw.execute(
+      'INSERT INTO rc_transactions (project, store, transaction_id, public_id, customer_ref, purchased_at, date, type, '
+      "amount_report, report_currency, status, updated_at) VALUES ('p', 'app_store', 't1', 'h1', 'c1', "
+      "'2026-12-01T10:00:00Z', '2026-12-01', 'renewal', 4.99, 'EUR', 'paid', '2026-12-01T10:00:00Z')",
+    );
+    raw.execute(
+      "INSERT INTO rc_sync_state (project, mode, coverage_complete, progress_done) VALUES ('p', 'scan', 1, 42)",
+    );
+    raw.execute(
+      "INSERT INTO admob_daily VALUES ('pub', 'a1', 'ANDROID', '2026-12-01', 1000000, 'EUR', 10, 20, 15, 1, 0, 1000)",
+    );
+    raw.execute("INSERT INTO admob_apps VALUES ('pub', 'a1', 'App', 'ANDROID', 1, 1)");
+    raw.execute('PRAGMA user_version = 1');
+  },
+);
+
+void main() {
+  test('v1 → v2: alle Daten bleiben, Filterspalte mit Default, neue Tabellen leer', () async {
+    final db = AppDatabase(_v1());
+    addTearDown(db.close);
+
+    expect(await db.getSetting('nav_state'), '{"area":"transactions"}');
+
+    final points = await (db.select(db.rcChartPoints)..orderBy([(t) => OrderingTerm(expression: t.date)])).get();
+    expect(points, hasLength(2));
+    expect(points.first.value, 12.5);
+    expect(points.last.value, isNull); // unbekannt bleibt NULL, nicht 0
+    expect(points.every((p) => p.filterKey == ''), isTrue);
+
+    final fetches = await db.select(db.rcChartFetches).get();
+    expect(fetches.single.excluded, 1);
+    expect(fetches.single.filterKey, '');
+
+    expect((await db.select(db.rcOverview).get()).single.mrr, 100);
+    expect((await db.select(db.rcTransactions).get()).single.amountReport, 4.99);
+    final sync = (await db.select(db.rcSyncState).get()).single;
+    expect(sync.coverageComplete, isTrue);
+    expect(sync.progressDone, 42);
+    expect((await db.select(db.admobDaily).get()).single.earningsMicros, 1000000);
+    expect((await db.select(db.admobApps).get()).single.name, 'App');
+
+    expect(await db.select(db.rcToday).get(), isEmpty);
+    expect(await db.select(db.rcChartOptions).get(), isEmpty);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 2);
+  });
+
+  test('v2: gefilterte und ungefilterte Punkte desselben Tages koexistieren', () async {
+    final db = AppDatabase(_v1());
+    addTearDown(db.close);
+    await db
+        .into(db.rcChartPoints)
+        .insert(
+          RcChartPointsCompanion.insert(
+            project: 'p',
+            chart: 'revenue',
+            resolution: 'day',
+            currency: 'EUR',
+            date: '2026-12-01',
+            value: const Value(3),
+            fetchedAt: 2000,
+            filterKey: const Value('[{"name":"store","values":["app_store"]}]'),
+          ),
+        );
+    final all = await (db.select(db.rcChartPoints)..where((t) => t.date.equals('2026-12-01'))).get();
+    expect(all.map((p) => (p.filterKey, p.value)).toSet(), {
+      ('', 12.5),
+      ('[{"name":"store","values":["app_store"]}]', 3.0),
+    });
+  });
+
+  test('Neuinstallation: Schema v2 direkt', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.rcToday)
+        .insert(
+          RcTodayCompanion.insert(
+            project: 'p',
+            currency: 'EUR',
+            date: '2026-12-09',
+            value: const Value(1.5),
+            fetchedAt: 1,
+          ),
+        );
+    expect((await db.select(db.rcToday).get()).single.value, 1.5);
+  });
+}

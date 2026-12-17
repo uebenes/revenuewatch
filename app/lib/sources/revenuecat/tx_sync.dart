@@ -212,7 +212,11 @@ class TxSync {
 
   Future<void> _savePayers(Map<String, int> payers) => _put(
     'payers',
-    RcSyncStateCompanion(checkpointJson: Value(jsonEncode(Map.fromEntries(payers.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))))),
+    RcSyncStateCompanion(
+      checkpointJson: Value(
+        jsonEncode(Map.fromEntries(payers.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))),
+      ),
+    ),
   );
 
   /// Zahler für Phase 1: neueste Käufe zuerst; unbekannter Zeitpunkt zählt als aktuell.

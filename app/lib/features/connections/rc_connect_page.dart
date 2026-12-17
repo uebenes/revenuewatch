@@ -10,6 +10,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../sources/revenuecat/rc_client.dart';
 import '../common/common_widgets.dart';
 import 'connectors.dart';
+import '../common/glass.dart';
 
 String rcCheckErrorText(AppLocalizations l, RcCheckError e) => switch (e) {
   RcCheckError.empty => l.rcKeyEmpty,
@@ -108,7 +109,7 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: Palette.mint),
+                Icon(Icons.info_outline, color: context.rw.text2),
                 const SizedBox(width: 12),
                 Expanded(child: Text(l.rcGuide, style: t.bodyMedium)),
               ],
@@ -180,7 +181,11 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
                 ),
               ),
             ] else
-              StatusLine(icon: Icons.check_circle, color: Palette.mint, text: l.rcConnectedTo(projects.single.name)),
+              StatusLine(
+                icon: Icons.check_circle,
+                color: context.rw.upText,
+                text: l.rcConnectedTo(projects.single.name),
+              ),
             const SizedBox(height: 16),
             FilledButton(
               key: const ValueKey('rc-save'),

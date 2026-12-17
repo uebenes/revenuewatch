@@ -1,0 +1,198 @@
+/// Kennzahlkarten der RevenueCat-Übersicht (revenuecat-overview „Bezugsfenster
+/// und Deltas der Kennzahlkarten“) und Kopfwert/Statistik der Detailseiten
+/// („Kopfwert und Statistik nach Kennzahlart“). Reine Funktionen.
+library;
+
+import 'delta.dart';
+import 'load_plan.dart';
+import 'periods.dart';
+import 'rc_metrics.dart';
+
+/// Karten in Anzeigereihenfolge.
+enum RcKpi { mrr, gross, subscriptions, newCustomers, activeCustomers, churn, arpu }
+
+RcMetric kpiMetric(RcKpi k) => switch (k) {
+  RcKpi.mrr => RcMetric.mrr,
+  RcKpi.gross => RcMetric.gross,
+  RcKpi.subscriptions => RcMetric.subscriptions,
+  RcKpi.newCustomers => RcMetric.newCustomers,
+  RcKpi.activeCustomers => RcMetric.activeCustomers,
+  RcKpi.churn => RcMetric.churn,
+  RcKpi.arpu => RcMetric.arpu,
+};
+
+/// Bezugsfenster der Karte.
+enum KpiWindow { current, last28, lastMonth, arpu30 }
+
+KpiWindow kpiWindow(RcKpi k) => switch (k) {
+  RcKpi.mrr || RcKpi.subscriptions => KpiWindow.current,
+  RcKpi.gross || RcKpi.newCustomers || RcKpi.activeCustomers => KpiWindow.last28,
+  RcKpi.churn => KpiWindow.lastMonth,
+  RcKpi.arpu => KpiWindow.arpu30,
+};
+
+/// Aktuelle Werte aus der RevenueCat-Übersicht (Overview-Endpunkt).
+class RcOverviewValues {
+  const RcOverviewValues({this.mrr, this.activeSubscriptions, this.activeCustomers28d});
+  final double? mrr;
+  final double? activeSubscriptions;
+  final double? activeCustomers28d;
+}
+
+class KpiFigure {
+  const KpiFigure({this.value, this.previous, this.delta, this.spark = const []});
+  final double? value;
+
+  /// Vergleichswert des Deltas.
+  final double? previous;
+
+  /// Nur MRR, Aktive Abos (ggü. Stand vor 28 Tagen), Umsatz und Neue Kunden
+  /// (ggü. den 28 Tagen davor), jeweils bei vollständigen Fenstern.
+  final Delta? delta;
+
+  /// Sparkline-Werte; null = Lücke.
+  final List<double?> spark;
+}
+
+Map<DateTime, double> _byDate(List<SeriesPoint>? s) => {
+  for (final p in s ?? const <SeriesPoint>[])
+    if (p.value != null && !p.incomplete) p.date: p.value!,
+};
+
+List<double?> _over(Map<DateTime, double> m, DateRange r, Resolution res) => [for (final b in bucketsIn(r, res)) m[b]];
+
+({double? sum, bool complete}) _sum(Map<DateTime, double> m, DateRange r) {
+  double? s;
+  var complete = true;
+  for (final d in daysIn(r)) {
+    final v = m[d];
+    if (v == null) {
+      complete = false;
+    } else {
+      s = (s ?? 0) + v;
+    }
+  }
+  return (sum: s, complete: complete);
+}
+
+/// Wert einer Karte. [series] je Kennzahl gemäß `kpiPlan`.
+KpiFigure kpiFigure(
+  RcKpi k, {
+  required Map<RcMetric, List<SeriesPoint>?> series,
+  required DateTime today,
+  RcOverviewValues overview = const RcOverviewValues(),
+}) {
+  final t = dateOnly(today);
+  final y = t.subtract(const Duration(days: 1));
+  final d28 = DateRange(y.subtract(const Duration(days: 27)), y);
+  final prev28 = DateRange(y.subtract(const Duration(days: 55)), y.subtract(const Duration(days: 28)));
+  final m = _byDate(series[kpiMetric(k)]);
+  switch (k) {
+    case RcKpi.mrr || RcKpi.subscriptions:
+      final current = (k == RcKpi.mrr ? overview.mrr : overview.activeSubscriptions) ?? m[y];
+      final before = m[y.subtract(const Duration(days: 28))];
+      return KpiFigure(
+        value: current,
+        previous: before,
+        delta: current == null || before == null ? null : computeDelta(current, before),
+        spark: _over(m, kpiDayWindow(t), Resolution.day),
+      );
+    case RcKpi.gross || RcKpi.newCustomers:
+      final cur = _sum(m, d28);
+      final prev = _sum(m, prev28);
+      return KpiFigure(
+        value: cur.sum,
+        previous: prev.sum,
+        delta: cur.complete && prev.complete ? computeDelta(cur.sum!, prev.sum!) : null,
+        spark: _over(m, d28, Resolution.day),
+      );
+    case RcKpi.activeCustomers:
+      final r = last28Days(t);
+      final spark = _over(m, r, Resolution.day);
+      return KpiFigure(value: overview.activeCustomers28d ?? spark.whereType<double>().lastOrNull, spark: spark);
+    case RcKpi.churn:
+      final last = periodRange(PeriodId.lastMonth, t).start;
+      return KpiFigure(value: m[last], spark: _over(m, kpiMonthWindow(t), Resolution.month));
+    case RcKpi.arpu:
+      final spark = _over(m, kpiMonthWindow(t), Resolution.month);
+      return KpiFigure(value: spark.whereType<double>().lastOrNull, spark: spark);
+  }
+}
+
+/// Art einer Kennzahl für Kopfwert und Statistik.
+enum DetailKind { flow, stock, rate }
+
+DetailKind detailKind(RcMetric m) => switch (m) {
+  RcMetric.gross || RcMetric.net || RcMetric.newCustomers => DetailKind.flow,
+  RcMetric.mrr || RcMetric.subscriptions => DetailKind.stock,
+  RcMetric.activeCustomers || RcMetric.churn || RcMetric.arpu => DetailKind.rate,
+};
+
+enum DetailStat { sum, average, max, last, min }
+
+class DetailSummary {
+  const DetailSummary({required this.kind, this.head, this.previousHead, this.delta, this.stats = const {}});
+  final DetailKind kind;
+
+  /// Summe (Fluss) bzw. letzter Wert (Bestand, Rate).
+  final double? head;
+  final double? previousHead;
+
+  /// Nur Fluss- und Bestandskennzahlen.
+  final Delta? delta;
+
+  /// Fluss: Summe, Ø je Auflösungsschritt, Maximum; sonst letzter Wert,
+  /// Minimum, Maximum. Keine Mittelung von Raten.
+  final Map<DetailStat, double?> stats;
+}
+
+DetailSummary summarizeDetail(RcMetric metric, List<double?> current, List<double?> previous) {
+  final kind = detailKind(metric);
+  final known = current.whereType<double>().toList();
+  final prevKnown = previous.whereType<double>().toList();
+  double? max(List<double> v) => v.isEmpty ? null : v.reduce((a, b) => a > b ? a : b);
+  double? min(List<double> v) => v.isEmpty ? null : v.reduce((a, b) => a < b ? a : b);
+  double? sum(List<double> v) => v.isEmpty ? null : v.fold<double>(0, (a, b) => a + b);
+  final head = kind == DetailKind.flow ? sum(known) : known.lastOrNull;
+  final prevHead = kind == DetailKind.flow ? sum(prevKnown) : prevKnown.lastOrNull;
+  final delta = kind == DetailKind.rate || head == null || prevHead == null ? null : computeDelta(head, prevHead);
+  return DetailSummary(
+    kind: kind,
+    head: head,
+    previousHead: prevHead,
+    delta: delta,
+    stats: kind == DetailKind.flow
+        ? {
+            DetailStat.sum: head,
+            DetailStat.average: known.isEmpty ? null : head! / known.length,
+            DetailStat.max: max(known),
+          }
+        : {DetailStat.last: head, DetailStat.min: min(known), DetailStat.max: max(known)},
+  );
+}
+
+/// Werte je Bucket des Zeitraums (fehlend = Lücke) und die nach Position
+/// ausgerichtete, auf gleiche Länge gekürzte Vorperiode.
+({List<DateTime> buckets, List<double?> current, List<double?> previous}) alignDetail(
+  List<SeriesPoint> current,
+  List<SeriesPoint> previous,
+  DateRange range,
+  DateRange previousRange,
+  Resolution res, {
+  double? Function(double?)? transform,
+}) {
+  Map<DateTime, double?> by(List<SeriesPoint> s) => {
+    for (final p in s)
+      if (!p.incomplete) bucketStart(p.date, res): p.value,
+  };
+  double? tf(double? v) => transform == null ? v : transform(v);
+  final cur = by(current);
+  final prev = by(previous);
+  final buckets = bucketsIn(range, res).toList();
+  final prevBuckets = bucketsIn(previousRange, res).take(buckets.length).toList();
+  return (
+    buckets: buckets,
+    current: [for (final b in buckets) tf(cur[b])],
+    previous: [for (var i = 0; i < buckets.length; i++) i < prevBuckets.length ? tf(prev[prevBuckets[i]]) : null],
+  );
+}

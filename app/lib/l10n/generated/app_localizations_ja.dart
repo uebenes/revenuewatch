@@ -13,9 +13,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appTitle => 'RevenueWatch';
 
   @override
-  String get tabCombined => '合計';
-
-  @override
   String get tabRevenueCat => 'RevenueCat';
 
   @override
@@ -76,11 +73,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String offlineAsOf(Object time) {
-    return 'オフライン – $time 時点';
-  }
-
-  @override
   String get staleHint => '更新に失敗しました – 最後に保存したデータを表示しています';
 
   @override
@@ -105,13 +97,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noData => 'この期間のデータはありません';
 
   @override
-  String get noDataAvailable => 'データがありません';
-
-  @override
   String get periodLabel => '期間';
-
-  @override
-  String get metricLabel => '指標';
 
   @override
   String get resolutionLabel => '粒度';
@@ -270,56 +256,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String chartPoint(Object date, Object value) {
-    return '$date：$value';
-  }
-
-  @override
   String get exportCsv => 'CSV を書き出す';
-
-  @override
-  String get tileGross => '総収益';
-
-  @override
-  String get tileNet => '純額（モデル）';
-
-  @override
-  String get tileMrr => '現在の MRR';
-
-  @override
-  String get tileSubscriptions => '有効なサブスクリプション';
-
-  @override
-  String get tileActiveCustomers => 'アクティブ顧客（28 日）';
-
-  @override
-  String get tileAdRevenue => '広告収益';
-
-  @override
-  String get tileEcpm => 'eCPM';
-
-  @override
-  String get tileImpressions => '表示回数';
-
-  @override
-  String tilePlatformSplit(Object android, Object ios) {
-    return 'Android $android · iOS $ios';
-  }
-
-  @override
-  String get tileTotal => '総収益';
-
-  @override
-  String get tileSubscriptionShare => 'サブスクリプション';
-
-  @override
-  String get tileAdShare => '広告';
-
-  @override
-  String get tileAdSharePercent => '広告の割合';
-
-  @override
-  String get tileChange => '前期間比';
 
   @override
   String netModelLabel(Object fee, Object vat) {
@@ -374,12 +311,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get connectAdMobHint => '広告収益を含めるには AdMob を接続してください';
-
-  @override
-  String get connectRcHint => 'サブスクリプション収益を含めるには RevenueCat を接続してください';
-
-  @override
   String currencyDiffers(Object adCurrency, Object rcCurrency) {
     return 'AdMob の金額は $adCurrency、サブスクリプションは $rcCurrency のため、合計は算出しません。';
   }
@@ -392,12 +323,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get firstLoad => 'データを初めて読み込んでいます …';
-
-  @override
-  String get seriesSubscriptions => 'サブスクリプション';
-
-  @override
-  String get seriesAds => '広告';
 
   @override
   String txCoverageComplete(Object time) {
@@ -525,9 +450,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get txExpiresAt => '有効期限';
 
   @override
-  String get txEvent => 'イベント';
-
-  @override
   String get txCountry => '国';
 
   @override
@@ -573,15 +495,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String txIndexAsOf(Object time) {
     return '$time 時点のインデックス';
   }
-
-  @override
-  String get settingsConnections => '接続';
-
-  @override
-  String get settingsDisplay => '表示と計算';
-
-  @override
-  String get settingsPrivacy => 'プライバシーとセキュリティ';
 
   @override
   String get settingsAbout => 'このアプリについて';
@@ -649,9 +562,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reportCurrency => 'レポート通貨';
-
-  @override
-  String get reportCurrencyHint => 'RevenueCat の数値はこの通貨で取得されます。変更すると再読み込みされます。';
 
   @override
   String get admobConnectTitle => 'AdMob を接続';
@@ -768,13 +678,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backgroundRefresh => 'バックグラウンド更新';
 
   @override
-  String get backgroundRefreshDesc => 'システムが許可する場合、約 1 時間ごと';
-
-  @override
   String get appLock => 'アプリのロック';
-
-  @override
-  String get appLockDesc => 'Face ID、指紋、またはデバイスのパスコードを要求';
 
   @override
   String get privacyPolicy => 'プライバシーポリシー';
@@ -811,9 +715,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get adPrivacyOptions => '広告のプライバシー設定';
-
-  @override
-  String get syncStatus => '同期状態';
 
   @override
   String get welcomeTitle => 'アプリの収益をひと目で';
@@ -878,15 +779,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get feedbackSubject => 'RevenueWatch へのフィードバック';
 
   @override
-  String get csvDemoNote => 'デモ – 合成データ';
-
-  @override
-  String get unitPercent => 'パーセント';
-
-  @override
-  String get unitCount => '件数';
-
-  @override
   String get networkError => 'サーバーに接続できません。もう一度お試しください。';
 
   @override
@@ -932,9 +824,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rcSettingsTitle => 'RevenueCat';
 
   @override
-  String get statusLabel => '状態';
-
-  @override
   String get includedApps => '含めるアプリ';
 
   @override
@@ -972,4 +861,248 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get txReportAmount => 'レポート通貨での金額';
+
+  @override
+  String get appearance => '外観';
+
+  @override
+  String get appearanceSystem => 'システム';
+
+  @override
+  String get appearanceLight => 'ライト';
+
+  @override
+  String get appearanceDark => 'ダーク';
+
+  @override
+  String deltaUp(String value) {
+    return '$value 増加';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return '$value 減少';
+  }
+
+  @override
+  String deltaFlat(String value) {
+    return '変化なし（$value）';
+  }
+
+  @override
+  String get deltaNoBase => '比較値なし';
+
+  @override
+  String splitSemantics(String rc, String ad) {
+    return 'RevenueCat $rc、AdMob $ad';
+  }
+
+  @override
+  String get comparisonUnavailable => '比較できません';
+
+  @override
+  String get periodDays7 => '過去7日間';
+
+  @override
+  String get tabOverview => '概要';
+
+  @override
+  String metaUpdated(String time) {
+    return '$time に更新';
+  }
+
+  @override
+  String metaStale(String time) {
+    return '古いデータ · $time 時点';
+  }
+
+  @override
+  String metaOffline(String time) {
+    return 'オフライン · $time 時点';
+  }
+
+  @override
+  String get metaUpdating => '更新中 …';
+
+  @override
+  String get cardToday => '今日';
+
+  @override
+  String get cardYesterday => '昨日';
+
+  @override
+  String get cardThisMonth => '今月';
+
+  @override
+  String get cardThisYear => '今年';
+
+  @override
+  String get cmpSameWeekday => '先週の同じ曜日比';
+
+  @override
+  String get cmpPrev7 => '前の7日間比';
+
+  @override
+  String get cmpPrevMonthSame => '前月同期間比';
+
+  @override
+  String get cmpPrevMonth => '前々月比';
+
+  @override
+  String get cmpPrevYearSame => '前年同期間比';
+
+  @override
+  String get sectionPeriods => '期間';
+
+  @override
+  String todayAsOf(String time) {
+    return '$time時点';
+  }
+
+  @override
+  String otherCurrencyPurchases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '+ 他通貨の購入 $count 件');
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewInfoTitle => 'この数値について';
+
+  @override
+  String todayTzShort(String tz) {
+    return 'AdMobの日付: $tz';
+  }
+
+  @override
+  String get kpiCurrent => '現在';
+
+  @override
+  String get windowLast28 => '過去28日間';
+
+  @override
+  String get windowArpu30 => '30日間ARPU';
+
+  @override
+  String get kpiLoadError => '読み込めませんでした';
+
+  @override
+  String get legendPeriod => '期間';
+
+  @override
+  String get previousPeriod => '前期間';
+
+  @override
+  String get statSum => '合計';
+
+  @override
+  String statAverage(String unit) {
+    return '$unitあたり平均';
+  }
+
+  @override
+  String get statMax => '最大';
+
+  @override
+  String get statMin => '最小';
+
+  @override
+  String get statLast => '最新値';
+
+  @override
+  String get basisLabel => '基準';
+
+  @override
+  String get filterLabel => 'フィルター';
+
+  @override
+  String get compareLabel => '比較';
+
+  @override
+  String get filterAllProducts => 'すべての商品';
+
+  @override
+  String filterChipValue(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String relMinutes(int n) {
+    return '$n分前';
+  }
+
+  @override
+  String relHours(int n) {
+    return '$n時間前';
+  }
+
+  @override
+  String relDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n日前');
+    return '$_temp0';
+  }
+
+  @override
+  String get txFilterStatus => 'ステータス';
+
+  @override
+  String get filterAllStatuses => 'すべてのステータス';
+
+  @override
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  ) {
+    return '$product、$amount、$status、$type、$store、国 $country、$time';
+  }
+
+  @override
+  String get tabAnalysis => '分析';
+
+  @override
+  String adTodayProvisional(String tz) {
+    return '暫定 · アカウント時間 $tz';
+  }
+
+  @override
+  String get metricClicks => 'クリック数';
+
+  @override
+  String get metricMatched => '一致したリクエスト';
+
+  @override
+  String get metricCpc => 'CPC';
+
+  @override
+  String get sectionByApp => 'アプリ別';
+
+  @override
+  String get filterApp => 'アプリ';
+
+  @override
+  String get filterPlatform => 'プラットフォーム';
+
+  @override
+  String get filterAll => 'すべて';
+
+  @override
+  String appShareSemantics(String app, String amount, String share) {
+    return '$app: $amount、収益の $share';
+  }
+
+  @override
+  String get settingsDataSources => 'データソース';
+
+  @override
+  String get settingsPresentation => '表示';
+
+  @override
+  String get settingsSecurity => 'セキュリティ';
+
+  @override
+  String get settingsData => 'データ';
 }

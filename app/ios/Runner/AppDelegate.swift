@@ -14,7 +14,7 @@ import workmanager_apple
       GeneratedPluginRegistrant.register(with: registry)
     }
     WorkmanagerPlugin.registerPeriodicTask(
-      withIdentifier: "dev.revenuewatch.revenuewatch.refresh",
+      withIdentifier: "org.smartdeer.revenuewatch.refresh",
       earliestBeginInSeconds: NSNumber(value: 3600)
     )
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

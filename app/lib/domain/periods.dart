@@ -4,7 +4,8 @@
 /// abgeschlossene Tage verwendet: „gestern“ ist der letzte abgeschlossene Tag.
 library;
 
-enum PeriodId { currentMonth, lastMonth, days30, days90, months3, months6, months12, months24 }
+/// Zeiträume der Detail- und Analyseseiten in Anzeigereihenfolge (Standard 30 Tage).
+enum PeriodId { days7, days30, days90, currentMonth, lastMonth, months12, months24 }
 
 enum Resolution { day, week, month }
 
@@ -73,15 +74,14 @@ int monthsBetween(DateTime a, DateTime b) => (b.year - a.year) * 12 + b.month - 
 
 DateTime lastDayOfMonth(DateTime d) => DateTime.utc(d.year, d.month + 1, 0);
 
-bool isCalendarMonthPeriod(PeriodId p) =>
-    p == PeriodId.lastMonth ||
-    p == PeriodId.months3 ||
-    p == PeriodId.months6 ||
-    p == PeriodId.months12 ||
-    p == PeriodId.months24;
+bool isCalendarMonthPeriod(PeriodId p) => p == PeriodId.lastMonth || p == PeriodId.months12 || p == PeriodId.months24;
 
 /// „Laufender Monat“ ist am Monatsersten nicht auswählbar.
 bool isPeriodAvailable(PeriodId p, DateTime now) => p != PeriodId.currentMonth || now.toUtc().day != 1;
+
+/// Gespeicherten Zeitraum lesen; entfallene (3/6 Monate) und unbekannte Werte
+/// → null (Aufrufer nimmt den Standard).
+PeriodId? periodFromName(Object? name) => name is String ? PeriodId.values.asNameMap()[name] : null;
 
 /// Berechnet den tatsächlichen Zeitraum für [p] relativ zu [now] (UTC).
 DateRange periodRange(PeriodId p, DateTime now) {
@@ -97,14 +97,12 @@ DateRange periodRange(PeriodId p, DateTime now) {
       return DateRange(DateTime.utc(today.year, today.month, 1), yesterday);
     case PeriodId.lastMonth:
       return months(1);
+    case PeriodId.days7:
+      return DateRange(yesterday.subtract(const Duration(days: 6)), yesterday);
     case PeriodId.days30:
       return DateRange(yesterday.subtract(const Duration(days: 29)), yesterday);
     case PeriodId.days90:
       return DateRange(yesterday.subtract(const Duration(days: 89)), yesterday);
-    case PeriodId.months3:
-      return months(3);
-    case PeriodId.months6:
-      return months(6);
     case PeriodId.months12:
       return months(12);
     case PeriodId.months24:

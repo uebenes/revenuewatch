@@ -251,25 +251,35 @@ class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
         return SafeArea(
           top: false,
           bottom: false,
-          child: Column(
-            key: const ValueKey('ad-banner'),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: const ValueKey('ad-remove'),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: Palette.mint,
-                    textStyle: Theme.of(context).textTheme.labelSmall,
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            padding: const EdgeInsets.only(bottom: 6),
+            decoration: BoxDecoration(
+              color: context.rw.banner,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: context.rw.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              key: const ValueKey('ad-banner'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const ValueKey('ad-remove'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: context.rw.bannerText,
+                      textStyle: Theme.of(context).textTheme.labelSmall,
+                    ),
+                    onPressed: () => openPremium(context),
+                    child: Text(l.removeAds),
                   ),
-                  onPressed: () => openPremium(context),
-                  child: Text(l.removeAds),
                 ),
-              ),
-              Center(child: b.widget),
-            ],
+                Center(child: b.widget),
+              ],
+            ),
           ),
         );
       },

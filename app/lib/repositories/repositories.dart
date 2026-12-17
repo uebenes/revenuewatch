@@ -6,9 +6,12 @@ library;
 import 'package:dio/dio.dart';
 
 import '../data/tx_dao.dart';
+import '../domain/ad_analysis.dart';
 import '../domain/metrics.dart';
 import '../domain/periods.dart';
+import '../domain/rc_filters.dart';
 import '../domain/rc_metrics.dart';
+import '../domain/rc_today.dart';
 import '../domain/transactions.dart';
 import '../sources/revenuecat/tx_sync.dart';
 
@@ -43,11 +46,37 @@ class RcSeriesSnapshot {
 /// Chart-Kennzahl für den Abruf: Netto nutzt die Brutto-Chart.
 RcMetric chartMetricFor(RcMetric m) => m == RcMetric.net ? RcMetric.gross : m;
 
+/// Gültigkeit der Filter-Optionen je Projekt und Kennzahl.
+const rcOptionsMaxAge = Duration(hours: 24);
+
 abstract class RevenueCatRepository {
   Future<RcOverviewSnapshot?> cachedOverview();
   Future<void> fetchOverview();
-  Future<RcSeriesSnapshot?> cachedSeries(RcMetric metric, DateRange range, Resolution resolution);
-  Future<void> fetchSeries(RcMetric metric, DateRange range, Resolution resolution);
+
+  /// Gefilterte Reihen werden getrennt von ungefilterten gecacht. Nicht
+  /// unterstützte Filterwerte werden ignoriert.
+  Future<RcSeriesSnapshot?> cachedSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  });
+  Future<void> fetchSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  });
+
+  /// Angebotene Filter einer Kennzahl; aus dem Cache, wenn jünger als
+  /// [rcOptionsMaxAge], sonst neu abgerufen. Bei Fehler: letzter Stand bzw. leer.
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric);
+
+  /// Heute-Wert (vorläufig) mit Delta; null = für heute noch nicht abgerufen.
+  Future<RcTodaySnapshot?> cachedToday();
+
+  /// Ruft den Echtzeit-Punkt für heute ab (nie in die Kurven-Tabellen).
+  Future<void> fetchToday();
 }
 
 class AdMobApp {
@@ -80,10 +109,15 @@ class AdMobSnapshot {
     this.backfillDone = false,
     this.backfillCursor,
     this.oldestData,
+    this.rows = const [],
   });
 
   /// Tageswerte der ausgewählten Apps; fehlender Schlüssel = nicht abgedeckt.
   final Map<DateTime, AdCounts> days;
+
+  /// Tageswerte je ausgewählter App und Plattform (abgedeckte Tage), für
+  /// Filter und Aufteilung nach App.
+  final List<AdRow> rows;
   final Set<DateTime> provisional;
   final List<AdMobApp> apps;
   final String currency;
@@ -120,6 +154,7 @@ abstract class TransactionsRepository {
   Future<TxFacets> facets();
   Future<TxRow?> detail(String publicId);
   Future<TxCoverage> coverage();
+
   /// Phase „Zahler“ ([payers]) und/oder Vervollständigung ([scan]), siehe
   /// [TxSync.run].
   Future<TxSyncResult> sync({

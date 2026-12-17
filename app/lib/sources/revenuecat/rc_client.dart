@@ -184,6 +184,10 @@ class RevenueCatClient {
       get(projectPath('/metrics/overview'), query: {'currency': currency});
 
   /// Lädt eine Chart in nativer Auflösung (0 Tag, 1 Woche, 2 Monat).
+  ///
+  /// `realtime` wird immer ausdrücklich gesetzt (redesign-v2 1.1):
+  /// `realtime=false` liefert ein anderes Antwortformat ohne `incomplete`.
+  /// [filters]: `[{name, values}]` mit IDs aus [options].
   Future<Json> chart(
     String name, {
     required String start,
@@ -191,6 +195,8 @@ class RevenueCatClient {
     required int resolution,
     required String currency,
     Map<String, Object?>? selectors,
+    List<Map<String, Object?>>? filters,
+    bool realtime = true,
   }) => get(
     projectPath('/charts/$name'),
     query: {
@@ -199,9 +205,14 @@ class RevenueCatClient {
       'resolution': resolution,
       'currency': currency,
       'expand_periods': 'false',
+      'realtime': realtime ? 'true' : 'false',
       if (selectors != null) 'selectors': jsonEncode(selectors),
+      if (filters != null && filters.isNotEmpty) 'filters': jsonEncode(filters),
     },
   );
+
+  /// Angebotene Filter und Auflösungen einer Chart (`/charts/{name}/options`).
+  Future<Json> options(String name) => get(projectPath('/charts/$name/options'));
 }
 
 /// Formatprüfung des Keys vor dem Netzwerkabruf.

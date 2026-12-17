@@ -77,6 +77,7 @@ class _RevenueWatchAppState extends ConsumerState<RevenueWatchApp> with WidgetsB
   Widget build(BuildContext context) {
     final manual = ref.watch(settingsProvider.select((s) => s.localeTag));
     final locale = effectiveLocale(manual, _system);
+    final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
     // Einmal entschieden, bleibt das Onboarding bis zum Abschluss sichtbar –
     // auch wenn währenddessen schon eine Quelle verbunden wurde.
     ref.listen(settingsProvider, (_, next) {
@@ -87,9 +88,9 @@ class _RevenueWatchAppState extends ConsumerState<RevenueWatchApp> with WidgetsB
     return MaterialApp(
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      darkTheme: buildTheme(),
-      themeMode: ThemeMode.dark,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: themeMode,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
@@ -101,9 +102,29 @@ class _RevenueWatchAppState extends ConsumerState<RevenueWatchApp> with WidgetsB
       builder: (context, child) {
         final mq = MediaQuery.of(context);
         // Textskalierung bis 200 % unterstützen, darüber begrenzen.
+        Widget content = GlassBackground(child: AppLockGate(child: child!));
+        // Bewegung reduzieren: Detailseiten ohne Übergangsanimation.
+        if (mq.disableAnimations) {
+          final theme = Theme.of(context);
+          content = Theme(
+            data: theme.copyWith(
+              pageTransitionsTheme: const PageTransitionsTheme(
+                builders: {
+                  TargetPlatform.android: _NoTransition(),
+                  TargetPlatform.iOS: _NoTransition(),
+                  TargetPlatform.linux: _NoTransition(),
+                  TargetPlatform.macOS: _NoTransition(),
+                  TargetPlatform.windows: _NoTransition(),
+                  TargetPlatform.fuchsia: _NoTransition(),
+                },
+              ),
+            ),
+            child: content,
+          );
+        }
         return MediaQuery(
           data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 2)),
-          child: GlassBackground(child: AppLockGate(child: child!)),
+          child: content,
         );
       },
       themeAnimationDuration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
@@ -114,4 +135,17 @@ class _RevenueWatchAppState extends ConsumerState<RevenueWatchApp> with WidgetsB
           (widget.onboarding && showOnboarding ? const OnboardingFlow() : AppShell(tabBuilder: widget.tabBuilder)),
     );
   }
+}
+
+class _NoTransition extends PageTransitionsBuilder {
+  const _NoTransition();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

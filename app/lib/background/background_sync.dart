@@ -23,8 +23,8 @@ import '../data/database.dart';
 
 /// Eindeutiger Name und (unter iOS) BGTask-Kennung; muss mit Info.plist und
 /// AppDelegate übereinstimmen.
-const backgroundTaskId = 'dev.revenuewatch.revenuewatch.refresh';
-const backgroundDebugTaskId = 'dev.revenuewatch.revenuewatch.refresh.debug';
+const backgroundTaskId = 'org.smartdeer.revenuewatch.refresh';
+const backgroundDebugTaskId = 'org.smartdeer.revenuewatch.refresh.debug';
 Duration get backgroundBudget => Platform.isIOS ? const Duration(seconds: 25) : const Duration(minutes: 4);
 
 /// Reserve zwischen Ende des Transaktions-Syncs und Ablauf des Budgets.

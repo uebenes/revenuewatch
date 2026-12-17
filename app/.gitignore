@@ -50,3 +50,6 @@ app.*.map.json
 # Lokale Zugangsdaten/Konfiguration (docs/SETUP.md) – nie einchecken
 /.secrets/
 /ios/Flutter/Local.xcconfig
+
+# Golden-Abweichungen (werden bei Fehlschlag erzeugt)
+**/failures/

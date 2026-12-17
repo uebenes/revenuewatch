@@ -13,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/connectivity.dart';
 import '../../app/providers.dart';
-import '../../app/settings.dart';
 import '../../app/sync_policy.dart';
 import '../../app/sync_status.dart';
 import '../../core/errors.dart';
@@ -47,10 +46,7 @@ class TxSyncController extends Notifier<TxSyncState> {
 
   @override
   TxSyncState build() {
-    final life = AppLifecycleListener(
-      onHide: pause,
-      onResume: () => unawaited(refresh()),
-    );
+    final life = AppLifecycleListener(onHide: pause, onResume: () => unawaited(refresh()));
     ref.onDispose(() {
       life.dispose();
       _cancel?.cancel();
@@ -133,7 +129,7 @@ class TxSyncController extends Notifier<TxSyncState> {
       // aber nur, wenn die Liste gerade sichtbar ist.
       if (r.outcome == TxSyncOutcome.completed &&
           !wasComplete &&
-          ref.read(settingsProvider).area == AppArea.transactions &&
+          ref.read(settingsProvider).transactionsVisible &&
           (await repo.coverage()).complete) {
         await rating.positiveMoment();
       }

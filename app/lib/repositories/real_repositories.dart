@@ -1,15 +1,21 @@
 /// Repositories für echte Quellen: lesen aus drift, schreiben per Sync.
 library;
 
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 
+import '../core/errors.dart';
 import '../core/rate_limiter.dart';
 import '../data/database.dart';
 import '../data/tx_dao.dart';
+import '../domain/ad_analysis.dart';
 import '../domain/metrics.dart';
 import '../domain/periods.dart';
+import '../domain/rc_filters.dart';
 import '../domain/rc_metrics.dart';
+import '../domain/rc_today.dart';
 import '../domain/transactions.dart';
 import '../sources/admob/admob_sync.dart';
 import '../sources/revenuecat/rc_client.dart';
@@ -77,9 +83,23 @@ class RealRevenueCatRepository implements RevenueCatRepository {
         );
   }
 
+  String _chartKey(RcMetric metric) => chartMetricFor(metric).name;
+
+  /// Gesendete Filter: nur unterstützte Dimensionen mit Werten aus den Options.
+  Future<List<Map<String, Object?>>?> _apiFilters(RcMetric metric, RcFilterSelection filter) async {
+    if (filter.isEmpty) return null;
+    return filter.toApi(await _cachedOptions(metric) ?? RcChartFilterOptions.empty);
+  }
+
   @override
-  Future<RcSeriesSnapshot?> cachedSeries(RcMetric metric, DateRange range, Resolution resolution) async {
-    final chartKey = chartMetricFor(metric).name;
+  Future<RcSeriesSnapshot?> cachedSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  }) async {
+    final chartKey = _chartKey(metric);
+    final key = rcFilterKey(await _apiFilters(metric, filter));
     final meta =
         await (db.select(db.rcChartFetches)..where(
               (t) =>
@@ -87,6 +107,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
                   t.chart.equals(chartKey) &
                   t.resolution.equals(resolution.name) &
                   t.currency.equals(currency) &
+                  t.filterKey.equals(key) &
                   t.rangeStart.equals(isoDate(range.start)) &
                   t.rangeEnd.equals(isoDate(range.end)),
             ))
@@ -100,6 +121,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
                     t.chart.equals(chartKey) &
                     t.resolution.equals(resolution.name) &
                     t.currency.equals(currency) &
+                    t.filterKey.equals(key) &
                     t.date.isBetweenValues(isoDate(range.start), isoDate(range.end)),
               )
               ..orderBy([(t) => OrderingTerm.asc(t.date)]))
@@ -116,8 +138,14 @@ class RealRevenueCatRepository implements RevenueCatRepository {
   }
 
   @override
-  Future<void> fetchSeries(RcMetric metric, DateRange range, Resolution resolution) async {
+  Future<void> fetchSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  }) async {
     final def = rcMetricDefs[chartMetricFor(metric)]!;
+    final filters = await _apiFilters(metric, filter);
     final json = await (await client()).chart(
       def.chart,
       start: isoDate(range.start),
@@ -125,10 +153,14 @@ class RealRevenueCatRepository implements RevenueCatRepository {
       resolution: rcResolutionCode(resolution),
       currency: currency,
       selectors: def.selectors,
+      filters: filters,
     );
     final now = clock.now();
+    // Unvollständige Punkte (z. B. heute) werden hier ausgeschlossen und nie
+    // gespeichert; der Heute-Wert liegt getrennt in rc_today.
     final result = extractRcPoints(json, def.measure, range, cohortMaturity: def.cohortMaturity, today: now);
-    final chartKey = chartMetricFor(metric).name;
+    final chartKey = _chartKey(metric);
+    final key = rcFilterKey(filters);
     final stamp = now.millisecondsSinceEpoch;
     // Ganze Antwort in einer Transaktion: kein Teilstand bei Abbruch.
     await db.transaction(() async {
@@ -138,6 +170,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
                 t.chart.equals(chartKey) &
                 t.resolution.equals(resolution.name) &
                 t.currency.equals(currency) &
+                t.filterKey.equals(key) &
                 t.date.isBetweenValues(isoDate(range.start), isoDate(range.end)),
           ))
           .go();
@@ -153,6 +186,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
                 date: isoDate(p.date),
                 value: Value(p.value),
                 fetchedAt: stamp,
+                filterKey: Value(key),
               ),
             );
       }
@@ -168,9 +202,134 @@ class RealRevenueCatRepository implements RevenueCatRepository {
               rangeEnd: isoDate(range.end),
               excluded: Value(result.excluded),
               fetchedAt: stamp,
+              filterKey: Value(key),
             ),
           );
     });
+  }
+
+  // ---- Filter-Optionen ----
+
+  Future<RcChartOption?> _optionsRow(RcMetric metric) => (db.select(
+    db.rcChartOptions,
+  )..where((t) => t.project.equals(project) & t.chart.equals(_chartKey(metric)))).getSingleOrNull();
+
+  Future<RcChartFilterOptions?> _cachedOptions(RcMetric metric) async {
+    final row = await _optionsRow(metric);
+    if (row == null) return null;
+    try {
+      return RcChartFilterOptions.fromJson((jsonDecode(row.json) as Map).cast<String, Object?>());
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric) async {
+    final row = await _optionsRow(metric);
+    final now = clock.now();
+    final fresh =
+        row != null &&
+        now.difference(DateTime.fromMillisecondsSinceEpoch(row.fetchedAt, isUtc: true)) < rcOptionsMaxAge;
+    if (!fresh) {
+      try {
+        final json = await (await client()).options(rcMetricDefs[chartMetricFor(metric)]!.chart);
+        await db
+            .into(db.rcChartOptions)
+            .insertOnConflictUpdate(
+              RcChartOptionsCompanion.insert(
+                project: project,
+                chart: _chartKey(metric),
+                json: jsonEncode(json),
+                fetchedAt: now.millisecondsSinceEpoch,
+              ),
+            );
+      } on SourceException {
+        // Letzter Stand bleibt; ohne Stand keine Filter.
+      }
+    }
+    return await _cachedOptions(metric) ?? RcChartFilterOptions.empty;
+  }
+
+  // ---- Heute ----
+
+  @override
+  Future<void> fetchToday() async {
+    final today = dateOnly(clock.now());
+    final def = rcMetricDefs[RcMetric.gross]!;
+    final json = await (await client()).chart(
+      def.chart,
+      start: isoDate(today),
+      end: isoDate(today),
+      resolution: rcResolutionCode(Resolution.day),
+      currency: currency,
+    );
+    await db
+        .into(db.rcToday)
+        .insertOnConflictUpdate(
+          RcTodayCompanion.insert(
+            project: project,
+            currency: currency,
+            date: isoDate(today),
+            value: Value(rcTodayValue(json, def.measure, today)),
+            fetchedAt: clock.now().millisecondsSinceEpoch,
+          ),
+        );
+  }
+
+  @override
+  Future<RcTodaySnapshot?> cachedToday() async {
+    final now = clock.now().toUtc();
+    final today = dateOnly(now);
+    final row =
+        await (db.select(db.rcToday)
+              ..where((t) => t.project.equals(project) & t.currency.equals(currency) & t.date.equals(isoDate(today))))
+            .getSingleOrNull();
+    if (row == null) return null;
+    final dao = TxDao(db, project);
+    final current = await dao.paidSum(today, now, currency);
+    final weekAgo = today.subtract(const Duration(days: 7));
+    final previous = await dao.paidSum(weekAgo, now.subtract(const Duration(days: 7)), currency);
+    final coverage = await _indexCoverage();
+    final delta = todayDelta(
+      current: current,
+      previous: previous,
+      indexComplete: coverage.complete,
+      lastPayers: coverage.lastPayers,
+      now: now,
+    );
+    final fetchedAt = DateTime.fromMillisecondsSinceEpoch(row.fetchedAt, isUtc: true);
+    final apiValue = row.value;
+    if (apiValue != null) {
+      return RcTodaySnapshot(
+        date: today,
+        value: apiValue,
+        source: RcTodaySource.api,
+        fetchedAt: fetchedAt,
+        delta: delta,
+      );
+    }
+    // Rückfall: API ohne Punkt für heute → Summe der bezahlten Käufe des UTC-Tages.
+    final day = await dao.paidSum(today, today.add(const Duration(days: 1)), currency);
+    return RcTodaySnapshot(
+      date: today,
+      value: day.sum,
+      source: RcTodaySource.transactionIndex,
+      fetchedAt: fetchedAt,
+      otherCurrencyPurchases: day.otherCurrency,
+      delta: delta,
+    );
+  }
+
+  Future<({bool complete, DateTime? lastPayers})> _indexCoverage() async {
+    final rows = await (db.select(db.rcSyncState)..where((t) => t.project.equals(project))).get();
+    bool complete = false;
+    DateTime? payers;
+    for (final r in rows) {
+      if (r.mode == 'full') complete = r.coverageComplete;
+      if (r.mode == 'quick' && r.lastOk != null) payers = DateTime.fromMillisecondsSinceEpoch(r.lastOk!, isUtc: true);
+    }
+    return (complete: complete, lastPayers: payers);
   }
 }
 
@@ -197,6 +356,7 @@ class RealAdMobRepository implements AdMobRepository {
         if (c.provisional) parseIsoDate(c.date),
     };
     final currencies = <String>{};
+    final adRows = <AdRow>[];
     if (selected.isNotEmpty) {
       final rows = await (db.select(
         db.admobDaily,
@@ -206,17 +366,17 @@ class RealAdMobRepository implements AdMobRepository {
         if (!days.containsKey(d)) continue; // nur abgedeckte Tage
         currencies.add(r.currency);
         final micros = r.earningsMicros ?? 0;
-        days[d] =
-            days[d]! +
-            AdCounts(
-              earningsMicros: micros,
-              androidMicros: r.platform == 'ANDROID' ? micros : 0,
-              iosMicros: r.platform == 'IOS' ? micros : 0,
-              impressions: r.impressions ?? 0,
-              requests: r.requests ?? 0,
-              matched: r.matched ?? 0,
-              clicks: r.clicks ?? 0,
-            );
+        final counts = AdCounts(
+          earningsMicros: micros,
+          androidMicros: r.platform == 'ANDROID' ? micros : 0,
+          iosMicros: r.platform == 'IOS' ? micros : 0,
+          impressions: r.impressions ?? 0,
+          requests: r.requests ?? 0,
+          matched: r.matched ?? 0,
+          clicks: r.clicks ?? 0,
+        );
+        days[d] = days[d]! + counts;
+        adRows.add(AdRow(d, r.appId, r.platform, counts));
       }
     }
     final currency = state?.currency ?? (currencies.length == 1 ? currencies.single : 'EUR');
@@ -224,6 +384,7 @@ class RealAdMobRepository implements AdMobRepository {
     DateTime? d(String? v) => v == null ? null : parseIsoDate(v);
     return AdMobSnapshot(
       days: days,
+      rows: adRows,
       provisional: provisional,
       apps: [
         for (final a in apps)

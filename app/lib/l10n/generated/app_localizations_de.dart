@@ -13,9 +13,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appTitle => 'RevenueWatch';
 
   @override
-  String get tabCombined => 'Gesamt';
-
-  @override
   String get tabRevenueCat => 'RevenueCat';
 
   @override
@@ -76,11 +73,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String offlineAsOf(Object time) {
-    return 'Offline – Stand: $time';
-  }
-
-  @override
   String get staleHint => 'Aktualisierung fehlgeschlagen – letzter gespeicherter Stand';
 
   @override
@@ -105,13 +97,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noData => 'Keine Daten für diesen Zeitraum';
 
   @override
-  String get noDataAvailable => 'Keine Daten verfügbar';
-
-  @override
   String get periodLabel => 'Zeitraum';
-
-  @override
-  String get metricLabel => 'Kennzahl';
 
   @override
   String get resolutionLabel => 'Auflösung';
@@ -285,56 +271,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String chartPoint(Object date, Object value) {
-    return '$date: $value';
-  }
-
-  @override
   String get exportCsv => 'CSV exportieren';
-
-  @override
-  String get tileGross => 'Bruttoumsatz';
-
-  @override
-  String get tileNet => 'Netto (Modell)';
-
-  @override
-  String get tileMrr => 'MRR aktuell';
-
-  @override
-  String get tileSubscriptions => 'Aktive Abos';
-
-  @override
-  String get tileActiveCustomers => 'Aktive Kunden (28 Tage)';
-
-  @override
-  String get tileAdRevenue => 'Werbeeinnahmen';
-
-  @override
-  String get tileEcpm => 'eCPM';
-
-  @override
-  String get tileImpressions => 'Impressionen';
-
-  @override
-  String tilePlatformSplit(Object android, Object ios) {
-    return 'Android $android · iOS $ios';
-  }
-
-  @override
-  String get tileTotal => 'Gesamtumsatz';
-
-  @override
-  String get tileSubscriptionShare => 'Abos';
-
-  @override
-  String get tileAdShare => 'Werbung';
-
-  @override
-  String get tileAdSharePercent => 'Werbeanteil';
-
-  @override
-  String get tileChange => 'ggü. Vorperiode';
 
   @override
   String netModelLabel(Object fee, Object vat) {
@@ -390,12 +327,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get connectAdMobHint => 'AdMob verbinden, um Werbeeinnahmen einzubeziehen';
-
-  @override
-  String get connectRcHint => 'RevenueCat verbinden, um Abo-Umsätze einzubeziehen';
-
-  @override
   String currencyDiffers(Object adCurrency, Object rcCurrency) {
     return 'AdMob-Beträge liegen in $adCurrency, Abos in $rcCurrency vor – es wird keine Summe gebildet.';
   }
@@ -408,12 +339,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get firstLoad => 'Deine Daten werden zum ersten Mal geladen …';
-
-  @override
-  String get seriesSubscriptions => 'Abos';
-
-  @override
-  String get seriesAds => 'Werbung';
 
   @override
   String txCoverageComplete(Object time) {
@@ -541,9 +466,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get txExpiresAt => 'Läuft ab';
 
   @override
-  String get txEvent => 'Ereignis';
-
-  @override
   String get txCountry => 'Land';
 
   @override
@@ -589,15 +511,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String txIndexAsOf(Object time) {
     return 'Index-Stand: $time';
   }
-
-  @override
-  String get settingsConnections => 'Verbindungen';
-
-  @override
-  String get settingsDisplay => 'Anzeige & Berechnung';
-
-  @override
-  String get settingsPrivacy => 'Datenschutz & Sicherheit';
 
   @override
   String get settingsAbout => 'Über';
@@ -666,10 +579,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reportCurrency => 'Berichtswährung';
-
-  @override
-  String get reportCurrencyHint =>
-      'RevenueCat-Kennzahlen werden in dieser Währung angefordert. Ein Wechsel lädt sie neu.';
 
   @override
   String get admobConnectTitle => 'AdMob verbinden';
@@ -788,13 +697,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get backgroundRefresh => 'Hintergrund-Aktualisierung';
 
   @override
-  String get backgroundRefreshDesc => 'Etwa stündlich, wenn das System es zulässt';
-
-  @override
   String get appLock => 'App-Sperre';
-
-  @override
-  String get appLockDesc => 'Face ID, Fingerabdruck oder Geräte-Code verlangen';
 
   @override
   String get privacyPolicy => 'Datenschutzerklärung';
@@ -832,9 +735,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get adPrivacyOptions => 'Datenschutzoptionen für Werbung';
-
-  @override
-  String get syncStatus => 'Sync-Status';
 
   @override
   String get welcomeTitle => 'Alle App-Umsätze auf einen Blick';
@@ -901,15 +801,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get feedbackSubject => 'RevenueWatch-Feedback';
 
   @override
-  String get csvDemoNote => 'DEMO – synthetische Daten';
-
-  @override
-  String get unitPercent => 'Prozent';
-
-  @override
-  String get unitCount => 'Anzahl';
-
-  @override
   String get networkError => 'Keine Verbindung zum Server. Bitte erneut versuchen.';
 
   @override
@@ -955,9 +846,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rcSettingsTitle => 'RevenueCat';
 
   @override
-  String get statusLabel => 'Status';
-
-  @override
   String get includedApps => 'Einbezogene Apps';
 
   @override
@@ -995,4 +883,253 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get txReportAmount => 'Betrag in Berichtswährung';
+
+  @override
+  String get appearance => 'Erscheinungsbild';
+
+  @override
+  String get appearanceSystem => 'System';
+
+  @override
+  String get appearanceLight => 'Hell';
+
+  @override
+  String get appearanceDark => 'Dunkel';
+
+  @override
+  String deltaUp(String value) {
+    return 'Anstieg um $value';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return 'Rückgang um $value';
+  }
+
+  @override
+  String deltaFlat(String value) {
+    return 'Unverändert ($value)';
+  }
+
+  @override
+  String get deltaNoBase => 'Kein Vergleichswert';
+
+  @override
+  String splitSemantics(String rc, String ad) {
+    return 'RevenueCat $rc, AdMob $ad';
+  }
+
+  @override
+  String get comparisonUnavailable => 'Vergleich nicht verfügbar';
+
+  @override
+  String get periodDays7 => 'Letzte 7 Tage';
+
+  @override
+  String get tabOverview => 'Übersicht';
+
+  @override
+  String metaUpdated(String time) {
+    return 'Aktualisiert $time';
+  }
+
+  @override
+  String metaStale(String time) {
+    return 'Veraltet · Stand $time';
+  }
+
+  @override
+  String metaOffline(String time) {
+    return 'Offline · Stand $time';
+  }
+
+  @override
+  String get metaUpdating => 'Wird aktualisiert …';
+
+  @override
+  String get cardToday => 'Heute';
+
+  @override
+  String get cardYesterday => 'Gestern';
+
+  @override
+  String get cardThisMonth => 'Dieser Monat';
+
+  @override
+  String get cardThisYear => 'Dieses Jahr';
+
+  @override
+  String get cmpSameWeekday => 'ggü. gleichem Tag Vorwoche';
+
+  @override
+  String get cmpPrev7 => 'ggü. 7 Tagen davor';
+
+  @override
+  String get cmpPrevMonthSame => 'ggü. gleichem Zeitraum Vormonat';
+
+  @override
+  String get cmpPrevMonth => 'ggü. vorletztem Monat';
+
+  @override
+  String get cmpPrevYearSame => 'ggü. gleichem Zeitraum Vorjahr';
+
+  @override
+  String get sectionPeriods => 'Zeiträume';
+
+  @override
+  String todayAsOf(String time) {
+    return 'Stand $time';
+  }
+
+  @override
+  String otherCurrencyPurchases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count Käufe in anderer Währung',
+      one: '+ 1 Kauf in anderer Währung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewInfoTitle => 'Zu diesen Zahlen';
+
+  @override
+  String todayTzShort(String tz) {
+    return 'AdMob-Tag in $tz';
+  }
+
+  @override
+  String get kpiCurrent => 'aktuell';
+
+  @override
+  String get windowLast28 => 'Letzte 28 Tage';
+
+  @override
+  String get windowArpu30 => '30-Tage-ARPU';
+
+  @override
+  String get kpiLoadError => 'Konnte nicht geladen werden';
+
+  @override
+  String get legendPeriod => 'Zeitraum';
+
+  @override
+  String get previousPeriod => 'Vorperiode';
+
+  @override
+  String get statSum => 'Summe';
+
+  @override
+  String statAverage(String unit) {
+    return 'Ø je $unit';
+  }
+
+  @override
+  String get statMax => 'Maximum';
+
+  @override
+  String get statMin => 'Minimum';
+
+  @override
+  String get statLast => 'Letzter Wert';
+
+  @override
+  String get basisLabel => 'Basis';
+
+  @override
+  String get filterLabel => 'Filter';
+
+  @override
+  String get compareLabel => 'Vergleich';
+
+  @override
+  String get filterAllProducts => 'Alle Produkte';
+
+  @override
+  String filterChipValue(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String relMinutes(int n) {
+    return 'vor $n Min';
+  }
+
+  @override
+  String relHours(int n) {
+    return 'vor $n Std';
+  }
+
+  @override
+  String relDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'vor $n Tagen', one: 'vor 1 Tag');
+    return '$_temp0';
+  }
+
+  @override
+  String get txFilterStatus => 'Status';
+
+  @override
+  String get filterAllStatuses => 'Alle Status';
+
+  @override
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  ) {
+    return '$product, $amount, $status, $type, $store, Land $country, $time';
+  }
+
+  @override
+  String get tabAnalysis => 'Analyse';
+
+  @override
+  String adTodayProvisional(String tz) {
+    return 'Vorläufig · Kontozeit $tz';
+  }
+
+  @override
+  String get metricClicks => 'Klicks';
+
+  @override
+  String get metricMatched => 'Passende Anfragen';
+
+  @override
+  String get metricCpc => 'CPC';
+
+  @override
+  String get sectionByApp => 'Nach App';
+
+  @override
+  String get filterApp => 'App';
+
+  @override
+  String get filterPlatform => 'Plattform';
+
+  @override
+  String get filterAll => 'Alle';
+
+  @override
+  String appShareSemantics(String app, String amount, String share) {
+    return '$app: $amount, $share der Einnahmen';
+  }
+
+  @override
+  String get settingsDataSources => 'Datenquellen';
+
+  @override
+  String get settingsPresentation => 'Darstellung';
+
+  @override
+  String get settingsSecurity => 'Sicherheit';
+
+  @override
+  String get settingsData => 'Daten';
 }

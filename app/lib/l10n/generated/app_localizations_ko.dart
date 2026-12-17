@@ -13,9 +13,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appTitle => 'RevenueWatch';
 
   @override
-  String get tabCombined => '합계';
-
-  @override
   String get tabRevenueCat => 'RevenueCat';
 
   @override
@@ -76,11 +73,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String offlineAsOf(Object time) {
-    return '오프라인 – $time 기준';
-  }
-
-  @override
   String get staleHint => '업데이트 실패 – 마지막으로 저장된 데이터를 표시합니다';
 
   @override
@@ -105,13 +97,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noData => '이 기간의 데이터가 없습니다';
 
   @override
-  String get noDataAvailable => '데이터가 없습니다';
-
-  @override
   String get periodLabel => '기간';
-
-  @override
-  String get metricLabel => '지표';
 
   @override
   String get resolutionLabel => '단위';
@@ -270,56 +256,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String chartPoint(Object date, Object value) {
-    return '$date: $value';
-  }
-
-  @override
   String get exportCsv => 'CSV 내보내기';
-
-  @override
-  String get tileGross => '총수익';
-
-  @override
-  String get tileNet => '순수익(모델)';
-
-  @override
-  String get tileMrr => '현재 MRR';
-
-  @override
-  String get tileSubscriptions => '활성 구독';
-
-  @override
-  String get tileActiveCustomers => '활성 고객(28일)';
-
-  @override
-  String get tileAdRevenue => '광고 수익';
-
-  @override
-  String get tileEcpm => 'eCPM';
-
-  @override
-  String get tileImpressions => '노출수';
-
-  @override
-  String tilePlatformSplit(Object android, Object ios) {
-    return 'Android $android · iOS $ios';
-  }
-
-  @override
-  String get tileTotal => '총수익';
-
-  @override
-  String get tileSubscriptionShare => '구독';
-
-  @override
-  String get tileAdShare => '광고';
-
-  @override
-  String get tileAdSharePercent => '광고 비중';
-
-  @override
-  String get tileChange => '이전 기간 대비';
 
   @override
   String netModelLabel(Object fee, Object vat) {
@@ -374,12 +311,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get connectAdMobHint => '광고 수익을 포함하려면 AdMob을 연결하세요';
-
-  @override
-  String get connectRcHint => '구독 수익을 포함하려면 RevenueCat을 연결하세요';
-
-  @override
   String currencyDiffers(Object adCurrency, Object rcCurrency) {
     return 'AdMob 금액은 $adCurrency, 구독은 $rcCurrency이므로 합계를 계산하지 않습니다.';
   }
@@ -392,12 +323,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get firstLoad => '데이터를 처음 불러오는 중 …';
-
-  @override
-  String get seriesSubscriptions => '구독';
-
-  @override
-  String get seriesAds => '광고';
 
   @override
   String txCoverageComplete(Object time) {
@@ -525,9 +450,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get txExpiresAt => '만료';
 
   @override
-  String get txEvent => '이벤트';
-
-  @override
   String get txCountry => '국가';
 
   @override
@@ -573,15 +495,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String txIndexAsOf(Object time) {
     return '$time 기준 인덱스';
   }
-
-  @override
-  String get settingsConnections => '연결';
-
-  @override
-  String get settingsDisplay => '표시 및 계산';
-
-  @override
-  String get settingsPrivacy => '개인정보 보호 및 보안';
 
   @override
   String get settingsAbout => '정보';
@@ -649,9 +562,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get reportCurrency => '보고 통화';
-
-  @override
-  String get reportCurrencyHint => 'RevenueCat 수치는 이 통화로 요청됩니다. 변경하면 다시 불러옵니다.';
 
   @override
   String get admobConnectTitle => 'AdMob 연결';
@@ -768,13 +678,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backgroundRefresh => '백그라운드 새로고침';
 
   @override
-  String get backgroundRefreshDesc => '시스템이 허용할 때 약 1시간마다';
-
-  @override
   String get appLock => '앱 잠금';
-
-  @override
-  String get appLockDesc => 'Face ID, 지문 또는 기기 암호 요구';
 
   @override
   String get privacyPolicy => '개인정보처리방침';
@@ -811,9 +715,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get adPrivacyOptions => '광고 개인정보 옵션';
-
-  @override
-  String get syncStatus => '동기화 상태';
 
   @override
   String get welcomeTitle => '앱 수익을 한눈에';
@@ -878,15 +779,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get feedbackSubject => 'RevenueWatch 피드백';
 
   @override
-  String get csvDemoNote => '데모 – 합성 데이터';
-
-  @override
-  String get unitPercent => '퍼센트';
-
-  @override
-  String get unitCount => '개수';
-
-  @override
   String get networkError => '서버에 연결할 수 없습니다. 다시 시도하세요.';
 
   @override
@@ -932,9 +824,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rcSettingsTitle => 'RevenueCat';
 
   @override
-  String get statusLabel => '상태';
-
-  @override
   String get includedApps => '포함된 앱';
 
   @override
@@ -972,4 +861,248 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get txReportAmount => '보고 통화 금액';
+
+  @override
+  String get appearance => '화면 모드';
+
+  @override
+  String get appearanceSystem => '시스템';
+
+  @override
+  String get appearanceLight => '라이트';
+
+  @override
+  String get appearanceDark => '다크';
+
+  @override
+  String deltaUp(String value) {
+    return '$value 증가';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return '$value 감소';
+  }
+
+  @override
+  String deltaFlat(String value) {
+    return '변화 없음 ($value)';
+  }
+
+  @override
+  String get deltaNoBase => '비교 값 없음';
+
+  @override
+  String splitSemantics(String rc, String ad) {
+    return 'RevenueCat $rc, AdMob $ad';
+  }
+
+  @override
+  String get comparisonUnavailable => '비교 불가';
+
+  @override
+  String get periodDays7 => '최근 7일';
+
+  @override
+  String get tabOverview => '개요';
+
+  @override
+  String metaUpdated(String time) {
+    return '$time 업데이트됨';
+  }
+
+  @override
+  String metaStale(String time) {
+    return '오래됨 · $time 기준';
+  }
+
+  @override
+  String metaOffline(String time) {
+    return '오프라인 · $time 기준';
+  }
+
+  @override
+  String get metaUpdating => '업데이트 중 …';
+
+  @override
+  String get cardToday => '오늘';
+
+  @override
+  String get cardYesterday => '어제';
+
+  @override
+  String get cardThisMonth => '이번 달';
+
+  @override
+  String get cardThisYear => '올해';
+
+  @override
+  String get cmpSameWeekday => '지난주 같은 요일 대비';
+
+  @override
+  String get cmpPrev7 => '이전 7일 대비';
+
+  @override
+  String get cmpPrevMonthSame => '지난달 같은 기간 대비';
+
+  @override
+  String get cmpPrevMonth => '전전월 대비';
+
+  @override
+  String get cmpPrevYearSame => '전년 동기 대비';
+
+  @override
+  String get sectionPeriods => '기간';
+
+  @override
+  String todayAsOf(String time) {
+    return '$time 기준';
+  }
+
+  @override
+  String otherCurrencyPurchases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '+ 다른 통화 구매 $count건');
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewInfoTitle => '이 수치에 대해';
+
+  @override
+  String todayTzShort(String tz) {
+    return 'AdMob 날짜: $tz';
+  }
+
+  @override
+  String get kpiCurrent => '현재';
+
+  @override
+  String get windowLast28 => '최근 28일';
+
+  @override
+  String get windowArpu30 => '30일 ARPU';
+
+  @override
+  String get kpiLoadError => '불러올 수 없음';
+
+  @override
+  String get legendPeriod => '기간';
+
+  @override
+  String get previousPeriod => '이전 기간';
+
+  @override
+  String get statSum => '합계';
+
+  @override
+  String statAverage(String unit) {
+    return '$unit당 평균';
+  }
+
+  @override
+  String get statMax => '최대';
+
+  @override
+  String get statMin => '최소';
+
+  @override
+  String get statLast => '최근 값';
+
+  @override
+  String get basisLabel => '기준';
+
+  @override
+  String get filterLabel => '필터';
+
+  @override
+  String get compareLabel => '비교';
+
+  @override
+  String get filterAllProducts => '모든 상품';
+
+  @override
+  String filterChipValue(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String relMinutes(int n) {
+    return '$n분 전';
+  }
+
+  @override
+  String relHours(int n) {
+    return '$n시간 전';
+  }
+
+  @override
+  String relDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n일 전');
+    return '$_temp0';
+  }
+
+  @override
+  String get txFilterStatus => '상태';
+
+  @override
+  String get filterAllStatuses => '모든 상태';
+
+  @override
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  ) {
+    return '$product, $amount, $status, $type, $store, 국가 $country, $time';
+  }
+
+  @override
+  String get tabAnalysis => '분석';
+
+  @override
+  String adTodayProvisional(String tz) {
+    return '잠정 · 계정 시간 $tz';
+  }
+
+  @override
+  String get metricClicks => '클릭수';
+
+  @override
+  String get metricMatched => '일치하는 요청';
+
+  @override
+  String get metricCpc => 'CPC';
+
+  @override
+  String get sectionByApp => '앱별';
+
+  @override
+  String get filterApp => '앱';
+
+  @override
+  String get filterPlatform => '플랫폼';
+
+  @override
+  String get filterAll => '전체';
+
+  @override
+  String appShareSemantics(String app, String amount, String share) {
+    return '$app: $amount, 수익의 $share';
+  }
+
+  @override
+  String get settingsDataSources => '데이터 소스';
+
+  @override
+  String get settingsPresentation => '표시';
+
+  @override
+  String get settingsSecurity => '보안';
+
+  @override
+  String get settingsData => '데이터';
 }

@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import '../../domain/metrics.dart';
 import '../../domain/periods.dart';
+import '../../domain/rc_filters.dart';
 import '../../domain/rc_metrics.dart';
 import '../../domain/transactions.dart';
 
@@ -44,6 +45,39 @@ int demoSeed(String appVersion, DateTime today) {
   }
   return h;
 }
+
+/// Deterministische Anteile der Demo-Filterwerte je Dimension (Summe 1).
+const demoFilterWeights = <RcFilterDimension, Map<String, double>>{
+  RcFilterDimension.store: {'app_store': 0.58, 'play_store': 0.42},
+  RcFilterDimension.country: {
+    'DE': 0.34,
+    'US': 0.22,
+    'GB': 0.1,
+    'FR': 0.09,
+    'AT': 0.07,
+    'CH': 0.06,
+    'JP': 0.05,
+    'NL': 0.04,
+    'ES': 0.02,
+    'IT': 0.01,
+  },
+  RcFilterDimension.product: {'demo.monthly': 0.46, 'demo.annual': 0.38, 'demo.lifetime': 0.16},
+};
+
+const demoFilterNames = {
+  'app_store': 'App Store',
+  'play_store': 'Play Store',
+  'DE': 'Germany',
+  'US': 'United States',
+  'GB': 'United Kingdom',
+  'FR': 'France',
+  'AT': 'Austria',
+  'CH': 'Switzerland',
+  'JP': 'Japan',
+  'NL': 'Netherlands',
+  'ES': 'Spain',
+  'IT': 'Italy',
+};
 
 class DemoAdApp {
   const DemoAdApp(this.appId, this.name, this.platform);
@@ -102,8 +136,24 @@ class DemoData {
 
   /// RevenueCat-Reihe in nativer Auflösung (wie die API: Summen für
   /// Flussgrößen, Periodenende für Bestände, Rate je Periode).
-  List<SeriesPoint> rcSeries(RcMetric metric, DateRange range, Resolution resolution) {
+  ///
+  /// [filter]: deterministische Anteile je Store/Land/Produkt
+  /// ([demoFilterWeights]); Summe über alle Werte einer Dimension = ungefiltert.
+  /// Quoten (Churn, ARPU) bleiben unverändert.
+  List<SeriesPoint> rcSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    RcFilterSelection filter = RcFilterSelection.none,
+  }) {
     final def = rcMetricDefs[metric]!;
+    final options = filterOptions(metric);
+    var share = 1.0;
+    final rate = metric == RcMetric.churn || metric == RcMetric.arpu;
+    for (final e in filter.values.entries) {
+      if (!options.supports(e.key) || rate) continue;
+      share *= demoFilterWeights[e.key]![e.value] ?? 0;
+    }
     final source = rcDaily[metric == RcMetric.net ? RcMetric.gross : metric]!;
     final yesterday = today.subtract(const Duration(days: 1));
     final points = <SeriesPoint>[];
@@ -135,9 +185,39 @@ class DemoData {
               ? source[days.last]!
               : days.map((d) => source[d]!).reduce((a, b) => a + b);
       }
-      points.add(SeriesPoint(start, double.parse(value.toStringAsFixed(2))));
+      final rounded = double.parse(value.toStringAsFixed(2));
+      points.add(SeriesPoint(start, share == 1 ? rounded : rounded * share));
     }
     return points;
+  }
+
+  /// Angebotene Filter wie bei der API (Live-Prüfung 1.2): Neue/Aktive Kunden
+  /// nur Land (`country`), MRR/Abos/Churn/ARPU Land über `first_country`.
+  RcChartFilterOptions filterOptions(RcMetric metric) {
+    final chart = rcMetricDefs[metric == RcMetric.net ? RcMetric.gross : metric]!.chart;
+    List<RcFilterValue> values(RcFilterDimension d) => [
+      for (final k in demoFilterWeights[d]!.keys) RcFilterValue(k, demoFilterNames[k] ?? k),
+    ];
+    final countryOnly = chart == 'customers_new' || chart == 'customers_active';
+    return RcChartFilterOptions({
+      if (!countryOnly) RcFilterDimension.store: RcFilterSpec('store', values(RcFilterDimension.store)),
+      RcFilterDimension.country: RcFilterSpec(
+        chart == 'revenue' || countryOnly ? 'country' : 'first_country',
+        values(RcFilterDimension.country),
+      ),
+      if (!countryOnly) RcFilterDimension.product: RcFilterSpec('product_id', values(RcFilterDimension.product)),
+    });
+  }
+
+  /// Heute-Wert wie im Mockup (`todayFigures`): Vorwochentag × Tagesanteil ×
+  /// deterministische Abweichung je Tag; Delta gegen den Vorwochenwert bis
+  /// zur gleichen Uhrzeit.
+  ({double value, double previous}) rcToday(DateTime now) {
+    final t = today;
+    final frac = (now.toUtc().difference(t).inMilliseconds / 86400000).clamp(0.0, 1.0);
+    final rnd = DemoRandom((t.millisecondsSinceEpoch ~/ 86400000) ^ 0x5eed);
+    final previous = (rcDaily[RcMetric.gross]![t.subtract(const Duration(days: 7))] ?? 0) * frac;
+    return (value: previous * (0.85 + rnd.next() * 0.4), previous: previous);
   }
 
   /// Tageswerte der gewählten Apps, summiert über Apps und Plattformen.

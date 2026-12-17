@@ -6,10 +6,6 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-const logoAccent = Color(0xFF84E7CF);
-const logoTileTop = Color(0xFF1C2A3E);
-const logoTileBottom = Color(0xFF0A111D);
-
 /// Zeichnet die Marke (Auge + drei Balken) im 256er-Koordinatensystem,
 /// skaliert auf [scale] und verschoben um [offset].
 void paintLogoMark(Canvas canvas, {required double scale, Offset offset = Offset.zero, Color color = logoAccent}) {
@@ -92,7 +88,7 @@ class Wordmark extends StatelessWidget {
             softWrap: false,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4, color: Palette.ink),
+                ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4, color: context.rw.text),
           ),
         ),
       ),

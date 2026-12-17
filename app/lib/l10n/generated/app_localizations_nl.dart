@@ -13,9 +13,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get appTitle => 'RevenueWatch';
 
   @override
-  String get tabCombined => 'Totaal';
-
-  @override
   String get tabRevenueCat => 'RevenueCat';
 
   @override
@@ -76,11 +73,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String offlineAsOf(Object time) {
-    return 'Offline – stand: $time';
-  }
-
-  @override
   String get staleHint => 'Bijwerken mislukt – laatst opgeslagen gegevens worden getoond';
 
   @override
@@ -105,13 +97,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get noData => 'Geen gegevens voor deze periode';
 
   @override
-  String get noDataAvailable => 'Geen gegevens beschikbaar';
-
-  @override
   String get periodLabel => 'Periode';
-
-  @override
-  String get metricLabel => 'Metriek';
 
   @override
   String get resolutionLabel => 'Resolutie';
@@ -286,56 +272,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String chartPoint(Object date, Object value) {
-    return '$date: $value';
-  }
-
-  @override
   String get exportCsv => 'CSV exporteren';
-
-  @override
-  String get tileGross => 'Bruto-omzet';
-
-  @override
-  String get tileNet => 'Netto (model)';
-
-  @override
-  String get tileMrr => 'MRR nu';
-
-  @override
-  String get tileSubscriptions => 'Actieve abonnementen';
-
-  @override
-  String get tileActiveCustomers => 'Actieve klanten (28 dagen)';
-
-  @override
-  String get tileAdRevenue => 'Advertentie-inkomsten';
-
-  @override
-  String get tileEcpm => 'eCPM';
-
-  @override
-  String get tileImpressions => 'Vertoningen';
-
-  @override
-  String tilePlatformSplit(Object android, Object ios) {
-    return 'Android $android · iOS $ios';
-  }
-
-  @override
-  String get tileTotal => 'Totale omzet';
-
-  @override
-  String get tileSubscriptionShare => 'Abonnementen';
-
-  @override
-  String get tileAdShare => 'Advertenties';
-
-  @override
-  String get tileAdSharePercent => 'Aandeel advertenties';
-
-  @override
-  String get tileChange => 't.o.v. vorige periode';
 
   @override
   String netModelLabel(Object fee, Object vat) {
@@ -391,12 +328,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get connectAdMobHint => 'Verbind AdMob om advertentie-inkomsten mee te nemen';
-
-  @override
-  String get connectRcHint => 'Verbind RevenueCat om abonnementsomzet mee te nemen';
-
-  @override
   String currencyDiffers(Object adCurrency, Object rcCurrency) {
     return 'AdMob-bedragen zijn in $adCurrency, abonnementen in $rcCurrency – er wordt geen totaal berekend.';
   }
@@ -409,12 +340,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get firstLoad => 'Je gegevens worden voor het eerst geladen …';
-
-  @override
-  String get seriesSubscriptions => 'Abonnementen';
-
-  @override
-  String get seriesAds => 'Advertenties';
 
   @override
   String txCoverageComplete(Object time) {
@@ -542,9 +467,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get txExpiresAt => 'Verloopt';
 
   @override
-  String get txEvent => 'Gebeurtenis';
-
-  @override
   String get txCountry => 'Land';
 
   @override
@@ -590,15 +512,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String txIndexAsOf(Object time) {
     return 'Index per $time';
   }
-
-  @override
-  String get settingsConnections => 'Verbindingen';
-
-  @override
-  String get settingsDisplay => 'Weergave en berekening';
-
-  @override
-  String get settingsPrivacy => 'Privacy en beveiliging';
 
   @override
   String get settingsAbout => 'Over';
@@ -668,9 +581,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get reportCurrency => 'Rapportvaluta';
-
-  @override
-  String get reportCurrencyHint => 'RevenueCat-cijfers worden in deze valuta opgevraagd. Wijzigen laadt ze opnieuw.';
 
   @override
   String get admobConnectTitle => 'AdMob verbinden';
@@ -789,13 +699,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get backgroundRefresh => 'Vernieuwen op de achtergrond';
 
   @override
-  String get backgroundRefreshDesc => 'Ongeveer elk uur, als het systeem het toestaat';
-
-  @override
   String get appLock => 'App-vergrendeling';
-
-  @override
-  String get appLockDesc => 'Face ID, vingerafdruk of apparaatcode vereisen';
 
   @override
   String get privacyPolicy => 'Privacybeleid';
@@ -833,9 +737,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get adPrivacyOptions => 'Privacyopties voor advertenties';
-
-  @override
-  String get syncStatus => 'Synchronisatiestatus';
 
   @override
   String get welcomeTitle => 'Al je app-inkomsten in één oogopslag';
@@ -902,15 +803,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get feedbackSubject => 'Feedback over RevenueWatch';
 
   @override
-  String get csvDemoNote => 'DEMO – synthetische gegevens';
-
-  @override
-  String get unitPercent => 'Procent';
-
-  @override
-  String get unitCount => 'Aantal';
-
-  @override
   String get networkError => 'Geen verbinding met de server. Probeer het opnieuw.';
 
   @override
@@ -956,9 +848,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get rcSettingsTitle => 'RevenueCat';
 
   @override
-  String get statusLabel => 'Status';
-
-  @override
   String get includedApps => 'Opgenomen apps';
 
   @override
@@ -996,4 +885,253 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get txReportAmount => 'Bedrag in rapportvaluta';
+
+  @override
+  String get appearance => 'Weergave';
+
+  @override
+  String get appearanceSystem => 'Systeem';
+
+  @override
+  String get appearanceLight => 'Licht';
+
+  @override
+  String get appearanceDark => 'Donker';
+
+  @override
+  String deltaUp(String value) {
+    return 'Stijging van $value';
+  }
+
+  @override
+  String deltaDown(String value) {
+    return 'Daling van $value';
+  }
+
+  @override
+  String deltaFlat(String value) {
+    return 'Ongewijzigd ($value)';
+  }
+
+  @override
+  String get deltaNoBase => 'Geen vergelijkingswaarde';
+
+  @override
+  String splitSemantics(String rc, String ad) {
+    return 'RevenueCat $rc, AdMob $ad';
+  }
+
+  @override
+  String get comparisonUnavailable => 'Vergelijking niet beschikbaar';
+
+  @override
+  String get periodDays7 => 'Laatste 7 dagen';
+
+  @override
+  String get tabOverview => 'Overzicht';
+
+  @override
+  String metaUpdated(String time) {
+    return 'Bijgewerkt $time';
+  }
+
+  @override
+  String metaStale(String time) {
+    return 'Verouderd · stand $time';
+  }
+
+  @override
+  String metaOffline(String time) {
+    return 'Offline · stand $time';
+  }
+
+  @override
+  String get metaUpdating => 'Bijwerken …';
+
+  @override
+  String get cardToday => 'Vandaag';
+
+  @override
+  String get cardYesterday => 'Gisteren';
+
+  @override
+  String get cardThisMonth => 'Deze maand';
+
+  @override
+  String get cardThisYear => 'Dit jaar';
+
+  @override
+  String get cmpSameWeekday => 'vs. zelfde dag vorige week';
+
+  @override
+  String get cmpPrev7 => 'vs. 7 dagen ervoor';
+
+  @override
+  String get cmpPrevMonthSame => 'vs. zelfde periode vorige maand';
+
+  @override
+  String get cmpPrevMonth => 'vs. maand ervoor';
+
+  @override
+  String get cmpPrevYearSame => 'vs. zelfde periode vorig jaar';
+
+  @override
+  String get sectionPeriods => 'Perioden';
+
+  @override
+  String todayAsOf(String time) {
+    return 'Stand $time';
+  }
+
+  @override
+  String otherCurrencyPurchases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+ $count aankopen in andere valuta',
+      one: '+ 1 aankoop in andere valuta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewInfoTitle => 'Over deze cijfers';
+
+  @override
+  String todayTzShort(String tz) {
+    return 'AdMob-dag in $tz';
+  }
+
+  @override
+  String get kpiCurrent => 'Actueel';
+
+  @override
+  String get windowLast28 => 'Laatste 28 dagen';
+
+  @override
+  String get windowArpu30 => 'ARPU 30 dagen';
+
+  @override
+  String get kpiLoadError => 'Kon niet worden geladen';
+
+  @override
+  String get legendPeriod => 'Periode';
+
+  @override
+  String get previousPeriod => 'Vorige periode';
+
+  @override
+  String get statSum => 'Som';
+
+  @override
+  String statAverage(String unit) {
+    return 'Gem. per $unit';
+  }
+
+  @override
+  String get statMax => 'Maximum';
+
+  @override
+  String get statMin => 'Minimum';
+
+  @override
+  String get statLast => 'Laatste waarde';
+
+  @override
+  String get basisLabel => 'Basis';
+
+  @override
+  String get filterLabel => 'Filter';
+
+  @override
+  String get compareLabel => 'Vergelijking';
+
+  @override
+  String get filterAllProducts => 'Alle producten';
+
+  @override
+  String filterChipValue(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String relMinutes(int n) {
+    return '$n min geleden';
+  }
+
+  @override
+  String relHours(int n) {
+    return '$n uur geleden';
+  }
+
+  @override
+  String relDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n dagen geleden', one: '1 dag geleden');
+    return '$_temp0';
+  }
+
+  @override
+  String get txFilterStatus => 'Status';
+
+  @override
+  String get filterAllStatuses => 'Alle statussen';
+
+  @override
+  String txRowSemantics(
+    String product,
+    String amount,
+    String status,
+    String type,
+    String store,
+    String country,
+    String time,
+  ) {
+    return '$product, $amount, $status, $type, $store, land $country, $time';
+  }
+
+  @override
+  String get tabAnalysis => 'Analyse';
+
+  @override
+  String adTodayProvisional(String tz) {
+    return 'Voorlopig · accounttijd $tz';
+  }
+
+  @override
+  String get metricClicks => 'Klikken';
+
+  @override
+  String get metricMatched => 'Overeenkomende verzoeken';
+
+  @override
+  String get metricCpc => 'CPC';
+
+  @override
+  String get sectionByApp => 'Per app';
+
+  @override
+  String get filterApp => 'App';
+
+  @override
+  String get filterPlatform => 'Platform';
+
+  @override
+  String get filterAll => 'Alle';
+
+  @override
+  String appShareSemantics(String app, String amount, String share) {
+    return '$app: $amount, $share van de inkomsten';
+  }
+
+  @override
+  String get settingsDataSources => 'Gegevensbronnen';
+
+  @override
+  String get settingsPresentation => 'Weergave';
+
+  @override
+  String get settingsSecurity => 'Beveiliging';
+
+  @override
+  String get settingsData => 'Gegevens';
 }

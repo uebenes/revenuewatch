@@ -57,6 +57,49 @@ String buildCsv({
   return b.toString();
 }
 
+/// Eine Zeile der Übersicht: Tag mit RevenueCat-, AdMob- und Gesamtwert.
+class OverviewCsvRow {
+  const OverviewCsvRow(this.date, {this.rc, this.ad, this.total, this.incomplete = false});
+  final DateTime date;
+  final double? rc;
+  final double? ad;
+  final double? total;
+  final bool incomplete;
+}
+
+/// CSV der Übersicht (combined-overview): je Tag drei Zeilen mit Kennzahl
+/// revenuecat | admob | total, Basis brutto + geschätzte AdMob-Einnahmen.
+/// Unvollständige Summen sind als vorläufig markiert; Werte fehlender
+/// Quellen bleiben leer.
+String buildOverviewCsv({
+  required List<OverviewCsvRow> rows,
+  required String currency,
+  required bool includeRc,
+  required bool includeAd,
+  required bool demo,
+}) {
+  final b = StringBuffer('\uFEFF');
+  if (demo) b.writeln('# DEMO – synthetic data');
+  b.writeln('date,metric,value,unit,resolution,basis,provisional');
+  void line(DateTime d, String metric, double? v, String basis, bool provisional) => b.writeln(
+    [
+      isoDate(d),
+      metric,
+      v == null ? '' : _number(v),
+      currency,
+      Resolution.day.name,
+      _cell(demo ? 'DEMO; $basis' : basis),
+      provisional ? 'true' : '',
+    ].join(','),
+  );
+  for (final r in rows) {
+    if (includeRc) line(r.date, 'revenuecat', r.rc, 'gross', false);
+    if (includeAd) line(r.date, 'admob', r.ad, 'admob_estimated', false);
+    line(r.date, 'total', r.total, 'gross+admob_estimated', r.incomplete);
+  }
+  return b.toString();
+}
+
 String csvFileName({required String area, required String metricId, required DateRange range, required bool demo}) =>
     '${demo ? 'DEMO_' : ''}revenuewatch_${area}_${metricId}_${isoDate(range.start)}_${isoDate(range.end)}.csv';
 

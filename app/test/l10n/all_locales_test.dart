@@ -25,9 +25,7 @@ void main() {
           overrides: [
             databaseProvider.overrideWithValue(db),
             clockProvider.overrideWithValue(FakeClock(DateTime.utc(2026, 8, 15, 12))),
-            initialSettingsProvider.overrideWithValue(
-              AppSettings(localeTag: tag, demoMode: true, area: AppArea.combined),
-            ),
+            initialSettingsProvider.overrideWithValue(AppSettings(localeTag: tag, demoMode: true)),
           ],
           child: const RevenueWatchApp(tabBuilder: buildTab),
         ),
@@ -41,8 +39,13 @@ void main() {
       expect(Localizations.localeOf(ctx).languageCode, loc.languageCode);
       expect(find.text(l.tabSettings), findsWidgets);
       expect(find.text(l.demoBadge), findsWidgets);
-      for (final area in [AppArea.revenueCat, AppArea.adMob, AppArea.transactions, AppArea.settings]) {
-        await ProviderScope.containerOf(ctx).read(settingsProvider.notifier).setArea(area);
+      for (final nav in const [
+        NavState(area: AppArea.revenueCat),
+        NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
+        NavState(area: AppArea.adMob),
+        NavState(area: AppArea.settings),
+      ]) {
+        await ProviderScope.containerOf(ctx).read(settingsProvider.notifier).setNav((_) => nav);
         await t.pumpAndSettle();
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
         await t.pumpAndSettle();
