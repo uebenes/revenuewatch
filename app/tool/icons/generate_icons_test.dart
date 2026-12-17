@@ -1,10 +1,11 @@
-// Erzeugt die Launcher-Icons aus der Logo-Geometrie (04A).
+// Erzeugt die Launcher-Icons aus der Logo-Geometrie
+// (openspec/design/icons/RevenueWatch.svg, nachgebaut in lib/core/logo.dart).
 // Aufruf: flutter test tool/icons/generate_icons_test.dart
 //
 // - iOS: opak, Vollfläche ohne vorgerundete Ecken (iOS maskiert selbst)
 // - Android: Adaptive Icon (Vordergrund transparent mit Marke in der
-//   66-dp-Sicherheitszone, Hintergrund Verlauf, Monochrom-Ebene) plus
-//   Legacy-PNG mit gerundeter Kachel wie logo.svg
+//   66-dp-Sicherheitszone, Hintergrund einfarbig, Monochrom-Ebene) plus
+//   Legacy-PNG mit gerundeter Kachel
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -23,40 +24,35 @@ Future<List<int>> _render(int px, void Function(Canvas c, double s) draw) async 
   return data!.buffer.asUint8List();
 }
 
-/// Volle Kachel, Marke wie in logo.svg (Kachel 248 von 256 → wir füllen ganz).
-void _iosIcon(Canvas c, double s) {
-  final rect = Offset.zero & Size(s, s);
-  c.drawRect(rect, logoTilePaint(rect));
-  paintLogoMark(c, scale: s / 256);
+/// Marke so platziert wie im SVG (760er-Ausschnitt einer 1024er-Kachel).
+void _markOnTile(Canvas c, Rect tile) {
+  final side = tile.width * logoMarkShare;
+  paintLogoMark(c, side: side, offset: tile.topLeft + Offset(132 / 1024 * tile.width, 112 / 1024 * tile.width));
 }
 
-/// Legacy-Android: gerundete Kachel mit Linie wie logo.svg.
+/// Volle Kachel wie RevenueWatch.svg.
+void _iosIcon(Canvas c, double s) {
+  final rect = Offset.zero & Size(s, s);
+  c.drawRect(rect, Paint()..color = logoBackground);
+  _markOnTile(c, rect);
+}
+
+/// Legacy-Android: gerundete Kachel (wird vom Launcher nicht maskiert).
 void _legacyIcon(Canvas c, double s) {
   final k = s / 256;
   final tile = RRect.fromRectAndRadius(Rect.fromLTWH(4 * k, 4 * k, 248 * k, 248 * k), Radius.circular(57 * k));
-  c.drawRRect(tile, logoTilePaint(tile.outerRect));
-  c.drawRRect(
-    tile,
-    Paint()
-      ..color = const Color(0xFF344357)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2 * k,
-  );
-  paintLogoMark(c, scale: k);
+  c.drawRRect(tile, Paint()..color = logoBackground);
+  _markOnTile(c, tile.outerRect);
 }
 
-/// Adaptive-Vordergrund: 108-dp-Fläche, Marke 58 dp breit (Auge 180 Einheiten),
-/// zentriert → liegt vollständig in der 66-dp-Sicherheitszone.
-void _foreground(Canvas c, double s, {Color color = logoAccent}) {
-  final dp = s / 108;
-  final k = 58 * dp / 180;
-  paintLogoMark(c, scale: k, offset: Offset(s / 2 - 128 * k, s / 2 - 128 * k), color: color);
+/// Adaptive-Vordergrund: 108-dp-Fläche, Marke zentriert und so skaliert, dass
+/// jeder Punkt in der 66-dp-Sicherheitszone (Radius 33 dp) liegt.
+void _foreground(Canvas c, double s, {Color? color}) {
+  final side = 33 * s / 108 / logoMarkRadiusShare;
+  paintLogoMark(c, side: side, offset: Offset((s - side) / 2, (s - side) / 2), color: color);
 }
 
-void _background(Canvas c, double s) {
-  final rect = Offset.zero & Size(s, s);
-  c.drawRect(rect, logoTilePaint(rect));
-}
+void _background(Canvas c, double s) => c.drawRect(Offset.zero & Size(s, s), Paint()..color = logoBackground);
 
 void main() {
   test('Icons erzeugen', () async {

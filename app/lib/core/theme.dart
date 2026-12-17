@@ -415,10 +415,15 @@ ThemeData buildTheme(Brightness brightness) {
   );
 }
 
-/// Markenfarben des Logos 04A „Observer Pure“ (unabhängig vom Erscheinungsbild).
-const logoAccent = Color(0xFF84E7CF);
-const logoTileTop = Color(0xFF1C2A3E);
-const logoTileBottom = Color(0xFF0A111D);
+/// Markenfarben des App-Logos (unabhängig vom Erscheinungsbild),
+/// aus `openspec/design/icons/RevenueWatch.svg`.
+const logoRed = Color(0xFFE94037);
+const logoGold = Color(0xFFFABB10);
+const logoCoral = Color(0xFFF3605E);
+const logoBlue = Color(0xFF427FEA);
+
+/// Kachelhintergrund des App-Icons.
+const logoBackground = Color(0xFF12223B);
 
 /// Hintergrund mit drei weichen Farbschleiern (Violett, Amber, Grau).
 class GlassBackground extends StatelessWidget {
