@@ -203,21 +203,25 @@ class FloatingNav extends StatelessWidget {
           )..layout()).width,
         )
         .reduce(math.max);
-    final navWidth = math.max(72.0, widest + 20) * labels.length + 2;
+    // + 2 × 15 px Luft links und rechts.
+    final navWidth = math.max(72.0, widest + 20) * labels.length + 2 + 30;
     final opaque = glassOpaque(context);
     Widget bar = DecoratedBox(
       decoration: BoxDecoration(
         // Glas: halbtransparent mit Weichzeichnung; deckend bei reduzierter Bewegung.
         color: opaque ? rw.surfaceOpaque : rw.nav,
         border: Border.all(color: rw.border),
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: MediaQuery.removePadding(
         context: context,
+        // Oberen und unteren Systemabstand entfernen: Die NavigationBar legt
+        // sonst über ihr SafeArea den Statusleistenabstand oben drauf.
+        removeTop: true,
         removeBottom: true,
         child: NavigationBarTheme(
           data: NavigationBarThemeData(
-            height: 64,
+            height: 58,
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
             indicatorColor: rw.chip,
@@ -257,7 +261,7 @@ class FloatingNav extends StatelessWidget {
           child: DecoratedBox(
             key: const ValueKey('nav-pill'),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: rw.isDark ? 0.18 : 0.06),
@@ -266,7 +270,7 @@ class FloatingNav extends StatelessWidget {
                 ),
               ],
             ),
-            child: ClipRRect(borderRadius: BorderRadius.circular(30), child: bar),
+            child: ClipRRect(borderRadius: BorderRadius.circular(22), child: bar),
           ),
         ),
       ),

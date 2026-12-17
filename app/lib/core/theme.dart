@@ -142,7 +142,7 @@ class RwColors extends ThemeExtension<RwColors> {
     upText: Color(0xFF4ADE80),
     down: Color(0xFFF87171),
     downText: Color(0xFFF87171),
-    nav: Color(0xB826262B), // rgba(38,38,43,.72)
+    nav: Color(0x6626262B), // rgba(38,38,43,.40)
     banner: Color(0xFFE9E9EC),
     bannerText: Color(0xFF3F3F46),
     scrim: Color(0x8C000000), // .55
@@ -180,7 +180,7 @@ class RwColors extends ThemeExtension<RwColors> {
     upText: Color(0xFF107937),
     down: Color(0xFFDC2626),
     downText: Color(0xFFC22121),
-    nav: Color(0xB8FFFFFF), // .72
+    nav: Color(0x73FFFFFF), // .45
     banner: Color(0xFFFFFFFF),
     bannerText: Color(0xFF3F3F46),
     scrim: Color(0x4714141E), // rgba(20,20,30,.28)

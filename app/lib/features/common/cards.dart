@@ -210,7 +210,9 @@ class PeriodCard extends StatelessWidget {
                   children: [
                     Expanded(child: head),
                     const SizedBox(width: 12),
-                    Flexible(child: right),
+                    Flexible(
+                      child: Align(alignment: Alignment.centerRight, child: right),
+                    ),
                   ],
                 ),
               if (split != null) ...[

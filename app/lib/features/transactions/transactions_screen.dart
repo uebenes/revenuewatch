@@ -406,10 +406,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 ),
                 if (agg != null)
                   Flexible(
-                    child: Text(
-                      l.dayHeader(agg.count, formatAggregate(l, f, agg, currency)),
-                      style: TextStyle(fontSize: 12.5, color: rw.text2),
-                      textAlign: TextAlign.end,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        l.dayHeader(agg.count, formatAggregate(l, f, agg, currency)),
+                        style: TextStyle(fontSize: 12.5, color: rw.text2),
+                        textAlign: TextAlign.end,
+                      ),
                     ),
                   ),
               ],
