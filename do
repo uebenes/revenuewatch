@@ -9,6 +9,8 @@
 #   ./do run [--release] [Flutter-Run-Argumente …]
 #                     App im Android-Emulator starten (Debug mit Hot Reload)
 #   ./do build        Release-APK bauen (alle ABIs)
+#   ./do bundle       App Bundle (.aab) für den Play Store bauen, signiert mit dem
+#                     Upload-Schlüssel aus app/.secrets/upload.properties
 #
 #   ./do web dev      Website-Entwicklungsserver (website/, Astro) mit Neuladen
 #   ./do web test     Website bauen und prüfen (Unit-Tests, Ausgabe, HTML)
@@ -188,6 +190,19 @@ cmd_build() {
   echo "  APK: app/build/app/outputs/flutter-apk/app-release.apk"
 }
 
+cmd_bundle() {
+  [[ -f "$APP/.secrets/upload.properties" ]] \
+    || fail "app/.secrets/upload.properties fehlt – Upload-Schlüssel anlegen (app/docs/SETUP.md, Abschnitt Play Store)"
+  [[ -f "$APP/$APP_CONFIG" ]] || fail "$APP_CONFIG fehlt (siehe app/docs/SETUP.md)"
+  local version
+  version="$(sed -n 's/^version: *//p' "$APP/pubspec.yaml")"
+  info "App Bundle bauen (Version $version)"
+  echo "  Hinweis: Jeder Upload braucht einen höheren Build-Code (Zahl nach dem + in pubspec.yaml)."
+  # shellcheck disable=SC2046
+  flutter_cmd build appbundle --release $(config_args)
+  echo "  AAB: app/build/app/outputs/bundle/release/app-release.aab"
+}
+
 # --- Website (website/, Astro) ---------------------------------------------
 WEB_NODE_MIN="22.23.4"
 WEB_LOCAL_NAME="${RW_WEB_NAME:-rw-web}"
@@ -331,7 +346,7 @@ cmd_web() {
   esac
 }
 
-usage() { sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -339,6 +354,7 @@ case "$cmd" in
   install) cmd_install "$@" ;;
   run) cmd_run "$@" ;;
   build) cmd_build "$@" ;;
+  bundle) cmd_bundle "$@" ;;
   web) cmd_web "$@" ;;
   ""|-h|--help|help) usage ;;
   *) usage; fail "Unbekannter Befehl: $cmd" ;;

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -32,11 +34,23 @@ android {
         versionName = flutter.versionName
     }
 
+    // Upload-Schlüssel für Play: `.secrets/upload.properties` (docs/SETUP.md). Ohne Datei
+    // werden Release-Builds mit dem Debug-Schlüssel signiert (nur für Emulator/Tests).
+    val upload = uploadSigning()
+    signingConfigs {
+        if (upload != null) {
+            create("upload") {
+                storeFile = rootProject.file("../.secrets/${upload.getProperty("storeFile")}")
+                storePassword = upload.getProperty("storePassword")
+                keyAlias = upload.getProperty("keyAlias")
+                keyPassword = upload.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (upload != null) "upload" else "debug")
         }
     }
 }
@@ -49,6 +63,16 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+/** Upload-Signatur aus `.secrets/upload.properties` oder null, wenn die Datei fehlt. */
+fun uploadSigning(): Properties? {
+    val file = rootProject.file("../.secrets/upload.properties")
+    if (!file.exists()) return null
+    val props = Properties().apply { file.inputStream().use { load(it) } }
+    val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").filter { props.getProperty(it).isNullOrBlank() }
+    if (missing.isNotEmpty()) throw GradleException(".secrets/upload.properties: fehlende Werte $missing (docs/SETUP.md)")
+    return props
 }
 
 /** AdMob-App-ID: Gradle-Property, sonst `.secrets/app.json` (nur gültiges Format), sonst Test-ID. */

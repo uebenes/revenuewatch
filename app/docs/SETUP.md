@@ -10,6 +10,7 @@
 | `./do install` | Release-APK für die Architektur des Emulators bauen und installieren; App-Daten bleiben erhalten |
 | `./do run` | App im Emulator starten (Debug, Hot Reload); `./do run --release` für einen Release-Lauf |
 | `./do build` | Universelle Release-APK bauen → `app/build/app/outputs/flutter-apk/app-release.apk` |
+| `./do bundle` | App Bundle für den Play Store bauen, signiert mit dem Upload-Schlüssel → `app/build/app/outputs/bundle/release/app-release.aab` (siehe „Play Store: Upload-Schlüssel“) |
 
 Läuft kein Emulator, startet das Skript den ersten verfügbaren (anderer per `RW_EMULATOR=<id> ./do run`).
 Unter WSL wird automatisch das Windows-Flutter verwendet.
@@ -82,6 +83,36 @@ ADMOB_APP_ID = ca-app-pub-…~…
 
 `GOOGLE_REVERSED_CLIENT_ID` ist die iOS-Client-ID in umgekehrter Schreibweise (URL-Schema für die
 Google-Anmeldung). Ohne Datei gelten Platzhalter bzw. die AdMob-Test-App-ID.
+
+## Play Store: Upload-Schlüssel
+
+Play verlangt signierte App Bundles. Mit **Play App Signing** signiert Google die ausgelieferte App
+mit dem eigenen App-Signaturschlüssel; wir signieren nur den Upload mit einem **Upload-Schlüssel**.
+Ohne `app/.secrets/upload.properties` signiert Gradle Release-Builds mit dem Debug-Schlüssel
+(reicht für den Emulator, Play lehnt das ab), und `./do bundle` bricht ab.
+
+1. Schlüssel einmalig anlegen (unter WSL das `keytool.exe` eines Windows-JDK verwenden):
+   ```
+   cd app/.secrets
+   keytool -genkeypair -v -keystore upload-keystore.jks -storetype JKS -keyalg RSA -keysize 2048 \
+     -validity 10000 -alias upload
+   ```
+2. `app/.secrets/upload.properties` anlegen (`storeFile` relativ zu `app/.secrets/`):
+   ```
+   storeFile=upload-keystore.jks
+   storePassword=<Passwort>
+   keyAlias=upload
+   keyPassword=<Passwort>
+   ```
+3. **Keystore und Passwörter sicher sichern** (Passwortmanager). Bei Verlust kann der
+   Upload-Schlüssel nur über den Play-Support zurückgesetzt werden.
+4. Vor jedem Upload den Build-Code in `app/pubspec.yaml` erhöhen (`version: 1.0.0+2`, Zahl nach
+   dem `+`), dann `./do bundle`.
+5. In der Play Console App anlegen, Play App Signing aktivieren (Standard) und das AAB in
+   „Interner Test“ hochladen.
+6. Danach unter „Testen und veröffentlichen → App-Integrität → App-Signatur“ den **SHA-1 des
+   App-Signaturschlüssels** (und des Upload-Schlüssels) als weitere Android-OAuth-Clients
+   eintragen (siehe unten, Punkt 4). Sonst schlägt die Google-Anmeldung in der Play-Version fehl.
 
 ## Google Cloud für die AdMob-Verbindung
 
