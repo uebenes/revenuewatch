@@ -11,6 +11,7 @@
 | `./do run` | App im Emulator starten (Debug, Hot Reload); `./do run --release` für einen Release-Lauf |
 | `./do build` | Universelle Release-APK bauen → `app/build/app/outputs/flutter-apk/app-release.apk` |
 | `./do bundle` | App Bundle für den Play Store bauen, signiert mit dem Upload-Schlüssel → `app/build/app/outputs/bundle/release/app-release.aab` (siehe „Play Store: Upload-Schlüssel“) |
+| `./do release ios\|android\|all` | Signierte Release-Builds in Codemagic für den gepushten Stand von `main` starten → TestFlight bzw. Play „Interner Test“; zeigt die Build-Links und verfolgt den Status bis zum Ende (Exit-Code 0 nur, wenn alle Builds erfolgreich waren). Siehe „Release über Codemagic“ |
 
 Läuft kein Emulator, startet das Skript den ersten verfügbaren (anderer per `RW_EMULATOR=<id> ./do run`).
 Unter WSL wird automatisch das Windows-Flutter verwendet.
@@ -106,13 +107,174 @@ Ohne `app/.secrets/upload.properties` signiert Gradle Release-Builds mit dem Deb
    ```
 3. **Keystore und Passwörter sicher sichern** (Passwortmanager). Bei Verlust kann der
    Upload-Schlüssel nur über den Play-Support zurückgesetzt werden.
-4. Vor jedem Upload den Build-Code in `app/pubspec.yaml` erhöhen (`version: 1.0.0+2`, Zahl nach
-   dem `+`), dann `./do bundle`.
+4. Nur für lokale Uploads: vorher den Build-Code in `app/pubspec.yaml` erhöhen (`version: 1.0.0+2`,
+   Zahl nach dem `+`), dann `./do bundle`. Releases über Codemagic vergeben die Build-Nummer selbst
+   (siehe „Release über Codemagic“).
 5. In der Play Console App anlegen, Play App Signing aktivieren (Standard) und das AAB in
    „Interner Test“ hochladen.
 6. Danach unter „Testen und veröffentlichen → App-Integrität → App-Signatur“ den **SHA-1 des
    App-Signaturschlüssels** (und des Upload-Schlüssels) als weitere Android-OAuth-Clients
    eintragen (siehe unten, Punkt 4). Sonst schlägt die Google-Anmeldung in der Play-Version fehl.
+
+## Release über Codemagic
+
+Release-Builds für iOS und Android baut, signiert und lädt [Codemagic](https://codemagic.io) hoch
+(kein Mac nötig). Die Workflows stehen in `codemagic.yaml` in der Repo-Wurzel; gestartet wird nur
+manuell mit `./do release ios|android|all`, und zwar immer der gepushte Stand von `main`. Die
+GitHub-Actions-CI bleibt für Analyse, Tests und Debug-Builds zuständig.
+
+- **Versionsname** aus `app/pubspec.yaml` (Teil vor dem `+`). Für eine neue Version dort z. B.
+  `version: 1.1.0+1` setzen, committen, pushen.
+- **Build-Nummer** je Plattform: höchste im Store vergebene (TestFlight bzw. alle Play-Tracks) + 1.
+  Die Zahl nach dem `+` in `pubspec.yaml` spielt dafür keine Rolle; es wird nichts zurückcommittet.
+- **Ziel:** iOS → TestFlight (für interne Tester nach Apples Verarbeitung, ohne Beta-Review),
+  Android → Play-Track „Interner Test“.
+- **Maschine:** beide Workflows auf `mac_mini_m2` (Gratis-Kontingent: 250 macOS-Minuten pro Monat;
+  iOS ca. 15–25, Android ca. 10 Minuten). Linux-Instanzen gibt es nur mit aktiviertem Billing.
+
+### Namen, die `codemagic.yaml` erwartet
+
+| Name | Art (in Codemagic) | Inhalt |
+|---|---|---|
+| `android-release`, `ios-release` | Workflows (aus `codemagic.yaml`) | werden von `./do release` gestartet |
+| `revenuewatch_release` | Variablengruppe der App (alle Werte „Secure“) | `APP_CONFIG_JSON`, `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` |
+| `revenuewatch_upload` | Code signing identity → Android keystore (Reference name) | Upload-Keystore mit Passwörtern und Alias |
+| `revenuewatch_asc` | Team-Integration → App Store Connect (Developer Portal) | App-Store-Connect-API-Key |
+| `app_store` / `org.smartdeer.revenuewatch` | Code signing identities → iOS-Zertifikat und -Profil | Apple-Distribution-Zertifikat, App-Store-Profil |
+
+Lokal dazu `app/.secrets/codemagic.env` mit `CM_API_TOKEN` und `CM_APP_ID` (Schritt 8).
+
+### Einmalige Einrichtung
+
+1. **Upload-Keystore** wie unter „Play Store: Upload-Schlüssel“ (Schritte 1–3) erzeugen und
+   `app/.secrets/upload.properties` anlegen. Keystore-Datei, Alias und beide Passwörter im
+   Passwortmanager sichern: Codemagic gibt einen hochgeladenen Keystore nicht wieder heraus, und
+   ein verlorener Upload-Schlüssel lässt sich nur über den Play-Support zurücksetzen.
+2. **Erster Play-Upload (manuell)** – Google Play nimmt den ersten Upload einer App nicht über die
+   API an:
+   - `version` in `app/pubspec.yaml` steht auf `…+1`; `./do bundle` bauen.
+   - Play Console → App → „Testen und veröffentlichen → Interner Test“ → neuen Release erstellen,
+     Play App Signing aktiv lassen (Standard), AAB hochladen, Release **einführen** (nicht als
+     Entwurf liegen lassen).
+   - „App-Integrität → App-Signatur“: den **SHA-1 des App-Signaturschlüssels** (und des
+     Upload-Schlüssels) als weitere Android-OAuth-Clients in Google Cloud eintragen (siehe
+     „Google Cloud für die AdMob-Verbindung“, Punkt 4). Sonst schlägt die Google-Anmeldung in der
+     Play-Version fehl.
+   - Ab jetzt übernimmt die Pipeline (Build-Nummer ab 2).
+3. **Play-Service-Konto** für den Upload:
+   - Google Cloud (dasselbe Projekt wie die AdMob-Verbindung): „Google Play Android Developer API“
+     aktivieren; IAM → Dienstkonten → Dienstkonto anlegen (ohne Projektrollen) → Schlüssel →
+     JSON-Schlüssel erstellen und herunterladen.
+   - Play Console → „Nutzer und Berechtigungen“ → neue Nutzer einladen → E-Mail-Adresse des
+     Dienstkontos; unter App-Berechtigungen nur diese App mit „App-Informationen ansehen“,
+     „Releases für Test-Tracks erstellen, bearbeiten und löschen“ und „Apps in Test-Tracks
+     veröffentlichen“.
+   - Den Inhalt der JSON-Datei als `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` hinterlegen
+     (Schritt 7), danach die heruntergeladene Datei löschen.
+4. **App-Store-Connect-API-Key** (Team-Key):
+   - App Store Connect → „Benutzer und Zugriff“ → „Integrationen“ → „App Store Connect API“ →
+     Team-Schlüssel erzeugen, Rolle **App Manager**. Issuer-ID und Key-ID notieren, die `.p8`-Datei
+     herunterladen (geht nur einmal).
+   - Codemagic → Team settings → Integrations → Developer Portal → Key hinzufügen; als Namen
+     **`revenuewatch_asc`** vergeben, Issuer-ID, Key-ID und `.p8` eintragen.
+5. **iOS-Zertifikat und -Profil** (ohne Mac, über den API-Key):
+   - Codemagic → Team settings → codemagic.yaml settings → Code signing identities →
+     iOS certificates → Zertifikat vom Typ **Apple Distribution** über den Key `revenuewatch_asc`
+     erzeugen lassen. Codemagic bewahrt den privaten Schlüssel auf; er lässt sich dort als `.p12`
+     herunterladen – zusätzlich im Passwortmanager sichern.
+   - Im Apple-Developer-Portal (Browser) unter „Profiles“ ein **App Store**-Profil für die Bundle-ID
+     `org.smartdeer.revenuewatch` mit diesem Zertifikat anlegen (oder in Codemagic erzeugen lassen),
+     dann in Codemagic unter iOS provisioning profiles abrufen bzw. hochladen. `ios_signing` in
+     `codemagic.yaml` wählt Zertifikat und Profil anhand von `app_store` und der Bundle-ID.
+6. **Keystore als Code-Signing-Identität:** Codemagic → Team settings → codemagic.yaml settings →
+   Code signing identities → Android keystores → Keystore aus Schritt 1 hochladen, Passwort, Alias
+   und Key-Passwort eintragen, Reference name **`revenuewatch_upload`**. Im Build stehen die Werte
+   dann als `CM_KEYSTORE_PATH`, `CM_KEYSTORE_PASSWORD`, `CM_KEY_ALIAS`, `CM_KEY_PASSWORD` bereit;
+   `app/android/app/build.gradle.kts` bevorzugt sie vor `upload.properties`. Fehlen sie in CI
+   (`CI=true`), bricht der Release-Build ab, statt mit dem Debug-Schlüssel zu signieren.
+7. **Codemagic-App und Variablengruppe:**
+   - Codemagic → Add application → GitHub-Repo wählen, Konfiguration über `codemagic.yaml`.
+     `codemagic.yaml` hat keine `triggering`-Sektion, daher lösen Pushes keine Builds aus.
+   - App → Environment variables → Gruppe **`revenuewatch_release`** mit zwei Variablen, beide
+     als **Secure** markiert:
+     - `APP_CONFIG_JSON`: vollständiger Inhalt der Release-`app.json` (Schlüssel siehe unten),
+     - `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS`: Inhalt des JSON-Schlüssels aus Schritt 3.
+8. **Lokales API-Token für `./do release`:**
+   - Codemagic → Account settings → API token kopieren.
+   - App-ID aus der Adresse der App in Codemagic ablesen (`https://codemagic.io/app/<App-ID>/…`).
+   - `app/.secrets/codemagic.env` anlegen (nicht eingecheckt):
+     ```
+     CM_API_TOKEN=<Token>
+     CM_APP_ID=<App-ID>
+     ```
+
+### Inhalt von `APP_CONFIG_JSON`
+
+Dieselben Schlüssel wie die lokale `app/.secrets/app.json` (siehe „Lokale Konfiguration“), mit
+Release-Werten. Der erste Build-Schritt (`app/tool/ci/write_release_config.py`) schreibt daraus
+`app/.secrets/app.json` und für iOS `app/ios/Flutter/Local.xcconfig` (`GOOGLE_REVERSED_CLIENT_ID`
+wird aus `GOOGLE_IOS_CLIENT_ID` abgeleitet, `ADMOB_APP_ID` aus `ADMOB_APP_ID_IOS`) und setzt
+`APP_VERSION` auf den Versionsnamen aus `pubspec.yaml`. Vorher prüft er die Pflichtschlüssel der
+Plattform auf Vorhandensein, Format und Google-Test-IDs; bei einem Fehler bricht der Build vor dem
+Kompilieren ab und nennt nur die betroffenen Schlüssel, nie Werte.
+
+| Schlüssel | Android | iOS | Format |
+|---|---|---|---|
+| `GOOGLE_SERVER_CLIENT_ID` | Pflicht | Pflicht | `<Nummer>-<id>.apps.googleusercontent.com` |
+| `GOOGLE_IOS_CLIENT_ID` | – | Pflicht | `<Nummer>-<id>.apps.googleusercontent.com` |
+| `ADMOB_APP_ID_ANDROID` | Pflicht | – | `ca-app-pub-<16 Ziffern>~<10 Ziffern>`, keine Test-ID |
+| `ADMOB_APP_ID_IOS` (**neu**, nur Pipeline) | – | Pflicht | `ca-app-pub-<16 Ziffern>~<10 Ziffern>`, keine Test-ID |
+| `ADMOB_BANNER_ANDROID` | Pflicht | – | `ca-app-pub-<16 Ziffern>/<10 Ziffern>`, keine Test-Unit |
+| `ADMOB_BANNER_IOS` | – | Pflicht | `ca-app-pub-<16 Ziffern>/<10 Ziffern>`, keine Test-Unit |
+| `RC_SDK_KEY_ANDROID` | Pflicht | – | `goog_…` |
+| `RC_SDK_KEY_IOS` | – | Pflicht | `appl_…` |
+| `PRIVACY_URL`, `TERMS_URL` | Pflicht | Pflicht | `https://…` |
+| `APP_STORE_ID` | – | Pflicht | numerische Apple-ID der App (App Store Connect → App-Informationen); auch für die Build-Nummer aus TestFlight |
+| `SUPPORT_EMAIL` | optional | optional | – |
+| `UMP_DEBUG_EEA`, `UMP_TEST_DEVICE` | verboten | verboten | nur für Testgeräte |
+
+Gerüst (Werte durch die echten ersetzen; Datei nur in Codemagic, nie im Repo):
+
+```json
+{
+  "GOOGLE_SERVER_CLIENT_ID": "<…>.apps.googleusercontent.com",
+  "GOOGLE_IOS_CLIENT_ID": "<…>.apps.googleusercontent.com",
+  "ADMOB_APP_ID_ANDROID": "ca-app-pub-<…>~<…>",
+  "ADMOB_APP_ID_IOS": "ca-app-pub-<…>~<…>",
+  "ADMOB_BANNER_ANDROID": "ca-app-pub-<…>/<…>",
+  "ADMOB_BANNER_IOS": "ca-app-pub-<…>/<…>",
+  "RC_SDK_KEY_ANDROID": "goog_<…>",
+  "RC_SDK_KEY_IOS": "appl_<…>",
+  "PRIVACY_URL": "https://revenuewatch.smartdeer.org/privacy/",
+  "TERMS_URL": "https://revenuewatch.smartdeer.org/terms/",
+  "APP_STORE_ID": "<…>",
+  "SUPPORT_EMAIL": "<…>"
+}
+```
+
+### Release durchführen
+
+1. Versionsname in `app/pubspec.yaml` setzen (falls neue Version), committen, auf `main` pushen.
+2. `./do release all` (oder `ios` / `android`). Das Skript bricht ab, wenn ein anderer Branch
+   ausgecheckt ist, App-Dateien uncommittete Änderungen haben oder `main` nicht mit `origin/main`
+   übereinstimmt. Es gibt je Build den Link aus und verfolgt den Status; Strg+C beendet nur die
+   Anzeige, die Builds laufen weiter.
+3. Nach Erfolg: TestFlight bzw. Play „Interner Test“ prüfen (die Verarbeitung im Store kann einige
+   Minuten dauern). IPA/AAB, dSYM bzw. `mapping.txt` und bei iOS die Xcode-Logs liegen als Artefakte
+   auf der Build-Seite in Codemagic.
+
+### Fehlersuche
+
+- **„Release-Konfiguration unvollständig“:** Die genannten Schlüssel in `APP_CONFIG_JSON` ergänzen
+  bzw. korrigieren (Tabelle oben).
+- **Play: „Only releases with status draft may be created on draft app“:** Der erste manuelle
+  Release in „Interner Test“ wurde nicht eingeführt (Schritt 2).
+- **Play: Build-Code bereits vergeben:** Ein AAB wurde hochgeladen, aber keinem Track zugewiesen;
+  in der Play Console dem Track zuordnen oder verwerfen und neu starten.
+- **iOS-Signierung schlägt fehl:** Zertifikat und App-Store-Profil für `org.smartdeer.revenuewatch`
+  in Codemagic prüfen (Schritt 5); Details in `/tmp/xcodebuild_logs/*.log` (Artefakt).
+- **Kein Upload-Schlüssel in CI:** Code-Signing-Identität `revenuewatch_upload` fehlt oder ist
+  anders benannt (Schritt 6).
 
 ## Google Cloud für die AdMob-Verbindung
 

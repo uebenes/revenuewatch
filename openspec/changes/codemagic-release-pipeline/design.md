@@ -25,18 +25,18 @@ Siehe proposal.md – Why. Ausgangslage im Repo:
 ## Decisions
 
 ### `codemagic.yaml` in der Repo-Wurzel, Workflows mit `working_directory: app`
-Codemagic erwartet die Datei in der Wurzel. Zwei Workflows `ios-release` (Instanz `mac_mini_m2`) und `android-release` (Linux-Instanz) statt eines gemeinsamen, damit sie einzeln startbar sind, parallel laufen und Android keine macOS-Minuten verbraucht. Keine `triggering`-Sektion.
+Codemagic erwartet die Datei in der Wurzel. Zwei Workflows `ios-release` und `android-release` statt eines gemeinsamen, damit sie einzeln startbar sind und parallel laufen. Beide laufen auf `mac_mini_m2`: Linux-Instanzen (`linux_x2`) gibt es laut Codemagic-Dokumentation nur mit aktiviertem Billing, das Gratis-Kontingent (250 macOS-M2-Minuten pro Monat) deckt dagegen beide Plattformen ab. Wechsel auf Linux später durch Ändern von `instance_type`. Keine `triggering`-Sektion.
 *Alternative:* Workflow-Editor in der Codemagic-Oberfläche – verworfen, weil nicht versioniert und für das Unterverzeichnis `app/` unhandlich.
 
 ### Start per Codemagic-REST-API aus `./do release`
-`./do release ios|android|all` prüft `git` (Branch `main`, sauber, gleich `origin/main` nach `git fetch`), startet je Workflow einen Build über `POST /api/v3/apps/{app_id}/builds` mit `workflow_id` und `branch: main` (Header `x-auth-token`), gibt die Build-Links aus und fragt `GET /api/v3/builds/{build_id}` periodisch ab, bis alle Builds in einem Endstatus sind. Exit-Code ≠ 0, sobald ein Build nicht erfolgreich endet.
+`./do release ios|android|all` prüft `git` (Branch `main`, sauber, gleich `origin/main` nach `git fetch`), startet je Workflow einen Build über `POST https://codemagic.io/api/v3/apps/{app_id}/builds` mit `workflow_id` und `branch: main` (Header `x-auth-token`, Build-ID in `data.id`), gibt die Build-Links aus und fragt `GET /api/v3/builds/{build_id}` (`data.status`) periodisch ab, bis alle Builds in einem Endstatus sind (`finished` = Erfolg; `failed`, `canceled`, `timeout`, `skipped` = Fehlschlag). Exit-Code ≠ 0, sobald ein Build nicht erfolgreich endet.
 Token und App-ID stehen in `app/.secrets/codemagic.env` (`CM_API_TOKEN`, `CM_APP_ID`), analog zu den übrigen lokalen Geheimnissen. Benötigt werden nur `curl` und `jq` bzw. `python3` (in WSL vorhanden).
 *Alternative:* Git-Tags oder Push als Auslöser – vom Nutzer verworfen (nur bewusste, manuelle Releases).
 
 ### Versionsname aus `pubspec.yaml`, Build-Nummer aus dem Store
 Im Build wird der Versionsname aus `pubspec.yaml` gelesen (Teil vor `+`) und per `--build-name` übergeben. Build-Nummer:
-- iOS: `app-store-connect get-latest-testflight-build-number "$APP_STORE_ID"` + 1,
-- Android: `google-play get-latest-build-number --package-name org.smartdeer.revenuewatch` (alle Tracks) + 1,
+- iOS: `app-store-connect get-latest-testflight-build-number "$APP_STORE_ID"` + 1 (Authentifizierung über die Integration),
+- Android: `google-play get-latest-build-number --package-name org.smartdeer.revenuewatch` (ohne `--tracks`: höchste Nummer über alle Tracks; Zugang über `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS`) + 1,
 jeweils mit Rückfall auf 1 bzw. die nächste freie Nummer, wenn noch kein Build existiert. Übergabe per `--build-number`. `pubspec.yaml` bleibt unverändert; es wird nichts zurückcommittet.
 *Alternative:* `$PROJECT_BUILD_NUMBER` von Codemagic – verworfen, weil es nicht weiß, was im Store liegt (z. B. der manuelle erste Play-Upload).
 
@@ -49,7 +49,7 @@ Ein Skriptschritt schreibt `app/.secrets/app.json` und leitet `app/ios/Flutter/L
 *Alternative:* ein Codemagic-Variable je Schlüssel – verworfen, weil die Datei dann an zwei Stellen gepflegt würde und Abweichungen zur lokalen `app.json` schwerer auffallen.
 
 ### iOS-Signierung automatisch über die App-Store-Connect-Integration
-App-Store-Connect-API-Key (Rolle App Manager) als Team-Integration in Codemagic; im Workflow `integrations: app_store_connect: <Name>` und `ios_signing: { distribution_type: app_store, bundle_identifier: org.smartdeer.revenuewatch }`. Das Distributionszertifikat wird in Codemagic über den API-Key erzeugt bzw. hochgeladen (Code signing identities); kein Mac und keine CSR nötig. Vor dem Build `xcode-project use-profiles`, dann `flutter build ipa --release` mit den Export-Optionen von Codemagic. Upload über `publishing.app_store_connect` mit `auth: integration` und `submit_to_testflight: true` (nur interne Tester, keine Beta-Review).
+App-Store-Connect-API-Key (Rolle App Manager) als Team-Integration in Codemagic; im Workflow `integrations: app_store_connect: <Name>` und `ios_signing: { distribution_type: app_store, bundle_identifier: org.smartdeer.revenuewatch }`. Das Distributionszertifikat wird in Codemagic über den API-Key erzeugt bzw. hochgeladen (Code signing identities); kein Mac und keine CSR nötig. Vor dem Build `xcode-project use-profiles`, dann `flutter build ipa --release` mit den Export-Optionen von Codemagic. Upload über `publishing.app_store_connect` mit `auth: integration`, ohne `submit_to_testflight`: Diese Option reicht laut Codemagic zur TestFlight-Beta-Review ein, die nur externe Tester brauchen; interne Tester erhalten den Build nach Apples Verarbeitung ohne Review. `testFlightInternalTestingOnly` wird nicht gesetzt, damit derselbe Build später auch extern bzw. für den Store nutzbar bleibt.
 `Info.plist` erhält `ITSAppUsesNonExemptEncryption = false` (die App nutzt nur Standard-HTTPS/Plattform-Kryptografie).
 
 ### Android-Signierung: Codemagic-Keystore mit Vorrang, lokale Datei als Rückfall
@@ -64,12 +64,12 @@ Upload über `publishing.google_play` mit `credentials: $GOOGLE_PLAY_SERVICE_ACC
 Google Play nimmt den ersten Upload einer App nicht über die API an. Deshalb: Keystore erzeugen → `./do bundle` (Build-Nummer 1) → in der Play Console in „Interner Test“ hochladen und Play App Signing aktivieren → SHA-1 des App-Signaturschlüssels als Android-OAuth-Client eintragen. Danach übernimmt die Pipeline (Build-Nummer ab 2). Für iOS ist kein manueller erster Upload vorgesehen; schlägt der erste TestFlight-Upload aus Codemagic fehl, ist das ein Befund für Task 5.
 
 ### Artefakte
-`artifacts`: `build/ios/ipa/*.ipa`, `/tmp/xcodebuild_logs/*.log`, `$HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM` bzw. `build/app/outputs/bundle/release/*.aab` und `build/app/outputs/mapping/release/mapping.txt` (falls vorhanden). Benachrichtigung per E-Mail an den Kontoinhaber bei Erfolg und Fehler.
+`artifacts` (Pfade relativ zum Clone-Verzeichnis, also mit `app/` davor, unabhängig von `working_directory`): `app/build/ios/ipa/*.ipa`, `app/build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM`, `$HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM`, `/tmp/xcodebuild_logs/*.log` bzw. `app/build/app/outputs/bundle/release/*.aab` und `app/build/app/outputs/mapping/release/mapping.txt` (falls vorhanden). Keine E-Mail-Empfänger in `codemagic.yaml` (Codemagic dokumentiert dort nur feste Adressen, die Datei ist eingecheckt); Benachrichtigungen laufen über die Codemagic-Kontoeinstellungen, das Ergebnis zeigt `./do release` an.
 
 ## Risks / Trade-offs
 
 - [Codemagic-API, CLI-Befehle oder YAML-Schlüssel weichen von der Annahme ab] → in der Umsetzung gegen die aktuelle Dokumentation prüfen (u. a. Build-Statuswerte, Form von `get-latest-testflight-build-number`, Export-Options-Pfad); Abweichungen im Design nachziehen.
-- [Freikontingent an macOS-Minuten] → nur manuelle Starts, Android auf Linux, kein Testlauf in Codemagic; iOS-Build voraussichtlich 15–25 Minuten.
+- [Freikontingent an macOS-Minuten (250/Monat)] → nur manuelle Starts, kein Testlauf in Codemagic; iOS-Build voraussichtlich 15–25 Minuten, Android ca. 10 Minuten; bei Engpass Billing aktivieren und Android auf `linux_x2` umstellen.
 - [Flutter-iOS-Build mit SPM bzw. CocoaPods verhält sich auf dem Runner anders als erwartet] → erster iOS-Lauf als eigener Task mit Auswertung der Xcode-Logs (Artefakt).
 - [Fehldiagnose ohne Mac] → Xcode-Logs als Artefakte; lokale Reproduktion nicht möglich, Fehlersuche nur über weitere Codemagic-Läufe.
 - [Upload-Keystore geht verloren] → Codemagic gibt hochgeladene Keystores nicht wieder heraus; Keystore und Passwörter im Passwortmanager sichern, Zurücksetzen nur über Play-Support.

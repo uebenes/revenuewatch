@@ -34,16 +34,18 @@ android {
         versionName = flutter.versionName
     }
 
-    // Upload-Schlüssel für Play: `.secrets/upload.properties` (docs/SETUP.md). Ohne Datei
-    // werden Release-Builds mit dem Debug-Schlüssel signiert (nur für Emulator/Tests).
+    // Upload-Schlüssel für Play (docs/SETUP.md): zuerst die Codemagic-Variablen `CM_KEYSTORE_*`
+    // (android_signing), sonst `.secrets/upload.properties` (lokal, ./do bundle). Ohne beides
+    // werden Release-Builds mit dem Debug-Schlüssel signiert (nur Emulator/Tests) – in CI
+    // (`CI=true`) bricht ein Release-Build stattdessen ab.
     val upload = uploadSigning()
     signingConfigs {
         if (upload != null) {
             create("upload") {
-                storeFile = rootProject.file("../.secrets/${upload.getProperty("storeFile")}")
-                storePassword = upload.getProperty("storePassword")
-                keyAlias = upload.getProperty("keyAlias")
-                keyPassword = upload.getProperty("keyPassword")
+                storeFile = upload.storeFile
+                storePassword = upload.storePassword
+                keyAlias = upload.keyAlias
+                keyPassword = upload.keyPassword
             }
         }
     }
@@ -51,6 +53,22 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (upload != null) "upload" else "debug")
+        }
+    }
+
+    if (upload == null && System.getenv("CI") == "true") {
+        gradle.taskGraph.whenReady {
+            val releaseTasks = allTasks.filter {
+                it.project == project && it.name.endsWith("Release") &&
+                    (it.name.startsWith("bundle") || it.name.startsWith("assemble"))
+            }
+            if (releaseTasks.isNotEmpty()) {
+                throw GradleException(
+                    "Kein Upload-Schlüssel in CI (CI=true): weder CM_KEYSTORE_* (Codemagic android_signing) " +
+                        "noch .secrets/upload.properties vorhanden. Release-Builds werden in CI nicht mit " +
+                        "dem Debug-Schlüssel signiert (docs/SETUP.md, „Release über Codemagic“).",
+                )
+            }
         }
     }
 }
@@ -65,14 +83,33 @@ flutter {
     source = "../.."
 }
 
-/** Upload-Signatur aus `.secrets/upload.properties` oder null, wenn die Datei fehlt. */
-fun uploadSigning(): Properties? {
+class UploadSigning(val storeFile: File, val storePassword: String, val keyAlias: String, val keyPassword: String)
+
+/**
+ * Upload-Signatur: Codemagic-Variablen `CM_KEYSTORE_PATH`, `CM_KEYSTORE_PASSWORD`, `CM_KEY_ALIAS`,
+ * `CM_KEY_PASSWORD`, sonst `.secrets/upload.properties`, sonst null.
+ */
+fun uploadSigning(): UploadSigning? {
+    val cmNames = listOf("CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD")
+    val cm = cmNames.associateWith { System.getenv(it) }
+    if (!cm["CM_KEYSTORE_PATH"].isNullOrBlank()) {
+        val missing = cmNames.filter { cm[it].isNullOrBlank() }
+        if (missing.isNotEmpty()) throw GradleException("Codemagic-Signatur unvollständig, es fehlen $missing")
+        val store = file(cm.getValue("CM_KEYSTORE_PATH")!!)
+        if (!store.exists()) throw GradleException("CM_KEYSTORE_PATH zeigt auf keine Datei")
+        return UploadSigning(store, cm.getValue("CM_KEYSTORE_PASSWORD")!!, cm.getValue("CM_KEY_ALIAS")!!, cm.getValue("CM_KEY_PASSWORD")!!)
+    }
     val file = rootProject.file("../.secrets/upload.properties")
     if (!file.exists()) return null
     val props = Properties().apply { file.inputStream().use { load(it) } }
     val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").filter { props.getProperty(it).isNullOrBlank() }
     if (missing.isNotEmpty()) throw GradleException(".secrets/upload.properties: fehlende Werte $missing (docs/SETUP.md)")
-    return props
+    return UploadSigning(
+        rootProject.file("../.secrets/${props.getProperty("storeFile")}"),
+        props.getProperty("storePassword"),
+        props.getProperty("keyAlias"),
+        props.getProperty("keyPassword"),
+    )
 }
 
 /** AdMob-App-ID: Gradle-Property, sonst `.secrets/app.json` (nur gültiges Format), sonst Test-ID. */

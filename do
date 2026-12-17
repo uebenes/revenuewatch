@@ -12,6 +12,11 @@
 #   ./do bundle       App Bundle (.aab) für den Play Store bauen, signiert mit dem
 #                     Upload-Schlüssel aus app/.secrets/upload.properties
 #
+#   ./do release ios|android|all
+#                     Signierte Release-Builds in Codemagic starten (gepushter Stand von
+#                     main) → TestFlight bzw. Play „Interner Test“; verfolgt den Status
+#                     bis zum Ende (Token: app/.secrets/codemagic.env, siehe SETUP.md)
+#
 #   ./do web dev      Website-Entwicklungsserver (website/, Astro) mit Neuladen
 #   ./do web test     Website bauen und prüfen (Unit-Tests, Ausgabe, HTML)
 #   ./do web build    Statische Website nach website/dist/ bauen
@@ -40,8 +45,8 @@ fail() { printf '\033[1;31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
 # --- Flutter-Aufruf (nativ oder Windows-Flutter aus WSL) --------------------
 is_wsl() { grep -qi microsoft /proc/version 2>/dev/null; }
 
-if [[ "${1:-}" == web ]]; then
-  : # Website-Befehle brauchen kein Flutter
+if [[ "${1:-}" == web || "${1:-}" == release ]]; then
+  : # Website- und Release-Befehle brauchen kein lokales Flutter
 elif command -v flutter >/dev/null 2>&1 && ! [[ "$(command -v flutter)" == /mnt/* ]]; then
   flutter_cmd() { (cd "$APP" && flutter "$@"); }
 elif is_wsl && command -v cmd.exe >/dev/null 2>&1; then
@@ -203,6 +208,135 @@ cmd_bundle() {
   echo "  AAB: app/build/app/outputs/bundle/release/app-release.aab"
 }
 
+# --- Release über Codemagic (codemagic.yaml) --------------------------------
+CM_ENV_FILE="$APP/.secrets/codemagic.env"
+CM_API="${CM_API_URL:-https://codemagic.io}"
+CM_POLL_SECONDS="${CM_POLL_SECONDS:-30}"
+
+cm_load_env() {
+  [[ -f "$CM_ENV_FILE" ]] || fail "app/.secrets/codemagic.env fehlt – Codemagic-API-Token einrichten (app/docs/SETUP.md, „Release über Codemagic“)"
+  # shellcheck source=/dev/null
+  source "$CM_ENV_FILE"
+  [[ -n "${CM_API_TOKEN:-}" ]] || fail "CM_API_TOKEN fehlt in app/.secrets/codemagic.env (app/docs/SETUP.md, „Release über Codemagic“)"
+  [[ -n "${CM_APP_ID:-}" ]] || fail "CM_APP_ID fehlt in app/.secrets/codemagic.env (app/docs/SETUP.md, „Release über Codemagic“)"
+  command -v curl >/dev/null 2>&1 || fail "curl nicht gefunden"
+  command -v python3 >/dev/null 2>&1 || fail "python3 nicht gefunden"
+}
+
+# Nur der gepushte Stand von main wird gebaut.
+cm_check_git() {
+  local branch dirty head remote
+  branch="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+  [[ "$branch" == main ]] || fail "Ausgecheckt ist '$branch' – Releases werden nur von main gebaut (git switch main)"
+  dirty="$(git -C "$ROOT" status --porcelain -- app codemagic.yaml)"
+  if [[ -n "$dirty" ]]; then
+    printf '%s\n' "$dirty" | head -10 >&2
+    fail "Uncommittete Änderungen an der App – erst committen und pushen"
+  fi
+  info "Abgleich mit origin/main"
+  git -C "$ROOT" fetch -q origin main || fail "git fetch origin main fehlgeschlagen"
+  head="$(git -C "$ROOT" rev-parse HEAD)"
+  remote="$(git -C "$ROOT" rev-parse origin/main)"
+  if [[ "$head" != "$remote" ]]; then
+    if git -C "$ROOT" merge-base --is-ancestor "$remote" "$head"; then
+      fail "main enthält Commits, die auf origin/main fehlen – erst pushen (git push)"
+    elif git -C "$ROOT" merge-base --is-ancestor "$head" "$remote"; then
+      fail "origin/main ist weiter als main – erst aktualisieren (git pull)"
+    else
+      fail "main und origin/main sind auseinandergelaufen – erst zusammenführen und pushen"
+    fi
+  fi
+  echo "  Stand: $(git -C "$ROOT" log -1 --format='%h %s')"
+}
+
+# cm_api <METHODE> <Pfad> [JSON-Body] → Antwort auf stdout; Exit ≠ 0 bei HTTP-Fehler.
+cm_api() {
+  local method="$1" path="$2" body="${3:-}" out code
+  out="$(mktemp)"
+  local args=(-sS -o "$out" -w '%{http_code}' -X "$method" -H "x-auth-token: $CM_API_TOKEN"
+              -H 'Accept: application/json' --max-time 30)
+  [[ -z "$body" ]] || args+=(-H 'Content-Type: application/json' --data "$body")
+  code="$(curl "${args[@]}" "$CM_API$path")" || { rm -f "$out"; return 1; }
+  if [[ "$code" != 2?? ]]; then
+    printf 'HTTP %s: %s\n' "$code" "$(head -c 300 "$out")" >&2
+    rm -f "$out"
+    return 1
+  fi
+  cat "$out"; rm -f "$out"
+}
+
+# Liest ein Feld (Punkt-Pfad, z. B. data.id) aus JSON auf stdin.
+json_field() {
+  python3 -c '
+import json, sys
+v = json.load(sys.stdin)
+for k in sys.argv[1].split("."):
+    v = v.get(k) if isinstance(v, dict) else None
+print("" if v is None else v)
+' "$1"
+}
+
+cmd_release() {
+  local target="${1:-}" workflows=()
+  case "$target" in
+    ios) workflows=(ios-release) ;;
+    android) workflows=(android-release) ;;
+    all) workflows=(ios-release android-release) ;;
+    *) usage; fail "Plattform angeben: ./do release ios|android|all (nicht '${target:-}')" ;;
+  esac
+  (( $# <= 1 )) || { usage; fail "Zu viele Argumente für release"; }
+  cm_load_env
+  cm_check_git
+
+  local ids=() wf resp id
+  for wf in "${workflows[@]}"; do
+    info "Starte $wf"
+    resp="$(cm_api POST "/api/v3/apps/$CM_APP_ID/builds" "{\"workflow_id\": \"$wf\", \"branch\": \"main\"}")" \
+      || fail "Start von $wf fehlgeschlagen${ids[*]:+ (bereits gestartet: ${ids[*]})}"
+    id="$(printf '%s' "$resp" | json_field data.id)"
+    [[ -n "$id" ]] || fail "Codemagic hat für $wf keine Build-ID geliefert"
+    ids+=("$id")
+    echo "  $wf: https://codemagic.io/app/$CM_APP_ID/build/$id"
+  done
+
+  info "Verfolge Status (alle ${CM_POLL_SECONDS}s; Strg+C beendet nur die Anzeige, nicht die Builds)"
+  local n=${#ids[@]} i status errors last=() result=() done_count=0
+  for ((i = 0; i < n; i++)); do last[i]=""; result[i]=""; done
+  errors=0
+  while (( done_count < n )); do
+    for ((i = 0; i < n; i++)); do
+      [[ -z "${result[i]}" ]] || continue
+      if ! resp="$(cm_api GET "/api/v3/builds/${ids[i]}" 2>&1)"; then
+        (( ++errors <= 10 )) || fail "Status von Codemagic wiederholt nicht abrufbar: $resp"
+        continue
+      fi
+      errors=0
+      status="$(printf '%s' "$resp" | json_field data.status)"
+      if [[ "$status" != "${last[i]}" ]]; then
+        printf '  %s  %-16s %s\n' "$(date +%H:%M:%S)" "${workflows[i]}" "$status"
+        last[i]="$status"
+      fi
+      case "$status" in
+        finished) result[i]=ok; done_count=$((done_count + 1)) ;;
+        failed|canceled|timeout|skipped) result[i]="$status"; done_count=$((done_count + 1)) ;;
+      esac
+    done
+    (( done_count < n )) && sleep "$CM_POLL_SECONDS"
+  done
+
+  local failed=0
+  for ((i = 0; i < n; i++)); do
+    local link="https://codemagic.io/app/$CM_APP_ID/build/${ids[i]}"
+    if [[ "${result[i]}" == ok ]]; then
+      printf '  \033[1;32m✔\033[0m %s erfolgreich  %s\n' "${workflows[i]}" "$link"
+    else
+      printf '  \033[1;31m✖\033[0m %s: %s  %s\n' "${workflows[i]}" "${result[i]}" "$link"; failed=1
+    fi
+  done
+  (( failed == 0 )) || fail "Mindestens ein Release-Build war nicht erfolgreich"
+  info "Fertig – Builds in TestFlight bzw. Play „Interner Test“ (Verarbeitung im Store kann dauern)"
+}
+
 # --- Website (website/, Astro) ---------------------------------------------
 WEB_NODE_MIN="22.23.4"
 WEB_LOCAL_NAME="${RW_WEB_NAME:-rw-web}"
@@ -346,7 +480,7 @@ cmd_web() {
   esac
 }
 
-usage() { sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -355,6 +489,7 @@ case "$cmd" in
   run) cmd_run "$@" ;;
   build) cmd_build "$@" ;;
   bundle) cmd_bundle "$@" ;;
+  release) cmd_release "$@" ;;
   web) cmd_web "$@" ;;
   ""|-h|--help|help) usage ;;
   *) usage; fail "Unbekannter Befehl: $cmd" ;;
