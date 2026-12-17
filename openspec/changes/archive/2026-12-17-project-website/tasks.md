@@ -42,16 +42,16 @@
 ## 7. Auslieferung
 
 - [x] 7.1 `./do web deploy local`: test → build → Container `httpd:2.4` (rewrite, headers, `AllowOverride All`) → Smoke-Tests per `curl -H "Host: …"` für die komplette Weiterleitungs-/Statusmatrix der Spec (200, 301-Ziele, 404 je Sprache, `sitemap.xml`/`robots.txt` je Host, `app-ads.txt`, Cache-Header) → Adresse und Stopp-Befehl ausgeben; prüfen: `./do web deploy local` läuft grün, eine absichtlich falsche Regel lässt ihn fehlschlagen
-- [ ] 7.2 `./do web deploy prod [--dry-run]` mit `website/deploy.env` (Vorlage `deploy.env.example`), Pflichtwert-Prüfung, Schutzprüfung für `DEPLOY_PATH`, test → build → rsync `--delete --chmod=D755,F644`, danach Startseiten beider Domains abfragen; prüfen: ohne `deploy.env` Abbruch mit Hinweis, mit `--dry-run` keine Übertragung (Ausgabe der Änderungen)
-- [ ] 7.3 `.github/workflows/website-ci.yml` (Pfadfilter `website/**` und Workflow-Datei; `npm ci`, Build, `npm test`); prüfen: Workflow-Lauf auf GitHub grün
+- [x] 7.2 `./do web deploy prod [--dry-run]` mit `website/deploy.env` (Vorlage `deploy.env.example`), Pflichtwert-Prüfung, Schutzprüfung für `DEPLOY_PATH`, test → build → rsync `--delete --chmod=D755,F644`, danach Startseiten beider Domains abfragen; prüfen: ohne `deploy.env` Abbruch mit Hinweis, mit `--dry-run` keine Übertragung (Ausgabe der Änderungen)
+- [x] 7.3 `.github/workflows/website-ci.yml` (Pfadfilter `website/**` und Workflow-Datei; `npm ci`, Build, `npm test`); prüfen: Workflow-Lauf auf GitHub grün
 - [x] 7.4 Hilfe-Text von `./do` und `website/README.md` um `deploy local`/`deploy prod` ergänzen; prüfen: `./do --help` zeigt alle Web-Befehle
 
 ## 8. Livegang und Abnahme
 
-- [ ] 8.1 Inhaber legt Subdomains `revenuewatch.smartdeer.de` und `revenuewatch.smartdeer.org` bei IONOS an (Ziel: Ordner `revenuewatch/`) und aktiviert SSL für beide; prüfen: `curl -I https://…` beider Domains liefert ein gültiges Zertifikat
-- [ ] 8.2 Erstes Deployment mit `./do web deploy prod --dry-run`, dann `./do web deploy prod`; prüfen: Abschlussprüfung des Skripts meldet 200 für beide Startseiten
-- [ ] 8.3 Live-Abnahme: Weiterleitungsmatrix per `curl` gegen beide Domains, Sitemaps in der Google Search Console einreichen, Rich-Results-Test einer Startseite, Lighthouse (SEO und Barrierefreiheit ≥ 95) mobil; Ergebnisse in `website/README.md` (Abschnitt „Abnahme“) festhalten
-- [ ] 8.4 Change `app-store-release` nachziehen: in `design.md` „z. B. GitHub Pages“ durch diese Website ersetzen, `PRIVACY_URL`/`TERMS_URL` (`https://revenuewatch.smartdeer.org/privacy/`, `/terms/`) und Entwickler-Website in `app/docs/SETUP.md` eintragen; prüfen: Links in einer App mit diesen Werten öffnen die Seiten
+- [x] 8.1 Inhaber legt Subdomains `revenuewatch.smartdeer.de` und `revenuewatch.smartdeer.org` bei IONOS an (Ziel: Ordner `revenuewatch/`) und aktiviert SSL für beide; prüfen: `curl -I https://…` beider Domains liefert ein gültiges Zertifikat
+- [x] 8.2 Erstes Deployment mit `./do web deploy prod --dry-run`, dann `./do web deploy prod`; prüfen: Abschlussprüfung des Skripts meldet 200 für beide Startseiten
+- [x] 8.3 Live-Abnahme: Weiterleitungsmatrix per `curl` gegen beide Domains, Sitemaps in der Google Search Console einreichen, Rich-Results-Test einer Startseite, Lighthouse (SEO und Barrierefreiheit ≥ 95) mobil; Ergebnisse in `website/README.md` (Abschnitt „Abnahme“) festhalten
+- [x] 8.4 Change `app-store-release` nachziehen: in `design.md` „z. B. GitHub Pages“ durch diese Website ersetzen, `PRIVACY_URL`/`TERMS_URL` (`https://revenuewatch.smartdeer.org/privacy/`, `/terms/`) und Entwickler-Website in `app/docs/SETUP.md` eintragen; prüfen: Links in einer App mit diesen Werten öffnen die Seiten
 
 ## Workflow follow-up
 
