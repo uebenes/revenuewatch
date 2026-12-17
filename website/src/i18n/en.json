@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "homeTitle": "RevenueWatch – RevenueCat and AdMob revenue in one app",
+    "homeDescription": "See your RevenueCat subscription revenue and AdMob ad earnings together on iPhone and Android. Read-only, no backend: your data stays on your device.",
+    "notFoundTitle": "Page not found – RevenueWatch",
+    "ogImageAlt": "RevenueWatch app showing combined RevenueCat and AdMob revenue"
+  },
+  "nav": {
+    "skip": "Skip to content",
+    "home": "RevenueWatch home page",
+    "language": "Language",
+    "features": "Features",
+    "privacy": "Privacy",
+    "faq": "FAQ"
+  },
+  "footer": {
+    "imprint": "Imprint",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "publisher": "RevenueWatch is an app by SmartDeer GmbH.",
+    "trademarks": "RevenueCat, AdMob, Google Play and App Store are trademarks of their respective owners. RevenueWatch is not affiliated with them."
+  },
+  "home": {
+    "eyebrow": "For app developers",
+    "title": "Your app revenue at a glance",
+    "lead": "RevenueWatch brings your RevenueCat subscription revenue and AdMob ad earnings together in one app – read-only, straight from your phone, with no server in between.",
+    "appStore": "Download on the App Store",
+    "googlePlay": "Get it on Google Play",
+    "comingSoon": "Coming soon",
+    "demoHint": "Try it without any account: the demo mode shows the full app with sample data.",
+    "screenshotOverview": "RevenueWatch overview with total revenue from subscriptions and ads",
+    "screenshotChart": "RevenueWatch chart of a single metric over time",
+    "featuresTitle": "Everything that pays your bills, in one place",
+    "features": [
+      {
+        "title": "Combined overview",
+        "text": "Subscription revenue and ad earnings stacked in one chart – by day, week or month."
+      },
+      {
+        "title": "RevenueCat metrics",
+        "text": "Revenue, MRR, new and active customers, active subscriptions, churn and revenue per user."
+      },
+      {
+        "title": "AdMob earnings",
+        "text": "Estimated earnings, eCPM, impressions, match rate, show rate and CTR – per platform too."
+      },
+      {
+        "title": "Transactions",
+        "text": "Individual RevenueCat payments in a list that also works offline."
+      },
+      {
+        "title": "Charts and CSV export",
+        "text": "Read exact values with a long press and share any chart as a CSV file."
+      },
+      {
+        "title": "Net revenue estimate",
+        "text": "Optional estimate after VAT and store fees, clearly marked as a model."
+      }
+    ],
+    "privacyTitle": "Your numbers stay on your device",
+    "privacyLead": "RevenueWatch has no backend of its own. Your revenue data never passes through our servers.",
+    "privacyItems": [
+      "The app talks directly to RevenueCat and Google – nobody in between.",
+      "Read-only access: a RevenueCat secret key with read permissions and Google's AdMob read-only scope.",
+      "Keys and sign-ins are kept in the iOS Keychain or Android Keystore, never in backups.",
+      "Delete all local data with a single tap in the settings."
+    ],
+    "pricingTitle": "Free, or once and for all",
+    "freeTitle": "Free",
+    "freeText": "Every feature, with one small banner ad.",
+    "premiumTitle": "Premium",
+    "premiumText": "A one-time purchase that removes all ads for good. No subscription.",
+    "faqTitle": "Frequently asked questions",
+    "faq": [
+      {
+        "q": "Is RevenueWatch an official app by RevenueCat or Google?",
+        "a": "No. RevenueWatch is an independent app by SmartDeer GmbH. It uses the public interfaces of RevenueCat and the AdMob API."
+      },
+      {
+        "q": "Does RevenueWatch store my revenue on a server?",
+        "a": "No. All data is fetched directly by your device and stored only there. RevenueWatch has no backend."
+      },
+      {
+        "q": "Do I need both RevenueCat and AdMob?",
+        "a": "No. One connected source is enough; the overview then shows only that source."
+      },
+      {
+        "q": "Can I try the app without an account?",
+        "a": "Yes. The demo mode shows every screen with clearly marked sample data."
+      },
+      {
+        "q": "What does Premium cost?",
+        "a": "Premium is a one-time purchase. The store shows the exact price in your currency."
+      },
+      {
+        "q": "Which devices are supported?",
+        "a": "iPhone and Android smartphones. The app is available in twelve languages."
+      }
+    ]
+  },
+  "legal": {
+    "updated": "Last updated: {date}",
+    "translationNote": "This is a translation for your convenience. Only the German version is legally binding:",
+    "translationLink": "German version"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or has moved.",
+    "back": "Go to the home page"
+  }
+}

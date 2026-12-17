@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "homeTitle": "RevenueWatch – RevenueCat와 AdMob 수익을 하나의 앱에서",
+    "homeDescription": "RevenueCat 구독 수익과 AdMob 광고 수익을 iPhone과 Android에서 함께 확인하세요. 읽기 전용, 백엔드 없음: 데이터는 기기에만 남습니다.",
+    "notFoundTitle": "페이지를 찾을 수 없음 – RevenueWatch",
+    "ogImageAlt": "RevenueCat와 AdMob의 합산 수익을 보여 주는 RevenueWatch 앱"
+  },
+  "nav": {
+    "skip": "본문으로 건너뛰기",
+    "home": "RevenueWatch 홈페이지",
+    "language": "언어",
+    "features": "기능",
+    "privacy": "개인정보",
+    "faq": "자주 묻는 질문"
+  },
+  "footer": {
+    "imprint": "사업자 정보",
+    "privacy": "개인정보처리방침",
+    "terms": "이용약관",
+    "publisher": "RevenueWatch는 SmartDeer GmbH의 앱입니다.",
+    "trademarks": "RevenueCat, AdMob, Google Play, App Store는 각 소유자의 상표입니다. RevenueWatch는 이들과 제휴 관계가 없습니다."
+  },
+  "home": {
+    "eyebrow": "앱 개발자를 위해",
+    "title": "앱 수익을 한눈에",
+    "lead": "RevenueWatch는 RevenueCat 구독 수익과 AdMob 광고 수익을 하나의 앱으로 모아 줍니다. 읽기 전용으로, 휴대폰에서 직접, 중간에 서버 없이.",
+    "appStore": "App Store에서 다운로드",
+    "googlePlay": "Google Play에서 다운로드",
+    "comingSoon": "출시 예정",
+    "demoHint": "계정 없이 사용해 보세요. 데모 모드에서 예시 데이터로 앱 전체를 볼 수 있습니다.",
+    "screenshotOverview": "구독과 광고의 총수익을 보여 주는 RevenueWatch 개요 화면",
+    "screenshotChart": "지표의 시간별 추이를 보여 주는 RevenueWatch 차트",
+    "featuresTitle": "앱이 벌어들이는 모든 것을 한곳에",
+    "features": [
+      {
+        "title": "통합 개요",
+        "text": "구독 수익과 광고 수익을 하나의 차트에 누적 표시 – 일, 주, 월 단위로."
+      },
+      {
+        "title": "RevenueCat 지표",
+        "text": "수익, MRR, 신규 및 활성 고객, 활성 구독, 이탈률, 사용자당 수익."
+      },
+      {
+        "title": "AdMob 수익",
+        "text": "예상 수익, eCPM, 노출수, 일치율, 노출률, CTR – 플랫폼별로도 확인할 수 있습니다."
+      },
+      {
+        "title": "거래 내역",
+        "text": "RevenueCat의 개별 결제를 오프라인에서도 볼 수 있는 목록으로."
+      },
+      {
+        "title": "차트와 CSV 내보내기",
+        "text": "길게 눌러 정확한 값을 확인하고, 모든 차트를 CSV 파일로 공유하세요."
+      },
+      {
+        "title": "순수익 추정",
+        "text": "세금과 스토어 수수료를 뺀 선택적 추정치로, 모델임을 명확히 표시합니다."
+      }
+    ],
+    "privacyTitle": "숫자는 기기에만 남습니다",
+    "privacyLead": "RevenueWatch에는 자체 백엔드가 없습니다. 수익 데이터가 당사 서버를 거치는 일은 없습니다.",
+    "privacyItems": [
+      "앱은 RevenueCat 및 Google과 직접 통신합니다. 중간에 아무도 없습니다.",
+      "읽기 전용 액세스: 읽기 권한만 있는 RevenueCat 비밀 키와 Google의 AdMob 읽기 전용 권한.",
+      "키와 로그인 정보는 iOS 키체인 또는 Android Keystore에 저장되며, 백업에는 포함되지 않습니다.",
+      "설정에서 한 번의 탭으로 모든 로컬 데이터를 삭제할 수 있습니다."
+    ],
+    "pricingTitle": "무료로, 또는 한 번 구매로 영원히",
+    "freeTitle": "무료",
+    "freeText": "작은 배너 광고 하나와 함께 모든 기능을 이용하세요.",
+    "premiumTitle": "Premium",
+    "premiumText": "한 번 구매로 광고를 영구히 제거합니다. 구독이 아닙니다.",
+    "faqTitle": "자주 묻는 질문",
+    "faq": [
+      {
+        "q": "RevenueWatch는 RevenueCat 또는 Google의 공식 앱인가요?",
+        "a": "아니요. RevenueWatch는 SmartDeer GmbH의 독립 앱입니다. RevenueCat의 공개 인터페이스와 AdMob API를 사용합니다."
+      },
+      {
+        "q": "RevenueWatch가 제 수익을 서버에 저장하나요?",
+        "a": "아니요. 모든 데이터는 기기가 직접 가져와 기기에만 저장합니다. RevenueWatch에는 백엔드가 없습니다."
+      },
+      {
+        "q": "RevenueCat와 AdMob이 모두 필요한가요?",
+        "a": "아니요. 연결된 소스 하나면 충분하며, 이 경우 개요에는 해당 소스만 표시됩니다."
+      },
+      {
+        "q": "계정 없이 앱을 사용해 볼 수 있나요?",
+        "a": "네. 데모 모드에서 명확히 표시된 예시 데이터로 모든 화면을 볼 수 있습니다."
+      },
+      {
+        "q": "Premium은 얼마인가요?",
+        "a": "Premium은 일회성 구매입니다. 스토어에서 사용자의 통화로 정확한 가격을 보여 줍니다."
+      },
+      {
+        "q": "어떤 기기를 지원하나요?",
+        "a": "iPhone과 Android 스마트폰을 지원합니다. 앱은 12개 언어로 제공됩니다."
+      }
+    ]
+  },
+  "legal": {
+    "updated": "최종 업데이트: {date}",
+    "translationNote": "이 번역본은 편의를 위해 제공됩니다. 법적 구속력은 독일어판에만 있습니다:",
+    "translationLink": "독일어판"
+  },
+  "notFound": {
+    "title": "페이지를 찾을 수 없음",
+    "text": "찾으시는 페이지가 존재하지 않거나 이동되었습니다.",
+    "back": "홈페이지로 이동"
+  }
+}

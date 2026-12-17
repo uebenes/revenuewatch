@@ -2,6 +2,11 @@
 
 Grundlage für die „App Privacy“-Angaben im App Store Connect und das Formular „Datensicherheit“ in der Google Play Console. Stand: Version 1.0. Die Angaben müssen bei jeder Änderung an SDKs oder Datenflüssen geprüft werden.
 
+> **Website-Rechtstexte mitziehen:** Die veröffentlichte Datenschutzerklärung und die Nutzungsbedingungen
+> liegen unter `website/src/content/legal/` (verbindlich: `de.md`, dazu elf Übersetzungen). Jede Änderung an
+> den Datenflüssen unten gehört dort in alle Sprachen, mit neuem Stand-Datum (`legalUpdated` in
+> `website/src/site.config.ts`). Ablauf: `website/README.md`.
+
 ## Datenflüsse der App
 
 | Bereich | Was | Wohin | Zweck |

@@ -1,0 +1,29 @@
+---
+import { href, BINDING_LANGUAGE, type LegalPage } from '../lib/urls.ts';
+import { fill, t } from '../i18n/index.ts';
+import { legalDoc } from '../lib/legal.ts';
+import { site } from '../site.config.ts';
+
+interface Props {
+  dir: string;
+  page: LegalPage;
+}
+const { dir, page } = Astro.props;
+const m = t(dir);
+const doc = legalDoc(page, dir);
+const { Content } = doc;
+const date = new Intl.DateTimeFormat(dir === 'zh-hans' ? 'zh-Hans' : dir === 'pt-br' ? 'pt-BR' : dir, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(site.legalUpdated));
+---
+<article class="wrap narrow legal">
+  <h1>{doc.frontmatter.title}</h1>
+  <p class="updated"><time datetime={site.legalUpdated}>{fill(m.legal.updated, { date })}</time></p>
+  {dir !== BINDING_LANGUAGE && (
+    <p class="translation-note">
+      {m.legal.translationNote}{' '}
+      <a href={href(page, BINDING_LANGUAGE, dir, import.meta.env.DEV)} hreflang="de" lang="de">{m.legal.translationLink}</a>
+    </p>
+  )}
+  <div class="prose">
+    <Content />
+  </div>
+</article>

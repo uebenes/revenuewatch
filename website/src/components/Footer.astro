@@ -1,0 +1,23 @@
+---
+import { href } from '../lib/urls.ts';
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  dir: string;
+}
+const { dir } = Astro.props;
+const m = t(dir);
+const dev = import.meta.env.DEV;
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <nav class="footer-links">
+      <a href={href('imprint', dir, dir, dev)}>{m.footer.imprint}</a>
+      <a href={href('privacy', dir, dir, dev)}>{m.footer.privacy}</a>
+      <a href={href('terms', dir, dir, dev)}>{m.footer.terms}</a>
+    </nav>
+    <p>© {year} SmartDeer GmbH · {m.footer.publisher}</p>
+    <p class="fineprint">{m.footer.trademarks}</p>
+  </div>
+</footer>

@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import Home from '../../components/Home.astro';
+import Legal from '../../components/Legal.astro';
+import { canonicalUrl, LANGUAGES, LEGAL_PAGES, origin, PAGES, slug, type LegalPage, type Page } from '../../lib/urls.ts';
+import { assertLegalComplete, legalDoc } from '../../lib/legal.ts';
+import { homeJsonLd } from '../../lib/jsonld.ts';
+import { t } from '../../i18n/index.ts';
+
+export function getStaticPaths() {
+  assertLegalComplete();
+  return LANGUAGES.flatMap((l) =>
+    PAGES.map((page) => ({ params: { lang: l.dir, slug: slug(page, l.dir) || undefined }, props: { page } })),
+  );
+}
+
+const { page } = Astro.props as { page: Page };
+const dir = Astro.params.lang!;
+const m = t(dir);
+const isLegal = (LEGAL_PAGES as readonly string[]).includes(page);
+const doc = isLegal ? legalDoc(page as LegalPage, dir) : null;
+const title = doc ? `${doc.frontmatter.title} – RevenueWatch` : m.meta.homeTitle;
+const description = doc ? doc.frontmatter.description : m.meta.homeDescription;
+const jsonLd = page === 'home' ? homeJsonLd(dir, `${origin(dir)}/og/${dir}.png`, canonicalUrl('home', dir)) : [];
+---
+<Base dir={dir} page={page} title={title} description={description} jsonLd={jsonLd}>
+  {page === 'home' ? <Home dir={dir} /> : <Legal dir={dir} page={page as LegalPage} />}
+</Base>

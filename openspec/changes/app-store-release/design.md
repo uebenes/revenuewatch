@@ -25,7 +25,7 @@ Die Funktionen der App sind umgesetzt und in den Specs unter `openspec/specs/` b
 
 - **Reihenfolge nach Abhängigkeit:** Erst Konten und Konfiguration (Google, RevenueCat, AdMob), dann Rechtstexte (werden für den Consent-Screen und die Stores gebraucht), dann Datenschutzangaben, dann Geräteprüfungen und Abnahme, zuletzt Store-Einträge und Upload. Die Google-Verifizierung dauert erfahrungsgemäß Tage bis Wochen und wird deshalb früh beantragt.
 - **ATT über UMP statt eigenem Plugin:** Das IDFA-Explainer-Formular in AdMob „Datenschutz & Mitteilungen“ zeigt den ATT-Dialog nach der UMP-Einwilligung an. Das hält die Reihenfolge UMP → ATT ohne zusätzlichen Code. Alternative `app_tracking_transparency` nur, falls die manuelle Prüfung zeigt, dass der Dialog nicht oder in falscher Reihenfolge erscheint.
-- **Rechtstexte als statische Seiten:** Hosting ohne Backend (z. B. GitHub Pages); die URLs gehen per `--dart-define` (`PRIVACY_URL`, `TERMS_URL`) in den Build.
+- **Rechtstexte als statische Seiten:** Hosting ohne Backend auf der Projekt-Website (Change `project-website`, `website/`, statisch auf IONOS); die URLs gehen per `--dart-define` (`PRIVACY_URL=https://revenuewatch.smartdeer.org/privacy/`, `TERMS_URL=https://revenuewatch.smartdeer.org/terms/`) in den Build.
 - **Nachweise in `app/docs/VERIFICATION.md`:** Ein Abschnitt je Abnahme mit Datum, Version, Gerät, Ergebnis und Abweichungen; keine Keys, Kontonamen oder echten Beträge über das zum Abgleich Nötige hinaus.
 
 ## Risks / Trade-offs

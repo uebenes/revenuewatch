@@ -1,0 +1,112 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import StoreButtons from './StoreButtons.astro';
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  dir: string;
+}
+const { dir } = Astro.props;
+const m = t(dir);
+
+const shots = import.meta.glob<{ default: ImageMetadata }>('../assets/screenshots/*/*.png', { eager: true });
+const shot = (name: string) => shots[`../assets/screenshots/${dir}/${name}.png`]?.default;
+const screenshots = [
+  { img: shot('overview'), alt: m.home.screenshotOverview },
+  { img: shot('chart'), alt: m.home.screenshotChart },
+].filter((s): s is { img: ImageMetadata; alt: string } => Boolean(s.img));
+
+const featureIcons = [
+  'M4 19V9m5 10V5m5 14v-7m5 7V8',
+  'M12 3v18M7 8h7.5a3 3 0 0 1 0 6H8',
+  'M4 20h16M6 16l4-5 3 3 5-7',
+  'M5 6h14M5 12h14M5 18h9',
+  'M12 4v10m0 0-4-4m4 4 4-4M5 20h14',
+  'M5 19 19 5M7 7h.01M17 17h.01',
+];
+---
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">{m.home.eyebrow}</p>
+      <h1>{m.home.title}</h1>
+      <p class="lead">{m.home.lead}</p>
+      <StoreButtons dir={dir} />
+      <p class="hint">{m.home.demoHint}</p>
+    </div>
+    {screenshots.length > 0 && (
+      <div class="phones">
+        {screenshots.map((s, i) => (
+          <Image
+            class={`phone phone-${i + 1}`}
+            src={s.img}
+            alt={s.alt}
+            widths={[280, 420, 560]}
+            sizes="(min-width: 900px) 280px, 42vw"
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : undefined}
+          />
+        ))}
+      </div>
+    )}
+  </div>
+</section>
+
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <h2 id="features-title">{m.home.featuresTitle}</h2>
+    <ul class="features">
+      {m.home.features.map((f, i) => (
+        <li class="card">
+          <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={featureIcons[i % featureIcons.length]} /></svg>
+          <h3>{f.title}</h3>
+          <p>{f.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<section class="section privacy-band" id="privacy" aria-labelledby="privacy-title">
+  <div class="wrap two-col">
+    <div>
+      <h2 id="privacy-title">{m.home.privacyTitle}</h2>
+      <p class="lead">{m.home.privacyLead}</p>
+    </div>
+    <ul class="checks">
+      {m.home.privacyItems.map((item) => <li>{item}</li>)}
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="pricing" aria-labelledby="pricing-title">
+  <div class="wrap">
+    <h2 id="pricing-title">{m.home.pricingTitle}</h2>
+    <div class="plans">
+      <div class="card plan">
+        <h3>{m.home.freeTitle}</h3>
+        <p>{m.home.freeText}</p>
+      </div>
+      <div class="card plan plan-premium">
+        <h3>{m.home.premiumTitle}</h3>
+        <p>{m.home.premiumText}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <h2 id="faq-title">{m.home.faqTitle}</h2>
+    <div class="faq">
+      {m.home.faq.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+    <StoreButtons dir={dir} />
+  </div>
+</section>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RevenueWatch – Entwicklerbefehle für die Flutter-App unter app/.
+# RevenueWatch – Entwicklerbefehle für die Flutter-App (app/) und die Website (website/).
 #
 #   ./do test [--live] [Flutter-Test-Argumente …]
 #                     Unit-/Widget-Tests mit Coverage (app/coverage/lcov.info)
@@ -10,6 +10,16 @@
 #                     App im Android-Emulator starten (Debug mit Hot Reload)
 #   ./do build        Release-APK bauen (alle ABIs)
 #
+#   ./do web dev      Website-Entwicklungsserver (website/, Astro) mit Neuladen
+#   ./do web test     Website bauen und prüfen (Unit-Tests, Ausgabe, HTML)
+#   ./do web build    Statische Website nach website/dist/ bauen
+#   ./do web deploy local
+#                     test + build, dann im Docker-Apache unter http://localhost:8090
+#                     starten und Weiterleitungen beider Domains prüfen
+#   ./do web deploy prod [--dry-run]
+#                     test + build, dann per rsync/SSH auf den Webspace übertragen
+#                     (Zugangsdaten: website/deploy.env, Vorlage deploy.env.example)
+#
 # Emulator: läuft keiner, wird der erste verfügbare gestartet
 # (anderer per RW_EMULATOR=<id>). Lokale Konfiguration (Google-Client-IDs,
 # AdMob-App-ID) kommt aus app/.secrets/app.json, siehe app/docs/SETUP.md.
@@ -18,6 +28,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="$ROOT/app"
+WEB="$ROOT/website"
 APP_CONFIG=".secrets/app.json"
 LIVE_CONFIG=".secrets/live_test.json"
 
@@ -27,7 +38,9 @@ fail() { printf '\033[1;31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
 # --- Flutter-Aufruf (nativ oder Windows-Flutter aus WSL) --------------------
 is_wsl() { grep -qi microsoft /proc/version 2>/dev/null; }
 
-if command -v flutter >/dev/null 2>&1 && ! [[ "$(command -v flutter)" == /mnt/* ]]; then
+if [[ "${1:-}" == web ]]; then
+  : # Website-Befehle brauchen kein Flutter
+elif command -v flutter >/dev/null 2>&1 && ! [[ "$(command -v flutter)" == /mnt/* ]]; then
   flutter_cmd() { (cd "$APP" && flutter "$@"); }
 elif is_wsl && command -v cmd.exe >/dev/null 2>&1; then
   WIN_APP="$(wslpath -w "$APP")"
@@ -175,7 +188,150 @@ cmd_build() {
   echo "  APK: app/build/app/outputs/flutter-apk/app-release.apk"
 }
 
-usage() { sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+# --- Website (website/, Astro) ---------------------------------------------
+WEB_NODE_MIN="22.23.4"
+WEB_LOCAL_NAME="${RW_WEB_NAME:-rw-web}"
+WEB_LOCAL_PORT="${RW_WEB_PORT:-8090}"
+WEB_ENV="$WEB/deploy.env"
+
+web_node() {
+  local node
+  node="$(command -v node 2>/dev/null || true)"
+  [[ -n "$node" && "$node" != /mnt/* ]] || fail "Node.js ≥ $WEB_NODE_MIN fehlt (z. B. nvm install 22, siehe website/.nvmrc)"
+  node -e '
+    const [a, b] = [process.versions.node, process.argv[1]].map((v) => v.split(".").map(Number));
+    const ok = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    process.exit(ok >= 0 ? 0 : 1);
+  ' "$WEB_NODE_MIN" || fail "Node.js $(node --version) ist zu alt, benötigt ≥ $WEB_NODE_MIN (website/.nvmrc)"
+}
+
+# Installiert npm-Abhängigkeiten, wenn sie fehlen oder die Lock-Datei neuer ist.
+web_deps() {
+  web_node
+  local marker="$WEB/node_modules/.package-lock.json"
+  if [[ ! -f "$marker" || "$WEB/package-lock.json" -nt "$marker" ]]; then
+    info "npm ci (website)"
+    (cd "$WEB" && npm ci --no-audit --no-fund)
+  fi
+}
+
+web_npm() { (cd "$WEB" && npm run --silent "$@"); }
+
+web_build() {
+  web_deps
+  info "Website bauen"
+  web_npm build
+  echo "  Ausgabe: website/dist/"
+}
+
+web_test() {
+  web_build
+  info "Website-Tests"
+  web_npm test || fail "Website-Tests fehlgeschlagen"
+  printf '\033[1;32m✔ Website-Tests bestanden\033[0m\n'
+}
+
+web_dev() {
+  web_deps
+  info "Entwicklungsserver – Sprachen unter /de/, /en/, /fr/ … (Domains gibt es nur nach dem Deployment)"
+  web_npm dev -- "$@"
+}
+
+web_deploy_local() {
+  command -v docker >/dev/null 2>&1 || fail "docker nicht gefunden"
+  web_test
+  info "Docker-Image $WEB_LOCAL_NAME:local bauen"
+  docker build -q -t "$WEB_LOCAL_NAME:local" -f "$WEB/docker/Dockerfile" "$WEB/dist" >/dev/null
+  info "Container $WEB_LOCAL_NAME starten"
+  docker rm -f "$WEB_LOCAL_NAME" >/dev/null 2>&1 || true
+  docker run -d --name "$WEB_LOCAL_NAME" -p "$WEB_LOCAL_PORT:80" "$WEB_LOCAL_NAME:local" >/dev/null
+  local url="http://localhost:$WEB_LOCAL_PORT" i
+  for i in $(seq 1 20); do
+    curl -fsS -o /dev/null "$url/" 2>/dev/null && break
+    sleep 0.5
+  done
+  info "Weiterleitungen und Statuscodes prüfen"
+  if ! (cd "$WEB" && node scripts/smoke.mjs --local "$url"); then
+    docker logs --tail 20 "$WEB_LOCAL_NAME" >&2 || true
+    fail "Smoke-Tests gegen $url fehlgeschlagen"
+  fi
+  info "Läuft: $url  (Englisch; Deutsch unter $url/de/, andere Sprachen unter $url/<sprache>/)"
+  echo "  Logs: docker logs -f $WEB_LOCAL_NAME   Stopp: docker rm -f $WEB_LOCAL_NAME"
+}
+
+web_load_env() {
+  [[ -f "$WEB_ENV" ]] || fail "website/deploy.env fehlt – 'cp website/deploy.env.example website/deploy.env' und Werte eintragen"
+  # shellcheck source=/dev/null
+  source "$WEB_ENV"
+  : "${DEPLOY_HOST:?DEPLOY_HOST in website/deploy.env setzen}"
+  : "${DEPLOY_USER:?DEPLOY_USER in website/deploy.env setzen}"
+  : "${DEPLOY_PATH:?DEPLOY_PATH in website/deploy.env setzen}"
+  DEPLOY_PORT="${DEPLOY_PORT:-22}"
+  DEPLOY_PATH="${DEPLOY_PATH%/}"
+  # rsync --delete räumt das Zielverzeichnis auf: nur einen eigenen Unterordner zulassen.
+  case "$DEPLOY_PATH" in
+    ""|"/"|"."|".."|"~"|*..*) fail "DEPLOY_PATH '$DEPLOY_PATH' ist kein eigener Website-Ordner" ;;
+  esac
+  [[ "$(basename "$DEPLOY_PATH")" != grusszauber ]] || fail "DEPLOY_PATH zeigt auf den wishspark-Ordner"
+  SSH_CMD=(ssh -p "$DEPLOY_PORT")
+  if [[ -n "${DEPLOY_SSH_KEY:-}" ]]; then
+    local key="${DEPLOY_SSH_KEY/#\~/$HOME}"
+    [[ -f "$key" ]] || fail "SSH-Schlüssel $key nicht gefunden"
+    SSH_CMD+=(-i "$key" -o IdentitiesOnly=yes)
+  fi
+  REMOTE="$DEPLOY_USER@$DEPLOY_HOST"
+}
+
+web_deploy_prod() {
+  local dry_run=()
+  case "${1:-}" in
+    "") ;;
+    --dry-run|-n) dry_run=(--dry-run) ;;
+    *) fail "Unbekannte Option '$1' für web deploy prod (erlaubt: --dry-run)" ;;
+  esac
+  web_load_env
+  command -v rsync >/dev/null 2>&1 || fail "rsync nicht gefunden"
+  web_test
+  info "Übertragung nach $REMOTE:$DEPLOY_PATH/${dry_run:+ (Probelauf)}"
+  rsync -az --delete --itemize-changes "${dry_run[@]}" \
+    -e "$(printf '%q ' "${SSH_CMD[@]}")" \
+    --chmod=D755,F644 \
+    "$WEB/dist/" "$REMOTE:$DEPLOY_PATH/"
+  if (( ${#dry_run[@]} )); then
+    info "Probelauf beendet – nichts übertragen"
+    return
+  fi
+  info "Startseiten abrufen"
+  local u status=0 code
+  for u in https://revenuewatch.smartdeer.de/ https://revenuewatch.smartdeer.org/; do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$u" || true)"
+    if [[ "$code" == 200 ]]; then
+      printf '  \033[1;32m✔\033[0m %s → %s\n' "$u" "$code"
+    else
+      printf '  \033[1;31m✖\033[0m %s → %s\n' "$u" "${code:-keine Antwort}"; status=1
+    fi
+  done
+  (( status == 0 )) || fail "Mindestens eine Startseite antwortet nicht mit 200 (Subdomain, SSL und DEPLOY_PATH prüfen)"
+  info "Fertig"
+}
+
+cmd_web() {
+  local sub="${1:-}"; shift || true
+  case "$sub" in
+    dev) web_dev "$@" ;;
+    test) web_test ;;
+    build) web_build ;;
+    deploy)
+      case "${1:-}" in
+        local) shift; web_deploy_local ;;
+        prod) shift; web_deploy_prod "$@" ;;
+        *) usage; fail "Ziel angeben: ./do web deploy local | ./do web deploy prod [--dry-run]" ;;
+      esac ;;
+    *) usage; fail "Unbekannter Web-Befehl: ${sub:-(keiner)}" ;;
+  esac
+}
+
+usage() { sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -183,6 +339,7 @@ case "$cmd" in
   install) cmd_install "$@" ;;
   run) cmd_run "$@" ;;
   build) cmd_build "$@" ;;
+  web) cmd_web "$@" ;;
   ""|-h|--help|help) usage ;;
   *) usage; fail "Unbekannter Befehl: $cmd" ;;
 esac

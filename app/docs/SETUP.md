@@ -40,12 +40,16 @@ Der Ordner `app/.secrets/` ist in `.gitignore` eingetragen.
   (nur Testanzeigen); bei ungültigem Wert warnt Gradle. Für die Entwicklung leer lassen.
 - Enthält keine Geheimnisse (Client-IDs sind öffentlich), aber kontobezogene Werte.
 
-Optionale Schlüssel in derselben Datei (fehlt ein Wert, wird der zugehörige Eintrag nicht angezeigt):
+Optionale Schlüssel in derselben Datei (fehlt ein Wert, wird der zugehörige Eintrag nicht angezeigt).
+Die Rechtstexte liegen auf der Projekt-Website (`website/`, Deutsch auf `revenuewatch.smartdeer.de`,
+alle anderen Sprachen auf `revenuewatch.smartdeer.org`); dort verlinkt jede Seite die übrigen Sprachen.
+In App Store Connect und der Play Console gehören dieselben Adressen in „Datenschutzrichtlinie“ und
+als Entwickler-/Marketing-Website `https://revenuewatch.smartdeer.org/`.
 
 | Schlüssel | Wirkung |
 |---|---|
-| `PRIVACY_URL` | Link „Datenschutzerklärung“ in Onboarding und Einstellungen (`app-store-release` 2.1) |
-| `TERMS_URL` | Link „Nutzungsbedingungen“ in Onboarding und Einstellungen |
+| `PRIVACY_URL` | Link „Datenschutzerklärung“ in Onboarding und Einstellungen (`app-store-release` 2.1). Wert: `https://revenuewatch.smartdeer.org/privacy/` |
+| `TERMS_URL` | Link „Nutzungsbedingungen“ in Onboarding und Einstellungen. Wert: `https://revenuewatch.smartdeer.org/terms/` |
 | `SUPPORT_EMAIL` | Eintrag „Feedback senden“ (vorbereitete Mail mit Version, Plattform, Sprache) |
 | `APP_STORE_ID` | numerische App-Store-ID; nötig, damit „App bewerten“ unter iOS die Store-Seite öffnet |
 | `APP_VERSION` | angezeigte Version (sonst `1.0.0`) |

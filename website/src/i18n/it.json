@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "homeTitle": "RevenueWatch – ricavi RevenueCat e AdMob in un'unica app",
+    "homeDescription": "Visualizza insieme i ricavi degli abbonamenti RevenueCat e i ricavi pubblicitari AdMob su iPhone e Android. Sola lettura, nessun backend: i tuoi dati restano sul tuo dispositivo.",
+    "notFoundTitle": "Pagina non trovata – RevenueWatch",
+    "ogImageAlt": "App RevenueWatch con i ricavi combinati di RevenueCat e AdMob"
+  },
+  "nav": {
+    "skip": "Vai al contenuto",
+    "home": "Pagina iniziale di RevenueWatch",
+    "language": "Lingua",
+    "features": "Funzioni",
+    "privacy": "Privacy",
+    "faq": "Domande frequenti"
+  },
+  "footer": {
+    "imprint": "Note legali",
+    "privacy": "Informativa sulla privacy",
+    "terms": "Condizioni d'uso",
+    "publisher": "RevenueWatch è un'app di SmartDeer GmbH.",
+    "trademarks": "RevenueCat, AdMob, Google Play e App Store sono marchi dei rispettivi proprietari. RevenueWatch non è affiliata con loro."
+  },
+  "home": {
+    "eyebrow": "Per sviluppatori di app",
+    "title": "I ricavi della tua app a colpo d'occhio",
+    "lead": "RevenueWatch riunisce i ricavi degli abbonamenti RevenueCat e i ricavi pubblicitari AdMob in un'unica app: in sola lettura, direttamente dal tuo telefono, senza alcun server in mezzo.",
+    "appStore": "Scarica su App Store",
+    "googlePlay": "Disponibile su Google Play",
+    "comingSoon": "Prossimamente",
+    "demoHint": "Provala senza account: la modalità demo mostra tutta l'app con dati di esempio.",
+    "screenshotOverview": "Panoramica di RevenueWatch con i ricavi totali da abbonamenti e pubblicità",
+    "screenshotChart": "Grafico di RevenueWatch di una metrica nel tempo",
+    "featuresTitle": "Tutto ciò che la tua app guadagna, in un unico posto",
+    "features": [
+      {
+        "title": "Panoramica combinata",
+        "text": "Ricavi da abbonamenti e ricavi pubblicitari sovrapposti in un unico grafico, per giorno, settimana o mese."
+      },
+      {
+        "title": "Metriche RevenueCat",
+        "text": "Ricavi, MRR, clienti nuovi e attivi, abbonamenti attivi, churn e ricavo per utente."
+      },
+      {
+        "title": "Ricavi AdMob",
+        "text": "Guadagni stimati, eCPM, impressioni, tasso di corrispondenza, tasso di visualizzazione e CTR, anche per piattaforma."
+      },
+      {
+        "title": "Transazioni",
+        "text": "I singoli pagamenti RevenueCat in un elenco che funziona anche offline."
+      },
+      {
+        "title": "Grafici ed esportazione CSV",
+        "text": "Leggi i valori esatti con una pressione prolungata e condividi qualsiasi grafico come file CSV."
+      },
+      {
+        "title": "Stima dei ricavi netti",
+        "text": "Stima facoltativa al netto di IVA e commissioni degli store, chiaramente indicata come modello."
+      }
+    ],
+    "privacyTitle": "I tuoi numeri restano sul tuo dispositivo",
+    "privacyLead": "RevenueWatch non ha un backend proprio. I tuoi dati sui ricavi non passano mai dai nostri server.",
+    "privacyItems": [
+      "L'app comunica direttamente con RevenueCat e Google, senza intermediari.",
+      "Accesso in sola lettura: una chiave segreta RevenueCat con permessi di lettura e l'autorizzazione AdMob in sola lettura di Google.",
+      "Chiavi e accessi sono conservati nel portachiavi iOS o nell'Android Keystore, mai nei backup.",
+      "Elimina tutti i dati locali con un solo tocco nelle impostazioni."
+    ],
+    "pricingTitle": "Gratis, oppure una volta per sempre",
+    "freeTitle": "Gratis",
+    "freeText": "Tutte le funzioni, con un piccolo banner pubblicitario.",
+    "premiumTitle": "Premium",
+    "premiumText": "Un acquisto una tantum che rimuove la pubblicità per sempre. Nessun abbonamento.",
+    "faqTitle": "Domande frequenti",
+    "faq": [
+      {
+        "q": "RevenueWatch è un'app ufficiale di RevenueCat o di Google?",
+        "a": "No. RevenueWatch è un'app indipendente di SmartDeer GmbH. Utilizza le interfacce pubbliche di RevenueCat e l'API AdMob."
+      },
+      {
+        "q": "RevenueWatch salva i miei ricavi su un server?",
+        "a": "No. Il tuo dispositivo recupera tutti i dati direttamente e li salva solo lì. RevenueWatch non ha un backend."
+      },
+      {
+        "q": "Mi servono sia RevenueCat sia AdMob?",
+        "a": "No. Basta una sola fonte collegata; la panoramica mostra quindi solo quella fonte."
+      },
+      {
+        "q": "Posso provare l'app senza account?",
+        "a": "Sì. La modalità demo mostra tutte le schermate con dati di esempio chiaramente contrassegnati."
+      },
+      {
+        "q": "Quanto costa Premium?",
+        "a": "Premium è un acquisto una tantum. Lo store mostra il prezzo esatto nella tua valuta."
+      },
+      {
+        "q": "Quali dispositivi sono supportati?",
+        "a": "iPhone e smartphone Android. L'app è disponibile in dodici lingue."
+      }
+    ]
+  },
+  "legal": {
+    "updated": "Ultimo aggiornamento: {date}",
+    "translationNote": "Questa è una traduzione fornita per comodità. Solo la versione tedesca è giuridicamente vincolante:",
+    "translationLink": "Versione tedesca"
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "text": "La pagina che cerchi non esiste o è stata spostata.",
+    "back": "Vai alla pagina iniziale"
+  }
+}

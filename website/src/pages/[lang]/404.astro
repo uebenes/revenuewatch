@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import { href, LANGUAGES } from '../../lib/urls.ts';
+import { t } from '../../i18n/index.ts';
+
+export function getStaticPaths() {
+  return LANGUAGES.map((l) => ({ params: { lang: l.dir } }));
+}
+const dir = Astro.params.lang!;
+const m = t(dir);
+---
+<Base dir={dir} page={null} title={m.meta.notFoundTitle} description={m.notFound.text}>
+  <section class="wrap narrow not-found">
+    <p class="code" aria-hidden="true">404</p>
+    <h1>{m.notFound.title}</h1>
+    <p>{m.notFound.text}</p>
+    <p><a class="button" href={href('home', dir, dir, import.meta.env.DEV)}>{m.notFound.back}</a></p>
+  </section>
+</Base>

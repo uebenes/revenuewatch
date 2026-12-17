@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "homeTitle": "RevenueWatch – RevenueCat ve AdMob gelirleri tek uygulamada",
+    "homeDescription": "RevenueCat abonelik gelirlerinizi ve AdMob reklam gelirlerinizi iPhone ve Android'de birlikte görün. Salt okunur, arka uç yok: verileriniz cihazınızda kalır.",
+    "notFoundTitle": "Sayfa bulunamadı – RevenueWatch",
+    "ogImageAlt": "RevenueCat ve AdMob gelirlerini birlikte gösteren RevenueWatch uygulaması"
+  },
+  "nav": {
+    "skip": "İçeriğe geç",
+    "home": "RevenueWatch ana sayfası",
+    "language": "Dil",
+    "features": "Özellikler",
+    "privacy": "Gizlilik",
+    "faq": "SSS"
+  },
+  "footer": {
+    "imprint": "Künye",
+    "privacy": "Gizlilik politikası",
+    "terms": "Kullanım koşulları",
+    "publisher": "RevenueWatch, SmartDeer GmbH'nin bir uygulamasıdır.",
+    "trademarks": "RevenueCat, AdMob, Google Play ve App Store ilgili sahiplerinin ticari markalarıdır. RevenueWatch'un onlarla bir bağlantısı yoktur."
+  },
+  "home": {
+    "eyebrow": "Uygulama geliştiricileri için",
+    "title": "Uygulama gelirleriniz tek bakışta",
+    "lead": "RevenueWatch, RevenueCat abonelik gelirlerinizi ve AdMob reklam gelirlerinizi tek bir uygulamada bir araya getirir – salt okunur, doğrudan telefonunuzdan, arada hiçbir sunucu olmadan.",
+    "appStore": "App Store'dan indirin",
+    "googlePlay": "Google Play'den alın",
+    "comingSoon": "Yakında",
+    "demoHint": "Hesap olmadan deneyin: demo modu uygulamanın tamamını örnek verilerle gösterir.",
+    "screenshotOverview": "Abonelik ve reklamlardan elde edilen toplam geliri gösteren RevenueWatch genel bakışı",
+    "screenshotChart": "Bir metriğin zaman içindeki RevenueWatch grafiği",
+    "featuresTitle": "Uygulamanızın kazandığı her şey tek yerde",
+    "features": [
+      {
+        "title": "Birleşik genel bakış",
+        "text": "Abonelik gelirleri ve reklam gelirleri tek bir grafikte üst üste – günlük, haftalık veya aylık."
+      },
+      {
+        "title": "RevenueCat metrikleri",
+        "text": "Gelir, MRR, yeni ve aktif müşteriler, aktif abonelikler, kayıp oranı ve kullanıcı başına gelir."
+      },
+      {
+        "title": "AdMob gelirleri",
+        "text": "Tahmini kazanç, eCPM, gösterimler, eşleşme oranı, gösterim oranı ve TO (CTR) – platform bazında da."
+      },
+      {
+        "title": "İşlemler",
+        "text": "Tek tek RevenueCat ödemeleri, çevrimdışı da çalışan bir listede."
+      },
+      {
+        "title": "Grafikler ve CSV dışa aktarma",
+        "text": "Uzun basarak tam değerleri okuyun ve her grafiği CSV dosyası olarak paylaşın."
+      },
+      {
+        "title": "Net gelir tahmini",
+        "text": "KDV ve mağaza komisyonları sonrası isteğe bağlı tahmin, açıkça model olarak işaretlenir."
+      }
+    ],
+    "privacyTitle": "Rakamlarınız cihazınızda kalır",
+    "privacyLead": "RevenueWatch'un kendi arka ucu yoktur. Gelir verileriniz asla sunucularımızdan geçmez.",
+    "privacyItems": [
+      "Uygulama doğrudan RevenueCat ve Google ile iletişim kurar – arada kimse yok.",
+      "Salt okunur erişim: okuma yetkili bir RevenueCat gizli anahtarı ve Google'ın AdMob salt okunur izni.",
+      "Anahtarlar ve oturumlar iOS Anahtar Zinciri'nde veya Android Keystore'da saklanır, asla yedeklerde değil.",
+      "Tüm yerel verileri ayarlardan tek dokunuşla silin."
+    ],
+    "pricingTitle": "Ücretsiz veya tek seferde sonsuza dek",
+    "freeTitle": "Ücretsiz",
+    "freeText": "Tüm özellikler, küçük bir reklam bandıyla.",
+    "premiumTitle": "Premium",
+    "premiumText": "Reklamları kalıcı olarak kaldıran tek seferlik satın alma. Abonelik yok.",
+    "faqTitle": "Sık sorulan sorular",
+    "faq": [
+      {
+        "q": "RevenueWatch, RevenueCat'in veya Google'ın resmî bir uygulaması mı?",
+        "a": "Hayır. RevenueWatch, SmartDeer GmbH'nin bağımsız bir uygulamasıdır. RevenueCat'in herkese açık arayüzlerini ve AdMob API'sini kullanır."
+      },
+      {
+        "q": "RevenueWatch gelirlerimi bir sunucuda saklıyor mu?",
+        "a": "Hayır. Tüm verileri cihazınız doğrudan alır ve yalnızca orada saklar. RevenueWatch'un arka ucu yoktur."
+      },
+      {
+        "q": "Hem RevenueCat hem AdMob gerekli mi?",
+        "a": "Hayır. Bağlı tek bir kaynak yeterlidir; genel bakış o zaman yalnızca bu kaynağı gösterir."
+      },
+      {
+        "q": "Uygulamayı hesap olmadan deneyebilir miyim?",
+        "a": "Evet. Demo modu tüm ekranları açıkça işaretlenmiş örnek verilerle gösterir."
+      },
+      {
+        "q": "Premium ne kadar?",
+        "a": "Premium tek seferlik bir satın almadır. Mağaza tam fiyatı kendi para biriminizde gösterir."
+      },
+      {
+        "q": "Hangi cihazlar destekleniyor?",
+        "a": "iPhone ve Android akıllı telefonlar. Uygulama on iki dilde kullanılabilir."
+      }
+    ]
+  },
+  "legal": {
+    "updated": "Son güncelleme: {date}",
+    "translationNote": "Bu, kolaylık sağlamak için hazırlanmış bir çeviridir. Yalnızca Almanca sürüm hukuken bağlayıcıdır:",
+    "translationLink": "Almanca sürüm"
+  },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "text": "Aradığınız sayfa mevcut değil veya taşınmış.",
+    "back": "Ana sayfaya git"
+  }
+}

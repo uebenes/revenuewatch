@@ -1,0 +1,23 @@
+---
+import icon from '../assets/icon.svg';
+import LanguagePicker from './LanguagePicker.astro';
+import { href, type Page } from '../lib/urls.ts';
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  dir: string;
+  page: Page | null;
+}
+const { dir, page } = Astro.props;
+const m = t(dir);
+const dev = import.meta.env.DEV;
+---
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href={href('home', dir, dir, dev)} aria-label={m.nav.home}>
+      <img src={icon.src} width="36" height="36" alt="" />
+      <span>RevenueWatch</span>
+    </a>
+    <LanguagePicker dir={dir} page={page} />
+  </div>
+</header>

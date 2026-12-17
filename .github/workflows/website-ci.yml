@@ -1,0 +1,29 @@
+name: Website CI
+
+on:
+  push:
+    paths: ["website/**", ".github/workflows/website-ci.yml"]
+  pull_request:
+    paths: ["website/**", ".github/workflows/website-ci.yml"]
+
+defaults:
+  run:
+    working-directory: website
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # .nvmrc enthält "22"; check-latest holt die neueste 22.x statt einer
+          # älteren vorinstallierten (Astro 7 verlangt mindestens 22.23.4).
+          node-version-file: website/.nvmrc
+          check-latest: true
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: node --version
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

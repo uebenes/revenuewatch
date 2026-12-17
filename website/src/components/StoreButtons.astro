@@ -1,0 +1,31 @@
+---
+import { site } from '../site.config.ts';
+import { t } from '../i18n/index.ts';
+
+interface Props {
+  dir: string;
+}
+const { dir } = Astro.props;
+const m = t(dir);
+const stores = [
+  { id: 'app-store', label: m.home.appStore, url: site.stores.appStore, icon: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h8V5H8zm3 14.5a1 1 0 1 0 2 0 1 1 0 0 0-2 0z' },
+  { id: 'google-play', label: m.home.googlePlay, url: site.stores.googlePlay, icon: 'M6 3.6v16.8a1 1 0 0 0 1.5.86l14-8.4a1 1 0 0 0 0-1.72l-14-8.4A1 1 0 0 0 6 3.6z' },
+];
+---
+<ul class="stores">
+  {stores.map((s) => (
+    <li>
+      {s.url ? (
+        <a class="store" href={s.url} rel="noopener" data-store={s.id}>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d={s.icon} /></svg>
+          <span>{s.label}</span>
+        </a>
+      ) : (
+        <span class="store store-soon" data-store={s.id}>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d={s.icon} /></svg>
+          <span>{s.label}<small>{m.home.comingSoon}</small></span>
+        </span>
+      )}
+    </li>
+  ))}
+</ul>

@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "homeTitle": "RevenueWatch – RevenueCat- en AdMob-inkomsten in één app",
+    "homeDescription": "Bekijk je abonnementsinkomsten uit RevenueCat en advertentie-inkomsten uit AdMob samen op iPhone en Android. Alleen-lezen, zonder backend: je gegevens blijven op je apparaat.",
+    "notFoundTitle": "Pagina niet gevonden – RevenueWatch",
+    "ogImageAlt": "RevenueWatch-app met de gecombineerde inkomsten uit RevenueCat en AdMob"
+  },
+  "nav": {
+    "skip": "Naar de inhoud",
+    "home": "Startpagina van RevenueWatch",
+    "language": "Taal",
+    "features": "Functies",
+    "privacy": "Privacy",
+    "faq": "Veelgestelde vragen"
+  },
+  "footer": {
+    "imprint": "Colofon",
+    "privacy": "Privacyverklaring",
+    "terms": "Gebruiksvoorwaarden",
+    "publisher": "RevenueWatch is een app van SmartDeer GmbH.",
+    "trademarks": "RevenueCat, AdMob, Google Play en App Store zijn merken van hun respectieve eigenaren. RevenueWatch is niet aan hen gelieerd."
+  },
+  "home": {
+    "eyebrow": "Voor app-ontwikkelaars",
+    "title": "Je app-inkomsten in één oogopslag",
+    "lead": "RevenueWatch brengt je abonnementsinkomsten uit RevenueCat en je advertentie-inkomsten uit AdMob samen in één app – alleen-lezen, rechtstreeks vanaf je telefoon, zonder server ertussen.",
+    "appStore": "Download in de App Store",
+    "googlePlay": "Ontdek het op Google Play",
+    "comingSoon": "Binnenkort beschikbaar",
+    "demoHint": "Probeer het zonder account: de demomodus toont de hele app met voorbeeldgegevens.",
+    "screenshotOverview": "RevenueWatch-overzicht met de totale inkomsten uit abonnementen en advertenties",
+    "screenshotChart": "RevenueWatch-grafiek van één statistiek in de tijd",
+    "featuresTitle": "Alles wat je app oplevert, op één plek",
+    "features": [
+      {
+        "title": "Gecombineerd overzicht",
+        "text": "Abonnementsinkomsten en advertentie-inkomsten gestapeld in één grafiek – per dag, week of maand."
+      },
+      {
+        "title": "RevenueCat-statistieken",
+        "text": "Omzet, MRR, nieuwe en actieve klanten, actieve abonnementen, churn en omzet per gebruiker."
+      },
+      {
+        "title": "AdMob-inkomsten",
+        "text": "Geschatte inkomsten, eCPM, vertoningen, matchpercentage, weergavepercentage en CTR – ook per platform."
+      },
+      {
+        "title": "Transacties",
+        "text": "Afzonderlijke RevenueCat-betalingen in een lijst die ook offline werkt."
+      },
+      {
+        "title": "Grafieken en CSV-export",
+        "text": "Lees exacte waarden af door lang te drukken en deel elke grafiek als CSV-bestand."
+      },
+      {
+        "title": "Netto-inschatting",
+        "text": "Optionele inschatting na btw en storekosten, duidelijk aangeduid als model."
+      }
+    ],
+    "privacyTitle": "Je cijfers blijven op je apparaat",
+    "privacyLead": "RevenueWatch heeft geen eigen backend. Je inkomstengegevens gaan nooit via onze servers.",
+    "privacyItems": [
+      "De app communiceert rechtstreeks met RevenueCat en Google – zonder tussenpersoon.",
+      "Alleen-lezentoegang: een RevenueCat-secret-key met leesrechten en de alleen-lezenmachtiging van Google voor AdMob.",
+      "Sleutels en aanmeldingen worden bewaard in de iOS-sleutelhanger of Android Keystore, nooit in back-ups.",
+      "Verwijder alle lokale gegevens met één tik in de instellingen."
+    ],
+    "pricingTitle": "Gratis, of één keer voor altijd",
+    "freeTitle": "Gratis",
+    "freeText": "Alle functies, met één kleine advertentiebanner.",
+    "premiumTitle": "Premium",
+    "premiumText": "Een eenmalige aankoop die alle advertenties voorgoed verwijdert. Geen abonnement.",
+    "faqTitle": "Veelgestelde vragen",
+    "faq": [
+      {
+        "q": "Is RevenueWatch een officiële app van RevenueCat of Google?",
+        "a": "Nee. RevenueWatch is een onafhankelijke app van SmartDeer GmbH. De app gebruikt de openbare interfaces van RevenueCat en de AdMob API."
+      },
+      {
+        "q": "Slaat RevenueWatch mijn inkomsten op een server op?",
+        "a": "Nee. Je apparaat haalt alle gegevens rechtstreeks op en slaat ze alleen daar op. RevenueWatch heeft geen backend."
+      },
+      {
+        "q": "Heb ik zowel RevenueCat als AdMob nodig?",
+        "a": "Nee. Eén gekoppelde bron is genoeg; het overzicht toont dan alleen die bron."
+      },
+      {
+        "q": "Kan ik de app zonder account proberen?",
+        "a": "Ja. De demomodus toont alle schermen met duidelijk gemarkeerde voorbeeldgegevens."
+      },
+      {
+        "q": "Wat kost Premium?",
+        "a": "Premium is een eenmalige aankoop. De store toont de exacte prijs in je valuta."
+      },
+      {
+        "q": "Welke apparaten worden ondersteund?",
+        "a": "iPhone en Android-smartphones. De app is beschikbaar in twaalf talen."
+      }
+    ]
+  },
+  "legal": {
+    "updated": "Laatst bijgewerkt: {date}",
+    "translationNote": "Dit is een vertaling voor je gemak. Alleen de Duitse versie is juridisch bindend:",
+    "translationLink": "Duitse versie"
+  },
+  "notFound": {
+    "title": "Pagina niet gevonden",
+    "text": "De pagina die je zoekt bestaat niet of is verplaatst.",
+    "back": "Naar de startpagina"
+  }
+}
