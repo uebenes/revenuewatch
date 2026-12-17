@@ -1,2 +1,0 @@
-"""RevenueWatch portable revenue cockpit."""
-
