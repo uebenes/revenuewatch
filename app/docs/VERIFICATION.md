@@ -66,3 +66,34 @@ Folgerungen für design.md Entscheidung 6:
 - Angezeigt wird `display_name`, gesendet die `id`.
 
 Fixture: `test/fixtures/rc_options.dart` (anonymisiert, gekürzt).
+
+## app-store-release
+
+### 1.3 Google-Cloud-Projekt und OAuth-Clients
+
+Stand 2026-12-17: Google-Cloud-Projekt mit AdMob API, Consent-Screen (Scope `admob.readonly`,
+Status „Testing“) und OAuth-Clients nach `app/docs/SETUP.md` angelegt. Die Anmeldung und der
+AdMob-Abruf funktionieren in der App im Android-Emulator (Debug-Build).
+
+Noch nachzutragen, sobald vorhanden: SHA-1 von Play App Signing als weiterer Android-Client
+(vor dem Upload in Play Internal Testing, Task 6.2). Unter iOS ist die Anmeldung erst mit dem
+TestFlight-Build prüfbar (Task 1.1 und 1.4).
+
+### 2.1 Rechtstexte
+
+Stand 2026-12-17: Datenschutzerklärung und Nutzungsbedingungen sind auf der Projekt-Website
+veröffentlicht (`website/src/content/legal/`). `https://revenuewatch.smartdeer.org/privacy/` und
+`/terms/` antworten mit HTTP 200. `PRIVACY_URL` und `TERMS_URL` sind in `app/.secrets/app.json`
+gesetzt. Offen: Die Links in Onboarding und Einstellungen im neu gebauten App-Build antippen.
+
+### 3.1 App-Icons
+
+Stand 2026-12-17: Icons aus `openspec/design/icons/RevenueWatch.svg` mit
+`flutter test tool/icons/generate_icons_test.dart` erzeugt (Logo-Geometrie aus `lib/core/logo.dart`).
+
+- iOS: alle Größen opak, als RGB-PNG **ohne** Alphakanal (App Store Connect lehnt das 1024er-Icon
+  mit Alphakanal ab), Vollfläche ohne vorgerundete Ecken.
+- Android: Adaptive Icon mit Vorder-, Hinter- und Monochrom-Ebene sowie Legacy-PNG.
+
+Offen: Sichtprüfung auf dem Android-Launcher (auch mit Themed Icons) und auf dem iPhone über den
+TestFlight-Build (Task 1.1).

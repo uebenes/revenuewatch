@@ -1,12 +1,12 @@
 # Tasks
 
-Übernommen aus `revenuewatch-flutter-app` (alte Nummer in Klammern). Die meisten Schritte erfordern Zugänge des Inhabers oder einen Mac und werden vom Nutzer ausgeführt.
+Übernommen aus `revenuewatch-flutter-app` (alte Nummer in Klammern). Die meisten Schritte erfordern Zugänge des Inhabers und werden vom Nutzer ausgeführt. Es gibt keinen Mac: iOS-Builds laufen über den macOS-Runner der CI, iOS wird auf einem echten iPhone per TestFlight geprüft statt im Simulator.
 
 ## 1. Konten, Konfiguration und Grundprüfungen
 
-- [ ] 1.1 (1.1) `flutter run` startet die App im iOS-Simulator; Ergebnis in `app/docs/VERIFICATION.md`
+- [ ] 1.1 (1.1) Signierter iOS-Release-Build über den macOS-Runner der CI (Zertifikat und Provisioning-Profil als Secrets) nach TestFlight hochgeladen; App startet auf dem iPhone aus TestFlight; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 1.2 (1.3) Grüner Lauf von `.github/workflows/app-ci.yml` (Analyse, Tests, Debug-Builds Android und iOS) auf einem Branch; Link zum Lauf in `app/docs/VERIFICATION.md`
-- [ ] 1.3 (1.4) Google-Cloud-Projekt mit AdMob API, Consent-Screen (Scope `admob.readonly`), nativen OAuth-Clients iOS/Android (SHA-1 Debug und Release) und Web-Client (`serverClientId`) anlegen; Konfiguration ohne Secrets in `app/docs/SETUP.md` abgeglichen
+- [x] 1.3 (1.4) Google-Cloud-Projekt mit AdMob API, Consent-Screen (Scope `admob.readonly`), nativen OAuth-Clients iOS/Android (SHA-1 Debug und Release) und Web-Client (`serverClientId`) anlegen; Konfiguration ohne Secrets in `app/docs/SETUP.md` abgeglichen
 - [ ] 1.4 (1.6) Stille Google-Erneuerung nach Token-Ablauf auf iOS und Android über mindestens drei Tage nachweisen (google_sign_in v7, `accounts.list`); bei Problemen unter iOS AppAuth-Fallback; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 1.5 (1.7) RevenueWatch-eigenes RevenueCat-Projekt (Produkt `revenuewatch_premium` als Einmalkauf, Entitlement `premium`) und AdMob-App mit Banner-Units für iOS und Android anlegen; Werte als `RC_SDK_KEY_*`/`ADMOB_*` in `app/.secrets/app.json` bzw. `Local.xcconfig`, Release-Build zeigt Kaufseite und Banner
 
@@ -27,7 +27,7 @@
 
 ## 5. Abnahme
 
-- [ ] 5.1 (17.1) Integrationstests im Demo-Modus (alle Bereiche, Kennzahlwechsel, Long-Press, Export, Sprache wechseln) auf Android-Emulator und iOS-Simulator grün (Hinweis: deinstalliert die App)
+- [ ] 5.1 (17.1) Integrationstests im Demo-Modus (alle Bereiche, Kennzahlwechsel, Long-Press, Export, Sprache wechseln) auf dem Android-Emulator grün (Hinweis: deinstalliert die App); unter iOS dieselben Abläufe manuell im TestFlight-Build auf dem iPhone
 - [ ] 5.2 (17.2) Live-Abnahme RevenueCat: Kennzahlen gegen das Dashboard für gleiche Zeiträume, Zahler-Aktualisierung, Vervollständigung der Historie und Einmalkäufe (eigenes Projekt aus 1.5) prüfen; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 5.3 (17.3) Live-Abnahme AdMob: Zeitraum/App gegen die AdMob-Oberfläche bei gleicher Währung und Zeitzone, stille Erneuerung nach Tagen, Widerruf und Neuverbinden, keine Dubletten nach wiederholtem Sync; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 5.4 (17.4) Sicherheitsprüfung: Logs, Exporte, Crash-Ausgaben und Feedback-Mail ohne Keys/Tokens; Backup-Wiederherstellung ohne Secrets; Ergebnis in `app/docs/VERIFICATION.md`

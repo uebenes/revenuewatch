@@ -31,6 +31,6 @@ Die Funktionen der App sind umgesetzt und in den Specs unter `openspec/specs/` b
 ## Risks / Trade-offs
 
 - [Google-Verifizierung verzögert sich oder verlangt Änderungen] → früh beantragen; bis dahin nur Testnutzer im Testing-Status, kein öffentlicher Release (Spec admob-connection).
-- [Kein Mac verfügbar] → iOS-Prüfungen (1.1, 9.x-Teil, 15.2, 17.1 iOS, TestFlight) blockiert; ggf. CI-Mac-Runner für Builds, manuelle Prüfung bleibt nötig.
+- [Kein Mac verfügbar] → kein iOS-Simulator. iOS-Builds und der TestFlight-Upload laufen über den macOS-Runner der CI (Task 1.1); geprüft wird iOS auf einem echten iPhone per TestFlight (1.1, 3.2, 3.3, 5.1 iOS). Fehler sind dort schwerer zu diagnostizieren; Android im Emulator dient als Referenz, iOS-spezifisches Verhalten (ATT, Google-Anmeldung, StoreKit) wird ausdrücklich auf dem Gerät geprüft. Der Privacy Report aus Xcode (4.1) wird aus dem CI-Archiv erzeugt oder entfällt zugunsten des Abgleichs mit den SDK-Privacy-Manifests.
 - [SDK-Datenoffenlegung ändert sich] → Abgleich bei jedem SDK-Update (Spec store-release).
 - [UMP-IDFA-Formular nicht konfiguriert] → kein ATT-Dialog, Tracking-Angabe wäre falsch; Prüfung in 3.2 vor 3.3.

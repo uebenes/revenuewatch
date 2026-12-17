@@ -8,6 +8,7 @@
 //   Legacy-PNG mit gerundeter Kachel
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
@@ -22,6 +23,55 @@ Future<List<int>> _render(int px, void Function(Canvas c, double s) draw) async 
   final img = await rec.endRecording().toImage(px, px);
   final data = await img.toByteData(format: ui.ImageByteFormat.png);
   return data!.buffer.asUint8List();
+}
+
+/// Wie [_render], aber als PNG ohne Alphakanal (Farbtyp 2, RGB). App Store
+/// Connect lehnt App-Icons mit Alphakanal ab, auch wenn alle Pixel deckend sind.
+Future<List<int>> _renderOpaque(int px, void Function(Canvas c, double s) draw) async {
+  final rec = ui.PictureRecorder();
+  final canvas = Canvas(rec);
+  draw(canvas, px.toDouble());
+  final img = await rec.endRecording().toImage(px, px);
+  final rgba = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+  final raw = BytesBuilder();
+  for (var y = 0; y < px; y++) {
+    raw.addByte(0); // Filter: keiner
+    for (var x = 0; x < px; x++) {
+      final i = (y * px + x) * 4;
+      raw.add([rgba[i], rgba[i + 1], rgba[i + 2]]);
+    }
+  }
+  final header = ByteData(13)
+    ..setUint32(0, px)
+    ..setUint32(4, px)
+    ..setUint8(8, 8) // Bittiefe
+    ..setUint8(9, 2); // Farbtyp RGB; Kompression, Filter, Interlace = 0
+  return [
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    ..._pngChunk('IHDR', header.buffer.asUint8List()),
+    ..._pngChunk('IDAT', ZLibCodec(level: 9).encode(raw.takeBytes())),
+    ..._pngChunk('IEND', const []),
+  ];
+}
+
+List<int> _pngChunk(String type, List<int> data) {
+  final body = [...ascii.encode(type), ...data];
+  return [
+    ...(ByteData(4)..setUint32(0, data.length)).buffer.asUint8List(),
+    ...body,
+    ...(ByteData(4)..setUint32(0, _crc32(body))).buffer.asUint8List(),
+  ];
+}
+
+int _crc32(List<int> bytes) {
+  var crc = 0xFFFFFFFF;
+  for (final b in bytes) {
+    crc ^= b;
+    for (var k = 0; k < 8; k++) {
+      crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+    }
+  }
+  return crc ^ 0xFFFFFFFF;
 }
 
 /// Marke so platziert wie im SVG (760er-Ausschnitt einer 1024er-Kachel).
@@ -64,7 +114,7 @@ void main() {
         final size = double.parse((img['size'] as String).split('x').first);
         final scale = int.parse((img['scale'] as String).replaceAll('x', ''));
         final px = (size * scale).round();
-        File('${dir.path}/${img['filename']}').writeAsBytesSync(await _render(px, _iosIcon));
+        File('${dir.path}/${img['filename']}').writeAsBytesSync(await _renderOpaque(px, _iosIcon));
       }
       // Android
       const densities = {'mdpi': 1.0, 'hdpi': 1.5, 'xhdpi': 2.0, 'xxhdpi': 3.0, 'xxxhdpi': 4.0};
