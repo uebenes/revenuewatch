@@ -18,7 +18,7 @@ workflows:
         - revenuewatch_upload # exportiert CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
       vars:
         PACKAGE_NAME: org.smartdeer.revenuewatch
-      flutter: stable
+      flutter: 3.47.8
       java: 21
     scripts:
       - name: Release-Konfiguration prüfen und schreiben
@@ -68,7 +68,7 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: org.smartdeer.revenuewatch
-      flutter: stable
+      flutter: 3.47.8
       xcode: latest
       cocoapods: default
     scripts:

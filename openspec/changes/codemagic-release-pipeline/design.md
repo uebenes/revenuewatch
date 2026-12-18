@@ -25,7 +25,7 @@ Siehe proposal.md – Why. Ausgangslage im Repo:
 ## Decisions
 
 ### `codemagic.yaml` in der Repo-Wurzel, Workflows mit `working_directory: app`
-Codemagic erwartet die Datei in der Wurzel. Zwei Workflows `ios-release` und `android-release` statt eines gemeinsamen, damit sie einzeln startbar sind und parallel laufen. Beide laufen auf `mac_mini_m2`: Linux-Instanzen (`linux_x2`) gibt es laut Codemagic-Dokumentation nur mit aktiviertem Billing, das Gratis-Kontingent (250 macOS-M2-Minuten pro Monat) deckt dagegen beide Plattformen ab. Wechsel auf Linux später durch Ändern von `instance_type`. Keine `triggering`-Sektion.
+Codemagic erwartet die Datei in der Wurzel. Zwei Workflows `ios-release` und `android-release` statt eines gemeinsamen, damit sie einzeln startbar sind und parallel laufen. Beide laufen auf `mac_mini_m2`: Linux-Instanzen (`linux_x2`) gibt es laut Codemagic-Dokumentation nur mit aktiviertem Billing, das Gratis-Kontingent (250 macOS-M2-Minuten pro Monat) deckt dagegen beide Plattformen ab. Wechsel auf Linux später durch Ändern von `instance_type`. Keine `triggering`-Sektion. Flutter ist in beiden Workflows fest auf die lokal genutzte Version (`3.47.8`) gesetzt statt `stable`: der erste echte Android-Lauf scheiterte, weil das neuere `stable` auf Codemagic AGP ≥ 9.1.1 verlangte; eine feste Version hält Release-Builds gleich mit dem lokal getesteten Stand.
 *Alternative:* Workflow-Editor in der Codemagic-Oberfläche – verworfen, weil nicht versioniert und für das Unterverzeichnis `app/` unhandlich.
 
 ### Start per Codemagic-REST-API aus `./do release`
