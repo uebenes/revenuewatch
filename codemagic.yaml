@@ -61,7 +61,7 @@ workflows:
     max_build_duration: 90
     working_directory: app
     integrations:
-      app_store_connect: revenuewatch_asc # App-Store-Connect-API-Key (Rolle App Manager)
+      app_store_connect: "SmartDeer GmbH" # Name des App-Store-Connect-API-Keys in Codemagic (Developer Portal)
     environment:
       groups:
         - revenuewatch_release # APP_CONFIG_JSON

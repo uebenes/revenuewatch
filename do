@@ -269,7 +269,10 @@ cm_api() {
 json_field() {
   python3 -c '
 import json, sys
-v = json.load(sys.stdin)
+try:
+    v = json.load(sys.stdin)
+except ValueError:
+    v = None  # leere/ungültige Antwort → leerer Wert
 for k in sys.argv[1].split("."):
     v = v.get(k) if isinstance(v, dict) else None
 print("" if v is None else v)
@@ -300,8 +303,8 @@ cmd_release() {
   done
 
   info "Verfolge Status (alle ${CM_POLL_SECONDS}s; Strg+C beendet nur die Anzeige, nicht die Builds)"
-  local n=${#ids[@]} i status errors last=() result=() done_count=0
-  for ((i = 0; i < n; i++)); do last[i]=""; result[i]=""; done
+  local n=${#ids[@]} i status errors last=() result=() reason=() done_count=0
+  for ((i = 0; i < n; i++)); do last[i]=""; result[i]=""; reason[i]=""; done
   errors=0
   while (( done_count < n )); do
     for ((i = 0; i < n; i++)); do
@@ -310,15 +313,21 @@ cmd_release() {
         (( ++errors <= 10 )) || fail "Status von Codemagic wiederholt nicht abrufbar: $resp"
         continue
       fi
-      errors=0
       status="$(printf '%s' "$resp" | json_field data.status)"
+      if [[ -z "$status" ]]; then
+        (( ++errors <= 10 )) || fail "Codemagic liefert wiederholt keinen Status für ${workflows[i]}"
+        continue
+      fi
+      errors=0
       if [[ "$status" != "${last[i]}" ]]; then
         printf '  %s  %-16s %s\n' "$(date +%H:%M:%S)" "${workflows[i]}" "$status"
         last[i]="$status"
       fi
       case "$status" in
         finished) result[i]=ok; done_count=$((done_count + 1)) ;;
-        failed|canceled|timeout|skipped) result[i]="$status"; done_count=$((done_count + 1)) ;;
+        failed|canceled|timeout|skipped)
+          result[i]="$status"; done_count=$((done_count + 1))
+          reason[i]="$(printf '%s' "$resp" | json_field data.failure_message)" ;;
       esac
     done
     (( done_count < n )) && sleep "$CM_POLL_SECONDS"
@@ -331,6 +340,7 @@ cmd_release() {
       printf '  \033[1;32m✔\033[0m %s erfolgreich  %s\n' "${workflows[i]}" "$link"
     else
       printf '  \033[1;31m✖\033[0m %s: %s  %s\n' "${workflows[i]}" "${result[i]}" "$link"; failed=1
+      [[ -z "${reason[i]}" ]] || printf '    %s\n' "${reason[i]}"
     fi
   done
   (( failed == 0 )) || fail "Mindestens ein Release-Build war nicht erfolgreich"

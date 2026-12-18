@@ -139,7 +139,7 @@ GitHub-Actions-CI bleibt für Analyse, Tests und Debug-Builds zuständig.
 | `android-release`, `ios-release` | Workflows (aus `codemagic.yaml`) | werden von `./do release` gestartet |
 | `revenuewatch_release` | Variablengruppe der App (alle Werte „Secure“) | `APP_CONFIG_JSON`, `GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS` |
 | `revenuewatch_upload` | Code signing identity → Android keystore (Reference name) | Upload-Keystore mit Passwörtern und Alias |
-| `revenuewatch_asc` | Team-Integration → App Store Connect (Developer Portal) | App-Store-Connect-API-Key |
+| `SmartDeer GmbH` | Team-Integration → App Store Connect (Developer Portal) | App-Store-Connect-API-Key |
 | `app_store` / `org.smartdeer.revenuewatch` | Code signing identities → iOS-Zertifikat und -Profil | Apple-Distribution-Zertifikat, App-Store-Profil |
 
 Lokal dazu `app/.secrets/codemagic.env` mit `CM_API_TOKEN` und `CM_APP_ID` (Schritt 8).
@@ -175,10 +175,10 @@ Lokal dazu `app/.secrets/codemagic.env` mit `CM_API_TOKEN` und `CM_APP_ID` (Schr
      Team-Schlüssel erzeugen, Rolle **App Manager**. Issuer-ID und Key-ID notieren, die `.p8`-Datei
      herunterladen (geht nur einmal).
    - Codemagic → Team settings → Integrations → Developer Portal → Key hinzufügen; als Namen
-     **`revenuewatch_asc`** vergeben, Issuer-ID, Key-ID und `.p8` eintragen.
+     **`SmartDeer GmbH`** vergeben, Issuer-ID, Key-ID und `.p8` eintragen.
 5. **iOS-Zertifikat und -Profil** (ohne Mac, über den API-Key):
    - Codemagic → Team settings → codemagic.yaml settings → Code signing identities →
-     iOS certificates → Zertifikat vom Typ **Apple Distribution** über den Key `revenuewatch_asc`
+     iOS certificates → Zertifikat vom Typ **Apple Distribution** über den Key `SmartDeer GmbH`
      erzeugen lassen. Codemagic bewahrt den privaten Schlüssel auf; er lässt sich dort als `.p12`
      herunterladen – zusätzlich im Passwortmanager sichern.
    - Im Apple-Developer-Portal (Browser) unter „Profiles“ ein **App Store**-Profil für die Bundle-ID
