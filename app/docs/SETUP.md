@@ -277,6 +277,9 @@ Gerüst (Werte durch die echten ersetzen; Datei nur in Codemagic, nie im Repo):
   in Codemagic prüfen (Schritt 5); Details in `/tmp/xcodebuild_logs/*.log` (Artefakt).
 - **Kein Upload-Schlüssel in CI:** Code-Signing-Identität `revenuewatch_upload` fehlt oder ist
   anders benannt (Schritt 6).
+- **„ohne Artefakte“:** Der Build lief durch, Codemagic fand aber keine Dateien unter den
+  `artifacts`-Pfaden und hat deshalb nichts hochgeladen. Pfade in `codemagic.yaml` prüfen
+  (absolut über `$CM_BUILD_DIR`, siehe Log-Schritt „Publishing“).
 
 ## Google Cloud für die AdMob-Verbindung
 

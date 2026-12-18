@@ -47,9 +47,9 @@ workflows:
             --build-number="$BUILD_NUMBER" \
             --dart-define-from-file=.secrets/app.json
     artifacts:
-      # Pfade relativ zum Clone-Verzeichnis (nicht zu working_directory).
-      - app/build/app/outputs/bundle/release/*.aab
-      - app/build/app/outputs/mapping/release/mapping.txt
+      # Absolute Pfade: relative Muster gelten ab working_directory, nicht ab dem Clone.
+      - $CM_BUILD_DIR/app/build/app/outputs/bundle/release/*.aab
+      - $CM_BUILD_DIR/app/build/app/outputs/mapping/release/mapping.txt
     publishing:
       google_play:
         credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
@@ -101,8 +101,8 @@ workflows:
             --dart-define-from-file=.secrets/app.json \
             --export-options-plist="$HOME/export_options.plist"
     artifacts:
-      - app/build/ios/ipa/*.ipa
-      - app/build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
+      - $CM_BUILD_DIR/app/build/ios/ipa/*.ipa
+      - $CM_BUILD_DIR/app/build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
       - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
       - /tmp/xcodebuild_logs/*.log
     publishing:

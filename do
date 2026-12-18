@@ -324,7 +324,15 @@ cmd_release() {
         last[i]="$status"
       fi
       case "$status" in
-        finished) result[i]=ok; done_count=$((done_count + 1)) ;;
+        finished)
+          done_count=$((done_count + 1))
+          # Ohne Artefakte überspringt Codemagic das Hochladen still – dann kein Erfolg melden.
+          if [[ "$(printf '%s' "$resp" | json_field data.artifacts | tr -d '[] ')" ]]; then
+            result[i]=ok
+          else
+            result[i]="ohne Artefakte"
+            reason[i]="Build fertig, aber keine Artefakte gefunden – nichts hochgeladen (artifacts-Pfade in codemagic.yaml prüfen)"
+          fi ;;
         failed|canceled|timeout|skipped)
           result[i]="$status"; done_count=$((done_count + 1))
           reason[i]="$(printf '%s' "$resp" | json_field data.failure_message)" ;;
