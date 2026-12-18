@@ -112,9 +112,9 @@ Ohne `app/.secrets/upload.properties` signiert Gradle Release-Builds mit dem Deb
    (siehe „Release über Codemagic“).
 5. In der Play Console App anlegen, Play App Signing aktivieren (Standard) und das AAB in
    „Interner Test“ hochladen.
-6. Danach unter „Testen und veröffentlichen → App-Integrität → App-Signatur“ den **SHA-1 des
-   App-Signaturschlüssels** (und des Upload-Schlüssels) als weitere Android-OAuth-Clients
-   eintragen (siehe unten, Punkt 4). Sonst schlägt die Google-Anmeldung in der Play-Version fehl.
+6. Danach für die Play-Version einen weiteren Android-OAuth-Client anlegen – sonst schlägt die
+   Google-Anmeldung in der App aus Play fehl (Ablauf siehe „Google Cloud für die AdMob-Verbindung“,
+   Punkt 4, „Play-Version“).
 
 ## Release über Codemagic
 
@@ -156,10 +156,9 @@ Lokal dazu `app/.secrets/codemagic.env` mit `CM_API_TOKEN` und `CM_APP_ID` (Schr
    - Play Console → App → „Testen und veröffentlichen → Interner Test“ → neuen Release erstellen,
      Play App Signing aktiv lassen (Standard), AAB hochladen, Release **einführen** (nicht als
      Entwurf liegen lassen).
-   - „App-Integrität → App-Signatur“: den **SHA-1 des App-Signaturschlüssels** (und des
-     Upload-Schlüssels) als weitere Android-OAuth-Clients in Google Cloud eintragen (siehe
-     „Google Cloud für die AdMob-Verbindung“, Punkt 4). Sonst schlägt die Google-Anmeldung in der
-     Play-Version fehl.
+   - Für die Play-Version einen weiteren Android-OAuth-Client mit dem SHA-1 des
+     App-Signaturschlüssels anlegen (siehe „Google Cloud für die AdMob-Verbindung“, Punkt 4,
+     „Play-Version“). Sonst schlägt die Google-Anmeldung in der App aus Play fehl.
    - Ab jetzt übernimmt die Pipeline (Build-Nummer ab 2).
 3. **Play-Service-Konto** für den Upload:
    - Google Cloud (dasselbe Projekt wie die AdMob-Verbindung): „Google Play Android Developer API“
@@ -294,9 +293,22 @@ Kampagnendaten).
    - **Android:** Paketname `org.smartdeer.revenuewatch`, SHA-1 der Signatur.
      Debug-Keystore dieses Rechners:
      `8C:F1:23:FA:0F:E3:29:84:2E:92:38:75:98:43:F5:03:BA:52:4C:99`
-     (Release-Builds sind derzeit ebenfalls mit dem Debug-Schlüssel signiert. Sobald ein eigener
-     Release-Schlüssel bzw. Play App Signing genutzt wird, dessen SHA-1 als weiteren Android-Client
-     eintragen.)
+     (gilt auch für `./do install`/`./do build` ohne `upload.properties`).
+   - **Play-Version:** Google prüft bei der Anmeldung Paketname **und** SHA-1 des Zertifikats, mit
+     dem die installierte App signiert ist. Mit Play App Signing signiert Google die ausgelieferte
+     App neu mit dem **App-Signaturschlüssel** – dessen SHA-1 kennt Google Cloud nicht automatisch.
+     1. Play Console → App → im linken Menü **„Mit Google Play geschützt“** (ersetzt die frühere
+        Seite „App-Integrität“) → Bereich **„Google Play Store-Schutz“** aufklappen →
+        **„Play App Signing verwalten“** → Abschnitt **„App-Signaturschlüssel“**:
+        SHA-1-Fingerabdruck kopieren.
+     2. Hier einen weiteren Client vom Typ **Android** anlegen (z. B. „RevenueWatch Android
+        (Play)“), Paketname `org.smartdeer.revenuewatch`, diesen SHA-1.
+     3. Optional ebenso für das **Zertifikat des Upload-Schlüssels** (je Client nur ein SHA-1) –
+        nur nötig, um ein lokal gebautes, mit dem Upload-Schlüssel signiertes Bundle direkt auf
+        einem Gerät zu testen.
+     Die Android-Client-IDs werden nirgends eingetragen (Google ordnet sie über Paketname und
+     SHA-1 zu); `GOOGLE_SERVER_CLIENT_ID` bleibt der Web-Client. Fehlt der Client, meldet die
+     Anmeldung in der Play-Version `DEVELOPER_ERROR` (Code 10).
    - **Webanwendung:** ohne Weiterleitungs-URIs. Die Client-ID als `GOOGLE_SERVER_CLIENT_ID` in
      `app/.secrets/app.json` eintragen (google_sign_in 7 verlangt sie unter Android als
      `serverClientId`; ein Client-Secret wird **nicht** verwendet).

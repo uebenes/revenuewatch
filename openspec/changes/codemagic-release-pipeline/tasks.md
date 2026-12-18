@@ -21,8 +21,8 @@ Schritte mit „(Nutzer)“ erfordern Zugänge des Inhabers (Apple, Google Play,
 
 ## 4. Einrichtung bei Apple, Google und Codemagic (Nutzer)
 
-- [ ] 4.1 (Nutzer) Upload-Keystore nach `SETUP.md` erzeugen und gesichert ablegen, `app/.secrets/upload.properties` anlegen; prüfen: `./do bundle` erzeugt ein signiertes AAB (Build-Nummer 1)
-- [ ] 4.2 (Nutzer) Dieses AAB manuell in Play „Interner Test“ hochladen, Play App Signing aktiv; SHA-1 des App-Signaturschlüssels als Android-OAuth-Client in Google Cloud eintragen; prüfen: Release im Track „Interner Test“ sichtbar
+- [x] 4.1 (Nutzer) Upload-Keystore nach `SETUP.md` erzeugen und gesichert ablegen, `app/.secrets/upload.properties` anlegen; prüfen: `./do bundle` erzeugt ein signiertes AAB (Build-Nummer 1)
+- [x] 4.2 (Nutzer) Dieses AAB manuell in Play „Interner Test“ hochladen, Play App Signing aktiv; SHA-1 des App-Signaturschlüssels als Android-OAuth-Client in Google Cloud eintragen; prüfen: Release im Track „Interner Test“ sichtbar
 - [ ] 4.3 (Nutzer) Play-Service-Konto mit Release-Rechten für die App anlegen; App-Store-Connect-API-Key (App Manager) als Codemagic-Integration; Distributionszertifikat in Codemagic; Keystore als Code-Signing-Identität; Variablengruppe `revenuewatch_release`; `app/.secrets/codemagic.env` lokal; prüfen: alle in `codemagic.yaml` referenzierten Namen in Codemagic vorhanden
 
 ## 5. Erste Läufe und Abnahme
