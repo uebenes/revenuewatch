@@ -20,11 +20,15 @@ Beim Öffnen eines Bereichs MUST die App zuerst die gecachten Daten anzeigen und
 - **THEN** stellt die App keine neue Anfrage an AdMob
 
 ### Requirement: Nur benötigte Daten laden
-Die App MUST nur die Daten des aktiven Bereichs und der gewählten Kennzahl abrufen. Inaktive Bereiche und nicht gewählte Kennzahlen MUST NOT vorsorglich geladen werden. Ausgenommen ist der geplante Hintergrund-Sync.
+Die App MUST nur die Daten der aktiven Ansicht abrufen: für die Übersicht die Tagesreihe des Bruttoumsatzes über den Zeitraum der Zeitraumkarten, den laufenden Tag und die AdMob-Tageswerte; für die RevenueCat-Übersicht die Reihen der Kennzahlkarten; für eine Detailseite die gewählte Kennzahl mit Zeitraum, Auflösung und Filtern samt Vorperiode. Andere Ansichten MUST NOT vorsorglich geladen werden; ausgenommen ist der geplante Hintergrund-Sync.
 
 #### Scenario: Kennzahl wechseln
-- **WHEN** der Nutzer in RevenueCat von Bruttoumsatz zu MRR wechselt
-- **THEN** wird nur die MRR-Datenquelle abgerufen, und die unveränderte Zusammenfassung wird nicht erneut geladen
+- **WHEN** der Nutzer von der Detailseite Umsatz zur Detailseite MRR wechselt
+- **THEN** werden nur die MRR-Reihe für Zeitraum und Vorperiode abgerufen, und die Kennzahlkarten werden nicht erneut geladen
+
+#### Scenario: Übersicht öffnen
+- **WHEN** der Nutzer die Übersicht öffnet
+- **THEN** ruft die App keine Reihen für Churn-Rate, Umsatz pro Nutzer oder gefilterte Detailseiten ab
 
 ### Requirement: Manuelle Aktualisierung
 Jeder Datenbereich MUST eine manuelle Aktualisierung per Pull-to-Refresh anbieten, die die Frische-Grenze ignoriert, Rate-Limits aber weiterhin einhält.

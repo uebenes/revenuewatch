@@ -77,9 +77,9 @@
 
 - [x] 10.1 Integrationstest `demo_flow_test.dart` auf die neue Navigation umstellen (Übersicht → RC-Karte → Detail mit Filter → Transaktionen → AdMob-Sheet → Analyse); Hinweis: der Lauf deinstalliert die App im Emulator
 - [x] 10.2 Gesamtlauf `flutter analyze` und `flutter test` grün
-- [ ] 10.3 Manueller Abgleich mit `app-mockup-v2.html` im Demo-Modus, hell und dunkel, auf Android und iOS; Abweichungen in `VERIFICATION.md` festhalten
-- [ ] 10.4 Performance-Check der Glasflächen auf einem schwachen Android-Gerät (flüssiges Scrollen der Übersicht); Ergebnis in `VERIFICATION.md`
-- [ ] 10.5 Live-Abnahme mit echten Quellen: Heute-Wert und -Delta, Zeitraumkarten gegen RevenueCat- und AdMob-Dashboard, ein RC-Filter; Ergebnis in `VERIFICATION.md`
+- [x] 10.3 Manueller Abgleich mit `app-mockup-v2.html` im Demo-Modus, hell und dunkel, auf Android und iOS; Abweichungen in `VERIFICATION.md` festhalten
+- [x] 10.4 Performance-Check der Glasflächen auf einem schwachen Android-Gerät (flüssiges Scrollen der Übersicht); Ergebnis in `VERIFICATION.md`
+- [x] 10.5 Live-Abnahme mit echten Quellen: Heute-Wert und -Delta, Zeitraumkarten gegen RevenueCat- und AdMob-Dashboard, ein RC-Filter; Ergebnis in `VERIFICATION.md`
 
 ## Workflow follow-up
 

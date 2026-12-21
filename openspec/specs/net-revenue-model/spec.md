@@ -26,11 +26,15 @@ Das Netto-Modell MUST berechnet werden als: netto = brutto / (1 + USt / 100) × 
 - **THEN** ist das Netto-Modell 85,00 EUR
 
 ### Requirement: Einheitliche Anwendung
-Das Netto-Modell MUST einheitlich auf die RevenueCat-Kachel Netto, die Netto-Kurve, den Abo-Anteil der Gesamtsicht in Netto-Ansicht, CSV-Exporte und Transaktionsdetails angewendet werden. Eine Änderung MUST sofort in allen diesen Ansichten wirken, ohne erneuten Anbieterabruf.
+Das Netto-Modell MUST einheitlich auf die Detailseite Umsatz mit Basis Netto (Kopfwert, Kurve, Statistik, Vorperiode), CSV-Exporte und Transaktionsdetails angewendet werden. Eine Änderung MUST sofort in allen diesen Ansichten wirken, ohne erneuten Anbieterabruf. Übersicht und Kennzahlkarten zeigen immer Bruttowerte.
 
 #### Scenario: Änderung wirkt überall
 - **WHEN** der Nutzer die Store-Gebühr von 15 auf 30 ändert
-- **THEN** zeigen Netto-Kachel, Netto-Kurve, Gesamtsicht (Netto) und Transaktionsdetails sofort die neu berechneten Werte
+- **THEN** zeigen die Detailseite Umsatz (Netto) und die Transaktionsdetails sofort die neu berechneten Werte
+
+#### Scenario: Übersicht bleibt brutto
+- **WHEN** der Nutzer das Netto-Modell ändert
+- **THEN** bleiben Übersicht und Kennzahlkarten unverändert
 
 ### Requirement: Originalwerte unverändert
 Bruttoumsatz, Original-Steuer, Original-Provision, Provider-Proceeds und AdMob-Einnahmen MUST durch das Netto-Modell unverändert bleiben.
@@ -43,5 +47,5 @@ Bruttoumsatz, Original-Steuer, Original-Provision, Provider-Proceeds und AdMob-E
 Netto-Werte MUST überall als „Netto-Modell“ bzw. Schätzung gekennzeichnet sein und die verwendeten Prozentsätze erreichbar machen. Die App MUST darauf hinweisen, dass dies keine Auszahlung und keine Steuerberatung ist.
 
 #### Scenario: Netto-Kachel
-- **WHEN** der Nutzer die Netto-Kachel ansieht
-- **THEN** ist sie als Modell gekennzeichnet und nennt die verwendeten Prozentsätze
+- **WHEN** der Nutzer auf der Detailseite Umsatz mit Basis Netto den Kopfwert ansieht
+- **THEN** ist der Kopfwert als „Netto (Modell)“ gekennzeichnet und nennt die verwendeten Prozentsätze

@@ -32,11 +32,11 @@ Die Werbe-Einwilligung (UMP, ggf. ATT) MUST für Free-Nutzer erst nach dem Verbi
 - **THEN** erscheint der UMP-Dialog nach dem Onboarding und vor der ersten Banneranzeige
 
 ### Requirement: Erster Datenabruf sichtbar
-Nach Abschluss des Onboardings MUST die App den Bereich Gesamt öffnen und den Fortschritt des ersten Abrufs und des AdMob-Backfills sichtbar machen.
+Nach Abschluss des Onboardings MUST die App den Bereich Übersicht öffnen und den Fortschritt des ersten Abrufs und des AdMob-Backfills sichtbar machen.
 
 #### Scenario: Nach dem Verbinden
 - **WHEN** der Nutzer das Onboarding mit beiden Quellen abschließt
-- **THEN** öffnet sich der Bereich Gesamt und zeigt den Ladefortschritt statt leerer Kurven
+- **THEN** öffnet sich der Bereich Übersicht und zeigt den Ladefortschritt statt leerer Karten
 
 ### Requirement: Onboarding nur einmal
 Das Onboarding MUST nach Abschluss nicht erneut erscheinen, außer nach „Alle lokalen Daten löschen“ oder einer Neuinstallation.
