@@ -60,11 +60,15 @@ class FakeAds implements AdsPlatform {
   int loads = 0;
   bool privacyRequired = true;
   int privacyShown = 0;
+  bool consent = true;
+
+  /// Anzahl der nächsten Abrufe ohne Anzeige („No fill“).
+  int noFill = 0;
 
   @override
   Future<bool> gatherConsent() async {
     consents++;
-    return true;
+    return consent;
   }
 
   @override
@@ -76,6 +80,10 @@ class FakeAds implements AdsPlatform {
   @override
   Future<LoadedBanner?> loadBanner(int width) async {
     loads++;
+    if (noFill > 0) {
+      noFill--;
+      return null;
+    }
     return LoadedBanner(
       widget: const SizedBox(key: ValueKey('fake-ad'), height: 50, width: 320),
       height: 50,
@@ -217,6 +225,79 @@ void main() {
     await t.tap(find.byKey(const ValueKey('premium-restore')));
     await settle(t);
     expect(find.text('No purchase found'), findsOneWidget);
+  });
+
+  testWidgets('Ohne Anzeige (No fill): erneuter Versuch nach 60 Sekunden', (t) async {
+    ads.noFill = 1;
+    await pump(t);
+    expect(ads.loads, 1);
+    expect(banner, findsNothing);
+    await t.pump(const Duration(seconds: 59));
+    expect(ads.loads, 1);
+    await t.pump(const Duration(seconds: 1));
+    await settle(t);
+    expect(ads.loads, 2);
+    expect(banner, findsOneWidget);
+    expect(ads.consents, 1); // Einwilligung nur einmal je Sitzung
+    expect(ads.inits, 1);
+  });
+
+  testWidgets('Erneute Versuche mit wachsendem Abstand', (t) async {
+    ads.noFill = 3;
+    await pump(t);
+    expect(ads.loads, 1);
+    await t.pump(const Duration(seconds: 60));
+    await settle(t);
+    expect(ads.loads, 2);
+    // Zweiter Abstand 120 s (nicht mehr 60 s).
+    await t.pump(const Duration(seconds: 100));
+    await settle(t);
+    expect(ads.loads, 2);
+    await t.pump(const Duration(seconds: 25));
+    await settle(t);
+    expect(ads.loads, 3);
+    await t.pump(const Duration(seconds: 200));
+    await settle(t);
+    expect(ads.loads, 3);
+    await t.pump(const Duration(seconds: 45));
+    await settle(t);
+    expect(ads.loads, 4);
+    expect(banner, findsOneWidget);
+  });
+
+  testWidgets('Zurück im Vordergrund ohne Banner: sofort neu laden', (t) async {
+    ads.noFill = 1;
+    await pump(t);
+    expect(ads.loads, 1);
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    await settle(t);
+    expect(ads.loads, 2);
+    expect(banner, findsOneWidget);
+    // Der geplante Versuch entfällt, ein Banner ist da.
+    await t.pump(const Duration(minutes: 5));
+    await settle(t);
+    expect(ads.loads, 2);
+  });
+
+  testWidgets('Ohne Einwilligung: keine Werbeanfrage, auch nicht später', (t) async {
+    ads.consent = false;
+    await pump(t);
+    expect(ads.consents, 1);
+    expect(ads.inits, 0);
+    expect(ads.loads, 0);
+    await t.pump(const Duration(minutes: 10));
+    await settle(t);
+    expect(ads.loads, 0);
+    expect(banner, findsNothing);
   });
 
   testWidgets('Premium: kein SDK-Start, keine Einwilligung, kein Banner', (t) async {

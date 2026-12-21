@@ -1,0 +1,3 @@
+/* Lokalisierte Texte der Info.plist (Deutsch). */
+"NSUserTrackingUsageDescription" = "Wird nur genutzt, um in der kostenlosen Version passendere Werbung zu zeigen. Premium enthält keine Werbung.";
+"NSFaceIDUsageDescription" = "RevenueWatch nutzt Face ID, um die App zu entsperren, wenn die App-Sperre aktiv ist.";

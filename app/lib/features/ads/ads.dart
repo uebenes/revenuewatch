@@ -206,9 +206,22 @@ final adsAllowedProvider = Provider<bool>((ref) {
 /// Slot-Inhalt für die Shell (über `bannerSlotProvider`).
 Widget? adBannerSlot(Ref ref) => ref.watch(adsAllowedProvider) ? const AdBannerSlot() : null;
 
+/// Abstände für erneute Versuche, wenn kein Banner geladen wurde (z. B. „No
+/// fill“, häufig ohne ATT-Zustimmung). Der letzte Wert gilt danach dauerhaft.
+const adRetryDelays = [
+  Duration(seconds: 60),
+  Duration(seconds: 120),
+  Duration(seconds: 240),
+  Duration(seconds: 300),
+];
+
 /// Lädt den Banner erst, wenn er angezeigt werden darf; Höhe 0 ohne Ad.
+/// Ohne Anzeige wird mit wachsendem Abstand erneut geladen, und sofort, wenn
+/// die App wieder in den Vordergrund kommt.
 class AdBannerSlot extends ConsumerStatefulWidget {
-  const AdBannerSlot({super.key});
+  const AdBannerSlot({super.key, this.retryDelays = adRetryDelays});
+
+  final List<Duration> retryDelays;
 
   @override
   ConsumerState<AdBannerSlot> createState() => _AdBannerSlotState();
@@ -217,26 +230,70 @@ class AdBannerSlot extends ConsumerStatefulWidget {
 class _AdBannerSlotState extends ConsumerState<AdBannerSlot> {
   LoadedBanner? _banner;
   int? _width;
+  bool _loading = false;
+  int _failures = 0;
+  Timer? _retry;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+  }
+
+  void _onResume() {
+    final w = _width;
+    if (_banner != null || w == null || _loading) return;
+    _retry?.cancel();
+    _failures = 0;
+    unawaited(_load(w));
+  }
 
   Future<void> _load(int width) async {
     _width = width;
+    if (_loading) return;
+    _retry?.cancel();
     final ads = ref.read(adsControllerProvider);
     final platform = ref.read(adsPlatformProvider);
     if (ads == null || platform == null) return;
-    if (!await ads.ensureReady() || !mounted) return;
-    final b = await platform.loadBanner(width);
-    if (!mounted || b == null) {
-      b?.dispose();
-      return;
+    _loading = true;
+    try {
+      // Ohne Einwilligung keine Anfrage und kein erneuter Versuch.
+      if (!await ads.ensureReady() || !mounted) return;
+      final b = await platform.loadBanner(width);
+      if (!mounted) {
+        b?.dispose();
+        return;
+      }
+      if (b == null) {
+        _scheduleRetry(width);
+        return;
+      }
+      _failures = 0;
+      setState(() {
+        _banner?.dispose();
+        _banner = b;
+      });
+    } finally {
+      _loading = false;
     }
-    setState(() {
-      _banner?.dispose();
-      _banner = b;
+  }
+
+  void _scheduleRetry(int width) {
+    // Zu schmal für den Standardbanner: ein neuer Versuch ändert nichts.
+    if (width < AdSize.banner.width || widget.retryDelays.isEmpty) return;
+    final delays = widget.retryDelays;
+    final delay = delays[_failures < delays.length ? _failures : delays.length - 1];
+    _failures++;
+    _retry = Timer(delay, () {
+      if (mounted && _banner == null) unawaited(_load(_width ?? width));
     });
   }
 
   @override
   void dispose() {
+    _retry?.cancel();
+    _lifecycle.dispose();
     _banner?.dispose();
     super.dispose();
   }
