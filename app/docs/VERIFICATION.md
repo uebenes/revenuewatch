@@ -151,3 +151,14 @@ Stand 2026-12-21: `APP_CONFIG_JSON` in Codemagic vorübergehend mit der Google-T
 `goog_…`-Zeichenfolge im Schritt-Log). `./do release` zeigt die `failure_message` und endet mit
 Exit ≠ 0. Danach echter Wert wiederhergestellt. Der Fall „Schlüssel fehlt“ zeigte sich zuvor in
 den Probeläufen (Android: drei fehlende Schlüssel, iOS: vier, jeweils nur die Namen im Log).
+
+### 5.4 Beide Plattformen (`./do release all`)
+
+Stand 2026-12-21, Commit `63252af`: Beide Builds gestartet und Links ausgegeben. Auf dem
+Codemagic-Gratis-Plan (ein gleichzeitiger Build) lief iOS zuerst, Android wartete in `queued` und
+startete danach; `./do release` verfolgte beide bis zum Ende, gesamt ca. 27 Minuten.
+
+- iOS: TestFlight hatte 1 → Version **1.0.0 (2)**, Upload erfolgreich.
+- Android: Play hatte 3 → Version **1.0.0 (4)**, im Track „Interner Test“ veröffentlicht.
+- Exit-Code 0.
+
