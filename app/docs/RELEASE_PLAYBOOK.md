@@ -476,6 +476,10 @@ Rechte: Release-Upload auf der einen Seite, Finanzdaten auf der anderen.
    ```
 
 **Kosten im Gratis-Plan:** 250 macOS-M2-Minuten pro Monat und **ein** gleichzeitiger Build.
+Die Codemagic-API liefert kein Minuten-Guthaben. Den Verbrauch kann man aber aus
+`GET /api/v3/teams/{team_id}/builds` schätzen (`team_id` aus `GET /api/v3/apps/{app_id}`, Dauer
+`started_at` → `finished_at`, je Build aufgerundet, nur `instance_type` `mac_mini_m2`). Das macht
+`./do check-credits`. `…/analytics/summary` antwortet für persönliche Konten mit 403.
 Richtwerte: Android etwa 13 Minuten, iOS etwa 8–11 Minuten, ein Lauf, der in der
 Konfigurationsprüfung abbricht, etwa 3 Minuten. `./do release all` läuft daher nacheinander,
 zusammen etwa 27 Minuten.

@@ -16,6 +16,9 @@
 #                     Signierte Release-Builds in Codemagic starten (gepushter Stand von
 #                     main) → TestFlight bzw. Play „Interner Test“; verfolgt den Status
 #                     bis zum Ende (Token: app/.secrets/codemagic.env, siehe SETUP.md)
+#   ./do check-credits
+#                     Verbrauchte und verbleibende Codemagic-Freiminuten im laufenden
+#                     Monat (Schätzung aus der Build-Liste, je Build aufgerundet)
 #
 #   ./do web dev      Website-Entwicklungsserver (website/, Astro) mit Neuladen
 #   ./do web test     Website bauen und prüfen (Unit-Tests, Ausgabe, HTML)
@@ -279,6 +282,82 @@ print("" if v is None else v)
 ' "$1"
 }
 
+# Freiminuten des laufenden Monats. Codemagic bietet dafür keinen API-Endpunkt;
+# geschätzt wird aus der Build-Liste des Kontos (alle Apps): Dauer started_at →
+# finished_at, je Build auf volle Minuten aufgerundet. Die Freiminuten gelten nur
+# für macOS M2 und werden am 1. jedes Monats zurückgesetzt. Maßgeblich bleibt
+# die Abrechnung in der Codemagic-Oberfläche.
+CM_FREE_MINUTES="${CM_FREE_MINUTES:-250}"
+
+cmd_check_credits() {
+  cm_load_env
+  local team cursor="" n=0 resp
+  info "Codemagic-Builds des laufenden Monats abrufen"
+  team="$(cm_api GET "/api/v3/apps/$CM_APP_ID" | json_field data.team_id)" \
+    || fail "App konnte nicht abgefragt werden (CM_APP_ID/CM_API_TOKEN prüfen)"
+  [[ -n "$team" ]] || fail "Antwort ohne team_id"
+  CM_PAGES="$(mktemp)"
+  trap 'rm -f "$CM_PAGES"' EXIT
+  while :; do
+    resp="$(cm_api GET "/api/v3/teams/$team/builds?page_size=100${cursor:+&cursor=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$cursor")}")" \
+      || fail "Build-Liste konnte nicht abgefragt werden"
+    printf '%s\n' "$resp" >> "$CM_PAGES"
+    n=$((n + 1))
+    # Weiter nur, solange es eine nächste Seite gibt und diese Seite noch im Monat liegt.
+    cursor="$(printf '%s' "$resp" | python3 -c '
+import json, sys
+from datetime import datetime, timezone
+d = json.load(sys.stdin)
+start = datetime.now(timezone.utc).strftime("%Y-%m-01")
+items = d.get("data") or []
+older = any((b.get("created_at") or "")[:10] < start for b in items)
+print("" if older or not items else (d.get("cursor") or ""))
+')"
+    [[ -n "$cursor" && $n -lt 50 ]] || break
+  done
+  python3 - "$CM_PAGES" "$CM_FREE_MINUTES" <<'PY'
+import json, math, sys
+from datetime import datetime, timezone
+
+def ts(s):
+    return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
+
+now = datetime.now(timezone.utc)
+start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+free = int(sys.argv[2])
+seen, per_type, counts, running = set(), {}, {}, 0
+with open(sys.argv[1]) as f:
+    for line in f:
+        for b in json.loads(line).get("data") or []:
+            if b["id"] in seen:
+                continue
+            seen.add(b["id"])
+            s, e = ts(b.get("started_at")), ts(b.get("finished_at"))
+            if not s or s < start:
+                continue  # nie gestartet (z. B. abgebrochen in der Warteschlange) oder Vormonat
+            if not e:
+                running += 1
+                e = now
+            kind = b.get("instance_type") or "unbekannt"
+            per_type[kind] = per_type.get(kind, 0) + math.ceil((e - s).total_seconds() / 60)
+            counts[kind] = counts.get(kind, 0) + 1
+
+used = per_type.get("mac_mini_m2", 0)
+left = max(free - used, 0)
+print(f"  Monat:          {start:%m/%Y} (Zurücksetzung am 1., UTC)")
+print(f"  macOS M2:       {used} von {free} Freiminuten verbraucht ({counts.get('mac_mini_m2', 0)} Builds)")
+print(f"  Verbleibend:    {left} Minuten")
+if used > free:
+    print(f"  WARNUNG: {used - free} Minuten über dem Freikontingent – werden berechnet")
+for kind, mins in sorted(per_type.items()):
+    if kind != "mac_mini_m2":
+        print(f"  {kind}: {mins} Minuten ({counts[kind]} Builds, ohne Freiminuten)")
+if running:
+    print(f"  Hinweis: {running} Build(s) laufen noch, bis jetzt mitgezählt")
+print("  Schätzung aus der Build-Liste; maßgeblich ist die Abrechnung in Codemagic.")
+PY
+}
+
 cmd_release() {
   local target="${1:-}" workflows=()
   case "$target" in
@@ -498,7 +577,7 @@ cmd_web() {
   esac
 }
 
-usage() { sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
@@ -508,6 +587,7 @@ case "$cmd" in
   build) cmd_build "$@" ;;
   bundle) cmd_bundle "$@" ;;
   release) cmd_release "$@" ;;
+  check-credits) cmd_check_credits "$@" ;;
   web) cmd_web "$@" ;;
   ""|-h|--help|help) usage ;;
   *) usage; fail "Unbekannter Befehl: $cmd" ;;

@@ -131,6 +131,8 @@ GitHub-Actions-CI bleibt für Analyse, Tests und Debug-Builds zuständig.
   Android → Play-Track „Interner Test“.
 - **Maschine:** beide Workflows auf `mac_mini_m2` (Gratis-Kontingent: 250 macOS-Minuten pro Monat;
   iOS ca. 15–25, Android ca. 10 Minuten). Linux-Instanzen gibt es nur mit aktiviertem Billing.
+  Restminuten im laufenden Monat: `./do check-credits` (Schätzung aus der Build-Liste, je Build
+  aufgerundet; Codemagic hat dafür keinen API-Endpunkt, maßgeblich bleibt die Abrechnung dort).
 - **Flutter-Version:** fest `3.47.8` (wie lokal), nicht `stable` – sonst baut Codemagic mit einer
   neueren Version als lokal getestet. Bei einem lokalen Flutter-Update beide `flutter:`-Einträge in
   `codemagic.yaml` mitziehen.
