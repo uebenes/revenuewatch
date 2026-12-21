@@ -70,7 +70,7 @@ Nutzungsbedingungen: https://revenuewatch.smartdeer.org/terms/
 **Keywords** (max. 100, kommagetrennt ohne Leerzeichen; Wörter aus Name und Untertitel zählen schon mit)
 
 ```
-MRR,Abo,Werbeeinnahmen,eCPM,Einnahmen,Umsatz,Entwickler,Dashboard,Statistik,Indie,Tracker,Abos
+admob,revenuecat,MRR,Abo,Werbeeinnahmen,eCPM,Einnahmen,Umsatz,Entwickler,Dashboard,Statistik,Indie,Tracker,Abos
 ```
 
 **Neuerungen in dieser Version** (erste Version)
@@ -155,7 +155,7 @@ Terms: https://revenuewatch.smartdeer.org/terms/
 **Keywords** (max. 100)
 
 ```
-mrr,subscription,ad revenue,ecpm,income,earnings,indie dev,dashboard,analytics,tracker,iap,sales
+admob,revenuecat,mrr,subscription,ad revenue,ecpm,income,earnings,indie dev,dashboard,analytics,tracker,iap,sales
 ```
 
 **What's New** (first version)
