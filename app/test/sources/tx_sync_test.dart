@@ -264,6 +264,69 @@ void main() {
     expect(project.checked, hasLength(6)); // alle außer den Zahlern c2, c5
   });
 
+  test('Neuer Käufer: erst nach dem Intervall gefunden, mit forceScan sofort', () async {
+    project = FakeProject(8, payers: {2});
+    http.handler = project.handle;
+    await sync().run();
+    clock.advance(const Duration(minutes: 10));
+    // c5 kauft zum ersten Mal (bisher kein Zahler).
+    project.payers.add(5);
+    project.lastSeen[5] = clock.now();
+
+    await sync().run();
+    expect(await rowCount(), 1); // Zahler-Phase kennt c5 nicht, Durchlauf nicht fällig
+
+    final r = await sync().run(payers: false, forceScan: true);
+    expect(r.outcome, TxSyncOutcome.completed);
+    expect(r.newTransactions, 1);
+    expect((await sync().knownPayers()).keys, unorderedEquals(['c2', 'c5']));
+  });
+
+  test('forceScan mit angefangenem Durchlauf: zu Ende führen und neuen anhängen', () async {
+    project = FakeProject(8, payers: {2});
+    http.handler = project.handle;
+    await sync().run();
+    clock.advance(const Duration(hours: 2));
+    // Folgedurchlauf prüft c1 und c6; er bricht nach c1 ab (Seite 1 liegt hinter ihm).
+    project.lastSeen[1] = clock.now();
+    project.lastSeen[6] = clock.now();
+    project.failAfterCustomerCalls = project.customerCalls + 1;
+    final first = await sync(maxRetries: 0, concurrency: 1).run(payers: false);
+    expect(first.outcome, TxSyncOutcome.failed);
+    expect((await sync().savedCheckpoint())?.listed, greaterThan(2));
+
+    // Danach kauft c0 – auf der Seite, die der Durchlauf schon hinter sich hat.
+    clock.advance(const Duration(minutes: 5));
+    project.payers.add(0);
+    project.lastSeen[0] = clock.now();
+    project.failAfterCustomerCalls = -1;
+
+    final r = await sync().run(payers: false, forceScan: true);
+    expect(r.outcome, TxSyncOutcome.completed);
+    expect((await sync().knownPayers()).keys, unorderedEquals(['c0', 'c2']));
+    expect(await sync().savedCheckpoint(), isNull);
+  });
+
+  test('Ohne forceScan endet ein fortgesetzter Durchlauf ohne Anhang', () async {
+    project = FakeProject(8, payers: {2});
+    http.handler = project.handle;
+    await sync().run();
+    clock.advance(const Duration(hours: 2));
+    project.lastSeen[1] = clock.now();
+    project.lastSeen[6] = clock.now();
+    project.failAfterCustomerCalls = project.customerCalls + 1;
+    await sync(maxRetries: 0, concurrency: 1).run(payers: false);
+    project.payers.add(0);
+    project.lastSeen[0] = clock.now();
+    project.failAfterCustomerCalls = -1;
+    final listBefore = project.listCalls;
+
+    await sync().run(payers: false);
+    expect((await sync().knownPayers()).keys, ['c2']);
+    // Nur die restlichen Seiten des angefangenen Durchlaufs.
+    expect(project.listCalls - listBefore, lessThan(4));
+  });
+
   test('Einmalkäufe: Kunde ohne Abo wird als Zahler gefunden und aktualisiert', () async {
     project = FakeProject(4, payers: {0}, oneTime: {0, 3});
     http.handler = project.handle;

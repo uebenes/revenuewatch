@@ -259,8 +259,12 @@ class TxSync {
   // ---- Lauf ----
 
   /// Führt die Phasen aus. [payers]: bekannte Zahler aktualisieren.
-  /// [scan]: Vervollständigung fortsetzen bzw. starten, wenn fällig
-  /// ([forceScan] startet unabhängig vom Intervall).
+  /// [scan]: Vervollständigung fortsetzen bzw. starten, wenn fällig.
+  /// [forceScan]: unabhängig vom Intervall; der Lauf endet erst nach einem
+  /// Durchlauf, der nach diesem Aufruf begonnen hat. Ein angefangener (vor dem
+  /// Aufruf begonnener) Durchlauf wird zu Ende geführt und, wenn er fehlerfrei
+  /// war, sofort ein inkrementeller angehängt – sonst fehlten Käufer, deren
+  /// Seite er schon hinter sich hatte.
   /// [deadline]: Lauf endet am nächsten Checkpoint danach mit `partial`.
   Future<TxSyncResult> run({
     bool payers = true,
@@ -289,7 +293,13 @@ class TxSync {
       }
       if (scan && (forceScan || await scanDue())) {
         phase = 'full';
+        final resumed = await savedCheckpoint() != null;
+        final lastOkBefore = (await _row('full'))?.lastOk;
         newRows += await _scan(recent.toSet(), known, checkStop, cancel, onProgress);
+        final cleanFinish = (await _row('full'))?.lastOk != lastOkBefore;
+        if (forceScan && resumed && cleanFinish) {
+          newRows += await _scan(recent.toSet(), known, checkStop, cancel, onProgress);
+        }
       }
       return TxSyncResult(TxSyncOutcome.completed, newTransactions: newRows);
     } on _Stop {

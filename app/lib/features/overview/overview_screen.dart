@@ -4,6 +4,8 @@
 /// RevenueCat-Anteil immer brutto.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -36,6 +38,7 @@ import '../common/status_meta.dart';
 import '../connections/connectors.dart';
 import '../rating/rating_service.dart';
 import '../settings/connection_pages.dart';
+import '../transactions/tx_sync_controller.dart';
 import '../common/dock_padding.dart';
 
 bool _utcZone(String? tz) => tz == null || tz == 'UTC' || tz == 'Etc/UTC' || tz == 'GMT';
@@ -112,7 +115,20 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
           },
         ),
       if (rcRepo != null && s.rcUsable && isStale(_today?.fetchedAt, now, rcFreshness, force: force))
-        (DataSource.revenueCat, rcRepo.fetchToday),
+        (
+          DataSource.revenueCat,
+          () async {
+            final c = await rcRepo.fetchToday();
+            // Fehlt ein heutiger Kauf im Index (z. B. neuer Käufer), gleich nachsehen.
+            if (c != null && !s.demoMode) {
+              unawaited(
+                ref
+                    .read(txSyncControllerProvider.notifier)
+                    .reconcileToday(day: c.day, apiCount: c.api, indexCount: c.index),
+              );
+            }
+          },
+        ),
       if (adRepo != null && s.adMobUsable && !s.demoMode && isStale(_ads?.lastOk, now, adMobFreshness, force: force))
         (DataSource.adMob, adRepo.refresh),
     ];

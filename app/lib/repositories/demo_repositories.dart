@@ -74,7 +74,7 @@ class DemoRevenueCatRepository implements RevenueCatRepository {
   }
 
   @override
-  Future<void> fetchToday() async {}
+  Future<RcTodayCount?> fetchToday() async => null;
 }
 
 class DemoAdMobRepository implements AdMobRepository {

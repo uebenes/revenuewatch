@@ -53,6 +53,32 @@ Die App MUST neue zahlende Kunden über eine Vervollständigung finden, die die 
 - **GIVEN** eine Vervollständigung läuft
 - **THEN** bleibt der Index lesbar und wächst laufend, und erst ein fehlerfrei abgeschlossener Durchlauf setzt die Abdeckungsangabe „vollständig geprüft“
 
+### Requirement: Neue Käufer auf Anforderung finden
+Pull-to-Refresh in den Transaktionen MUST zusätzlich zu den Zahlern einen Durchlauf der Vervollständigung auslösen, unabhängig vom Intervall der automatischen Durchläufe. Ist ein vor der Anforderung begonnener Durchlauf offen, MUST die App ihn zu Ende führen und, wenn er fehlerfrei war, sofort einen inkrementellen Durchlauf anschließen. Wird der angeforderte Durchlauf unterbrochen, MUST die Anforderung für den nächsten Lauf bestehen bleiben.
+
+#### Scenario: Erstkauf eines bisher nicht zahlenden Kunden
+- **GIVEN** ein vollständiger Durchlauf ist vor zehn Minuten abgeschlossen, und ein Kunde ohne bisherigen Kauf kauft jetzt
+- **WHEN** der Nutzer in den Transaktionen Pull-to-Refresh auslöst
+- **THEN** aktualisiert die App die Zahler, durchläuft die Vervollständigung und zeigt den Kauf danach in der Liste
+
+#### Scenario: Angefangener Durchlauf hat den Käufer schon passiert
+- **GIVEN** ein Durchlauf ist unterbrochen und hat die Seite des neuen Käufers bereits abgearbeitet
+- **WHEN** der Nutzer Pull-to-Refresh auslöst
+- **THEN** führt die App den Durchlauf zu Ende und schließt einen inkrementellen Durchlauf an, der den Käufer findet
+
+### Requirement: Abgleich mit der Echtzeit-Chart
+Beim Abruf des Heute-Werts MUST die App die Zahl der heutigen Transaktionen laut Echtzeit-Chart (Measure „Transactions“ der Umsatz-Chart, UTC-Tag) mit der Zahl der Transaktionen des Index für denselben Tag (jeder Status) vergleichen. Meldet die Chart mehr, MUST die App die Zahler aktualisieren und einen Durchlauf der Vervollständigung auslösen, ohne die Übersicht zu blockieren. Für denselben UTC-Tag MUST ein weiterer Abgleich nur auslösen, wenn die Chart einen höheren Wert meldet als beim letzten Auslösen. Liefert die Chart keine Transaktionszahl, MUST kein Abgleich stattfinden.
+
+#### Scenario: Fehlender Kauf von heute
+- **GIVEN** die Echtzeit-Chart meldet heute 3 Transaktionen, der Index führt 2
+- **WHEN** die Übersicht den Heute-Wert abruft
+- **THEN** startet die App im Hintergrund Zahler-Aktualisierung und Vervollständigung
+
+#### Scenario: Dauerhafte Differenz
+- **GIVEN** der Abgleich hat für heute bei 3 Transaktionen ausgelöst, und der Index bleibt bei 2 (z. B. Käufe aus Stores, die der Index nicht führt)
+- **WHEN** die Chart erneut 3 meldet
+- **THEN** löst die App keinen weiteren Durchlauf aus; erst bei 4 wieder
+
 ### Requirement: Inkrementelle Folgedurchläufe
 Nach einem fehlerfreien Durchlauf MUST weitere Durchläufe nur Kunden prüfen, die seit dessen Start aktiv waren (`last_seen_at` bzw. `first_seen_at`, mit einem Tag Sicherheitsabstand). Spätestens nach 30 Tagen MUST wieder ein Durchlauf über alle Kunden erfolgen.
 
@@ -67,7 +93,7 @@ Zu jedem Zeitpunkt MUST höchstens ein Transaktions-Sync laufen (Vordergrund und
 #### Scenario: Pull-to-Refresh während der Vervollständigung
 - **GIVEN** eine Vervollständigung läuft im Vordergrund
 - **WHEN** der Nutzer Pull-to-Refresh auslöst
-- **THEN** pausiert die Vervollständigung am nächsten Checkpoint, die Zahler werden aktualisiert, danach läuft die Vervollständigung weiter
+- **THEN** pausiert die Vervollständigung am nächsten Checkpoint, die Zahler werden aktualisiert, danach läuft die Vervollständigung weiter (siehe „Neue Käufer auf Anforderung finden“)
 
 ### Requirement: Liste nach Kauftag
 Die Liste MUST Transaktionen nach UTC-Kauftag gruppiert und mit den neuesten zuerst zeigen. Der heutige Tag MUST eingeschlossen sein. Jeder Tag zeigt Anzahl und Summe der gefilterten Zahlungen.

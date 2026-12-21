@@ -186,6 +186,9 @@ double? summarizeSeries(List<SeriesPoint> points, RcAggregate aggregate) {
   };
 }
 
+/// Measure der Umsatz-Chart mit der Zahl der Transaktionen.
+const rcTransactionsMeasure = 'Transactions';
+
 /// Wert des Punkts für [today] aus einer Echtzeit-Antwort (auch wenn er als
 /// unvollständig markiert ist); null, wenn die API keinen Punkt liefert.
 double? rcTodayValue(Map<String, Object?> chart, String measureName, DateTime today) {

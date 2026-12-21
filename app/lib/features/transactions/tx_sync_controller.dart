@@ -44,6 +44,15 @@ class TxSyncController extends Notifier<TxSyncState> {
   Completer<void>? _payersDone;
   bool _payersRunning = false;
 
+  /// Angeforderter Durchlauf der Vervollständigung (Pull-to-Refresh,
+  /// fehlende Käufe von heute); gilt für den nächsten Vervollständigungs-Schritt.
+  bool _scanRequested = false;
+
+  /// Höchste Zahl heutiger Transaktionen laut RevenueCat, für die schon ein
+  /// Durchlauf angestoßen wurde (je UTC-Tag), damit eine dauerhafte Differenz
+  /// (z. B. Web-Käufe, die der Index nicht führt) nicht ständig neu auslöst.
+  ({String day, int count})? _reconciled;
+
   @override
   TxSyncState build() {
     final life = AppLifecycleListener(onHide: pause, onResume: () => unawaited(refresh()));
@@ -73,10 +82,13 @@ class TxSyncController extends Notifier<TxSyncState> {
   void pause() => _cancel?.cancel();
 
   /// Aktualisiert die Zahler, wenn sie veraltet sind ([force]: immer), und
-  /// setzt danach die Vervollständigung fort. Die Future endet, sobald die
-  /// Zahler aktuell sind – nicht erst nach der Vervollständigung.
-  Future<void> refresh({bool force = false}) async {
+  /// setzt danach die Vervollständigung fort. [scan]: Vervollständigung
+  /// unabhängig vom Intervall durchlaufen, damit neue Käufer erscheinen.
+  /// Die Future endet, sobald die Zahler aktuell sind – nicht erst nach der
+  /// Vervollständigung.
+  Future<void> refresh({bool force = false, bool scan = false}) async {
     if (!_allowed) return;
+    if (scan) _scanRequested = true;
     final repo = ref.read(transactionsRepositoryProvider)!;
     final cov = await repo.coverage();
     final payersDue = force || isStale(cov.lastPayers, ref.read(clockProvider).now(), rcFreshness);
@@ -91,6 +103,19 @@ class TxSyncController extends Notifier<TxSyncState> {
     final run = _active = _run(payersDue);
     unawaited(run.whenComplete(() => _active = null));
     return done.future;
+  }
+
+  /// Abgleich mit der Echtzeit-Chart: Meldet RevenueCat für heute mehr
+  /// Transaktionen ([apiCount]) als der Index führt ([indexCount]), fehlt ein
+  /// Kauf – meist von einem neuen Käufer, den nur die Vervollständigung findet.
+  /// Dann sofort aktualisieren, höchstens einmal je neuem Höchststand.
+  Future<void> reconcileToday({required DateTime day, required int? apiCount, required int indexCount}) async {
+    if (apiCount == null || apiCount <= indexCount) return;
+    final key = day.toIso8601String().substring(0, 10);
+    final last = _reconciled;
+    if (last != null && last.day == key && last.count >= apiCount) return;
+    _reconciled = (day: key, count: apiCount);
+    await refresh(force: true, scan: true);
   }
 
   Future<void> _run(bool payersDue) async {
@@ -122,7 +147,11 @@ class TxSyncController extends Notifier<TxSyncState> {
       }
       if (cancel.isCancelled || !_allowed) return;
       final wasComplete = (await repo.coverage()).complete;
-      final r = await repo.sync(payers: false, cancel: cancel, onProgress: onProgress);
+      final forceScan = _scanRequested;
+      _scanRequested = false;
+      final r = await repo.sync(payers: false, forceScan: forceScan, cancel: cancel, onProgress: onProgress);
+      // Unterbrochen: die Anforderung gilt für den nächsten Lauf weiter.
+      if (forceScan && r.outcome != TxSyncOutcome.completed) _scanRequested = true;
       if (r.error?.isAuthorization ?? false) await ref.read(rcConnectorProvider).markReauthRequired();
       if (r.outcome == TxSyncOutcome.failed) AppLog.error('Vervollständigung', r.error?.kind.name ?? 'unknown');
       // Die erste vollständig geprüfte Historie ist ein positiver Moment –

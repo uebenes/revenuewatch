@@ -255,6 +255,22 @@ class TxDao {
 
   /// Bezahlte Käufe mit Zeitpunkt in [from, to) (UTC): Summe der Beträge in
   /// [currency] und Anzahl ohne Betrag in dieser Währung (Heute-Wert/-Delta).
+  /// Zahl der Transaktionen mit Kaufzeit in [from, to), jeder Status.
+  Future<int> countPurchased(DateTime from, DateTime to) async {
+    final t = db.rcTransactions;
+    final count = t.publicId.count();
+    final row =
+        await (db.selectOnly(t)
+              ..addColumns([count])
+              ..where(
+                t.project.equals(project) &
+                    t.purchasedAt.isBiggerOrEqualValue(from.toUtc().toIso8601String()) &
+                    t.purchasedAt.isSmallerThanValue(to.toUtc().toIso8601String()),
+              ))
+            .getSingle();
+    return row.read(count) ?? 0;
+  }
+
   Future<PaidSum> paidSum(DateTime from, DateTime to, String currency) async {
     final t = db.rcTransactions;
     final inRange =

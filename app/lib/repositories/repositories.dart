@@ -75,8 +75,19 @@ abstract class RevenueCatRepository {
   /// Heute-Wert (vorläufig) mit Delta; null = für heute noch nicht abgerufen.
   Future<RcTodaySnapshot?> cachedToday();
 
-  /// Ruft den Echtzeit-Punkt für heute ab (nie in die Kurven-Tabellen).
-  Future<void> fetchToday();
+  /// Ruft den Echtzeit-Punkt für heute ab (nie in die Kurven-Tabellen) und
+  /// liefert die Zahl heutiger Transaktionen laut API und im Index.
+  Future<RcTodayCount?> fetchToday();
+}
+
+/// Transaktionen des UTC-Tages [day]: laut Echtzeit-Chart ([api], null =
+/// unbekannt) und im Transaktions-Index ([index], jeder Status). Mehr in der
+/// API als im Index heißt: Ein Kauf fehlt noch in der Liste.
+class RcTodayCount {
+  const RcTodayCount({required this.day, required this.api, required this.index});
+  final DateTime day;
+  final int? api;
+  final int index;
 }
 
 class AdMobApp {

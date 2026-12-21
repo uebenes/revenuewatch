@@ -254,7 +254,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
   // ---- Heute ----
 
   @override
-  Future<void> fetchToday() async {
+  Future<RcTodayCount?> fetchToday() async {
     final today = dateOnly(clock.now());
     final def = rcMetricDefs[RcMetric.gross]!;
     final json = await (await client()).chart(
@@ -275,6 +275,11 @@ class RealRevenueCatRepository implements RevenueCatRepository {
             fetchedAt: clock.now().millisecondsSinceEpoch,
           ),
         );
+    return RcTodayCount(
+      day: today,
+      api: rcTodayValue(json, rcTransactionsMeasure, today)?.round(),
+      index: await TxDao(db, project).countPurchased(today, today.add(const Duration(days: 1))),
+    );
   }
 
   @override

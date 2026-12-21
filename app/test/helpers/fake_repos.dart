@@ -87,8 +87,11 @@ class FakeRcRepo implements RevenueCatRepository {
   @override
   Future<RcTodaySnapshot?> cachedToday() async => _today;
 
+  /// Ergebnis des Abgleichs nach fetchToday (Transaktionen laut API und Index).
+  RcTodayCount? todayCount;
+
   @override
-  Future<void> fetchToday() async {
+  Future<RcTodayCount?> fetchToday() async {
     todayFetches++;
     if (failToday) throw const SourceException(ErrorKind.network, source: DataSource.revenueCat);
     _today = RcTodaySnapshot(
@@ -98,6 +101,7 @@ class FakeRcRepo implements RevenueCatRepository {
       fetchedAt: now,
       delta: todayPrevious == null || todayValue == null ? null : computeDelta(todayValue!, todayPrevious!),
     );
+    return todayCount;
   }
 }
 

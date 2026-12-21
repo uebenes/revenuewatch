@@ -208,12 +208,7 @@ Widget? adBannerSlot(Ref ref) => ref.watch(adsAllowedProvider) ? const AdBannerS
 
 /// Abstände für erneute Versuche, wenn kein Banner geladen wurde (z. B. „No
 /// fill“, häufig ohne ATT-Zustimmung). Der letzte Wert gilt danach dauerhaft.
-const adRetryDelays = [
-  Duration(seconds: 60),
-  Duration(seconds: 120),
-  Duration(seconds: 240),
-  Duration(seconds: 300),
-];
+const adRetryDelays = [Duration(seconds: 60), Duration(seconds: 120), Duration(seconds: 240), Duration(seconds: 300)];
 
 /// Lädt den Banner erst, wenn er angezeigt werden darf; Höhe 0 ohne Ad.
 /// Ohne Anzeige wird mit wachsendem Abstand erneut geladen, und sofort, wenn

@@ -104,6 +104,49 @@ void main() {
       expect(await db.select(db.rcChartFetches).get(), isEmpty);
     });
 
+    test('Abgleich: Transaktionen von heute laut API und im Index (jeder Status)', () async {
+      final cohort = today.millisecondsSinceEpoch ~/ 1000;
+      http.path(
+        '/charts/revenue',
+        FakeReply(
+          200,
+          chartFixture(
+            ['Revenue', 'Transactions'],
+            [
+              {'cohort': cohort, 'measure': 0, 'value': 30.0, 'incomplete': true},
+              {'cohort': cohort, 'measure': 1, 'value': 3, 'incomplete': true},
+            ],
+          ),
+        ),
+      );
+      await tx(DateTime.utc(2026, 12, 9, 8), amountReport: 4.99);
+      await tx(DateTime.utc(2026, 12, 9, 12), amountReport: 9.99, status: 'refunded');
+      await tx(DateTime.utc(2026, 12, 8, 23, 59), amountReport: 100); // gestern
+      final c = (await repo().fetchToday())!;
+      expect(c.day, today);
+      expect(c.api, 3);
+      expect(c.index, 2);
+    });
+
+    test('Abgleich: Chart ohne Transaktionszahl → unbekannt', () async {
+      final cohort = today.millisecondsSinceEpoch ~/ 1000;
+      http.path(
+        '/charts/revenue',
+        FakeReply(
+          200,
+          chartFixture(
+            ['Revenue'],
+            [
+              {'cohort': cohort, 'measure': 0, 'value': 42.5, 'incomplete': true},
+            ],
+          ),
+        ),
+      );
+      final c = (await repo().fetchToday())!;
+      expect(c.api, isNull);
+      expect(c.index, 0);
+    });
+
     test('Kurvenabruf über heute: unvollständiger Punkt wird nie gespeichert', () async {
       http.path('/charts/revenue', FakeReply(200, revenueTodayFixture(today, 42.5)));
       await repo().fetchSeries(RcMetric.gross, DateRange(today, today), Resolution.day);

@@ -436,7 +436,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
     return RefreshIndicator(
       onRefresh: () async {
-        await ref.read(txSyncControllerProvider.notifier).refresh(force: true);
+        // Auch die Vervollständigung: nur sie findet Käufe neuer Kunden.
+        await ref.read(txSyncControllerProvider.notifier).refresh(force: true, scan: true);
         await _reload();
       },
       child: ListView(
