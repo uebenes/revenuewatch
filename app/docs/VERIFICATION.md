@@ -142,3 +142,12 @@ Vorher (Probeläufe ohne vollständige Konfiguration): Integration `SmartDeer Gm
 Zertifikat und Profil installiert, Abbruch in der Konfigurationsprüfung mit nur den
 Schlüsselnamen im Log, `./do release` mit Exit 1 und `failure_message`.
 
+### 5.3 Fehlerfall
+
+Stand 2026-12-21: `APP_CONFIG_JSON` in Codemagic vorübergehend mit der Google-Test-App-ID als
+`ADMOB_APP_ID_ANDROID`. `./do release android` → Abbruch nach ca. 2,5 Minuten im Schritt
+„Release-Konfiguration prüfen und schreiben“, vor `pub get` und Kompilieren. Das Log nennt nur
+`ADMOB_APP_ID_ANDROID: ist eine Google-Test-ID …`, keine Werte (keine `ca-app-pub-…`- oder
+`goog_…`-Zeichenfolge im Schritt-Log). `./do release` zeigt die `failure_message` und endet mit
+Exit ≠ 0. Danach echter Wert wiederhergestellt. Der Fall „Schlüssel fehlt“ zeigte sich zuvor in
+den Probeläufen (Android: drei fehlende Schlüssel, iOS: vier, jeweils nur die Namen im Log).
