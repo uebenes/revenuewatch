@@ -27,11 +27,11 @@ Schritte mit „(Nutzer)“ erfordern Zugänge des Inhabers (Apple, Google Play,
 
 ## 5. Erste Läufe und Abnahme
 
-- [ ] 5.1 `./do release android` ausführen; prüfen: Build erfolgreich, Release mit Build-Nummer 2 und Versionsname aus `pubspec.yaml` in Play „Interner Test“, App aus dem Play-Test installiert, startet mit Release-Konfiguration (Kaufseite, Banner) und Google-Anmeldung funktioniert; Ergebnis in `app/docs/VERIFICATION.md`
-- [ ] 5.2 `./do release ios` ausführen; prüfen: Build in TestFlight ohne Rückfrage zur Verschlüsselung verfügbar, App startet auf dem iPhone aus TestFlight mit Release-Konfiguration; bei Fehlern Xcode-Logs aus den Artefakten auswerten und Workflow anpassen; Ergebnis in `app/docs/VERIFICATION.md`
+- [x] 5.1 `./do release android` ausführen; prüfen: Build erfolgreich, Release mit Build-Nummer 2 und Versionsname aus `pubspec.yaml` in Play „Interner Test“, App aus dem Play-Test installiert, startet mit Release-Konfiguration (Kaufseite, Banner) und Google-Anmeldung funktioniert; Ergebnis in `app/docs/VERIFICATION.md`
+- [x] 5.2 `./do release ios` ausführen; prüfen: Build in TestFlight ohne Rückfrage zur Verschlüsselung verfügbar, App startet auf dem iPhone aus TestFlight mit Release-Konfiguration; bei Fehlern Xcode-Logs aus den Artefakten auswerten und Workflow anpassen; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 5.3 Fehlerfall prüfen: Variablengruppe vorübergehend ohne eine Banner-ID bzw. mit Test-App-ID – Build bricht vor dem Kompilieren ab, Log nennt nur den Schlüssel, `./do release` endet mit Exit ≠ 0; danach Wert wiederherstellen
 - [ ] 5.4 `./do release all` ausführen; prüfen: beide Builds laufen parallel, Build-Nummern jeweils Store + 1, Exit-Code 0
-- [ ] 5.5 Change `app-store-release` auf diese Pipeline umstellen (Task 1.1, 6.2 und Risiko „Kein Mac“ im Design verweisen auf `./do release` statt auf einen macOS-Runner der GitHub-CI); prüfen: `openspec validate app-store-release` grün
+- [x] 5.5 Change `app-store-release` auf diese Pipeline umstellen (Task 1.1, 6.2 und Risiko „Kein Mac“ im Design verweisen auf `./do release` statt auf einen macOS-Runner der GitHub-CI); prüfen: `openspec validate app-store-release` grün
 
 ## Workflow follow-up
 

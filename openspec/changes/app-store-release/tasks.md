@@ -1,10 +1,10 @@
 # Tasks
 
-Übernommen aus `revenuewatch-flutter-app` (alte Nummer in Klammern). Die meisten Schritte erfordern Zugänge des Inhabers und werden vom Nutzer ausgeführt. Es gibt keinen Mac: iOS-Builds laufen über den macOS-Runner der CI, iOS wird auf einem echten iPhone per TestFlight geprüft statt im Simulator.
+Übernommen aus `revenuewatch-flutter-app` (alte Nummer in Klammern). Die meisten Schritte erfordern Zugänge des Inhabers und werden vom Nutzer ausgeführt. Es gibt keinen Mac: Release-Builds für iOS und Android laufen über Codemagic (`./do release ios|android|all`, Change `codemagic-release-pipeline`), iOS wird auf einem echten iPhone per TestFlight geprüft statt im Simulator.
 
 ## 1. Konten, Konfiguration und Grundprüfungen
 
-- [ ] 1.1 (1.1) Signierter iOS-Release-Build über den macOS-Runner der CI (Zertifikat und Provisioning-Profil als Secrets) nach TestFlight hochgeladen; App startet auf dem iPhone aus TestFlight; Ergebnis in `app/docs/VERIFICATION.md`
+- [ ] 1.1 (1.1) Signierter iOS-Release-Build per `./do release ios` (Codemagic; Zertifikat, Provisioning-Profil und App-Store-Connect-Schlüssel in Codemagic) nach TestFlight hochgeladen; App startet auf dem iPhone aus TestFlight; Ergebnis in `app/docs/VERIFICATION.md`
 - [ ] 1.2 (1.3) Grüner Lauf von `.github/workflows/app-ci.yml` (Analyse, Tests, Debug-Builds Android und iOS) auf einem Branch; Link zum Lauf in `app/docs/VERIFICATION.md`
 - [x] 1.3 (1.4) Google-Cloud-Projekt mit AdMob API, Consent-Screen (Scope `admob.readonly`), nativen OAuth-Clients iOS/Android (SHA-1 Debug und Release) und Web-Client (`serverClientId`) anlegen; Konfiguration ohne Secrets in `app/docs/SETUP.md` abgeglichen
 - [ ] 1.4 (1.6) Stille Google-Erneuerung nach Token-Ablauf auf iOS und Android über mindestens drei Tage nachweisen (google_sign_in v7, `accounts.list`); bei Problemen unter iOS AppAuth-Fallback; Ergebnis in `app/docs/VERIFICATION.md`
@@ -35,4 +35,4 @@
 ## 6. Store-Einträge und Upload
 
 - [ ] 6.1 (17.5) Muttersprachliche Prüfung aller 12 Sprachen und Screenshot-Durchlauf im Demo-Modus; Abweichungen in den ARB-Dateien behoben, `check_arb` grün
-- [ ] 6.2 (17.6) Store-Einträge in 12 Sprachen mit Rechtstext-URLs und Review-Notiz („Demo ansehen“, Einmalkauf) anlegen; Upload in TestFlight und Play Internal Testing erfolgreich
+- [ ] 6.2 (17.6) Store-Einträge in 12 Sprachen mit Rechtstext-URLs und Review-Notiz („Demo ansehen“, Einmalkauf) anlegen; Upload in TestFlight und Play Internal Testing per `./do release all` erfolgreich

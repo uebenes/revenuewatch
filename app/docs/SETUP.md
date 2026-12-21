@@ -309,12 +309,20 @@ Kampagnendaten).
         SHA-1-Fingerabdruck kopieren.
      2. Hier einen weiteren Client vom Typ **Android** anlegen (z. B. „RevenueWatch Android
         (Play)“), Paketname `org.smartdeer.revenuewatch`, diesen SHA-1.
-     3. Optional ebenso für das **Zertifikat des Upload-Schlüssels** (je Client nur ein SHA-1) –
+     3. **Für jeden weiteren Schlüssel der Seite ebenso** einen eigenen Android-Client anlegen
+        (je Client ein SHA-1): bei „Quantenbereit“ zusätzlich den SHA-1 unter „Schlüssel für
+        Post-Quanten-Kryptografie“ und jeden Eintrag unter **„Frühere App-Signaturschlüssel“**
+        (SHA-1 über ⋮ der Zeile). Nach einem Schlüsselwechsel identifizieren Geräte die App
+        teils noch über den früheren Schlüssel. Bei RevenueWatch fehlte genau dieser Client:
+        Die Kontoauswahl erschien, danach ging es ohne Fehlermeldung nicht weiter (Android meldet
+        das als Abbruch); mit dem Client für den früheren Schlüssel lief die Anmeldung sofort.
+     4. Optional ebenso für das **Zertifikat des Upload-Schlüssels** (je Client nur ein SHA-1) –
         nur nötig, um ein lokal gebautes, mit dem Upload-Schlüssel signiertes Bundle direkt auf
         einem Gerät zu testen.
      Die Android-Client-IDs werden nirgends eingetragen (Google ordnet sie über Paketname und
-     SHA-1 zu); `GOOGLE_SERVER_CLIENT_ID` bleibt der Web-Client. Fehlt der Client, meldet die
-     Anmeldung in der Play-Version `DEVELOPER_ERROR` (Code 10).
+     SHA-1 zu); `GOOGLE_SERVER_CLIENT_ID` bleibt der Web-Client. Fehlt der passende Client,
+     scheitert die Anmeldung in der Play-Version: je nach Gerät mit `DEVELOPER_ERROR` (Code 10)
+     oder still nach der Kontoauswahl.
    - **Webanwendung:** ohne Weiterleitungs-URIs. Die Client-ID als `GOOGLE_SERVER_CLIENT_ID` in
      `app/.secrets/app.json` eintragen (google_sign_in 7 verlangt sie unter Android als
      `serverClientId`; ein Client-Secret wird **nicht** verwendet).

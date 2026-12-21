@@ -79,6 +79,10 @@ Noch nachzutragen, sobald vorhanden: SHA-1 von Play App Signing als weiterer And
 (vor dem Upload in Play Internal Testing, Task 6.2). Unter iOS ist die Anmeldung erst mit dem
 TestFlight-Build prüfbar (Task 1.1 und 1.4).
 
+Nachtrag 2026-12-20: Android-Clients für alle Schlüssel von Play App Signing angelegt (aktueller
+Schlüssel klassisch und Post-Quanten, früherer Schlüssel); Anmeldung in der Play-Version und unter
+iOS aus TestFlight funktioniert (siehe `codemagic-release-pipeline` 5.1/5.2).
+
 ### 2.1 Rechtstexte
 
 Stand 2026-12-17: Datenschutzerklärung und Nutzungsbedingungen sind auf der Projekt-Website
@@ -97,3 +101,44 @@ Stand 2026-12-17: Icons aus `openspec/design/icons/RevenueWatch.svg` mit
 
 Offen: Sichtprüfung auf dem Android-Launcher (auch mit Themed Icons) und auf dem iPhone über den
 TestFlight-Build (Task 1.1).
+
+## codemagic-release-pipeline
+
+### 5.1 Android-Release (`./do release android`)
+
+Stand 2026-12-20. Drei Läufe am 2026-12-18:
+
+1. Abbruch beim Gradle-Build: Codemagic-`stable` verlangte AGP ≥ 9.1.1 (Projekt: 9.1.0). AGP auf
+   9.1.1 angehoben, Flutter in `codemagic.yaml` danach fest auf 3.47.8 (lokal genutzte Version).
+2. Build erfolgreich, aber keine Artefakte gefunden und daher nichts hochgeladen, trotzdem Status
+   `finished`: `artifacts`-Pfade gelten ab `working_directory`. Pfade absolut über
+   `$CM_BUILD_DIR`; `./do release` wertet einen Build ohne Artefakte seither als Fehler.
+3. Erfolgreich: Version **1.0.0 (2)** (Build-Nummer = Play 1 + 1) im Track „Interner Test“
+   veröffentlicht (`completed`), Artefakte AAB und `mapping.txt`, ca. 13 macOS-Minuten.
+
+Auf dem Gerät aus dem Play-Test installiert; der Datenabruf von RevenueCat funktioniert, der
+Werbebanner erscheint. Nach Anlage von `revenuewatch_premium` (Einmalkauf) in Play Console und
+RevenueCat (Entitlement `premium`) zeigt die Kaufseite das Produkt mit Preis (2026-12-21). Die Google-Anmeldung
+scheiterte zunächst still nach der Kontoauswahl: Es fehlte ein Android-OAuth-Client für den
+**früheren** App-Signaturschlüssel (Play hatte den Schlüssel gewechselt, „Quantenbereit“). Mit
+Clients für alle Schlüssel der Seite „App-Signatur“ funktioniert die Anmeldung (SETUP.md,
+Google Cloud Punkt 4).
+
+### 5.2 iOS-Release (`./do release ios`)
+
+Stand 2026-12-20. Lauf am 2026-12-18 erfolgreich: Version **1.0.0 (1)** (erster TestFlight-Build,
+Rückfall auf 1 mit Warnung wie vorgesehen) per `altool` hochgeladen, Signierung mit
+Distributionszertifikat und App-Store-Profil aus Codemagic, ca. 8 macOS-Minuten. In TestFlight
+ohne Rückfrage zur Verschlüsselung verfügbar; auf dem iPhone laufen Start, Google-Anmeldung und
+der Datenabruf von RevenueCat und AdMob. Die Kaufseite zeigt
+`revenuewatch_premium` mit Preis (2026-12-21; zunächst leer wegen eines falschen Identifiers in
+RevenueCat). Der UMP-Einwilligungsdialog erscheint, nachdem die DSGVO-Mitteilung in AdMob auch der
+iOS-App zugeordnet wurde. Bekannte Einschränkung: Der Banner bleibt leer, die AdMob-App steht auf
+„Überprüfung nötig“ – AdMob prüft und beliefert sie erst nach der Veröffentlichung im App Store
+und der Verknüpfung (`app-store-release`). Konfiguration der IDs ist durch die Prüfung im Build
+abgesichert.
+
+Vorher (Probeläufe ohne vollständige Konfiguration): Integration `SmartDeer GmbH` gefunden,
+Zertifikat und Profil installiert, Abbruch in der Konfigurationsprüfung mit nur den
+Schlüsselnamen im Log, `./do release` mit Exit 1 und `failure_message`.
+
