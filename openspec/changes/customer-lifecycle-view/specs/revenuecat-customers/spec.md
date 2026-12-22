@@ -1,0 +1,159 @@
+# Spec Delta
+
+## Purpose
+
+Zeigt die zahlenden Kunden des verbundenen RevenueCat-Projekts mit ihrem Abo-Zustand, ihrer aktiven Zeit und ihrer kompletten Historie, damit der Nutzer sieht, von wem der Umsatz kommt und wer verloren zu gehen droht.
+
+## ADDED Requirements
+
+### Requirement: Lokaler Kundenbestand
+Die App MUST für jeden zahlenden Kunden des Projekts lokal einen Kundeneintrag mit seinen Production-Abos und den Lebenszyklus-Ereignissen (Kündigung, Aufhebung der Kündigung, Ablauf, Zahlungsproblem, Produktwechsel, Pause) führen. Bei jeder Detailprüfung eines Kunden MUST sein Eintrag vollständig ersetzt werden. Kunden ohne Kauf MUST NOT erscheinen.
+
+#### Scenario: Abo nach Prüfung entfernt
+- **GIVEN** ein Kunde hatte bei der letzten Prüfung zwei Abos, RevenueCat liefert jetzt nur noch eines
+- **WHEN** der Kunde erneut geprüft wird
+- **THEN** führt der Kundenbestand für ihn nur noch dieses eine Abo
+
+#### Scenario: Sandbox-Abo
+- **WHEN** ein Kunde nur ein Abo aus der Sandbox-Umgebung hat
+- **THEN** erscheint er nicht in der Kundensicht
+
+### Requirement: Nachladen nach dem Update
+Fehlt für bekannte Zahler der Kundenbestand (z. B. nach dem Update), MUST die App diese Zahler beim nächsten Durchlauf der Vervollständigung einmal neu prüfen und die Kunden-Seite bis dahin den Ladefortschritt (geprüfte von bekannten Zahlern) statt Teilzahlen zeigen.
+
+#### Scenario: Erster Start nach dem Update
+- **GIVEN** der Index enthält Transaktionen von 1.000 Zahlern, aber noch keinen Kundenbestand
+- **WHEN** der Nutzer die Kunden-Seite öffnet
+- **THEN** zeigt sie „Kunden werden geladen“ mit der Zahl der bereits geprüften Zahler, und keine Kachel zeigt eine unvollständige Zahl als Endwert
+
+### Requirement: Zustand eines Abos
+Die App MUST jedem Abo einen Zustand zuordnen, wobei die erste passende Regel gilt: Grace Period → Zahlungsproblem mit Zugang; Billing Retry → Zahlungsproblem ohne Zugang; pausiert → pausiert; aktiv oder Testphase ohne Verlängerung (auch fehlende Zustimmung zur Preiserhöhung) → gekündigt, läuft noch; aktiv oder Testphase sonst → aktiv; abgelaufen → abgelaufen; jeder andere Status → nach Zugang aktiv bzw. abgelaufen.
+
+#### Scenario: Gekündigt in der laufenden Periode
+- **WHEN** ein Abo den Status `active` und den Verlängerungsstatus `will_not_renew` hat
+- **THEN** ist sein Zustand „gekündigt, läuft noch“ mit dem Ende der laufenden Periode als Ablaufdatum
+
+#### Scenario: Billing Retry
+- **WHEN** ein Abo den Status `in_billing_retry` hat
+- **THEN** ist sein Zustand „Zahlungsproblem“ mit dem Hinweis „ohne Zugang“
+
+#### Scenario: Unbekannter Status
+- **WHEN** RevenueCat einen bisher unbekannten Status liefert und das Abo Zugang gewährt
+- **THEN** ist sein Zustand „aktiv“, und die App zeigt keinen Fehler
+
+#### Scenario: Testphase
+- **WHEN** ein Abo den Status `trialing` und den Verlängerungsstatus `will_renew` hat
+- **THEN** ist sein Zustand „aktiv“ mit dem Merkmal „Testphase“
+
+### Requirement: Zustand eines Kunden
+Der Zustand eines Kunden MUST der Zustand seines Abos mit Zugang sein; hat er keines, der Zustand seines zuletzt beendeten Abos. Hat er keine Abos, aber Einmalkäufe, MUST sein Zustand „nur Einmalkauf“ sein.
+
+#### Scenario: Wiederaufnahme nach Ablauf
+- **GIVEN** ein Kunde hat ein abgelaufenes Abo und ein neues aktives Abo
+- **THEN** ist sein Zustand „aktiv“
+
+#### Scenario: Nur Einmalkauf
+- **WHEN** ein Kunde nur „Werbung entfernen“ gekauft hat
+- **THEN** ist sein Zustand „nur Einmalkauf“
+
+### Requirement: Kündigung und Ablaufgrund
+Zeitpunkt und Grund einer Kündigung MUST aus dem letzten Kündigungsereignis vor dem Ablauf stammen; ein späteres Aufheben der Kündigung hebt sie auf. Der Ablaufgrund MUST Zahlungsfehler (`BILLING_ERROR`), freiwillig (`UNSUBSCRIBE`, `PRICE_INCREASE`) oder sonst „unbekannt“ sein. Ohne passendes Ereignis MUST der Grund „unbekannt“ sein.
+
+#### Scenario: Abgelaufen nach Zahlungsfehler
+- **GIVEN** das letzte Kündigungsereignis vor dem Ablauf hat den Grund `BILLING_ERROR`
+- **WHEN** das Abo abgelaufen ist
+- **THEN** zeigt die App „abgelaufen – Zahlungsfehler“
+
+#### Scenario: Kündigung zurückgenommen
+- **GIVEN** ein Kunde hat gekündigt und die Kündigung danach aufgehoben
+- **THEN** zeigt die App für dieses Abo keine Kündigung
+
+#### Scenario: Kein Ereignis
+- **WHEN** zu einem abgelaufenen Abo kein Kündigungsereignis vorliegt
+- **THEN** zeigt die App „abgelaufen – Grund unbekannt“
+
+### Requirement: Aktive Zeit
+Die aktive Zeit eines Kunden MUST die Gesamtdauer seiner Abos von Beginn bis Ende bzw. heute sein, wobei überlappende oder direkt aneinander anschließende Zeiträume zusammengelegt werden. Ein Produktwechsel MUST die aktive Zeit nicht unterbrechen.
+
+#### Scenario: Produktwechsel
+- **GIVEN** ein Kunde hatte 4 Monate ein Monatsabo und wechselte direkt in ein Jahresabo, das seit 2 Monaten läuft
+- **THEN** zeigt die App eine aktive Zeit von 6 Monaten
+
+#### Scenario: Pause zwischen zwei Abos
+- **GIVEN** ein Kunde war 3 Monate aktiv, dann 5 Monate ohne Abo und ist seit 1 Monat wieder aktiv
+- **THEN** zeigt die App eine aktive Zeit von 4 Monaten
+
+### Requirement: Zustand zwischen zwei Abrufen
+Beim Öffnen der Kunden-Seite MUST die App Kunden, deren gespeichertes Periodenende in der Vergangenheit liegt, ohne Netzwerkzugriff neu einordnen, damit ein gekündigtes Abo nach seinem Ende als abgelaufen erscheint.
+
+#### Scenario: Ablaufdatum überschritten
+- **GIVEN** ein Abo ist „gekündigt, läuft noch“ bis gestern, und seitdem gab es keinen Abruf
+- **WHEN** der Nutzer die Kunden-Seite öffnet
+- **THEN** erscheint der Kunde als „abgelaufen“
+
+### Requirement: Kacheln je Zustand
+Die Kunden-Seite MUST oben Kacheln mit der Zahl der Kunden je Zustand (aktiv, gekündigt – läuft noch, Zahlungsproblem, pausiert, abgelaufen, nur Einmalkauf) und eine Kachel für Abos zeigen, die in den nächsten 7 Tagen enden. Die Zahlen MUST aus demselben Bestand stammen wie die Liste. Ein Tipp auf eine Kachel MUST die Liste nach diesem Zustand filtern.
+
+#### Scenario: Kachel antippen
+- **WHEN** der Nutzer die Kachel „Gekündigt – läuft noch: 41“ antippt
+- **THEN** zeigt die Liste genau diese 41 Kunden
+
+### Requirement: Kundenliste
+Die Kunden-Seite MUST eine Liste der Kunden mit Kennung, Zustand, Produkt, Store mit Plattform-Symbol, aktiver Zeit und Umsatz zeigen. Sie MUST nach Zustand, Produkt, Store und Testphase filterbar und über die Kennung durchsuchbar sein und nach Umsatz, aktiver Zeit oder letztem Kauf sortiert werden können. Ist nur „gekündigt, läuft noch“ gefiltert, MUST die Sortierung standardmäßig nach dem nächsten Ablaufdatum erfolgen.
+
+#### Scenario: Bald endende Abos
+- **WHEN** der Nutzer nach „gekündigt, läuft noch“ filtert
+- **THEN** stehen die Kunden mit dem nächsten Ablaufdatum oben
+
+#### Scenario: Suche nach Kennung
+- **WHEN** der Nutzer einen Teil einer Kunden-ID eingibt
+- **THEN** zeigt die Liste nur Kunden, deren Kennung ihn enthält
+
+### Requirement: Umsatz je Kunde ohne Umrechnung
+Der Umsatz eines Kunden MUST aus seinen Transaktionen im Index gebildet werden: in der Berichtswährung nur aus explizit gelieferten Beträgen, andere Währungen separat ausgewiesen. Erstattete Transaktionen MUST NOT zählen. Eine Umrechnung mit Wechselkursen ist verboten.
+
+#### Scenario: Kunde mit USD-Kauf ohne EUR-Betrag
+- **GIVEN** Berichtswährung EUR, und ein Kunde hat einen Kauf nur in USD
+- **THEN** zeigt die Liste den EUR-Umsatz und zusätzlich „+ 9,99 USD“
+
+### Requirement: Auswertungen der Kundensicht
+Die Kunden-Seite MUST unter der Liste zwei Auswertungen zeigen: abgelaufene Kunden nach Grund (freiwillig, Zahlungsfehler, unbekannt) für 30 Tage, 90 Tage und 12 Monate nach Ablaufzeitpunkt sowie die Verteilung der aktiven Zeit (unter 1 Monat, 1–3, 3–12, über 12 Monate). Ein Tipp auf einen Wert MUST die Liste entsprechend filtern.
+
+#### Scenario: Kündigungsgründe
+- **WHEN** im Zeitraum 90 Tage 20 Kunden freiwillig und 5 wegen Zahlungsfehlern abgelaufen sind
+- **THEN** zeigt die Auswertung 20 freiwillig und 5 Zahlungsfehler, und ein Tipp auf „Zahlungsfehler“ zeigt genau diese 5 Kunden
+
+### Requirement: Kundendetail
+Ein Tipp auf einen Kunden MUST eine Unterseite mit seiner kompletten Historie öffnen: Kennung (kopierbar), Zustand, aktive Zeit, Umsatz, Anzahl Verlängerungen, eine Zeitleiste aller Abos mit Produktwechseln, Kündigungen, Aufhebungen, Zahlungsproblemen und Pausen sowie alle Transaktionen des Kunden. Ein Tipp auf eine Transaktion MUST deren Transaktionsdetails öffnen.
+
+#### Scenario: Kunde mit Produktwechsel
+- **WHEN** der Nutzer einen Kunden öffnet, der von einem Monats- zu einem Jahresabo gewechselt hat
+- **THEN** zeigt die Zeitleiste beide Abos und den Produktwechsel mit Datum
+
+### Requirement: Kunde in RevenueCat öffnen
+Das Kundendetail MUST eine Aktion „In RevenueCat öffnen“ anbieten, die den Kunden im RevenueCat-Dashboard im externen Browser öffnet. Im Demo-Modus MUST die Aktion deaktiviert sein.
+
+#### Scenario: Dashboard öffnen
+- **WHEN** der Nutzer im Kundendetail „In RevenueCat öffnen“ wählt
+- **THEN** öffnet sich der Browser mit der Kundenseite dieses Kunden im RevenueCat-Dashboard
+
+### Requirement: Kundenkennung und Datenminimierung
+Die App MUST die `app_user_id` als Kennung lokal speichern und anzeigen. Sie MUST das Gerät nur in dem Dashboard-Link verlassen, den der Nutzer selbst öffnet. E-Mail-Adressen, Subscriber-Attribute und nicht benötigte Felder der Ereignisse MUST NOT gespeichert, protokolliert oder angezeigt werden.
+
+#### Scenario: Ereignis mit Zusatzfeldern
+- **WHEN** ein Kündigungsereignis weitere Felder wie Subscriber-Attribute enthält
+- **THEN** speichert die App davon nur Typ, Zeitpunkt, Abo- bzw. Produktbezug und Grund
+
+### Requirement: Kundenbestand beim Trennen und Projektwechsel
+Der Kundenbestand MUST denselben Regeln folgen wie der Transaktionsindex: Trennen mit „Daten löschen“, ein Projektwechsel und „Alle lokalen Daten löschen“ entfernen ihn; Trennen mit „Daten behalten“ behält ihn als historischen Stand.
+
+#### Scenario: Projektwechsel
+- **WHEN** der Nutzer einen Key eines anderen Projekts speichert
+- **THEN** zeigt die Kunden-Seite keine Kunden des alten Projekts mehr
+
+### Requirement: Aktualisierung der Kundensicht
+Die Kunden-Seite MUST den Stand der letzten Aktualisierung zeigen. Pull-to-Refresh MUST dieselbe Aktualisierung auslösen wie in den Transaktionen (Zahler und Vervollständigung), und neu geprüfte Kunden MUST während des Laufs in Liste und Kacheln erscheinen.
+
+#### Scenario: Pull-to-Refresh
+- **WHEN** der Nutzer auf der Kunden-Seite nach unten zieht
+- **THEN** aktualisiert die App Zahler und Vervollständigung, und Kacheln und Liste aktualisieren sich laufend

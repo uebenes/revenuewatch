@@ -65,9 +65,9 @@ Zuordnung je Abo (die erste passende Regel gilt):
 ### Modified Capabilities
 
 - `revenuecat-overview`: Button „Kunden“ ganz oben in der RevenueCat-Übersicht.
-- `revenuecat-transactions`: Abos und Lebenszyklus-Events der Zahler werden als eigener Bestand gespeichert; die Transaktionsdetails verlinken auf den Kunden. Die Regel zur Datenminimierung aus `audience-based-payer-sync` wird um die erlaubte Speicherung der `app_user_id` ergänzt.
-- `app-shell`: Die Unterseiten Kunden und Kundendetail öffnen sich innerhalb des Bereichs RevenueCat ohne die Tab-Navigation zu verdecken und werden bei der Wiederherstellung des zuletzt gewählten Bereichs berücksichtigt (beim Schreiben der Specs prüfen, ob die bestehenden Anforderungen das schon abdecken).
-- `demo-mode`: Demo-Daten für die Kundensicht, falls die Demo-Spec dafür Anforderungen braucht (beim Schreiben der Specs prüfen).
+- `revenuecat-transactions`: Die Transaktionsdetails verlinken auf den Kunden. (Speicherung von Abos und Lebenszyklus-Events sowie die Regeln zur `app_user_id` gehören zu `revenuecat-customers`, damit dieser Change keine Anforderung aus dem noch nicht archivierten `audience-based-payer-sync` ändern muss.)
+- `app-shell`: Die Unterseiten Kunden und Kundendetail öffnen sich innerhalb des Bereichs RevenueCat, ohne die Tab-Navigation zu verdecken.
+- `demo-mode`: Die vollständige Funktionsabdeckung umfasst auch die Kundensicht.
 
 ## Impact
 
