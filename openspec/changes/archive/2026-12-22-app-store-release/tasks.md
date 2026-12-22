@@ -18,8 +18,8 @@
 ## 3. App-Gestaltung, Kauf und Einwilligung auf Geräten
 
 - [x] 3.1 (2.4) App-Icons aus `logo.svg` (04A) erzeugen: iOS opak ohne Rundung, Android Adaptive Icon mit Vorder-/Hintergrund; visuelle Prüfung auf beiden Launchern
-- [ ] 3.2 (15.2) ATT unter iOS: IDFA-Explainer in AdMob „Datenschutz & Mitteilungen“ konfigurieren; Dialog erscheint nur für Free-Nutzer nach UMP; Zustimmung und Ablehnung manuell geprüft (ohne Zustimmung keine IDFA-Nutzung)
-- [ ] 3.3 (14.2) Sandbox-Kauf und Wiederherstellung von „Werbung entfernen“ auf iOS und Android inklusive Abbruch, Ausstehend und Fehler; Banner verschwindet sofort; Ergebnis in `app/docs/VERIFICATION.md`
+- [x] 3.2 (15.2) ATT unter iOS: IDFA-Explainer in AdMob „Datenschutz & Mitteilungen“ konfigurieren; Dialog erscheint nur für Free-Nutzer nach UMP; Zustimmung und Ablehnung manuell geprüft (ohne Zustimmung keine IDFA-Nutzung)
+- [x] 3.3 (14.2) Sandbox-Kauf und Wiederherstellung von „Werbung entfernen“ auf iOS und Android inklusive Abbruch, Ausstehend und Fehler; Banner verschwindet sofort; Ergebnis in `app/docs/VERIFICATION.md`
 
 ## 4. Datenschutzangaben
 
