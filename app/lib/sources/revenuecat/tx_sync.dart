@@ -10,13 +10,22 @@
 ///    Kunden ohne Kauf in den letzten [recentPayerWindow] werden hier
 ///    übersprungen; sie können nur durch einen neuen Kauf (App-Nutzung,
 ///    `last_seen_at`) neue Transaktionen haben und werden dann in Phase 2 erfasst.
-/// 2. **Vervollständigung** (Hintergrund): Kundenliste Seite für Seite; die
-///    Kandidaten einer Seite werden sofort geprüft. Checkpoint nach jedem Block
-///    (Cursor und offene Kunden der aktuellen Seite), fortsetzbar über mehrere
-///    Läufe und den Hintergrund-Task. Nach einem vollständigen Durchlauf prüfen
-///    weitere Durchläufe nur Kunden, die seit dessen Start aktiv waren
-///    (`last_seen_at`/`first_seen_at`), spätestens alle [fullRecheckAfter]
-///    wieder alle.
+/// 2. **Vervollständigung** (Hintergrund), fortsetzbar über mehrere Läufe und
+///    den Hintergrund-Task:
+///    - **Audience-Abfrage** (audience-based-payer-sync D1–D5): zählt die
+///      Zahler über `firstPurchaseAt`-Fenster auf, die halbiert werden, bis
+///      jedes vollständig geliefert wird (Tagesfenster weiter nach Store und
+///      Land). Details nur für neue Zahler, bei geändertem Status oder einer
+///      letzten Prüfung älter als [payerRecheckAfter]. Checkpoint nach jeder
+///      Preview-Antwort und jedem Zahler-Block.
+///    - **Rückfall** ohne Audiences-Berechtigung, bei fehlendem Endpunkt,
+///      unbrauchbarer Antwort oder gesetztem Flag [audienceDisabledSetting]:
+///      Kundenliste Seite für Seite; die Kandidaten einer Seite werden sofort
+///      geprüft. Checkpoint nach jedem Block (Cursor und offene Kunden der
+///      aktuellen Seite). Nach einem vollständigen Durchlauf prüfen weitere
+///      Durchläufe nur Kunden, die seit dessen Start aktiv waren
+///      (`last_seen_at`/`first_seen_at`), spätestens alle [fullRecheckAfter]
+///      wieder alle.
 ///
 /// Exklusiver Lock über ein DB-Flag mit Lease; höchstens [concurrency]
 /// gleichzeitige Kunden-Abrufe.
@@ -35,13 +44,23 @@ import '../../core/rate_limiter.dart';
 import '../../data/database.dart';
 import '../../data/tx_dao.dart';
 import '../../domain/transactions.dart';
+import 'audience.dart';
 import 'rc_client.dart' hide Json;
 
 enum TxSyncPhase { payers, scan }
 
 class TxSyncProgress {
-  const TxSyncProgress({required this.phase, required this.done, required this.total, this.listingComplete = false});
+  const TxSyncProgress({
+    required this.phase,
+    required this.done,
+    required this.total,
+    this.listingComplete = false,
+    this.countsPayers = false,
+  });
   final TxSyncPhase phase;
+
+  /// Vervollständigung über die Audience-Abfrage: [done]/[total] zählen Zahler.
+  final bool countsPayers;
 
   /// Phase Zahler: geprüfte Zahler. Phase Vervollständigung: in diesem
   /// Durchlauf gelistete Kunden, deren Prüfung abgeschlossen ist.
@@ -74,7 +93,12 @@ class TxScanCheckpoint {
     List<String>? pending,
     this.listed = 0,
     this.failed = 0,
+    this.audienceGap = false,
   }) : pending = pending ?? [];
+
+  /// Rückfall-Scan wegen nicht vollständig aufzählbarer Audience-Fenster (D2);
+  /// wird anders als ein alter Rückfall-Checkpoint nicht verworfen.
+  final bool audienceGap;
 
   /// Start des Durchlaufs (ms); wird bei Erfolg zur Grenze des nächsten.
   final int startedAt;
@@ -97,6 +121,7 @@ class TxScanCheckpoint {
     'pending': pending,
     'listed': listed,
     'failed': failed,
+    if (audienceGap) 'audience_gap': true,
   };
 
   /// Liefert null für Checkpoints älterer Versionen (sie werden verworfen).
@@ -109,9 +134,96 @@ class TxScanCheckpoint {
       pending: ((j['pending'] as List?) ?? const []).cast<String>(),
       listed: (j['listed'] as int?) ?? 0,
       failed: (j['failed'] as int?) ?? 0,
+      audienceGap: j['audience_gap'] == true,
     );
   }
 }
+
+/// Ein aufgezählter Zahler, der im aktuellen Fenster noch zu bearbeiten ist.
+/// Nur die erlaubten Felder der Audience-Abfrage (D7).
+class AudiencePending {
+  const AudiencePending(this.id, {this.status, this.totalSpent, this.currency});
+  AudiencePending.of(AudienceMember m)
+    : this(m.appUserId, status: m.status, totalSpent: m.totalSpent, currency: m.currency);
+  final String id;
+  final String? status;
+  final double? totalSpent;
+  final String? currency;
+
+  Map<String, Object?> toJson() => {'id': id, 'status': status, 'spent': totalSpent, 'cur': currency};
+  static AudiencePending fromJson(Map<String, Object?> j) => AudiencePending(
+    j['id']! as String,
+    status: j['status'] as String?,
+    totalSpent: (j['spent'] as num?)?.toDouble(),
+    currency: j['cur'] as String?,
+  );
+}
+
+/// Fortsetzbarer Stand eines Durchlaufs über die Audience-Abfrage (D4):
+/// offene Fenster (neueste zuletzt) und die offenen Zahler des aktuellen.
+class TxAudienceCheckpoint {
+  TxAudienceCheckpoint({
+    required this.startedAt,
+    required this.open,
+    List<AudiencePending>? pending,
+    this.found = 0,
+    this.checked = 0,
+    this.failed = 0,
+    this.incomplete = 0,
+  }) : pending = pending ?? [];
+
+  final int startedAt;
+  List<AudienceWindow> open;
+  List<AudiencePending> pending;
+
+  /// Aufgezählte Zahler bzw. davon bearbeitete (geprüft oder unverändert).
+  int found;
+  int checked;
+  int failed;
+
+  /// Fenster, die sich nicht vollständig aufzählen ließen (D2).
+  int incomplete;
+
+  bool get listingComplete => open.isEmpty;
+
+  Map<String, Object?> toJson() => {
+    'v': 3,
+    'kind': 'audience',
+    'started_at': startedAt,
+    'open': [for (final w in open) w.toJson()],
+    'pending': [for (final p in pending) p.toJson()],
+    'found': found,
+    'checked': checked,
+    'failed': failed,
+    'incomplete': incomplete,
+  };
+
+  static TxAudienceCheckpoint? fromJson(Map<String, Object?> j) {
+    if (j['v'] != 3 || j['kind'] != 'audience') return null;
+    return TxAudienceCheckpoint(
+      startedAt: j['started_at']! as int,
+      open: [for (final w in (j['open']! as List).cast<Map<Object?, Object?>>()) AudienceWindow.fromJson(w.cast())],
+      pending: [
+        for (final p in ((j['pending'] as List?) ?? const []).cast<Map<Object?, Object?>>())
+          AudiencePending.fromJson(p.cast()),
+      ],
+      found: (j['found'] as int?) ?? 0,
+      checked: (j['checked'] as int?) ?? 0,
+      failed: (j['failed'] as int?) ?? 0,
+      incomplete: (j['incomplete'] as int?) ?? 0,
+    );
+  }
+}
+
+/// Die Audience-Abfrage ist nicht verwendbar (D5); [result] wird gespeichert.
+class _AudienceUnavailable implements Exception {
+  const _AudienceUnavailable(this.result);
+  final String result;
+}
+
+/// Setting-Schlüssel des internen Feature-Flags (ohne UI): `true` schaltet die
+/// Audience-Abfrage ab und erzwingt den Rückfall auf die Kundenliste.
+const audienceDisabledSetting = 'rc_audience_disabled';
 
 /// Fehler, bei denen ein Lauf abbricht (statt den Kunden zu überspringen):
 /// Ein späterer Lauf setzt an derselben Stelle fort.
@@ -140,7 +252,12 @@ class TxSync {
     this.scanInterval = const Duration(hours: 1),
     this.fullRecheckAfter = const Duration(days: 30),
     this.activityMargin = const Duration(days: 1),
+    this.payerRecheckAfter = const Duration(days: 30),
+    this.audienceRetryAfter = const Duration(hours: 24),
+    this.gapScanInterval = const Duration(days: 30),
+    DateTime? projectStart,
   }) : clock = clock ?? const SystemClock(),
+       projectStart = projectStart ?? DateTime.utc(2010),
        dao = TxDao(db, project);
 
   final AppDatabase db;
@@ -155,6 +272,18 @@ class TxSync {
   final Duration scanInterval;
   final Duration fullRecheckAfter;
   final Duration activityMargin;
+
+  /// Sicherheitsnetz: Details eines unveränderten Zahlers spätestens nach dieser Zeit erneut laden (D3).
+  final Duration payerRecheckAfter;
+
+  /// Nach „nicht verfügbar“ die Audience-Abfrage spätestens dann erneut versuchen (D5).
+  final Duration audienceRetryAfter;
+
+  /// Rückfall-Scan bei nicht vollständig aufzählbaren Fenstern höchstens so oft (D2).
+  final Duration gapScanInterval;
+
+  /// Beginn des ersten Fensters (D1).
+  final DateTime projectStart;
   final TxDao dao;
 
   int get _now => clock.now().millisecondsSinceEpoch;
@@ -199,25 +328,17 @@ class TxSync {
     return row?.lockOwner != null && (row?.lockUntil ?? 0) > _now;
   }
 
-  // ---- Bekannte zahlende Kunden (ID → letzter Kauf in ms) ----
+  // ---- Bekannte zahlende Kunden (ID → letzter Kauf in ms), Tabelle rc_payers ----
 
   Future<Map<String, int>> knownPayers() async {
-    final r = await _row('payers');
-    if (r?.checkpointJson == null) return {};
-    final raw = jsonDecode(r!.checkpointJson!);
-    // Ältere Fassung: nur eine Liste von IDs (letzter Kauf unbekannt).
-    if (raw is List) return {for (final id in raw.cast<String>()) id: 0};
-    return (raw as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
+    final rows = await (db.select(db.rcPayers)..where((t) => t.project.equals(project) & t.isPayer.equals(true))).get();
+    return {for (final r in rows) r.customerId: r.lastPurchaseAt};
   }
 
-  Future<void> _savePayers(Map<String, int> payers) => _put(
-    'payers',
-    RcSyncStateCompanion(
-      checkpointJson: Value(
-        jsonEncode(Map.fromEntries(payers.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))),
-      ),
-    ),
-  );
+  Future<Map<String, RcPayer>> _payerRows() async {
+    final rows = await (db.select(db.rcPayers)..where((t) => t.project.equals(project))).get();
+    return {for (final r in rows) r.customerId: r};
+  }
 
   /// Zahler für Phase 1: neueste Käufe zuerst; unbekannter Zeitpunkt zählt als aktuell.
   List<String> _recentPayers(Map<String, int> payers) {
@@ -229,12 +350,66 @@ class TxSync {
 
   // ---- Checkpoint ----
 
-  Future<TxScanCheckpoint?> savedCheckpoint() async {
+  Future<Map<String, Object?>?> _rawCheckpoint() async {
     final r = await _row('full');
     if (r?.checkpointJson == null) return null;
     final raw = jsonDecode(r!.checkpointJson!);
-    return raw is Map ? TxScanCheckpoint.fromJson(raw.cast<String, Object?>()) : null;
+    return raw is Map ? raw.cast<String, Object?>() : null;
   }
+
+  /// Checkpoint eines Durchlaufs über die Kundenliste (Rückfall).
+  Future<TxScanCheckpoint?> savedCheckpoint() async {
+    final raw = await _rawCheckpoint();
+    return raw == null ? null : TxScanCheckpoint.fromJson(raw);
+  }
+
+  /// Checkpoint eines Durchlaufs über die Audience-Abfrage.
+  Future<TxAudienceCheckpoint?> savedAudienceCheckpoint() async {
+    final raw = await _rawCheckpoint();
+    return raw == null ? null : TxAudienceCheckpoint.fromJson(raw);
+  }
+
+  Future<void> _persistAudience(TxAudienceCheckpoint cp) async {
+    await _put(
+      'full',
+      RcSyncStateCompanion(
+        checkpointJson: Value(jsonEncode(cp.toJson())),
+        progressDone: Value(cp.checked),
+        progressTotal: Value(cp.found),
+      ),
+    );
+    await _renew();
+  }
+
+  Future<void> _dropCheckpoint() => _put('full', const RcSyncStateCompanion(checkpointJson: Value(null)));
+
+  // ---- Verfügbarkeit der Audience-Abfrage (D5) ----
+
+  Future<RcAudienceStateData?> audienceState() =>
+      (db.select(db.rcAudienceState)..where((t) => t.project.equals(project))).getSingleOrNull();
+
+  Future<void> _putAudience(RcAudienceStateCompanion c) async {
+    final existing = await audienceState();
+    if (existing == null) {
+      await db
+          .into(db.rcAudienceState)
+          .insert(
+            c.copyWith(
+              project: Value(project),
+              checkedAt: c.checkedAt.present ? c.checkedAt : Value(_now),
+              result: c.result.present ? c.result : const Value('available'),
+            ),
+          );
+    } else {
+      await (db.update(db.rcAudienceState)..where((t) => t.project.equals(project))).write(c);
+    }
+  }
+
+  Future<void> _recordAvailability(String result) => _putAudience(
+    RcAudienceStateCompanion(checkedAt: Value(_now), result: Value(result), keyFingerprint: Value(client.keyFingerprint)),
+  );
+
+  Future<bool> _audienceDisabled() async => (await db.getSetting(audienceDisabledSetting)) == 'true';
 
   Future<void> _persist(TxScanCheckpoint cp) async {
     await _put(
@@ -250,9 +425,10 @@ class TxSync {
 
   /// true, wenn ein Vervollständigungs-Durchlauf offen oder fällig ist.
   Future<bool> scanDue() async {
-    if (await savedCheckpoint() != null) return true;
+    if (await _rawCheckpoint() != null) return true;
     final full = await _row('full');
-    final started = full?.lastOk;
+    final audienceRun = (await audienceState())?.lastRunAt;
+    final started = [full?.lastOk, audienceRun].whereType<int>().fold<int?>(null, (a, b) => a == null ? b : math.max(a, b));
     return started == null || _now - started >= scanInterval.inMilliseconds;
   }
 
@@ -293,12 +469,12 @@ class TxSync {
       }
       if (scan && (forceScan || await scanDue())) {
         phase = 'full';
-        final resumed = await savedCheckpoint() != null;
+        final resumed = await _rawCheckpoint() != null;
         final lastOkBefore = (await _row('full'))?.lastOk;
-        newRows += await _scan(recent.toSet(), known, checkStop, cancel, onProgress);
+        newRows += await _completion(recent.toSet(), known, checkStop, cancel, onProgress);
         final cleanFinish = (await _row('full'))?.lastOk != lastOkBefore;
         if (forceScan && resumed && cleanFinish) {
-          newRows += await _scan(recent.toSet(), known, checkStop, cancel, onProgress);
+          newRows += await _completion(recent.toSet(), known, checkStop, cancel, onProgress);
         }
       }
       return TxSyncResult(TxSyncOutcome.completed, newTransactions: newRows);
@@ -335,6 +511,196 @@ class TxSync {
     return added;
   }
 
+  /// Phase 2: ein Durchlauf der Vervollständigung über die Audience-Abfrage
+  /// oder, wenn sie nicht verfügbar ist, über die Kundenliste (D5).
+  Future<int> _completion(
+    Set<String> handledPayers,
+    Map<String, int> payers,
+    void Function() checkStop,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  ) async {
+    final raw = await _rawCheckpoint();
+    final disabled = await _audienceDisabled();
+    if (disabled) {
+      if (raw != null && TxAudienceCheckpoint.fromJson(raw) != null) await _dropCheckpoint();
+      return _scan(handledPayers, payers, checkStop, cancel, onProgress);
+    }
+    if (raw != null && TxAudienceCheckpoint.fromJson(raw) == null) {
+      // Offener Rückfall-Durchlauf: ein D2-Rückfall wird zu Ende geführt, ein
+      // gewöhnlicher nur, solange die Audience-Abfrage nicht verfügbar ist.
+      if (TxScanCheckpoint.fromJson(raw)?.audienceGap ?? false) {
+        return _scan(handledPayers, payers, checkStop, cancel, onProgress);
+      }
+    }
+    final state = await audienceState();
+    final unavailable =
+        state != null &&
+        state.result != 'available' &&
+        state.keyFingerprint == client.keyFingerprint &&
+        _now - state.checkedAt < audienceRetryAfter.inMilliseconds;
+    if (unavailable) return _scan(handledPayers, payers, checkStop, cancel, onProgress);
+    if (raw == null &&
+        state != null &&
+        state.incomplete &&
+        (state.lastFallbackScan == null || _now - state.lastFallbackScan! >= gapScanInterval.inMilliseconds)) {
+      return _scan(handledPayers, payers, checkStop, cancel, onProgress, audienceGap: true);
+    }
+    try {
+      return await _audienceScan(handledPayers, payers, checkStop, onProgress);
+    } on _AudienceUnavailable catch (u) {
+      AppLog.info('Audience-Abfrage nicht verfügbar: ${u.result}');
+      await _recordAvailability(u.result);
+      if (await savedAudienceCheckpoint() != null) await _dropCheckpoint();
+      return _scan(handledPayers, payers, checkStop, cancel, onProgress);
+    }
+  }
+
+  /// Preview für ein Fenster; Fehler, die „nicht verfügbar“ bedeuten, werden
+  /// zu [_AudienceUnavailable] (403, 404, andere 4xx außer 401/429,
+  /// unbrauchbare Antwort). 401, 429, 5xx und Netzwerkfehler brechen den Lauf
+  /// wie bisher ab.
+  Future<AudiencePreview> _preview(AudienceWindow w) async {
+    try {
+      return await client.audiencePreview(w.conditions);
+    } on SourceException catch (e) {
+      final result = audienceUnavailableResult(e);
+      if (result != null) throw _AudienceUnavailable(result);
+      rethrow;
+    }
+  }
+
+  /// Details laden? (D3) Neue Zahler immer; Zahler der Zahler-Phase nie
+  /// doppelt; sonst bei geändertem Status oder zu alter letzter Prüfung.
+  bool _needsCheck(AudiencePending m, RcPayer? row, Set<String> handled) {
+    if (row == null) return true;
+    if (row.isPayer && handled.contains(m.id)) return false;
+    if (row.status != m.status) return true;
+    final checked = row.checkedAt;
+    return checked == null || _now - checked >= payerRecheckAfter.inMilliseconds;
+  }
+
+  /// Durchlauf über die Audience-Abfrage (D1–D4).
+  Future<int> _audienceScan(
+    Set<String> handledPayers,
+    Map<String, int> payers,
+    void Function() checkStop,
+    void Function(TxSyncProgress)? onProgress,
+  ) async {
+    var cp = await savedAudienceCheckpoint();
+    // Ein offener Rückfall-Checkpoint wird erst nach der ersten brauchbaren
+    // Antwort überschrieben (verworfen); sonst wird der neue Durchlauf sofort
+    // gespeichert, damit auch ein sofort unterbrochener Lauf offen bleibt.
+    var confirmed = cp != null;
+    if (cp == null) {
+      cp = TxAudienceCheckpoint(
+        startedAt: _now,
+        open: [
+          AudienceWindow(audienceDay(projectStart), audienceDay(clock.now().toUtc().add(const Duration(days: 1)))),
+        ],
+      );
+      if (await _rawCheckpoint() == null) await _persistAudience(cp);
+    }
+    void progress() => onProgress?.call(
+      TxSyncProgress(
+        phase: TxSyncPhase.scan,
+        done: cp!.checked,
+        total: cp.found,
+        listingComplete: cp.listingComplete,
+        countsPayers: true,
+      ),
+    );
+    if (confirmed) progress();
+    final rows = await _payerRows();
+    var added = 0;
+    while (true) {
+      while (cp.pending.isNotEmpty) {
+        checkStop();
+        final skipped = <AudiencePending>[];
+        final batch = <AudiencePending>[];
+        var taken = 0;
+        for (final m in cp.pending) {
+          if (batch.length >= concurrency) break;
+          taken++;
+          (_needsCheck(m, rows[m.id], handledPayers) ? batch : skipped).add(m);
+        }
+        if (skipped.isNotEmpty) await _storeAudienceValues(skipped, rows);
+        if (batch.isNotEmpty) {
+          final r = await _checkBatch([for (final m in batch) m.id], payers, audience: {for (final m in batch) m.id: m});
+          added += r.added;
+          cp.failed += r.failed;
+          rows.addAll(await _payerRowsFor(batch.map((m) => m.id)));
+        }
+        cp.checked += taken;
+        cp.pending = cp.pending.skip(taken).toList();
+        await _persistAudience(cp);
+        progress();
+      }
+      if (cp.open.isEmpty) break;
+      checkStop();
+      final w = cp.open.last;
+      final res = await _preview(w);
+      if (!confirmed) {
+        confirmed = true;
+        await _recordAvailability('available');
+      }
+      cp.open.removeLast();
+      final parts = res.complete ? null : w.split();
+      if (parts != null) {
+        cp.open.addAll(parts); // ältere zuerst, das neueste wird als nächstes abgefragt
+      } else {
+        if (!res.complete) {
+          cp.incomplete++;
+          AppLog.info('Audience-Fenster nicht vollständig aufzählbar: ${res.totalCustomers} Treffer');
+        }
+        cp.found += res.members.length;
+        cp.pending = [for (final m in res.members) AudiencePending.of(m)];
+      }
+      await _persistAudience(cp);
+      progress();
+    }
+
+    final clean = cp.failed == 0 && cp.incomplete == 0;
+    await _put(
+      'full',
+      RcSyncStateCompanion(
+        lastOk: clean ? Value(cp.startedAt) : const Value.absent(),
+        coverageComplete: clean ? const Value(true) : const Value.absent(),
+        checkpointJson: const Value(null),
+        progressDone: Value(cp.checked),
+        progressTotal: Value(cp.found),
+        lastError: const Value(null),
+      ),
+    );
+    await _putAudience(RcAudienceStateCompanion(lastRunAt: Value(cp.startedAt), incomplete: Value(cp.incomplete > 0)));
+    return added;
+  }
+
+  Future<Map<String, RcPayer>> _payerRowsFor(Iterable<String> ids) async {
+    final list = ids.toList();
+    final rows = await (db.select(db.rcPayers)..where((t) => t.project.equals(project) & t.customerId.isIn(list))).get();
+    return {for (final r in rows) r.customerId: r};
+  }
+
+  /// Speichert Status und Umsatz aufgezählter Zahler, deren Details nicht
+  /// geladen werden (Prüfzeitpunkt bleibt).
+  Future<void> _storeAudienceValues(List<AudiencePending> members, Map<String, RcPayer> rows) async {
+    await db.batch((b) {
+      for (final m in members) {
+        if (rows[m.id] == null) continue;
+        b.update(
+          db.rcPayers,
+          RcPayersCompanion(status: Value(m.status), totalSpent: Value(m.totalSpent), currency: Value(m.currency)),
+          where: (t) => t.project.equals(project) & t.customerId.equals(m.id),
+        );
+      }
+    });
+    for (final m in members) {
+      final r = rows[m.id];
+      if (r != null) rows[m.id] = r.copyWith(status: Value(m.status), totalSpent: Value(m.totalSpent), currency: Value(m.currency));
+    }
+  }
+
   /// Phase 2. Liefert die Zahl neuer Transaktionen; ein unterbrochener
   /// Durchlauf endet über [checkStop] bzw. eine [SourceException].
   Future<int> _scan(
@@ -342,17 +708,19 @@ class TxSync {
     Map<String, int> payers,
     void Function() checkStop,
     CancelToken? cancel,
-    void Function(TxSyncProgress)? onProgress,
-  ) async {
+    void Function(TxSyncProgress)? onProgress, {
+    bool audienceGap = false,
+  }) async {
     var cp = await savedCheckpoint();
     if (cp == null) {
       final full = await _row('full');
       final lastStart = full?.lastOk;
-      final incremental = lastStart != null && _now - lastStart < fullRecheckAfter.inMilliseconds;
+      final incremental = !audienceGap && lastStart != null && _now - lastStart < fullRecheckAfter.inMilliseconds;
       cp = TxScanCheckpoint(
         startedAt: _now,
         cutoff: incremental ? lastStart - activityMargin.inMilliseconds : null,
         nextPage: client.projectPath('/customers?limit=100'),
+        audienceGap: audienceGap,
       );
       await _persist(cp);
     }
@@ -411,11 +779,19 @@ class TxSync {
         lastError: const Value(null),
       ),
     );
+    if (cp.audienceGap && complete) await _putAudience(RcAudienceStateCompanion(lastFallbackScan: Value(cp.startedAt)));
     return added;
   }
 
   /// Prüft Kunden parallel, speichert Zeilen und pflegt die Zahlerliste.
-  Future<({int added, int failed})> _checkBatch(List<String> batch, Map<String, int> payers) async {
+  /// [audience]: Werte der Audience-Abfrage für die geprüften Zahler; dann
+  /// bleibt auch ein Kunde ohne berücksichtigten Kauf als „kein Zahler“
+  /// gespeichert, damit ihn der nächste Durchlauf nicht als neu ansieht.
+  Future<({int added, int failed})> _checkBatch(
+    List<String> batch,
+    Map<String, int> payers, {
+    Map<String, AudiencePending>? audience,
+  }) async {
     var failed = 0;
     final results = await Future.wait(
       batch.map(
@@ -431,20 +807,58 @@ class TxSync {
       ),
     );
     final rows = <TxRow>[];
-    for (var j = 0; j < batch.length; j++) {
-      final r = results[j];
-      if (r == null) continue;
-      if (r.isEmpty) {
-        payers.remove(batch[j]);
-      } else {
-        payers[batch[j]] = r.map((t) => t.purchasedAt.millisecondsSinceEpoch).reduce(math.max);
+    final now = _now;
+    await db.batch((b) {
+      for (var j = 0; j < batch.length; j++) {
+        final r = results[j];
+        if (r == null) continue;
+        final id = batch[j];
+        final a = audience?[id];
+        final values = a == null
+            ? const RcPayersCompanion()
+            : RcPayersCompanion(status: Value(a.status), totalSpent: Value(a.totalSpent), currency: Value(a.currency));
+        if (r.isEmpty) {
+          payers.remove(id);
+          if (a != null) {
+            b.insert(
+              db.rcPayers,
+              values.copyWith(
+                project: Value(project),
+                customerId: Value(id),
+                isPayer: const Value(false),
+                lastPurchaseAt: const Value(0),
+                checkedAt: Value(now),
+              ),
+              mode: InsertMode.insertOrReplace,
+            );
+          } else {
+            b.deleteWhere(db.rcPayers, (t) => t.project.equals(project) & t.customerId.equals(id));
+          }
+        } else {
+          final last = r.map((t) => t.purchasedAt.millisecondsSinceEpoch).reduce(math.max);
+          payers[id] = last;
+          b.insert(
+            db.rcPayers,
+            values.copyWith(
+              project: Value(project),
+              customerId: Value(id),
+              isPayer: const Value(true),
+              lastPurchaseAt: Value(last),
+              checkedAt: Value(now),
+            ),
+            onConflict: DoUpdate(
+              (_) => a == null
+                  ? RcPayersCompanion(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now))
+                  : values.copyWith(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now)),
+            ),
+          );
+        }
+        rows.addAll(r);
       }
-      rows.addAll(r);
-    }
+    });
     final before = await _count();
     if (rows.isNotEmpty) await dao.upsertAll(rows);
     final added = await _count() - before;
-    await _savePayers(payers);
     return (added: added, failed: failed);
   }
 
@@ -509,14 +923,19 @@ class TxSync {
     final quick = await _row('quick');
     final full = await _row('full');
     final cp = await savedCheckpoint();
+    final acp = await savedAudienceCheckpoint();
+    final state = await audienceState();
+    final disabled = await _audienceDisabled();
     DateTime? at(int? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
     return TxCoverage(
       lastPayers: at(quick?.lastOk),
       lastComplete: at(full?.lastOk),
       complete: full?.coverageComplete ?? false,
-      scanPending: cp != null,
-      scanChecked: cp?.checked ?? 0,
-      scanListed: cp?.listed ?? 0,
+      scanPending: cp != null || acp != null,
+      scanChecked: acp?.checked ?? cp?.checked ?? 0,
+      scanListed: acp?.found ?? cp?.listed ?? 0,
+      countsPayers: acp != null || (cp == null && !disabled && state?.result == 'available'),
+      audienceForbidden: !disabled && state?.result == 'forbidden',
       running: await isLocked(),
       lastError: quick?.lastError ?? full?.lastError,
     );
@@ -532,8 +951,16 @@ class TxCoverage {
     required this.scanChecked,
     required this.scanListed,
     required this.running,
+    this.countsPayers = false,
+    this.audienceForbidden = false,
     this.lastError,
   });
+
+  /// Fortschritt zählt Zahler (Audience-Abfrage) statt Kunden (Rückfall).
+  final bool countsPayers;
+
+  /// Der Key hat keine Audiences-Berechtigung; die Vervollständigung läuft im Rückfall.
+  final bool audienceForbidden;
 
   /// Letzte erfolgreiche Aktualisierung der Zahler („Stand“).
   final DateTime? lastPayers;

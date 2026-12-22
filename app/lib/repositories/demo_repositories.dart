@@ -198,6 +198,8 @@ class DemoTransactionsRepository implements TransactionsRepository {
     scanChecked: 0,
     scanListed: 0,
     running: false,
+    // Demo: Fortschritt in Zahlern, nie ein Hinweis auf fehlende Berechtigungen.
+    countsPayers: true,
   );
 
   @override

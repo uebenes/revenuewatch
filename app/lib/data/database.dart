@@ -3,6 +3,8 @@
 /// Unbekannte Werte sind NULL, nie 0. Secrets liegen nie hier.
 library;
 
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -144,6 +146,59 @@ class RcSyncState extends Table {
   Set<Column<Object>> get primaryKey => {project, mode};
 }
 
+/// Zahlende Kunden je Projekt (v3, audience-based-payer-sync). Ersetzt die
+/// JSON-Liste in `rc_sync_state` (mode `payers`). [customerId] ist die
+/// RevenueCat-Kunden-ID; der Index speichert Kunden nur gehasht.
+class RcPayers extends Table {
+  TextColumn get project => text()();
+  TextColumn get customerId => text()();
+
+  /// Letzter Kauf (ms); 0 = unbekannt.
+  IntColumn get lastPurchaseAt => integer().withDefault(const Constant(0))();
+
+  /// Werte der Audience-Abfrage bei der letzten erfolgreichen Detailprüfung.
+  TextColumn get status => text().nullable()();
+  RealColumn get totalSpent => real().nullable()();
+  TextColumn get currency => text().nullable()();
+
+  /// Letzte erfolgreiche Detailprüfung (ms); null = nie bzw. vor v3.
+  IntColumn get checkedAt => integer().nullable()();
+
+  /// false: laut Audience-Abfrage Zahler, laut Detailprüfung ohne
+  /// berücksichtigten Kauf (z. B. nur promotional). Bleibt gespeichert, damit
+  /// jeder Durchlauf ihn nicht als neu ansieht.
+  BoolColumn get isPayer => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project, customerId};
+}
+
+/// Verfügbarkeit der Audience-Abfrage je Projekt (D5).
+class RcAudienceState extends Table {
+  TextColumn get project => text()();
+
+  /// Zeitpunkt der letzten Prüfung (ms).
+  IntColumn get checkedAt => integer()();
+
+  /// available | forbidden | missing | invalid
+  TextColumn get result => text()();
+
+  /// Fingerprint des Keys, mit dem geprüft wurde (kein Key-Material).
+  TextColumn get keyFingerprint => text().nullable()();
+
+  /// Start des letzten beendeten Audience-Durchlaufs (ms), auch mit Fehlern.
+  IntColumn get lastRunAt => integer().nullable()();
+
+  /// Der letzte beendete Durchlauf hatte nicht vollständig aufzählbare Fenster (D2).
+  BoolColumn get incomplete => boolean().withDefault(const Constant(false))();
+
+  /// Letzter Rückfall-Scan wegen nicht vollständig aufzählbarer Fenster (D2).
+  IntColumn get lastFallbackScan => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project};
+}
+
 class AdmobDaily extends Table {
   TextColumn get publisher => text()();
   TextColumn get appId => text()();
@@ -218,6 +273,8 @@ class Settings extends Table {
     RcTransactions,
     RcTxDetails,
     RcSyncState,
+    RcPayers,
+    RcAudienceState,
     AdmobDaily,
     AdmobCoverage,
     AdmobApps,
@@ -232,7 +289,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'revenuewatch'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -246,11 +303,48 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(rcToday);
         await m.createTable(rcChartOptions);
       }
+      if (from < 3) {
+        // v3: Zahler als Tabelle mit Audience-Werten, Verfügbarkeit der Preview.
+        await m.createTable(rcPayers);
+        await m.createTable(rcAudienceState);
+        await _migratePayersJson();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Überträgt die Zahler-Liste aus `rc_sync_state` (mode `payers`) nach
+  /// `rc_payers`. Ältere Fassung: Liste von IDs, neuere: ID → letzter Kauf.
+  Future<void> _migratePayersJson() async {
+    final rows = await customSelect(
+      "SELECT project, checkpoint_json FROM rc_sync_state WHERE mode = 'payers' AND checkpoint_json IS NOT NULL",
+    ).get();
+    for (final r in rows) {
+      final project = r.read<String>('project');
+      final Object? raw;
+      try {
+        raw = jsonDecode(r.read<String>('checkpoint_json'));
+      } on FormatException {
+        continue;
+      }
+      final entries = <String, int>{
+        if (raw is List)
+          for (final id in raw.whereType<String>()) id: 0
+        else if (raw is Map)
+          for (final e in raw.entries)
+            if (e.key is String) e.key as String: e.value is num ? (e.value as num).toInt() : 0,
+      };
+      await batch((b) {
+        b.insertAll(rcPayers, [
+          for (final e in entries.entries)
+            RcPayersCompanion.insert(project: project, customerId: e.key, lastPurchaseAt: Value(e.value)),
+        ], mode: InsertMode.insertOrReplace);
+      });
+    }
+    await customStatement("DELETE FROM rc_sync_state WHERE mode = 'payers'");
+  }
 
   // ---- Settings ----
 
@@ -277,6 +371,8 @@ class AppDatabase extends _$AppDatabase {
       rcTransactions,
       rcTxDetails,
       rcSyncState,
+      rcPayers,
+      rcAudienceState,
     ]) {
       await delete(t).go();
     }

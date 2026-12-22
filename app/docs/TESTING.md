@@ -46,6 +46,27 @@ Abos und Einmalkäufe je Kunde parallel abgefragt): erster Zahler nach 1,6 s, et
 Kunden pro Minute, 18 Zahler in 1,6 s aktualisiert. Ohne Einmalkauf-Abfrage waren es etwa 1.100
 Kunden pro Minute.
 
+Audience-Abfrage (`test/live/audience_probe_test.dart`, nur lesend, Kunden-IDs gekürzt, keine
+E-Mail-Adressen in der Ausgabe):
+
+```bash
+./do test --live test/live/audience_probe_test.dart
+```
+
+Zählt die Zahler über `firstPurchaseAt`-Fenster, halbiert jedes Fenster mit mehr Treffern als
+gelieferten Kunden und gibt je Fenster `total_customers`, `is_approximate` und die Zahl im
+`customer_sample` aus. Prüft, dass die Summe der Blätter ohne Duplikate der Zahl von
+`firstPurchaseAt isNotEmpty` entspricht. Legt `total_spent` und Status je gekürzter Kunden-ID in
+`app/.secrets/audience_snapshot.json` ab und vergleicht beim nächsten Lauf damit (Änderungen ohne
+Kauf entstehen durch den Wechselkurs, siehe Change `audience-based-payer-sync`, design.md).
+Messung vom 2026-12-22 (20.587 Kunden, 242 Zahler): 20 Preview-Anfragen, 10 Blätter, rund 35 s.
+
+Vergleich Audience-Abfrage gegen Rückfall-Scan (zweiter Test in `tx_sync_live_test.dart`; der
+Rückfall läuft standardmäßig `TX_LIVE_SECONDS` lang, vollständig mit
+`--dart-define=TX_LIVE_FULL=true`). Messung vom 2026-12-22, vollständig: Audience-Abfrage 237
+Zahler in 68 s (19 Preview-, 984 Customer-Anfragen, keine Kundenliste); Rückfall-Scan dieselben
+237 Zahler in 1.145 s (41.674 Customer-Anfragen, 206 Seiten der Kundenliste).
+
 Die Live-Testdateien setzen `HttpOverrides.global = null`, weil das Test-Binding aus
 `test/flutter_test_config.dart` echte HTTP-Anfragen sonst mit Status 400 beantwortet.
 

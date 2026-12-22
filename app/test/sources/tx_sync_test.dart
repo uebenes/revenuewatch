@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/core/errors.dart';
@@ -11,91 +10,7 @@ import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 
 import '../helpers/fake_http.dart';
-
-/// Simuliertes Projekt mit [customers] Kunden auf Seiten zu je 2. Zahlende
-/// Kunden ([payers]) haben ein Abo mit einer Transaktion, alle anderen keins.
-class FakeProject {
-  FakeProject(this.customers, {Set<int>? payers, Set<int>? oneTime})
-    : payers = payers ?? {for (var i = 0; i < customers; i++) i},
-      oneTime = oneTime ?? {};
-  final int customers;
-  final Set<int> payers;
-
-  /// Kunden mit einem Einmalkauf (z. B. „Werbung entfernen“).
-  final Set<int> oneTime;
-  final lastSeen = <int, DateTime>{};
-  int failAfterCustomerCalls = -1;
-  int customerCalls = 0;
-  int listCalls = 0;
-  final checked = <String>[];
-
-  FakeReply? handle(RequestOptions o) {
-    final p = o.uri.path;
-    if (p.endsWith('/projects/proj/customers')) {
-      listCalls++;
-      final after = int.tryParse(o.uri.queryParameters['after'] ?? '0') ?? 0;
-      final items = [
-        for (var i = after; i < (after + 2).clamp(0, customers); i++)
-          {
-            'id': 'c$i',
-            'first_seen_at': DateTime.utc(2026, 1, 1).millisecondsSinceEpoch,
-            'last_seen_at': (lastSeen[i] ?? DateTime.utc(2026, 1, 2)).millisecondsSinceEpoch,
-          },
-      ];
-      final next = after + 2 < customers ? '/v2/projects/proj/customers?limit=100&after=${after + 2}' : null;
-      return FakeReply(200, {'items': items, 'next_page': next});
-    }
-    final sub = RegExp(r'/customers/c(\d+)/subscriptions').firstMatch(p);
-    if (sub != null) {
-      customerCalls++;
-      if (failAfterCustomerCalls >= 0 && customerCalls > failAfterCustomerCalls) return const FakeReply(503);
-      final i = int.parse(sub.group(1)!);
-      checked.add('c$i');
-      return FakeReply(200, {
-        'items': [
-          if (payers.contains(i))
-            {'id': 'sub-c$i', 'store': 'app_store', 'environment': 'production', 'ownership': 'purchased'},
-        ],
-      });
-    }
-    final purchases = RegExp(r'/customers/c(\d+)/purchases').firstMatch(p);
-    if (purchases != null) {
-      final i = int.parse(purchases.group(1)!);
-      return FakeReply(200, {
-        'items': [
-          if (oneTime.contains(i))
-            {
-              'id': 'purch-c$i',
-              'product_id': 'prod1',
-              'purchased_at': DateTime.utc(2026, 8, 3).add(Duration(hours: i)).millisecondsSinceEpoch,
-              'revenue_in_usd': {'currency': 'USD', 'gross': 5.49},
-              'status': 'owned',
-              'environment': 'production',
-              'store': 'play_store',
-              'store_purchase_identifier': 'GPA.c$i',
-              'ownership': 'purchased',
-            },
-        ],
-      });
-    }
-    if (p.contains('/events')) return const FakeReply(200, {'items': <Object>[]});
-    final tx = RegExp(r'/subscriptions/sub-c(\d+)/transactions').firstMatch(p);
-    if (tx != null) {
-      final i = int.parse(tx.group(1)!);
-      return FakeReply(200, {
-        'items': [
-          {
-            'id': 'tx-c$i',
-            // Jüngere Kunden-Nummer = jüngerer Kauf.
-            'purchased_at': DateTime.utc(2026, 8, 1).add(Duration(hours: i)).millisecondsSinceEpoch,
-            'revenue_in_local_currency': {'currency': 'EUR', 'gross': 9.99},
-          },
-        ],
-      });
-    }
-    return null;
-  }
-}
+import '../helpers/fake_rc_project.dart';
 
 void main() {
   late AppDatabase db;
@@ -112,6 +27,7 @@ void main() {
       clock: clock,
       maxRetries: maxRetries,
       chartLimiter: RateLimiter(clock: clock),
+      audienceLimiter: RateLimiter(maxPerWindow: 60, minGap: const Duration(seconds: 1), clock: clock),
     ),
     project: 'proj',
     reportCurrency: 'EUR',
@@ -203,7 +119,7 @@ void main() {
     final cancel = CancelToken()..cancel();
     final r = await sync().run(payers: false, cancel: cancel);
     expect(r.outcome, TxSyncOutcome.cancelled);
-    expect(await sync().savedCheckpoint(), isNotNull);
+    expect((await sync().coverage()).scanPending, isTrue);
     expect(await sync().isLocked(), isFalse);
   });
 
@@ -342,16 +258,6 @@ void main() {
     project.checked.clear();
     await sync().run(scan: false);
     expect(project.checked, unorderedEquals(['c0', 'c3']));
-  });
-
-  test('Ältere Zahlerliste (nur IDs) wird weiter gelesen', () async {
-    await db
-        .into(db.rcSyncState)
-        .insert(RcSyncStateCompanion.insert(project: 'proj', mode: 'payers', checkpointJson: const Value('["c1"]')));
-    expect(await sync().knownPayers(), {'c1': 0});
-    project.checked.clear();
-    await sync().run(scan: false);
-    expect(project.checked, ['c1']);
   });
 
   group('DAO: Filter, Gruppen und Summen', () {

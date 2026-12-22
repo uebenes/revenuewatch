@@ -341,6 +341,13 @@ Zustimmungsbildschirm veröffentlicht und ggf. von Google geprüft werden (`app-
 ## RevenueCat
 
 Im RevenueCat-Dashboard unter Projekteinstellungen → API keys einen **Secret API key (v2)** mit
-ausschließlich Lesezugriff auf *Charts & metrics*, *Customer information* und *Project
-configuration* anlegen. Für Tests in `app/.secrets/live_test.json` eintragen, in der App über den
-Verbinden-Dialog.
+ausschließlich Lesezugriff auf *Charts & metrics*, *Customer information*, *Audiences*
+(`audiences:audiences:read`) und *Project configuration* anlegen. Für Tests in
+`app/.secrets/live_test.json` eintragen, in der App über den Verbinden-Dialog.
+
+Die Audiences-Leseberechtigung ist empfohlen, aber nicht Pflicht: Mit ihr findet die App die
+zahlenden Kunden direkt über die Audience-Abfrage (`POST …/audiences/actions/preview`, höchstens
+60 Anfragen pro Minute), statt die vollständige Kundenliste zu prüfen. Fehlt sie, speichert die
+App den Key trotzdem, weist in den Einstellungen und in den Transaktionen darauf hin und nutzt den
+langsameren Rückfall über die Kundenliste. Nach einer Erweiterung des Keys versucht die App die
+Audience-Abfrage spätestens nach 24 Stunden erneut, nach einer Key-Änderung sofort.

@@ -93,6 +93,60 @@ void main() {
       expect(find.textContaining('Connected · Zwei'), findsOneWidget);
     });
 
+    testWidgets('Key ohne Audiences-Berechtigung: gespeichert, Hinweis im Dialog und in den Einstellungen', (t) async {
+      http.path(
+        '/projects',
+        const FakeReply(200, {
+          'items': [
+            {'id': 'p1', 'name': 'Eins'},
+          ],
+        }),
+      );
+      http.path('/audiences/actions/preview', const FakeReply(403));
+      final c = await pump(t);
+      await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
+      await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_abcdefghijklmnop');
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
+      final dialog = find.byKey(const ValueKey('rc-audience-dialog'));
+      expect(dialog, findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text('Connected to Eins')), findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.textContaining('read access to Audiences')), findsOneWidget);
+      expect(secrets.values[SecretKey.revenueCatKey], 'sk_abcdefghijklmnop');
+      expect(c.read(settingsProvider).rc!.projectId, 'p1');
+      await tapAndWait(t, find.descendant(of: dialog, matching: find.byType(FilledButton)));
+      expect(dialog, findsNothing);
+      // Einstellungen → RevenueCat zeigt denselben Hinweis.
+      await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
+      expect(find.byKey(const ValueKey('rc-audience-hint')), findsOneWidget);
+    });
+
+    testWidgets('Key mit Audiences-Berechtigung: kein Hinweis', (t) async {
+      http.path(
+        '/projects',
+        const FakeReply(200, {
+          'items': [
+            {'id': 'p1', 'name': 'Eins'},
+          ],
+        }),
+      );
+      http.path(
+        '/audiences/actions/preview',
+        const FakeReply(200, {
+          'stats': {'total_customers': 0, 'is_approximate': false},
+          'customer_sample': <Object>[],
+        }),
+      );
+      await pump(t);
+      await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
+      await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_abcdefghijklmnop');
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
+      expect(find.byKey(const ValueKey('rc-audience-dialog')), findsNothing);
+      await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
+      expect(find.byKey(const ValueKey('rc-audience-hint')), findsNothing);
+    });
+
     testWidgets('Trennen mit „Daten behalten“ → historischer Stand', (t) async {
       secrets.values[SecretKey.revenueCatKey] = 'sk_abcdefghijklmnop';
       final c = await pump(

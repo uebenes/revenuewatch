@@ -77,12 +77,12 @@ void main() {
     expect(await db.getSetting('net_model'), '{}');
   });
 
-  test('Schema-Export v2 entspricht den Tabellen', () {
+  test('Schema-Export der aktuellen Version entspricht den Tabellen', () {
     final schema =
-        jsonDecode(File('drift_schemas/app/drift_schema_v2.json').readAsStringSync()) as Map<String, Object?>;
+        jsonDecode(File('drift_schemas/app/drift_schema_v${db.schemaVersion}.json').readAsStringSync()) as Map<String, Object?>;
     final entities = (schema['entities']! as List).cast<Map<String, Object?>>();
     final names = entities.map((e) => (e['data']! as Map)['name']).toSet();
     expect(names, containsAll(db.allTables.map((t) => t.actualTableName)));
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
   });
 }

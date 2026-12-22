@@ -699,6 +699,12 @@ abstract class AppLocalizations {
   /// **'Completing history in the background · {count} customers checked'**
   String txScanProgress(Object count);
 
+  /// No description provided for @txScanProgressPayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Completing history in the background · {count} paying customers checked'**
+  String txScanProgressPayers(Object count);
+
   /// No description provided for @txPayersProgress.
   ///
   /// In en, this message translates to:
@@ -1014,7 +1020,7 @@ abstract class AppLocalizations {
   /// No description provided for @rcGuide.
   ///
   /// In en, this message translates to:
-  /// **'In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information and Project configuration. The key is stored only in your device\'s secure storage and is sent only to api.revenuecat.com.'**
+  /// **'In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information, Audiences and Project configuration. The key is stored only in your device\'s secure storage and is sent only to api.revenuecat.com.'**
   String get rcGuide;
 
   /// No description provided for @rcKeyEmpty.
@@ -1058,6 +1064,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switching to another project deletes all data of the previous project.'**
   String get rcProjectSwitchWarn;
+
+  /// No description provided for @rcAudienceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This key lacks read access to Audiences. Transactions are still completed, but much faster with Audiences read access.'**
+  String get rcAudienceHint;
+
+  /// No description provided for @txAudienceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With Audiences read access for the RevenueCat key, completing the history would be much faster.'**
+  String get txAudienceHint;
 
   /// No description provided for @rcCheck.
   ///

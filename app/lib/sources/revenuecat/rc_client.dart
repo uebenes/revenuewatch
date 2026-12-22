@@ -3,7 +3,8 @@
 ///
 /// - nur HTTPS an api.revenuecat.com, keine Weiterleitungen
 /// - Pfade nur unter /projects bzw. /projects/{gewähltes Projekt}/
-/// - globaler Limiter für /charts/ und /metrics/
+/// - globaler Limiter für /charts/ und /metrics/ (25/min) und ein eigener für
+///   /audiences/ (60/min)
 /// - Retry für 429/5xx mit Retry-After, höchstens drei Wiederholungen
 /// - Fehler als [SourceException] ohne Antworttexte
 library;
@@ -11,6 +12,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 
 import '../../core/errors.dart';
@@ -57,24 +59,38 @@ class RevenueCatClient {
     this.projectId,
     Dio? dio,
     RateLimiter? chartLimiter,
+    RateLimiter? audienceLimiter,
     Clock? clock,
     this.maxRetries = 3,
   }) : _apiKey = apiKey, // ignore: prefer_initializing_formals
 
        _clock = clock ?? const SystemClock(),
        _limiter = chartLimiter ?? sharedChartLimiter,
+       _audienceLimiter = audienceLimiter ?? sharedAudienceLimiter,
        _dio = dio ?? createRevenueCatDio();
 
   /// Ein Limiter für alle RevenueCat-Aufrufer im Prozess.
   static final RateLimiter sharedChartLimiter = RateLimiter();
 
+  /// Eigener Limiter für /audiences/ (60 Anfragen pro Minute), unabhängig
+  /// von Charts und Metrics.
+  static final RateLimiter sharedAudienceLimiter = RateLimiter(
+    maxPerWindow: 60,
+    minGap: const Duration(milliseconds: 1000),
+  );
+
   final String _apiKey;
   String? projectId;
   final Dio _dio;
   final RateLimiter _limiter;
+  final RateLimiter _audienceLimiter;
   final Clock _clock;
   final int maxRetries;
   int calls = 0;
+
+  /// Kurzer, nicht umkehrbarer Fingerprint des Keys, um eine Key-Änderung zu
+  /// erkennen (audience-based-payer-sync D5). Enthält kein Key-Material.
+  late final String keyFingerprint = sha256.convert(utf8.encode('rc-key\u0000$_apiKey')).toString().substring(0, 16);
 
   static Dio createRevenueCatDio() => Dio(
     BaseOptions(
@@ -88,20 +104,46 @@ class RevenueCatClient {
   );
 
   /// GET auf einen geprüften Pfad; liefert das JSON-Objekt.
-  Future<Json> get(String pathOrUrl, {Map<String, Object?>? query, CancelToken? cancel}) async {
+  Future<Json> get(String pathOrUrl, {Map<String, Object?>? query, CancelToken? cancel}) =>
+      _send('GET', pathOrUrl, query: query, cancel: cancel);
+
+  /// POST mit JSON-Body auf einen geprüften Pfad; liefert das JSON-Objekt.
+  /// Nur für lesende Abfragen wie `/audiences/actions/preview`.
+  Future<Json> post(String pathOrUrl, Json body, {CancelToken? cancel}) =>
+      _send('POST', pathOrUrl, body: body, cancel: cancel);
+
+  RateLimiter? _limiterFor(String path) {
+    if (path.contains('/charts/') || path.contains('/metrics/')) return _limiter;
+    if (path.contains('/audiences/')) return _audienceLimiter;
+    return null;
+  }
+
+  Future<Json> _send(
+    String method,
+    String pathOrUrl, {
+    Map<String, Object?>? query,
+    Json? body,
+    CancelToken? cancel,
+  }) async {
     final path = safeRevenueCatPath(pathOrUrl, projectId: projectId);
-    final limited = path.contains('/charts/') || path.contains('/metrics/');
+    final limiter = _limiterFor(path);
     for (var attempt = 0; ; attempt++) {
-      if (limited) await _limiter.acquire();
+      await limiter?.acquire();
       calls++;
       final Response<Object?> response;
       try {
-        response = await _dio.get<Object?>(
+        response = await _dio.request<Object?>(
           '$_base$path',
+          data: body,
           queryParameters: query,
           cancelToken: cancel,
           options: Options(
-            headers: {'Authorization': 'Bearer $_apiKey', 'Accept': 'application/json'},
+            method: method,
+            headers: {
+              'Authorization': 'Bearer $_apiKey',
+              'Accept': 'application/json',
+              if (body != null) 'Content-Type': 'application/json',
+            },
             followRedirects: false,
             validateStatus: (_) => true,
           ),
@@ -125,7 +167,7 @@ class RevenueCatClient {
       final retryable = status == 429 || status == 500 || status == 502 || status == 503 || status == 504;
       if (retryable && attempt < maxRetries) {
         final delay = _retryAfter(response.headers.value('retry-after'), attempt);
-        if (status == 429 && limited) _limiter.blockFor(delay);
+        if (status == 429) limiter?.blockFor(delay);
         await _clock.sleep(delay);
         continue;
       }

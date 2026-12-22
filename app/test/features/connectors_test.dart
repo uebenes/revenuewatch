@@ -120,6 +120,60 @@ void main() {
       expect((await SettingsStore(db).load()).rc!.projectId, 'proj2');
     });
 
+    group('Hinweis auf fehlende Audiences-Berechtigung', () {
+      void projects() => http.path(
+        '/projects',
+        const FakeReply(200, {
+          'items': [
+            {'id': 'proj1', 'name': 'Eins'},
+          ],
+        }),
+      );
+
+      test('Key ohne Audiences-Berechtigung: gespeichert, Hinweis, Rückfall vorgemerkt', () async {
+        projects();
+        http.path('/audiences/actions/preview', const FakeReply(403, {'type': 'authorization_error'}));
+        final c = container();
+        final rc = c.read(rcConnectorProvider);
+        final r = await rc.check('sk_abcdefghijklmnop');
+        expect(await rc.save('sk_abcdefghijklmnop', r.projects.single), isTrue);
+        expect(secrets.values[SecretKey.revenueCatKey], 'sk_abcdefghijklmnop');
+        expect(c.read(settingsProvider).rcStatus, SourceStatus.connected);
+        final state = (await db.select(db.rcAudienceState).get()).single;
+        expect(state.project, 'proj1');
+        expect(state.result, 'forbidden');
+        expect(state.keyFingerprint, isNotNull);
+        expect(state.keyFingerprint, isNot(contains('abcdefgh')));
+        final req = http.requests.lastWhere((q) => q.uri.path.contains('/audiences/'));
+        expect(req.method, 'POST');
+        expect(req.uri.path, '/v2/projects/proj1/audiences/actions/preview');
+      });
+
+      test('Key mit Audiences-Berechtigung: kein Hinweis', () async {
+        projects();
+        http.path(
+          '/audiences/actions/preview',
+          const FakeReply(200, {
+            'stats': {'total_customers': 0, 'is_approximate': false},
+            'customer_sample': <Object>[],
+          }),
+        );
+        final c = container();
+        final rc = c.read(rcConnectorProvider);
+        expect(await rc.save('sk_abcdefghijklmnop', const RcProject('proj1', 'Eins')), isFalse);
+        expect((await db.select(db.rcAudienceState).get()).single.result, 'available');
+      });
+
+      test('Netzwerkfehler bei der Prüfung: gespeichert, kein Hinweis, nichts vorgemerkt', () async {
+        projects();
+        http.path('/audiences/actions/preview', const FakeReply(503));
+        final c = container();
+        expect(await c.read(rcConnectorProvider).save('sk_abcdefghijklmnop', const RcProject('proj1', 'Eins')), isFalse);
+        expect(await db.select(db.rcAudienceState).get(), isEmpty);
+        expect(c.read(settingsProvider).rcStatus, SourceStatus.connected);
+      });
+    });
+
     test('Projektwechsel verwirft alte Daten, gleiches Projekt behält sie', () async {
       final c = container(
         const AppSettings(

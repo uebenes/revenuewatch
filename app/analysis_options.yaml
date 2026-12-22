@@ -15,6 +15,7 @@ analyzer:
     - ios/**
     - "**/*.g.dart"
     - lib/l10n/generated/**
+    - test/drift/app/generated/**
   errors:
     missing_required_param: error
     missing_return: error

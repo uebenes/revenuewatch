@@ -85,6 +85,46 @@ class ScriptedTxRepo implements TransactionsRepository {
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
 }
 
+/// Wie [ScriptedTxRepo], aber mit Vervollständigung über die Audience-Abfrage
+/// bzw. im Rückfall ohne Audiences-Berechtigung.
+class AudienceTxRepo extends ScriptedTxRepo {
+  AudienceTxRepo(super.db, super.clock, {required this.forbidden});
+  final bool forbidden;
+
+  @override
+  Future<TxCoverage> coverage() async => TxCoverage(
+    lastPayers: lastPayers,
+    lastComplete: null,
+    complete: false,
+    scanPending: true,
+    scanChecked: 0,
+    scanListed: 0,
+    running: false,
+    countsPayers: !forbidden,
+    audienceForbidden: forbidden,
+  );
+
+  @override
+  Future<TxSyncResult> sync({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+  }) async {
+    calls.add((payers, scan));
+    if (payers) {
+      lastPayers = clock.now();
+      return const TxSyncResult(TxSyncOutcome.completed);
+    }
+    scanCancel = cancel;
+    onProgress?.call(TxSyncProgress(phase: TxSyncPhase.scan, done: 120, total: 300, countsPayers: !forbidden));
+    await Future.any([scanGate.future, if (cancel != null) cancel.whenCancel]);
+    return const TxSyncResult(TxSyncOutcome.completed);
+  }
+}
+
 void main() {
   late AppDatabase db;
   final now = DateTime.utc(2026, 8, 15, 12);
@@ -159,5 +199,49 @@ void main() {
     repo.scanGate.complete();
     await settle(t);
     expect(c.read(txSyncControllerProvider).running, isFalse);
+  });
+
+  Future<AudienceTxRepo> pumpAudience(WidgetTester t, {required bool forbidden}) async {
+    final repo = AudienceTxRepo(db, FakeClock(now), forbidden: forbidden);
+    await t.binding.setSurfaceSize(const Size(420, 2000));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(repo.clock),
+          connectivitySourceProvider.overrideWithValue(FakeConnectivity()),
+          transactionsRepositoryProvider.overrideWithValue(repo),
+          revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
+          initialSettingsProvider.overrideWithValue(
+            const AppSettings(
+              nav: NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
+              rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
+              rcStatus: SourceStatus.connected,
+            ),
+          ),
+        ],
+        child: const RevenueWatchApp(tabBuilder: buildTab),
+      ),
+    );
+    await settle(t);
+    return repo;
+  }
+
+  testWidgets('Noch kein vollständiger Durchlauf: Fortschritt in geprüften Zahlern, kein Hinweis', (t) async {
+    final repo = await pumpAudience(t, forbidden: false);
+    expect(find.text('Completing history in the background · 120 paying customers checked'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tx-audience-hint')), findsNothing);
+    repo.scanGate.complete();
+    await settle(t);
+  });
+
+  testWidgets('Rückfall wegen fehlender Berechtigung: Fortschritt in Kunden und Hinweis', (t) async {
+    final repo = await pumpAudience(t, forbidden: true);
+    expect(find.text('Completing history in the background · 120 customers checked'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tx-audience-hint')), findsOneWidget);
+    expect(find.textContaining('With Audiences read access'), findsOneWidget);
+    repo.scanGate.complete();
+    await settle(t);
   });
 }

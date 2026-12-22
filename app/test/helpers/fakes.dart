@@ -14,6 +14,7 @@ class FakeFactory extends NetworkClientFactory {
 
   /// Eigener Limiter mit Fake-Uhr: keine echten Wartezeiten/Timer in Tests.
   final chartLimiter = RateLimiter(clock: FakeClock());
+  final audienceLimiter = RateLimiter(maxPerWindow: 60, minGap: const Duration(seconds: 1), clock: FakeClock());
 
   @override
   RevenueCatClient revenueCat({required String apiKey, String? projectId}) {
@@ -24,6 +25,7 @@ class FakeFactory extends NetworkClientFactory {
       dio: fakeDio(http),
       clock: FakeClock(),
       chartLimiter: chartLimiter,
+      audienceLimiter: audienceLimiter,
     );
   }
 

@@ -144,6 +144,13 @@ class RcSettingsPage extends ConsumerWidget {
               ],
             ),
           ),
+          if (ref.watch(rcAudienceForbiddenProvider).value ?? false) ...[
+            const SizedBox(height: 12),
+            GlassCard(
+              key: const ValueKey('rc-audience-hint'),
+              child: StatusLine(icon: Icons.info_outline, color: context.rw.text2, text: l.rcAudienceHint),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton.icon(
             key: const ValueKey('rc-reconnect'),

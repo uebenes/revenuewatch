@@ -64,7 +64,7 @@ void main() {
     expect(await db.select(db.rcToday).get(), isEmpty);
     expect(await db.select(db.rcChartOptions).get(), isEmpty);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 2);
+    expect(version.read<int>('user_version'), db.schemaVersion);
   });
 
   test('v2: gefilterte und ungefilterte Punkte desselben Tages koexistieren', () async {

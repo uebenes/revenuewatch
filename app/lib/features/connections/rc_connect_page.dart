@@ -81,8 +81,23 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
       if (ok != true || !mounted) return;
     }
     setState(() => _busy = true);
-    await connector.save(_key.text, project);
-    if (mounted) Navigator.of(context).pop(true);
+    final audienceMissing = await connector.save(_key.text, project);
+    if (!mounted) return;
+    if (audienceMissing) {
+      setState(() => _busy = false);
+      // Key ist gespeichert; Hinweis auf die fehlende Audiences-Berechtigung.
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          key: const ValueKey('rc-audience-dialog'),
+          title: Text(l.rcConnectedTo(project.name)),
+          content: Text(l.rcAudienceHint),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(l.confirm))],
+        ),
+      );
+      if (!mounted) return;
+    }
+    Navigator.of(context).pop(true);
   }
 
   Future<void> _paste() async {

@@ -338,6 +338,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return 'バックグラウンドで履歴を補完中 · 有料顧客 $count 人を確認済み';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return '有料顧客を更新中 · $total 人中 $done 人';
   }
@@ -507,7 +512,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'RevenueCat で Project settings → API keys を開き、Charts & metrics、Customer information、Project configuration に読み取り専用でアクセスできる新しいシークレットキー（API v2）を作成してください。キーは端末の安全な保存領域にのみ保存され、api.revenuecat.com にのみ送信されます。';
+      'RevenueCat で Project settings → API keys を開き、Charts & metrics、Customer information、Audiences、Project configuration に読み取り専用でアクセスできる新しいシークレットキー（API v2）を作成してください。キーは端末の安全な保存領域にのみ保存され、api.revenuecat.com にのみ送信されます。';
 
   @override
   String get rcKeyEmpty => 'キーを入力してください。';
@@ -529,6 +534,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rcProjectSwitchWarn => '別のプロジェクトに切り替えると、以前のプロジェクトのデータはすべて削除されます。';
+
+  @override
+  String get rcAudienceHint => 'このキーには Audiences の読み取り権限がありません。取引はそのまま補完されますが、Audiences の読み取り権限があるとはるかに速くなります。';
+
+  @override
+  String get txAudienceHint => 'RevenueCat のキーに Audiences の読み取り権限があれば、履歴の補完がはるかに速くなります。';
 
   @override
   String get rcCheck => 'キーを確認';

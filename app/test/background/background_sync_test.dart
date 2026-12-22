@@ -5,11 +5,15 @@ import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/background/background_sync.dart';
 import 'package:revenuewatch/core/errors.dart';
+import 'package:revenuewatch/core/rate_limiter.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/repositories/real_repositories.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
+import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 
 import '../helpers/fake_http.dart';
+import '../helpers/fake_rc_project.dart';
 import '../helpers/fake_repos.dart';
 
 /// Merkt sich die angeforderten Phasen und Fristen; alles andere wird nicht gebraucht.
@@ -75,6 +79,70 @@ void main() {
       (false, true, now.add(const Duration(seconds: 22))),
     ]);
     expect(ad.refreshes, 1);
+  });
+
+  test('Kurzer Hintergrundlauf unter iOS: Fenster bleiben erledigt, der nächste Lauf setzt fort', () async {
+    await SettingsStore(db).save(connected);
+    // 600 Zahler: rund 25 Preview-Abfragen bei 60 pro Minute (1 s Abstand),
+    // mehr als in ein Budget von 25 s passt.
+    final project = FakeProject(600, payers: {for (var i = 0; i < 600; i++) i})..audienceFromPayers(perDay: 2);
+    final http = FakeAdapter()..handler = project.handle;
+    final clock = FakeClock(now);
+    final repo = RealTransactionsRepository(
+      db: db,
+      project: 'proj',
+      syncFactory: () async => TxSync(
+        db: db,
+        client: RevenueCatClient(
+          apiKey: 'sk_x1234567890',
+          projectId: 'proj',
+          dio: fakeDio(http),
+          clock: clock,
+          chartLimiter: RateLimiter(clock: clock),
+          audienceLimiter: RateLimiter(maxPerWindow: 60, minGap: const Duration(seconds: 1), clock: clock),
+        ),
+        project: 'proj',
+        reportCurrency: 'EUR',
+        owner: 'bg',
+        clock: clock,
+      ),
+    );
+    Future<BackgroundRunReport> background() => runBackgroundSync(
+      db: db,
+      overrides: [
+        clockProvider.overrideWithValue(clock),
+        revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
+        transactionsRepositoryProvider.overrideWithValue(repo),
+        adMobRepositoryProvider.overrideWithValue(FakeAdRepo(days: const {})),
+      ],
+      budget: const Duration(seconds: 25),
+    );
+    final sync = await repo.syncFactory();
+
+    final start = clock.now();
+    final first = await background();
+    expect(first.done, contains('tx'));
+    expect(clock.now().difference(start), lessThanOrEqualTo(const Duration(seconds: 25)));
+    final cp = (await sync.savedAudienceCheckpoint())!;
+    expect(cp.found, greaterThan(0));
+    // Jeder aufgezählte Zahler ist bearbeitet oder steht im Checkpoint.
+    expect(cp.checked + cp.pending.length, cp.found);
+    expect(cp.open, isNotEmpty);
+    final previewsFirst = project.previews.map((c) => c.toString()).toList();
+
+    var runs = 1;
+    while (await sync.savedAudienceCheckpoint() != null && runs < 10) {
+      clock.advance(const Duration(hours: 1));
+      await background();
+      runs++;
+    }
+    expect(runs, greaterThan(1));
+    expect(await sync.savedAudienceCheckpoint(), isNull);
+    expect((await sync.coverage()).complete, isTrue);
+    // Kein Fenster des ersten Laufs wurde erneut abgefragt.
+    final later = project.previews.skip(previewsFirst.length).map((c) => c.toString()).toSet();
+    expect(later.intersection(previewsFirst.toSet()), isEmpty);
+    expect((await sync.knownPayers()).length, 600);
   });
 
   test('abgeschaltet oder Demo: keine Abrufe', () async {

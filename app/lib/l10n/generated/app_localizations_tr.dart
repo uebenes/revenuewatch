@@ -353,6 +353,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return 'Geçmiş arka planda tamamlanıyor · $count ödeme yapan müşteri kontrol edildi';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return 'Ödeme yapan müşteriler güncelleniyor · $done/$total';
   }
@@ -522,7 +527,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'RevenueCat\'te Project settings → API keys bölümünü açın ve Charts & metrics, Customer information ve Project configuration için salt okunur erişime sahip yeni bir gizli anahtar (API v2) oluşturun. Anahtar yalnızca cihazınızın güvenli depolamasında saklanır ve yalnızca api.revenuecat.com adresine gönderilir.';
+      'RevenueCat\'te Project settings → API keys bölümünü açın ve Charts & metrics, Customer information, Audiences ve Project configuration için salt okunur erişime sahip yeni bir gizli anahtar (API v2) oluşturun. Anahtar yalnızca cihazınızın güvenli depolamasında saklanır ve yalnızca api.revenuecat.com adresine gönderilir.';
 
   @override
   String get rcKeyEmpty => 'Lütfen bir anahtar girin.';
@@ -545,6 +550,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rcProjectSwitchWarn => 'Başka bir projeye geçmek önceki projenin tüm verilerini siler.';
+
+  @override
+  String get rcAudienceHint =>
+      'Bu anahtarın Audiences okuma izni yok. İşlemler yine de tamamlanır, ancak Audiences okuma izniyle çok daha hızlı olur.';
+
+  @override
+  String get txAudienceHint =>
+      'RevenueCat anahtarında Audiences okuma izni olsaydı geçmişin tamamlanması çok daha hızlı olurdu.';
 
   @override
   String get rcCheck => 'Anahtarı kontrol et';

@@ -356,6 +356,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return 'Historique complété en arrière-plan · $count clients payants vérifiés';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return 'Mise à jour des clients payants · $done sur $total';
   }
@@ -525,7 +530,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'Dans RevenueCat, ouvrez Project settings → API keys et créez une nouvelle clé secrète (API v2) en lecture seule pour Charts & metrics, Customer information et Project configuration. La clé est stockée uniquement dans le stockage sécurisé de votre appareil et n\'est envoyée qu\'à api.revenuecat.com.';
+      'Dans RevenueCat, ouvrez Project settings → API keys et créez une nouvelle clé secrète (API v2) en lecture seule pour Charts & metrics, Customer information, Audiences et Project configuration. La clé est stockée uniquement dans le stockage sécurisé de votre appareil et n\'est envoyée qu\'à api.revenuecat.com.';
 
   @override
   String get rcKeyEmpty => 'Veuillez saisir une clé.';
@@ -547,6 +552,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rcProjectSwitchWarn => 'Changer de projet supprime toutes les données du projet précédent.';
+
+  @override
+  String get rcAudienceHint =>
+      'Cette clé n\'a pas l\'accès en lecture à Audiences. Les transactions sont tout de même complétées, mais bien plus vite avec l\'accès en lecture à Audiences.';
+
+  @override
+  String get txAudienceHint =>
+      'Avec l\'accès en lecture à Audiences pour la clé RevenueCat, l\'historique serait complété bien plus vite.';
 
   @override
   String get rcCheck => 'Vérifier la clé';

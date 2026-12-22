@@ -9,6 +9,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/data/database.dart';
@@ -20,6 +21,24 @@ const _live = bool.fromEnvironment('LIVE_TESTS');
 
 /// Dauer der Vervollständigungs-Etappe (Standard 60 s).
 const _seconds = int.fromEnvironment('TX_LIVE_SECONDS', defaultValue: 60);
+
+/// Rückfall-Scan im Vergleich vollständig statt nur [_seconds] lang.
+const _full = bool.fromEnvironment('TX_LIVE_FULL');
+
+/// Zählt Anfragen nach Endpunkt (Audience-Preview bzw. Customer-Endpunkte).
+class _Counter extends Interceptor {
+  int previews = 0;
+  int customers = 0;
+  int lists = 0;
+  @override
+  void onRequest(RequestOptions o, RequestInterceptorHandler h) {
+    final p = o.uri.path;
+    if (p.contains('/audiences/')) previews++;
+    if (p.contains('/customers/') || p.contains('/subscriptions/')) customers++;
+    if (p.endsWith('/customers')) lists++;
+    h.next(o);
+  }
+}
 
 Map<String, String> _config() {
   final f = File('.secrets/live_test.json');
@@ -74,10 +93,13 @@ void main() {
       final cov1 = await sync().coverage();
       // ignore: avoid_print
       print(
-        'Etappe 1 (${t1.inSeconds} s, ${r1.outcome.name}): ${cov1.scanListed} Kunden gelistet, '
+        'Etappe 1 (${t1.inSeconds} s, ${r1.outcome.name}, '
+        '${cov1.countsPayers ? 'Audience-Abfrage' : 'Kundenliste'}): ${cov1.scanListed} '
+        '${cov1.countsPayers ? 'Zahler aufgezählt' : 'Kunden gelistet'}, '
         '${cov1.scanChecked} geprüft, ${payers.length} Zahler, ${await rows()} Transaktionen; '
         'erster Zahler nach ${firstRow?.inMilliseconds ?? '-'} ms; '
-        '≈ ${(cov1.scanChecked / t1.inMilliseconds * 60000).round()} Kunden/min',
+        '≈ ${(cov1.scanChecked / t1.inMilliseconds * 60000).round()} '
+        '${cov1.countsPayers ? 'Zahler' : 'Kunden'}/min',
       );
       expect(r1.error, isNull, reason: 'Fehler: ${r1.error?.kind.name}');
       expect(cov1.scanChecked, greaterThan(0));
@@ -111,5 +133,67 @@ void main() {
     },
     skip: skip,
     timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  test(
+    'Audience-Abfrage gegen Rückfall-Scan: dieselben Zahler, weniger Customer-Anfragen',
+    () async {
+      final wanted = cfg['RC_PROJECT_ID'] ?? '';
+      final project = wanted.isNotEmpty ? wanted : (await RevenueCatClient(apiKey: key).listProjects()).first.id;
+
+      Future<({Set<String> payers, _Counter count, Duration took, TxSyncResult result})> pass({
+        required bool audience,
+        DateTime? deadline,
+      }) async {
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        if (!audience) await db.setSetting(audienceDisabledSetting, 'true');
+        final counter = _Counter();
+        final dio = RevenueCatClient.createRevenueCatDio()..interceptors.add(counter);
+        final sync = TxSync(
+          db: db,
+          client: RevenueCatClient(apiKey: key, projectId: project, dio: dio),
+          project: project,
+          reportCurrency: 'EUR',
+          owner: 'live',
+        );
+        final sw = Stopwatch()..start();
+        var result = await sync.run(deadline: deadline);
+        while (deadline == null && result.outcome == TxSyncOutcome.partial) {
+          result = await sync.run(payers: false);
+        }
+        return (payers: (await sync.knownPayers()).keys.toSet(), count: counter, took: sw.elapsed, result: result);
+      }
+
+      final a = await pass(audience: true);
+      // ignore: avoid_print
+      print(
+        'Audience (${a.result.outcome.name}, ${a.took.inSeconds} s): ${a.payers.length} Zahler, '
+        '${a.count.previews} Preview-, ${a.count.customers} Customer-Anfragen, ${a.count.lists} Seiten der Kundenliste',
+      );
+      expect(a.result.error, isNull, reason: 'Fehler: ${a.result.error?.kind.name}');
+      expect(a.result.outcome, TxSyncOutcome.completed);
+      expect(a.count.lists, 0);
+
+      final b = await pass(
+        audience: false,
+        deadline: _full ? null : DateTime.now().add(const Duration(seconds: _seconds)),
+      );
+      final missing = b.payers.difference(a.payers);
+      // ignore: avoid_print
+      print(
+        'Rückfall (${b.result.outcome.name}, ${b.took.inSeconds} s${_full ? '' : ', begrenzt auf $_seconds s'}): '
+        '${b.payers.length} Zahler, ${b.count.customers} Customer-Anfragen, ${b.count.lists} Seiten; '
+        'davon nicht über die Audience-Abfrage gefunden: ${missing.length}',
+      );
+      expect(b.count.previews, 0);
+      expect(missing, isEmpty);
+      if (_full) {
+        expect(b.payers, a.payers);
+        expect(a.count.customers, lessThan(b.count.customers));
+      }
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: _full ? 60 : 10)),
   );
 }

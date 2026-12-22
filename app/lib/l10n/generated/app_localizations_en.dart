@@ -353,6 +353,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return 'Completing history in the background · $count paying customers checked';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return 'Updating paying customers · $done of $total';
   }
@@ -522,7 +527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information and Project configuration. The key is stored only in your device\'s secure storage and is sent only to api.revenuecat.com.';
+      'In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information, Audiences and Project configuration. The key is stored only in your device\'s secure storage and is sent only to api.revenuecat.com.';
 
   @override
   String get rcKeyEmpty => 'Please enter a key.';
@@ -544,6 +549,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rcProjectSwitchWarn => 'Switching to another project deletes all data of the previous project.';
+
+  @override
+  String get rcAudienceHint =>
+      'This key lacks read access to Audiences. Transactions are still completed, but much faster with Audiences read access.';
+
+  @override
+  String get txAudienceHint =>
+      'With Audiences read access for the RevenueCat key, completing the history would be much faster.';
 
   @override
   String get rcCheck => 'Check key';

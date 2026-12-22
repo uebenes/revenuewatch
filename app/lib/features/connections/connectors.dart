@@ -16,6 +16,7 @@ import '../../domain/connection_state.dart';
 import '../../sources/admob/admob_auth.dart';
 import '../../sources/admob/admob_client.dart';
 import '../../sources/admob/admob_sync.dart';
+import '../../sources/revenuecat/audience.dart';
 import '../../sources/revenuecat/rc_client.dart';
 
 // ---------------------------------------------------------------------------
@@ -70,7 +71,10 @@ class RcConnector {
   }
 
   /// Speichert den (bereits geprüften) Key sicher und verbindet das Projekt.
-  Future<void> save(String rawKey, RcProject project) async {
+  /// Prüft danach lesend die Audience-Abfrage (revenuecat-connection) und
+  /// liefert true, wenn dem Key die Audiences-Berechtigung fehlt; der Key ist
+  /// dann trotzdem gespeichert.
+  Future<bool> save(String rawKey, RcProject project) async {
     final key = rawKey.trim();
     final current = ref.read(settingsProvider).rc;
     if (current != null && current.projectId != project.id) {
@@ -85,6 +89,33 @@ class RcConnector {
         rcStatus: SourceStatus.connected,
       ),
     );
+    return (await _probeAudience(key, project.id)) == 'forbidden';
+  }
+
+  /// Ergebnis der Prüfung, gespeichert für die Vervollständigung (D5); null
+  /// bei vorübergehenden Fehlern (dann prüft der nächste Sync selbst).
+  Future<String?> _probeAudience(String key, String projectId) async {
+    final client = ref.read(networkClientFactoryProvider).revenueCat(apiKey: key, projectId: projectId);
+    final now = ref.read(clockProvider).now().toUtc();
+    final String result;
+    try {
+      result = await client.probeAudience(now);
+    } on SourceException catch (e) {
+      AppLog.error('Audience-Abfrage prüfen', e);
+      return null;
+    }
+    await _db
+        .into(_db.rcAudienceState)
+        .insertOnConflictUpdate(
+          RcAudienceStateCompanion.insert(
+            project: projectId,
+            checkedAt: now.millisecondsSinceEpoch,
+            result: result,
+            keyFingerprint: Value(client.keyFingerprint),
+          ),
+        );
+    ref.invalidate(rcAudienceForbiddenProvider);
+    return result;
   }
 
   /// Trennen: Key löschen; Daten behalten (historisch) oder löschen.

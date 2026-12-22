@@ -355,6 +355,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return 'Completando o histórico em segundo plano · $count clientes pagantes verificados';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return 'Atualizando clientes pagantes · $done de $total';
   }
@@ -524,7 +529,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'No RevenueCat, abra Project settings → API keys e crie uma nova chave secreta (API v2) com acesso somente leitura a Charts & metrics, Customer information e Project configuration. A chave fica apenas no armazenamento seguro do seu dispositivo e é enviada somente para api.revenuecat.com.';
+      'No RevenueCat, abra Project settings → API keys e crie uma nova chave secreta (API v2) com acesso somente leitura a Charts & metrics, Customer information, Audiences e Project configuration. A chave fica apenas no armazenamento seguro do seu dispositivo e é enviada somente para api.revenuecat.com.';
 
   @override
   String get rcKeyEmpty => 'Insira uma chave.';
@@ -546,6 +551,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get rcProjectSwitchWarn => 'Mudar para outro projeto exclui todos os dados do projeto anterior.';
+
+  @override
+  String get rcAudienceHint =>
+      'Esta chave não tem acesso de leitura a Audiences. As transações são completadas mesmo assim, mas muito mais rápido com acesso de leitura a Audiences.';
+
+  @override
+  String get txAudienceHint =>
+      'Com acesso de leitura a Audiences na chave do RevenueCat, o histórico seria completado muito mais rápido.';
 
   @override
   String get rcCheck => 'Verificar chave';
@@ -1485,6 +1498,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return 'Completando o histórico em segundo plano · $count clientes pagantes verificados';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return 'Atualizando clientes pagantes · $done de $total';
   }
@@ -1654,7 +1672,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get rcGuide =>
-      'No RevenueCat, abra Project settings → API keys e crie uma nova chave secreta (API v2) com acesso somente leitura a Charts & metrics, Customer information e Project configuration. A chave fica apenas no armazenamento seguro do seu dispositivo e é enviada somente para api.revenuecat.com.';
+      'No RevenueCat, abra Project settings → API keys e crie uma nova chave secreta (API v2) com acesso somente leitura a Charts & metrics, Customer information, Audiences e Project configuration. A chave fica apenas no armazenamento seguro do seu dispositivo e é enviada somente para api.revenuecat.com.';
 
   @override
   String get rcKeyEmpty => 'Insira uma chave.';
@@ -1676,6 +1694,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get rcProjectSwitchWarn => 'Mudar para outro projeto exclui todos os dados do projeto anterior.';
+
+  @override
+  String get rcAudienceHint =>
+      'Esta chave não tem acesso de leitura a Audiences. As transações são completadas mesmo assim, mas muito mais rápido com acesso de leitura a Audiences.';
+
+  @override
+  String get txAudienceHint =>
+      'Com acesso de leitura a Audiences na chave do RevenueCat, o histórico seria completado muito mais rápido.';
 
   @override
   String get rcCheck => 'Verificar chave';

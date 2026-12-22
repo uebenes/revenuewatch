@@ -14,27 +14,37 @@ Die App MUST zahlende Kunden über die Audience-Abfrage von RevenueCat aufzähle
 - **WHEN** die Abfrage für ein Fenster 180 Kunden meldet, aber nur 50 liefert
 - **THEN** teilt die App das Fenster und fragt die Teilfenster ab, bis jedes vollständig geliefert wird
 
+#### Scenario: Viele Erstkäufe an einem Tag
+- **GIVEN** an einem Tag hatten 70 Kunden ihren Erstkauf, 40 im App Store und 30 im Play Store
+- **WHEN** die Vervollständigung dieses Tagesfenster erreicht
+- **THEN** teilt die App es nach Store und findet alle 70 Zahler
+
 #### Scenario: Fenster nicht weiter teilbar
-- **GIVEN** an einem einzigen Tag hatten mehr als 50 Kunden ihren Erstkauf, und es gibt keine weitere Bedingung zum Aufteilen
+- **GIVEN** an einem einzigen Tag hatten mehr als 50 Kunden im selben Store und Land ihren Erstkauf
 - **WHEN** die Vervollständigung dieses Fenster erreicht
 - **THEN** prüft die App die gelieferten Kunden, wertet den Durchlauf aber nicht als vollständig
 
 ### Requirement: Nur geänderte Zahler erneut prüfen
-Für jeden aufgezählten Zahler MUST die App die Details nur abrufen, wenn er neu ist, sich sein Gesamtumsatz oder Abo-Status laut Audience-Abfrage seit der letzten Prüfung geändert hat oder die letzte Prüfung älter als 30 Tage ist.
+Für jeden aufgezählten Zahler MUST die App die Details nur abrufen, wenn er neu ist, sich sein Abo-Status laut Audience-Abfrage seit der letzten Prüfung geändert hat oder die letzte Prüfung älter als 30 Tage ist. Zahler, die die Aktualisierung der Zahler im selben Lauf bereits geprüft hat, MUST NOT erneut abgerufen werden. Der Gesamtumsatz der Audience-Abfrage MUST NOT als Änderungssignal dienen, weil er mit dem aktuellen Wechselkurs umgerechnet wird.
 
 #### Scenario: Unveränderter Zahler
-- **GIVEN** ein Zahler wurde gestern geprüft, und Gesamtumsatz und Status sind unverändert
-- **WHEN** der nächste Durchlauf ihn aufzählt
+- **GIVEN** ein Zahler, dessen letzter Kauf über 400 Tage zurückliegt, wurde gestern geprüft, und sein Status ist unverändert
+- **WHEN** der nächste Durchlauf ihn aufzählt, auch mit einem durch den Wechselkurs geänderten Gesamtumsatz
 - **THEN** ruft die App für ihn keine Abos, Käufe oder Events ab
 
 #### Scenario: Verlängerung
 - **GIVEN** das Abo eines Zahlers wurde seit der letzten Prüfung verlängert
-- **WHEN** der nächste Durchlauf ihn aufzählt und einen höheren Gesamtumsatz sieht
-- **THEN** ruft die App seine Details ab und nimmt die Verlängerung in den Index auf
+- **WHEN** der nächste Lauf stattfindet
+- **THEN** nimmt die App die Verlängerung über die Aktualisierung der Zahler in den Index auf, und der Durchlauf ruft seine Details nicht ein zweites Mal ab
 
 #### Scenario: Kündigung ohne neuen Kauf
-- **WHEN** der Status eines Zahlers von aktiv zu abgelaufen wechselt
+- **WHEN** der Status eines Zahlers laut Audience-Abfrage von aktiv zu abgelaufen wechselt
 - **THEN** ruft die App seine Details ab und aktualisiert den Abo-Zustand der Transaktionen
+
+#### Scenario: Rückkehr eines alten Zahlers
+- **GIVEN** ein Zahler mit abgelaufenem Abo und letztem Kauf vor über 400 Tagen
+- **WHEN** er erneut kauft und der nächste Durchlauf ihn mit Status aktiv aufzählt
+- **THEN** ruft die App seine Details ab und nimmt den Kauf in den Index auf
 
 ### Requirement: Rückfall auf die Kundenliste
 Ist die Audience-Abfrage nicht verfügbar (fehlende Berechtigung, Endpunkt fehlt, unbrauchbare Antwort), MUST die App die Vervollständigung über die seitenweise Kundenliste durchführen. Eine fehlende Audiences-Berechtigung MUST NOT als ungültiger Key gelten. Nach einer fehlenden Berechtigung MUST die App die Audience-Abfrage nach einer Key-Änderung oder spätestens nach 24 Stunden erneut versuchen.

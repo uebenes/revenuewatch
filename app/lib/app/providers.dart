@@ -96,6 +96,17 @@ final settingsProvider = NotifierProvider<SettingsController, AppSettings>(Setti
 
 final demoModeProvider = Provider<bool>((ref) => ref.watch(settingsProvider.select((s) => s.demoMode)));
 
+/// Dem RevenueCat-Key fehlt die Audiences-Berechtigung (zuletzt geprüft mit
+/// HTTP 403); im Demo-Modus nie (audience-based-payer-sync 7.2/8.1).
+final rcAudienceForbiddenProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final s = ref.watch(settingsProvider);
+  final rc = s.rc;
+  if (s.demoMode || rc == null || s.rcStatus == SourceStatus.none) return false;
+  final db = ref.watch(databaseProvider);
+  final row = await (db.select(db.rcAudienceState)..where((t) => t.project.equals(rc.projectId))).getSingleOrNull();
+  return row?.result == 'forbidden';
+});
+
 /// Platz für den Werbebanner zwischen Inhalt und Navigation (in-app-advertising).
 /// `null` → der Platz entfällt.
 final bannerSlotProvider = Provider<Widget?>((ref) => null);

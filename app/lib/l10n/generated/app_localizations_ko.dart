@@ -338,6 +338,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return '백그라운드에서 기록 보완 중 · 유료 고객 $count명 확인됨';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return '유료 고객 업데이트 중 · $total명 중 $done명';
   }
@@ -507,7 +512,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'RevenueCat에서 Project settings → API keys를 열고 Charts & metrics, Customer information, Project configuration에 읽기 전용 액세스 권한이 있는 새 비밀 키(API v2)를 만드세요. 키는 기기의 보안 저장소에만 저장되며 api.revenuecat.com으로만 전송됩니다.';
+      'RevenueCat에서 Project settings → API keys를 열고 Charts & metrics, Customer information, Audiences, Project configuration에 읽기 전용 액세스 권한이 있는 새 비밀 키(API v2)를 만드세요. 키는 기기의 보안 저장소에만 저장되며 api.revenuecat.com으로만 전송됩니다.';
 
   @override
   String get rcKeyEmpty => '키를 입력하세요.';
@@ -529,6 +534,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rcProjectSwitchWarn => '다른 프로젝트로 전환하면 이전 프로젝트의 모든 데이터가 삭제됩니다.';
+
+  @override
+  String get rcAudienceHint => '이 키에는 Audiences 읽기 권한이 없습니다. 거래는 그래도 보완되지만 Audiences 읽기 권한이 있으면 훨씬 빠릅니다.';
+
+  @override
+  String get txAudienceHint => 'RevenueCat 키에 Audiences 읽기 권한이 있으면 기록 보완이 훨씬 빨라집니다.';
 
   @override
   String get rcCheck => '키 확인';

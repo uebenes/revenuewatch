@@ -494,6 +494,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final complete = cov != null && cov.complete && !(cov.scanPending || scanning);
     if (s.demoMode || (complete && !payers) || cov == null && !payers) return null;
     final checked = scanning ? p!.done : (cov?.scanChecked ?? 0);
+    final countsPayers = scanning ? p!.countsPayers : (cov?.countsPayers ?? false);
     final rw = context.rw;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -510,9 +511,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 text: l.txCoverageComplete(f.dateTime(cov.lastComplete!)),
               )
             else if (active && (scanning || (cov?.scanPending ?? false)) && checked > 0)
-              StatusLine(key: const ValueKey('tx-scan'), icon: RwIcons.sync, text: l.txScanProgress(f.number(checked)))
+              StatusLine(
+                key: const ValueKey('tx-scan'),
+                icon: RwIcons.sync,
+                text: countsPayers ? l.txScanProgressPayers(f.number(checked)) : l.txScanProgress(f.number(checked)),
+              )
             else
               StatusLine(icon: RwIcons.schedule, color: rw.text2, text: l.txCoveragePartial),
+            if (cov?.audienceForbidden ?? false) ...[
+              const SizedBox(height: 8),
+              StatusLine(
+                key: const ValueKey('tx-audience-hint'),
+                icon: Icons.info_outline,
+                color: rw.text2,
+                text: l.txAudienceHint,
+              ),
+            ],
             if (payers) ...[
               const SizedBox(height: 8),
               ClipRRect(

@@ -137,4 +137,11 @@ void main() {
       );
     });
   });
+
+  test('Demo-Transaktionen: Abdeckung in Zahlern, ohne Berechtigungshinweis und ohne Netzwerk', () async {
+    final cov = await DemoTransactionsRepository(data).coverage();
+    expect(cov.complete, isTrue);
+    expect(cov.countsPayers, isTrue);
+    expect(cov.audienceForbidden, isFalse);
+  });
 }

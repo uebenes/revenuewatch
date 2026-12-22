@@ -355,6 +355,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return 'Geschiedenis wordt op de achtergrond aangevuld · $count betalende klanten gecontroleerd';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return 'Betalende klanten bijwerken · $done van $total';
   }
@@ -524,7 +529,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'Open in RevenueCat Project settings → API keys en maak een nieuwe geheime sleutel (API v2) met alleen-lezen toegang tot Charts & metrics, Customer information en Project configuration. De sleutel wordt alleen in de beveiligde opslag van je apparaat bewaard en alleen naar api.revenuecat.com verzonden.';
+      'Open in RevenueCat Project settings → API keys en maak een nieuwe geheime sleutel (API v2) met alleen-lezen toegang tot Charts & metrics, Customer information, Audiences en Project configuration. De sleutel wordt alleen in de beveiligde opslag van je apparaat bewaard en alleen naar api.revenuecat.com verzonden.';
 
   @override
   String get rcKeyEmpty => 'Voer een sleutel in.';
@@ -547,6 +552,14 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get rcProjectSwitchWarn =>
       'Overstappen naar een ander project verwijdert alle gegevens van het vorige project.';
+
+  @override
+  String get rcAudienceHint =>
+      'Deze sleutel heeft geen leestoegang tot Audiences. Transacties worden toch aangevuld, maar met leestoegang tot Audiences veel sneller.';
+
+  @override
+  String get txAudienceHint =>
+      'Met leestoegang tot Audiences voor de RevenueCat-sleutel zou het aanvullen van de geschiedenis veel sneller gaan.';
 
   @override
   String get rcCheck => 'Sleutel controleren';

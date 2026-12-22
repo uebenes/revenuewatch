@@ -1,8 +1,10 @@
 /// Hintergrund-Aktualisierung (data-sync, design D15): periodischer
 /// workmanager-Task (etwa stündlich, nur mit Netzwerk). Aktualisiert die
 /// RevenueCat-Übersicht, lädt neue AdMob-Tage, aktualisiert die bekannten
-/// zahlenden Kunden und setzt mit der restlichen Zeit die Vervollständigung
-/// der Transaktionshistorie fort (fortsetzbar, Checkpoint je Block).
+/// zahlenden Kunden (höchstens die halbe Restzeit) und setzt mit der übrigen
+/// Zeit die Vervollständigung der Transaktionshistorie fort – über die
+/// Audience-Abfrage mit Checkpoint je Fenster bzw. Zahler-Block, im Rückfall
+/// über die Kundenliste (audience-based-payer-sync D8).
 /// Zeitbudget: iOS etwa 25 Sekunden (BGAppRefresh), Android 4 Minuten
 /// (WorkManager erlaubt bis zu 10).
 library;

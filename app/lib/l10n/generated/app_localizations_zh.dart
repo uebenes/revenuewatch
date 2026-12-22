@@ -338,6 +338,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return '正在后台补全历史记录 · 已核对 $count 位付费客户';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return '正在更新付费客户 · $done/$total';
   }
@@ -507,7 +512,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。';
+      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information、Audiences 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。';
 
   @override
   String get rcKeyEmpty => '请输入密钥。';
@@ -529,6 +534,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rcProjectSwitchWarn => '切换到其他项目会删除上一个项目的所有数据。';
+
+  @override
+  String get rcAudienceHint => '此密钥缺少 Audiences 的读取权限。交易仍会补全，但拥有 Audiences 读取权限时会快得多。';
+
+  @override
+  String get txAudienceHint => '如果 RevenueCat 密钥拥有 Audiences 读取权限，历史记录的补全会快得多。';
 
   @override
   String get rcCheck => '检查密钥';
@@ -1439,6 +1450,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String txScanProgressPayers(Object count) {
+    return '正在后台补全历史记录 · 已核对 $count 位付费客户';
+  }
+
+  @override
   String txPayersProgress(Object done, Object total) {
     return '正在更新付费客户 · $done/$total';
   }
@@ -1608,7 +1624,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get rcGuide =>
-      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。';
+      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information、Audiences 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。';
 
   @override
   String get rcKeyEmpty => '请输入密钥。';
@@ -1630,6 +1646,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get rcProjectSwitchWarn => '切换到其他项目会删除上一个项目的所有数据。';
+
+  @override
+  String get rcAudienceHint => '此密钥缺少 Audiences 的读取权限。交易仍会补全，但拥有 Audiences 读取权限时会快得多。';
+
+  @override
+  String get txAudienceHint => '如果 RevenueCat 密钥拥有 Audiences 读取权限，历史记录的补全会快得多。';
 
   @override
   String get rcCheck => '检查密钥';
