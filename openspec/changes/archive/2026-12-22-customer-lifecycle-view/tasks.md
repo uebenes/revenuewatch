@@ -5,8 +5,8 @@ Voraussetzung: `audience-based-payer-sync` ist umgesetzt (vollständige Zahlerli
 ## 1. Spike: Lebenszyklus-Daten live prüfen
 
 - [x] 1.1 Live-Probe `app/test/live/customer_lifecycle_probe_test.dart` anlegen (nur lesend, Kunden-IDs gekürzt, keine Attribute oder E-Mails ausgeben): für eine Stichprobe von Zahlern Abo-Objekte und Events abrufen und Typnamen, Zeitfelder, `cancel_reason`/`expiration_reason`, das älteste vorhandene Event und die Abfolge bei Produktwechsel und Wiederaufnahme ausgeben. Verifikation: `./do test --live test/live/customer_lifecycle_probe_test.dart` läuft durch, und die Ergebnisse stehen in design.md unter „Vorab zu prüfen“.
-- [ ] 1.2 Dashboard-Link für einen Kunden ermitteln und in einem echten Browser prüfen (vermutet `https://app.revenuecat.com/customers/{project_id}/{app_user_id}`). Verifikation: Format steht in design.md (D5) und öffnet die richtige Kundenseite.
-- [ ] 1.3 Ergebnisse einarbeiten: D1/D3 und die Delta-Spec `revenuecat-customers` anpassen, falls Event-Typen, Gründe oder Zeitfelder abweichen. Verifikation: `openspec validate customer-lifecycle-view --strict` ist erfolgreich, und design.md hat keine offenen Prüfpunkte mehr.
+- [x] 1.2 Dashboard-Link für einen Kunden ermitteln und in einem echten Browser prüfen (vermutet `https://app.revenuecat.com/customers/{project_id}/{app_user_id}`). Verifikation: Format steht in design.md (D5) und öffnet die richtige Kundenseite.
+- [x] 1.3 Ergebnisse einarbeiten: D1/D3 und die Delta-Spec `revenuecat-customers` anpassen, falls Event-Typen, Gründe oder Zeitfelder abweichen. Verifikation: `openspec validate customer-lifecycle-view --strict` ist erfolgreich, und design.md hat keine offenen Prüfpunkte mehr.
 
 ## 2. Ableitung der Zustände (Domäne)
 

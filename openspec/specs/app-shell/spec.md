@@ -83,7 +83,7 @@ Die App MUST genau vier Hauptbereiche über eine dauerhaft sichtbare Tab-Navigat
 - **THEN** zeigt die App den gewählten Bereich, und die Navigation bleibt sichtbar
 
 ### Requirement: Unteransichten
-Der Bereich RevenueCat MUST die Unteransichten Übersicht und Transaktionen, der Bereich AdMob die Unteransichten Übersicht und Analyse über einen Umschalter unterhalb des Titels anbieten. Detailseiten einer Kennzahl MUST innerhalb ihres Bereichs geöffnet werden, ohne die Tab-Navigation zu verdecken.
+Der Bereich RevenueCat MUST die Unteransichten Übersicht und Transaktionen, der Bereich AdMob die Unteransichten Übersicht und Analyse über einen Umschalter unterhalb des Titels anbieten. Detailseiten einer Kennzahl sowie die Kunden-Seite und das Kundendetail MUST innerhalb ihres Bereichs geöffnet werden, ohne die Tab-Navigation zu verdecken.
 
 #### Scenario: Transaktionen öffnen
 - **WHEN** der Nutzer im Bereich RevenueCat auf „Transaktionen“ umschaltet
@@ -92,6 +92,10 @@ Der Bereich RevenueCat MUST die Unteransichten Übersicht und Transaktionen, der
 #### Scenario: Zurück aus der Detailseite
 - **WHEN** der Nutzer in einer RevenueCat-Detailseite „Zurück“ wählt
 - **THEN** kehrt die App zur RevenueCat-Übersicht an die vorherige Scrollposition zurück
+
+#### Scenario: Zurück aus dem Kundendetail
+- **WHEN** der Nutzer im Kundendetail „Zurück“ wählt
+- **THEN** kehrt die App zur Kunden-Seite mit unveränderten Filtern und Scrollposition zurück, und der Tab RevenueCat bleibt markiert
 
 ### Requirement: Neutrale Gestaltung mit Quellfarben
 Die App MUST eine neutrale Gestaltung aus Anthrazit- bzw. Grautönen mit halbtransparenten Glasflächen verwenden. RevenueCat-Inhalte MUST durchgängig in Violett (#A394FF), AdMob-Inhalte in Amber (#FBBF24) gekennzeichnet sein. Semantische Farben MUST immer zusätzlich durch Text oder Symbol erkennbar sein.
