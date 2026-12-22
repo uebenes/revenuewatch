@@ -13,6 +13,14 @@ Fehlt für einen Tag oder Zeitraum der RevenueCat-Wert einzelner einbezogener Pr
 - **WHEN** der Nutzer diesen Balken im 30-Tage-Verlauf abliest
 - **THEN** zeigt die App den Abo-Anteil von Projekt A als unvollständig mit „ohne Projekt B“
 
+### Requirement: Heute-Wert ohne gültigen Key
+Kann die App ein Projekt nicht abrufen, weil sein Key ungültig ist oder fehlt, und liegt für heute kein gespeicherter Wert vor, MUST sein Heute-Anteil als fehlend gelten. Der Transaktions-Index MUST NOT als Ersatz dienen, weil er nicht mehr aktuell ist.
+
+#### Scenario: Key eines Projekts ungültig
+- **GIVEN** RevenueCat liefert für Projekt A 30 €, und der Key von Projekt B ist seit gestern ungültig
+- **WHEN** die Heute-Karte angezeigt wird
+- **THEN** zeigt sie 30 € als unvollständige Teilsumme mit „ohne Projekt B“
+
 ## MODIFIED Requirements
 
 ### Requirement: Quelle des RevenueCat-Werts für heute

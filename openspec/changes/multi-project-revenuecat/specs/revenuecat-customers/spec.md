@@ -74,13 +74,14 @@ Das Kundendetail MUST eine Aktion „In RevenueCat öffnen“ anbieten, die den 
 - **THEN** führt der Link zur Kundenseite in Projekt B
 
 ### Requirement: Kundenbestand beim Trennen und Projektwechsel
-Der Kundenbestand MUST denselben Regeln folgen wie der Transaktionsindex: Trennen mit „Daten löschen“ und „Alle lokalen Daten löschen“ entfernen ihn vollständig; das Entfernen oder Abwählen eines Projekts entfernt nur dessen Kunden; Trennen mit „Daten behalten“ behält ihn als historischen Stand.
+Der Kundenbestand MUST denselben Regeln folgen wie der Transaktionsindex: Trennen mit „Daten löschen“ und „Alle lokalen Daten löschen“ entfernen ihn vollständig; das Entfernen eines Projekts entfernt nur dessen Kunden, das Hinzufügen eines Projekts lässt die übrigen unverändert; Trennen mit „Daten behalten“ behält ihn als historischen Stand.
 
 #### Scenario: Projektwechsel
-- **WHEN** der Nutzer einen Key speichert, der keines der bisherigen Projekte sieht
-- **THEN** zeigt die Kunden-Seite keine Kunden der alten Projekte mehr
+- **GIVEN** Projekt A ist verbunden
+- **WHEN** der Nutzer Projekt B hinzufügt und danach Projekt A entfernt
+- **THEN** zeigt die Kunden-Seite nur noch Kunden von Projekt B
 
-#### Scenario: Projekt abwählen
+#### Scenario: Projekt entfernen
 - **GIVEN** zwei Projekte sind einbezogen
-- **WHEN** der Nutzer Projekt B abwählt
+- **WHEN** der Nutzer Projekt B entfernt
 - **THEN** zeigt die Kunden-Seite nur noch Kunden von Projekt A

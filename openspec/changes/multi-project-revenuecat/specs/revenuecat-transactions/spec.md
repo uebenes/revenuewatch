@@ -9,23 +9,28 @@ Sind mehrere Projekte einbezogen, MUST jede Zeile der Transaktionsliste zusätzl
 - **THEN** zeigt jede Zeile das Icon ihres Projekts, und ein Screenreader liest den Projektnamen vor
 
 ### Requirement: Abdeckung über mehrere Projekte
-Sind mehrere Projekte einbezogen, MUST der Index nur dann als vollständig geprüft gelten, wenn jedes einbezogene Projekt vollständig geprüft ist. Die Fortschrittsanzeige MUST den Namen des gerade bearbeiteten Projekts nennen, und der Hinweis auf fehlende Audiences-Berechtigung MUST erscheinen, sobald er für ein einbezogenes Projekt gilt.
+Sind mehrere Projekte einbezogen, MUST der Index nur dann als vollständig geprüft gelten, wenn jedes einbezogene Projekt vollständig geprüft ist. Die Fortschrittsanzeige MUST den Namen des gerade bearbeiteten Projekts nennen, und der Hinweis auf fehlende Audiences-Berechtigung MUST erscheinen, sobald er für ein einbezogenes Projekt gilt. Projekte ohne gültigen Key MUST als „Key ungültig“ bzw. historischer Stand genannt werden, nicht als in Prüfung.
 
 #### Scenario: Ein Projekt noch nicht geprüft
 - **GIVEN** Projekt A ist vollständig geprüft, Projekt B noch nicht
 - **WHEN** der Nutzer die Transaktionen öffnet
 - **THEN** gilt der Index nicht als vollständig geprüft, und der Bereich nennt Projekt B als noch in Prüfung
 
+#### Scenario: Key eines Projekts ungültig
+- **GIVEN** Projekt A ist vollständig geprüft, und der Key von Projekt B ist ungültig
+- **WHEN** der Nutzer die Transaktionen öffnet
+- **THEN** bleiben die gespeicherten Transaktionen von Projekt B sichtbar, und der Bereich nennt für Projekt B „Key ungültig – erneut verbinden“
+
 ### Requirement: Mehrere Projekte nacheinander synchronisieren
-Die App MUST die Aktualisierung der Zahler für alle einbezogenen Projekte abschließen, bevor sie eine Vervollständigung beginnt. Die Vervollständigung MUST die Projekte nacheinander bearbeiten, beginnend mit dem Projekt, dessen letzter fehlerfreier Durchlauf am längsten zurückliegt bzw. nie stattfand. Checkpoints, Abdeckung und Audiences-Rückfall MUST je Projekt geführt werden.
+Die App MUST die Aktualisierung der Zahler für alle einbezogenen Projekte mit gültigem Key abschließen, bevor sie eine Vervollständigung beginnt. Die Vervollständigung MUST die Projekte nacheinander bearbeiten, beginnend mit dem Projekt, dessen letzter fehlerfreier Durchlauf am längsten zurückliegt bzw. nie stattfand. Checkpoints, Abdeckung und Audiences-Rückfall MUST je Projekt geführt werden.
 
 #### Scenario: Pull-to-Refresh mit zwei Projekten
 - **GIVEN** zwei Projekte sind einbezogen
 - **WHEN** der Nutzer in den Transaktionen Pull-to-Refresh auslöst
 - **THEN** aktualisiert die App zuerst die Zahler beider Projekte und durchläuft danach die Vervollständigung je Projekt
 
-#### Scenario: Neu einbezogenes Projekt
-- **GIVEN** Projekt A ist vollständig geprüft, Projekt B wurde gerade einbezogen
+#### Scenario: Neu hinzugefügtes Projekt
+- **GIVEN** Projekt A ist vollständig geprüft, Projekt B wurde gerade hinzugefügt
 - **WHEN** die nächste Vervollständigung startet
 - **THEN** beginnt sie mit Projekt B
 
