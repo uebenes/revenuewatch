@@ -25,7 +25,7 @@ Deze privacyverklaring geldt voor de app RevenueWatch voor iOS en Android ('app'
 
 ### 3.1 Koppeling met RevenueCat
 
-Wanneer je een RevenueCat-project koppelt, voer je een secret key (alleen-lezen) en de project-ID in. De app gebruikt deze om statistieken en transacties van je project rechtstreeks via de API van RevenueCat op te halen. De gegevens worden uitsluitend naar RevenueCat, Inc. verzonden. Voor deze verwerking is RevenueCat je contractpartner; de voorwaarden van je RevenueCat-account zijn van toepassing.
+Wanneer je een RevenueCat-project koppelt, voer je een secret key (alleen-lezen) en de project-ID in. De app gebruikt deze om statistieken en transacties van je project rechtstreeks via de API van RevenueCat op te halen. De gegevens worden uitsluitend naar RevenueCat, Inc. verzonden. Voor deze verwerking is RevenueCat je contractpartner; de voorwaarden van je RevenueCat-account zijn van toepassing. Voor het klantoverzicht haalt de app daarnaast de abonnementen en abonnementsgebeurtenissen (bijv. opzegging, verloop, betalingsprobleem) van je betalende klanten op. Daarbij verwerkt de app de klant-ID (`app_user_id`) die jouw app in RevenueCat toekent; e-mailadressen en subscriber-attributen worden niet opgeslagen.
 
 ### 3.2 Koppeling met AdMob
 
@@ -33,7 +33,7 @@ Wanneer je een AdMob-account koppelt, meld je je aan bij Google en geef je de ap
 
 ### 3.3 Lokale opslag
 
-De app slaat statistieken, rapporten, transacties en instellingen op in een database op je apparaat, zodat ze ook offline beschikbaar zijn. Inloggegevens worden bewaard in de iOS-sleutelhanger of de Android Keystore en zijn uitgesloten van back-ups van het apparaat. Met 'Alle lokale gegevens verwijderen' in de instellingen, of door de app te verwijderen, wis je al deze gegevens. De optionele app-vergrendeling gebruikt de biometrie of toegangscode van je apparaat; wij ontvangen daarbij geen gegevens.
+De app slaat statistieken, rapporten, transacties en instellingen op in een database op je apparaat, zodat ze ook offline beschikbaar zijn. Daartoe behoort een klantenbestand met de klant-ID (`app_user_id`), de abonnementen en abonnementsgebeurtenissen van je betalende klanten. Het verlaat het apparaat niet; alleen als je in het klantdetail 'Openen in RevenueCat' kiest, opent je browser het RevenueCat-dashboard met de klant-ID in het adres. Het klantenbestand wordt verwijderd wanneer je RevenueCat ontkoppelt, met 'Alle lokale gegevens verwijderen' of door de app te verwijderen. Inloggegevens worden bewaard in de iOS-sleutelhanger of de Android Keystore en zijn uitgesloten van back-ups van het apparaat. Met 'Alle lokale gegevens verwijderen' in de instellingen, of door de app te verwijderen, wis je al deze gegevens. De optionele app-vergrendeling gebruikt de biometrie of toegangscode van je apparaat; wij ontvangen daarbij geen gegevens.
 
 De rechtsgrond voor het aanbieden van deze functies is de uitvoering van de gebruiksovereenkomst (art. 6, lid 1, onder b AVG). Omdat de gegevens je apparaat alleen in de richting van de betreffende aanbieder verlaten, verwerkt SmartDeer GmbH geen van je inkomstengegevens of inloggegevens.
 

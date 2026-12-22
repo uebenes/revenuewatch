@@ -6,11 +6,13 @@ library;
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/rate_limiter.dart';
 import '../core/secret_store.dart';
 import '../data/database.dart';
 import '../domain/net_model.dart';
+import '../repositories/customers_repository.dart';
 import '../repositories/demo_repositories.dart';
 import '../repositories/real_repositories.dart';
 import '../repositories/repositories.dart';
@@ -159,6 +161,30 @@ final transactionsRepositoryProvider = Provider<TransactionsRepository?>((ref) {
     ),
   );
 });
+
+/// Kundensicht (customer-lifecycle-view); null ohne RevenueCat-Daten.
+final customersRepositoryProvider = Provider<CustomersRepository?>((ref) {
+  final clock = ref.read(clockProvider);
+  if (ref.watch(demoModeProvider)) {
+    final repo = CustomersRepository.demo(ref.watch(demoDataProvider), now: clock.now);
+    ref.onDispose(repo.dispose);
+    return repo;
+  }
+  final s = ref.watch(settingsProvider);
+  if (s.rc == null || s.rcStatus == SourceStatus.none) return null;
+  return CustomersRepository.real(
+    db: ref.watch(databaseProvider),
+    project: s.rc!.projectId,
+    reportCurrency: s.reportCurrency,
+    now: clock.now,
+  );
+});
+
+/// Öffnet einen Link im externen Browser (in Tests ersetzbar).
+final urlLauncherProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
 
 final adMobRepositoryProvider = Provider<AdMobRepository?>((ref) {
   if (ref.watch(demoModeProvider)) return DemoAdMobRepository(ref.watch(demoDataProvider));

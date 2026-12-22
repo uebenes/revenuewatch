@@ -13,6 +13,7 @@ import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_filters.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
+import 'package:revenuewatch/features/customers/customers_page.dart';
 import 'package:revenuewatch/features/revenuecat/rc_detail_page.dart';
 
 import '../helpers/fake_http.dart';
@@ -248,6 +249,32 @@ void main() {
       expect(find.byKey(const ValueKey('filter-country')), findsOneWidget);
       expect(find.byKey(const ValueKey('filter-store')), findsNothing);
       expect(find.byKey(const ValueKey('filter-product')), findsNothing);
+    });
+  });
+
+  group('customer-lifecycle-view 5.1 Einstieg in die Kundensicht', () {
+    testWidgets('Kunden öffnen: Kunden-Seite im Bereich, Tab-Navigation bleibt sichtbar', (t) async {
+      await pump(t, FakeRcRepo(now));
+      final button = find.byKey(const ValueKey('rc-customers'));
+      expect(button, findsOneWidget);
+      expect(find.descendant(of: button, matching: find.text('Customers')), findsOneWidget);
+      final size = t.getSize(button);
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
+      // Erstes Element der Liste, über den Kennzahlkarten.
+      expect(t.getTopLeft(button).dy, lessThan(t.getTopLeft(find.byKey(const ValueKey('kpi-mrr'))).dy));
+      await t.tap(button);
+      await settle(t);
+      expect(find.byType(CustomersPage), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav-pill')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tab-revenueCat')), findsOneWidget);
+    });
+
+    testWidgets('Umschalter unverändert: nur Übersicht und Transaktionen', (t) async {
+      await pump(t, FakeRcRepo(now));
+      expect(find.byKey(const ValueKey('segment-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('segment-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('segment-2')), findsNothing);
     });
   });
 

@@ -1145,4 +1145,249 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsData => 'Veriler';
+
+  @override
+  String get customersOpen => 'Müşteriler';
+
+  @override
+  String get customersTitle => 'Müşteriler';
+
+  @override
+  String get customerStateActive => 'Aktif';
+
+  @override
+  String get customerStateCancelled => 'İptal edildi – hâlâ aktif';
+
+  @override
+  String get customerStateBillingIssue => 'Ödeme sorunu';
+
+  @override
+  String get customerStatePaused => 'Duraklatıldı';
+
+  @override
+  String get customerStateExpired => 'Süresi doldu';
+
+  @override
+  String get customerStateOneTime => 'Yalnızca tek seferlik satın alma';
+
+  @override
+  String get customerTrial => 'Deneme';
+
+  @override
+  String get customerWithAccess => 'erişimli';
+
+  @override
+  String get customerWithoutAccess => 'erişimsiz';
+
+  @override
+  String get customerEndingSoon => '7 gün içinde bitiyor';
+
+  @override
+  String get customerReasonVoluntary => 'gönüllü';
+
+  @override
+  String get customerReasonBillingError => 'ödeme hatası';
+
+  @override
+  String get customerReasonUnknown => 'neden bilinmiyor';
+
+  @override
+  String customerExpiredReason(String reason) {
+    return 'Süresi doldu – $reason';
+  }
+
+  @override
+  String customerUntil(String date) {
+    return '$date tarihine kadar';
+  }
+
+  @override
+  String customersLoading(String done, String total) {
+    return 'Müşteriler yükleniyor: $done / $total';
+  }
+
+  @override
+  String get customersLoadingHint => 'Rakamlar, tüm ödeme yapan müşteriler kontrol edildiğinde görünür.';
+
+  @override
+  String get customersEmpty => 'Bu filtrelere uyan müşteri yok.';
+
+  @override
+  String get customerFilterState => 'Durum';
+
+  @override
+  String get customerFilterAllStates => 'Tüm durumlar';
+
+  @override
+  String get customerSort => 'Sıralama';
+
+  @override
+  String get customerSortRevenue => 'Gelir';
+
+  @override
+  String get customerSortActiveTime => 'Aktif süre';
+
+  @override
+  String get customerSortLastPurchase => 'Son satın alma';
+
+  @override
+  String get customerSortEndsAt => 'En yakın bitiş';
+
+  @override
+  String get customerSearchHint => 'Müşteri kimliği ara';
+
+  @override
+  String customersCount(String count) {
+    return '$count müşteri';
+  }
+
+  @override
+  String customerFilterReason(String reason) {
+    return 'Sona erdi: $reason';
+  }
+
+  @override
+  String customerFilterActive(String range) {
+    return 'Aktif süre: $range';
+  }
+
+  @override
+  String get customerFilterClear => 'Filtreyi kaldır';
+
+  @override
+  String customerDays(int count) {
+    return '$count gün';
+  }
+
+  @override
+  String customerMonths(int count) {
+    return '$count ay';
+  }
+
+  @override
+  String get customersReasonsTitle => 'Abonelikler neden sona erdi';
+
+  @override
+  String get customersActiveTitle => 'Müşterilerin aktif süresi';
+
+  @override
+  String get customerBucketUnder1 => '< 1 ay';
+
+  @override
+  String get customerBucket1to3 => '1–3 ay';
+
+  @override
+  String get customerBucket3to12 => '3–12 ay';
+
+  @override
+  String get customerBucketOver12 => '> 12 ay';
+
+  @override
+  String get customerWindow30 => '30 gün';
+
+  @override
+  String get customerWindow90 => '90 gün';
+
+  @override
+  String get customerWindow12m => '12 ay';
+
+  @override
+  String get customerDetailTitle => 'Müşteri';
+
+  @override
+  String get customerIdLabel => 'Müşteri kimliği';
+
+  @override
+  String get customerCopyId => 'Müşteri kimliğini kopyala';
+
+  @override
+  String get customerIdCopied => 'Müşteri kimliği kopyalandı';
+
+  @override
+  String get customerStatus => 'Durum';
+
+  @override
+  String get customerActiveTime => 'Aktif süre';
+
+  @override
+  String get customerRevenue => 'Gelir';
+
+  @override
+  String get customerRenewals => 'Yenilemeler';
+
+  @override
+  String get customerSince => 'Müşteri olma tarihi';
+
+  @override
+  String get customerEndsAt => 'Bitiş';
+
+  @override
+  String get customerCancelledAt => 'İptal tarihi';
+
+  @override
+  String get customerTimeline => 'Zaman çizelgesi';
+
+  @override
+  String get customerTransactions => 'İşlemler';
+
+  @override
+  String timelineStarted(String product) {
+    return '$product başladı';
+  }
+
+  @override
+  String timelineEnded(String product) {
+    return '$product sona erdi';
+  }
+
+  @override
+  String timelineCancelled(String reason) {
+    return 'İptal edildi ($reason)';
+  }
+
+  @override
+  String get timelineUncancelled => 'İptal geri alındı';
+
+  @override
+  String timelineExpired(String reason) {
+    return 'Süresi doldu ($reason)';
+  }
+
+  @override
+  String get timelineBillingIssue => 'Ödeme sorunu';
+
+  @override
+  String timelineProductChange(String from, String to) {
+    return '$from ürününden $to ürününe geçildi';
+  }
+
+  @override
+  String get timelinePaused => 'Duraklatıldı';
+
+  @override
+  String get customerOpenDashboard => 'RevenueCat\'te aç';
+
+  @override
+  String get customerDashboardDemo => 'Demo modunda kullanılamaz';
+
+  @override
+  String get customerDashboardFailed => 'Tarayıcı açılamadı';
+
+  @override
+  String get txShowCustomer => 'Müşteriyi göster';
+
+  @override
+  String customerRowSemantics(String id, String state, String product, String store, String time, String revenue) {
+    return '$id, $state, $product, $store, $time aktif, gelir $revenue';
+  }
+
+  @override
+  String customerTileSemantics(String label, String count) {
+    return '$label: $count müşteri';
+  }
+
+  @override
+  String customerTimelineSemantics(String date, String event) {
+    return '$date: $event';
+  }
 }

@@ -1116,4 +1116,249 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsData => '데이터';
+
+  @override
+  String get customersOpen => '고객';
+
+  @override
+  String get customersTitle => '고객';
+
+  @override
+  String get customerStateActive => '활성';
+
+  @override
+  String get customerStateCancelled => '해지됨 – 아직 유효';
+
+  @override
+  String get customerStateBillingIssue => '결제 문제';
+
+  @override
+  String get customerStatePaused => '일시 중지';
+
+  @override
+  String get customerStateExpired => '만료됨';
+
+  @override
+  String get customerStateOneTime => '일회성 구매만';
+
+  @override
+  String get customerTrial => '체험';
+
+  @override
+  String get customerWithAccess => '이용 가능';
+
+  @override
+  String get customerWithoutAccess => '이용 불가';
+
+  @override
+  String get customerEndingSoon => '7일 내 종료';
+
+  @override
+  String get customerReasonVoluntary => '자발적';
+
+  @override
+  String get customerReasonBillingError => '결제 오류';
+
+  @override
+  String get customerReasonUnknown => '사유 알 수 없음';
+
+  @override
+  String customerExpiredReason(String reason) {
+    return '만료됨 – $reason';
+  }
+
+  @override
+  String customerUntil(String date) {
+    return '$date까지';
+  }
+
+  @override
+  String customersLoading(String done, String total) {
+    return '고객 불러오는 중: $total명 중 $done명';
+  }
+
+  @override
+  String get customersLoadingHint => '모든 유료 고객을 확인하면 수치가 표시됩니다.';
+
+  @override
+  String get customersEmpty => '이 필터에 맞는 고객이 없습니다.';
+
+  @override
+  String get customerFilterState => '상태';
+
+  @override
+  String get customerFilterAllStates => '모든 상태';
+
+  @override
+  String get customerSort => '정렬';
+
+  @override
+  String get customerSortRevenue => '매출';
+
+  @override
+  String get customerSortActiveTime => '활성 기간';
+
+  @override
+  String get customerSortLastPurchase => '최근 구매';
+
+  @override
+  String get customerSortEndsAt => '가까운 만료일';
+
+  @override
+  String get customerSearchHint => '고객 ID 검색';
+
+  @override
+  String customersCount(String count) {
+    return '고객 $count명';
+  }
+
+  @override
+  String customerFilterReason(String reason) {
+    return '종료: $reason';
+  }
+
+  @override
+  String customerFilterActive(String range) {
+    return '활성 기간: $range';
+  }
+
+  @override
+  String get customerFilterClear => '필터 제거';
+
+  @override
+  String customerDays(int count) {
+    return '$count일';
+  }
+
+  @override
+  String customerMonths(int count) {
+    return '$count개월';
+  }
+
+  @override
+  String get customersReasonsTitle => '구독 종료 사유';
+
+  @override
+  String get customersActiveTitle => '고객 활성 기간';
+
+  @override
+  String get customerBucketUnder1 => '1개월 미만';
+
+  @override
+  String get customerBucket1to3 => '1~3개월';
+
+  @override
+  String get customerBucket3to12 => '3~12개월';
+
+  @override
+  String get customerBucketOver12 => '12개월 초과';
+
+  @override
+  String get customerWindow30 => '30일';
+
+  @override
+  String get customerWindow90 => '90일';
+
+  @override
+  String get customerWindow12m => '12개월';
+
+  @override
+  String get customerDetailTitle => '고객';
+
+  @override
+  String get customerIdLabel => '고객 ID';
+
+  @override
+  String get customerCopyId => '고객 ID 복사';
+
+  @override
+  String get customerIdCopied => '고객 ID를 복사했습니다';
+
+  @override
+  String get customerStatus => '상태';
+
+  @override
+  String get customerActiveTime => '활성 기간';
+
+  @override
+  String get customerRevenue => '매출';
+
+  @override
+  String get customerRenewals => '갱신 횟수';
+
+  @override
+  String get customerSince => '고객 시작일';
+
+  @override
+  String get customerEndsAt => '종료';
+
+  @override
+  String get customerCancelledAt => '해지일';
+
+  @override
+  String get customerTimeline => '타임라인';
+
+  @override
+  String get customerTransactions => '거래';
+
+  @override
+  String timelineStarted(String product) {
+    return '$product 시작';
+  }
+
+  @override
+  String timelineEnded(String product) {
+    return '$product 종료';
+  }
+
+  @override
+  String timelineCancelled(String reason) {
+    return '해지($reason)';
+  }
+
+  @override
+  String get timelineUncancelled => '해지 철회';
+
+  @override
+  String timelineExpired(String reason) {
+    return '만료($reason)';
+  }
+
+  @override
+  String get timelineBillingIssue => '결제 문제';
+
+  @override
+  String timelineProductChange(String from, String to) {
+    return '$from에서 $to(으)로 변경';
+  }
+
+  @override
+  String get timelinePaused => '일시 중지';
+
+  @override
+  String get customerOpenDashboard => 'RevenueCat에서 열기';
+
+  @override
+  String get customerDashboardDemo => '데모 모드에서는 사용할 수 없습니다';
+
+  @override
+  String get customerDashboardFailed => '브라우저를 열 수 없습니다';
+
+  @override
+  String get txShowCustomer => '고객 보기';
+
+  @override
+  String customerRowSemantics(String id, String state, String product, String store, String time, String revenue) {
+    return '$id, $state, $product, $store, 활성 $time, 매출 $revenue';
+  }
+
+  @override
+  String customerTileSemantics(String label, String count) {
+    return '$label: $count명';
+  }
+
+  @override
+  String customerTimelineSemantics(String date, String event) {
+    return '$date: $event';
+  }
 }

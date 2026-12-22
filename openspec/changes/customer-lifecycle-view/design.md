@@ -28,8 +28,8 @@ Siehe proposal.md – Why und „Ableitung der Zustände“. Ausgangslage im Cod
 ### D1: Lokaler Kundenbestand mit drei Tabellen
 
 - `RcCustomers`: `project`, `app_user_id`, `customer_ref` (derselbe Hash wie im Index, für die Verknüpfung mit Transaktionen), abgeleiteter Zustand und Kennzahlen (siehe D3) sowie `checked_at`.
-- `RcSubscriptions`: je Abo-Objekt `id`, `app_user_id`, `product_id`, `store`, `status`, `auto_renewal_status`, `gives_access`, `starts_at`, `current_period_ends_at`, `ends_at`, `trialing`-Merkmal und `snapshot_at`. Nur Production, ohne Family Sharing (dieselben Regeln wie der Index).
-- `RcLifecycleEvents`: Events eines Kunden, die für den Lebenszyklus nötig sind: Kündigung, Aufhebung der Kündigung, Ablauf, Zahlungsproblem, Produktwechsel, Pause. Gespeichert werden nur Typ, Zeitpunkt, Abo- bzw. Produktbezug, `cancel_reason` und `expiration_reason`. Andere Felder des Event-Bodys werden verworfen.
+- `RcSubscriptions`: je Abo-Objekt `id`, `app_user_id`, `product_id`, `store`, `status`, `auto_renewal_status`, `gives_access`, `starts_at`, `current_period_ends_at`, `ends_at`, `trialing`-Merkmal und `snapshot_at`. Nur Production, nur `app_store`/`play_store` (keine `promotional`-Abos), ohne Family Sharing (dieselben Regeln wie der Index). `product_id` ist die Store-Kennung aus den Transaktionen des Abos, sonst die RevenueCat-Produkt-ID.
+- `RcLifecycleEvents`: Events eines Kunden, die für den Lebenszyklus nötig sind: Kündigung, Aufhebung der Kündigung, Ablauf, Zahlungsproblem, Produktwechsel, Pause (`PURCHASES_CANCELLATION`, `_UNCANCELLATION`, `_EXPIRATION`, `_BILLING_ISSUE`, `_PRODUCT_CHANGE`, `_SUBSCRIPTION_PAUSED`). Gespeichert werden nur Typ, Zeitpunkt (`occurred_at`), das zugeordnete Abo, `product_id`/`new_product_id`, `cancel_reason` und `expiration_reason`. Andere Felder des Event-Bodys werden verworfen.
 
 Geschrieben wird alles in `_checkBatch` derselben Transaktion wie die Indexzeilen, damit Kundenbestand und Index nie auseinanderlaufen. Ein Kunde wird bei jeder Detailprüfung vollständig ersetzt (Abos und Events löschen und neu schreiben), sodass verschwundene Abos nicht hängen bleiben.
 
@@ -45,7 +45,9 @@ Nach der Migration hat der Index Transaktionen, aber keinen Kundenbestand. Die M
 
 Die abgeleiteten Werte werden beim Schreiben in `RcCustomers` gespeichert, damit Listen, Filter, Sortierung und Kacheln per SQL laufen. Weil der Zustand „gekündigt, läuft noch“ mit der Zeit in „abgelaufen“ übergeht, ohne dass ein Sync läuft, werden beim Öffnen der Kunden-Seite alle Kunden neu abgeleitet, deren gespeichertes Ende in der Vergangenheit liegt. Das ist ein lokaler, kleiner Schritt ohne Netzwerk.
 
-Anzahl der Verlängerungen und Umsatz kommen aus dem Index (`RcTransactions` über `customer_ref`): Verlängerungen zählen als Zeilen vom Typ Verlängerung, die nicht erstattet sind. Der Umsatz wird wie in den Transaktionen gebildet: Summe in der Berichtswährung nur aus explizit gelieferten Beträgen, andere Währungen separat (Regel „Währungen nicht umrechnen“). `total_spent` aus der Audience-Abfrage wird nicht angezeigt, weil es umgerechnet ist.
+Anzahl der Verlängerungen und Umsatz kommen aus dem Index (`RcTransactions` über `customer_ref`): Verlängerungen zählen als nicht erstattete Abo-Transaktionen eines Abos nach dessen erster Transaktion (der App Store meldet die erste Zahlung eines erneuten Abos als `RENEWAL`, siehe Spike).
+
+Ablaufgrund: aus `expiration_reason` des Ablauf-Events des Abos, ohne Ablauf-Event aus `cancel_reason` der letzten nicht aufgehobenen Kündigung. `BILLING_ERROR` → Zahlungsfehler; `UNSUBSCRIBE`, `PRICE_INCREASE` → freiwillig; alle anderen Werte (`CUSTOMER_SUPPORT`, `DEVELOPER_INITIATED`, `SUBSCRIPTION_PAUSED`, `UNKNOWN`, unbekannte) → unbekannt. Events werden einem Abo über die Store-Kennung, sonst über das Zeitfenster des Abos zugeordnet (Spike). Der Umsatz wird wie in den Transaktionen gebildet: Summe in der Berichtswährung nur aus explizit gelieferten Beträgen, andere Währungen separat (Regel „Währungen nicht umrechnen“). `total_spent` aus der Audience-Abfrage wird nicht angezeigt, weil es umgerechnet ist.
 
 ### D4: Kacheln und Listen aus derselben Quelle
 
@@ -55,7 +57,7 @@ Kacheln zählen per SQL über `RcCustomers`, mit denselben Filtern wie die Liste
 
 - Ein kompakter Button „Kunden“ (Symbol und Text, Quellfarbe Violett, Trefferfläche mindestens 44×44) steht als erstes Element der `ListView` der RevenueCat-Übersicht, rechtsbündig über den Kennzahlkarten. Er öffnet `CustomersPage` per `Navigator.push` wie `RcDetailPage`. Der Umschalter Übersicht | Transaktionen bleibt unverändert.
 - `CustomersPage`: Kopf mit Stand und gegebenenfalls Ladefortschritt, darunter die Kacheln (horizontal umbrechend, Tipp setzt den Zustandsfilter), eine Filterzeile (Zustand, Produkt, Store, Testphase, Suche) und die Liste (paginiert wie die Transaktionen). Darunter die Auswertungen (D6).
-- `CustomerDetailPage`: Kopf mit `app_user_id` (kopierbar), Zustand und Kennzahlen; Zeitleiste; Transaktionen des Kunden mit Sprung zu den bestehenden Transaktionsdetails; Button „In RevenueCat öffnen“ (öffnet den Dashboard-Link mit `url_launcher` im externen Browser).
+- `CustomerDetailPage`: Kopf mit `app_user_id` (kopierbar), Zustand und Kennzahlen; Zeitleiste; Transaktionen des Kunden mit Sprung zu den bestehenden Transaktionsdetails; Button „In RevenueCat öffnen“ (öffnet den Dashboard-Link mit `url_launcher` im externen Browser). Der Link wird an einer Stelle gebaut (`customerDashboardUrl`): `https://app.revenuecat.com/customers/{project_id}/{app_user_id}` mit URL-kodierter `app_user_id`. Das Format stammt aus der RevenueCat-Community und ist **noch nicht im Browser bestätigt** (Task 1.2).
 - Aus den Transaktionsdetails führt ein Eintrag „Kunde“ zur `CustomerDetailPage`, wenn der Kunde im Bestand ist.
 - Ausgewählte Filter der Kunden-Seite werden wie die anderen Ansichtseinstellungen gespeichert; die Unterseite selbst wird beim Neustart nicht wiederhergestellt (wie die Detailseiten der Kennzahlen).
 
@@ -93,6 +95,19 @@ Der Demo-Generator erzeugt deterministisch etwa 300 Kunden mit allen Zuständen 
 - Schema-Version um eins erhöhen (auf die Version von `audience-based-payer-sync` folgend): drei neue Tabellen mit Indizes; Zeitpunkt der letzten Detailprüfung aller Zahler zurücksetzen (D2).
 - Rollback: Tabellen bleiben ungenutzt, wenn der Button ausgeblendet wird; keine Änderung an bestehenden Tabellen außer dem Zurücksetzen des Prüfzeitpunkts.
 
-## Vorab zu prüfen (Spike, vor der Umsetzung)
+## Vorab zu prüfen (Spike, Ergebnisse vom 22.12.2026)
 
-Siehe proposal.md („Vor dem Festschreiben live zu prüfen“): Aufbewahrung der Events, Werte von `cancel_reason`, Dashboard-Link, Abfolge der Abo-Objekte und Events bei Produktwechsel und Wiederaufnahme. Zusätzlich die genauen Typnamen und Zeitfelder der Lebenszyklus-Events im v2-Events-Endpunkt (z. B. `PURCHASES_CANCELLATION`, Zeitpunkt des Events). Ergebnisse werden hier nachgetragen; ändern sie das Verhalten, werden auch die Delta-Specs angepasst.
+Live-Probe `app/test/live/customer_lifecycle_probe_test.dart` mit 111 Zahlern (Stichprobe über Audience-Fenster, 131 Abos, App Store und Play Store):
+
+- **Event-Typen** tragen das Präfix `PURCHASES_` (`PURCHASES_CANCELLATION`, `PURCHASES_UNCANCELLATION`, `PURCHASES_EXPIRATION`, `PURCHASES_BILLING_ISSUE`, `PURCHASES_PRODUCT_CHANGE`, `PURCHASES_SUBSCRIPTION_PAUSED`, außerdem `INITIAL_PURCHASE`, `RENEWAL`, `NON_RENEWING_PURCHASE`, `SUBSCRIPTION_EXTENDED`, `TRANSFER`). Die Ableitung vergleicht ohne Präfix.
+- **Zeitfelder:** Event `occurred_at` und alle Abo-Zeitpunkte (`starts_at`, `current_period_starts_at`, `current_period_ends_at`, `ends_at`) sind Millisekunden (int).
+- **Aufbewahrung:** Das älteste Event (Dezember 2023) liegt beim ältesten Abo-Beginn; eine Aufbewahrungsgrenze ist nicht erkennbar.
+- **`cancel_reason`** ist bei jeder Kündigung gesetzt: `UNSUBSCRIBE` (93), `BILLING_ERROR` (5), `CUSTOMER_SUPPORT` (2), `DEVELOPER_INITIATED` (1). `PRICE_INCREASE` kam nicht vor.
+- **`expiration_reason`** steht direkt am Ablauf-Event: `UNSUBSCRIBE` (86), `BILLING_ERROR` (4), `CUSTOMER_SUPPORT` (2), `SUBSCRIPTION_PAUSED` (1), `UNKNOWN` (1). 87 von 88 abgelaufenen Abos haben ein Ablauf-Event; es kommt bis zu ~17 h nach `ends_at`. Der Ablaufgrund kommt deshalb **zuerst aus `expiration_reason`**, nur ohne Ablauf-Event aus dem letzten Kündigungsgrund (D3).
+- **Zuordnung Event → Abo:** `original_transaction_id` im Event-Body stimmt nur bei ~60 % mit `store_subscription_identifier` überein. Zuverlässig ist das Zeitfenster des Abos (`starts_at` − 5 min bis `ends_at` + 2 Tage): 83 von 88 abgelaufenen Abos haben darin eine Kündigung. Regel: erst Treffer über die Store-Kennung, sonst das Abo, dessen Zeitfenster den Zeitpunkt enthält (bei mehreren das zuletzt begonnene).
+- **Produktkennung:** Abo-Objekte liefern die RevenueCat-Produkt-ID (`prod…`), Events und Transaktionen die Store-Kennung (`premium:monthly`). Gespeichert wird die Store-Kennung aus den Transaktionen des Abos (wie im Index), sonst `product_id`.
+- **Produktwechsel:** neues Abo-Objekt; `PURCHASES_PRODUCT_CHANGE` mit `product_id` (alt) und `new_product_id` (neu).
+- **Wiederaufnahme nach Ablauf:** neues Abo-Objekt. Der App Store meldet den ersten Kauf eines neuen Abos häufig als `RENEWAL`. Verlängerungen zählen deshalb nur Abo-Transaktionen **nach der ersten** Transaktion desselben Abos (D3), nicht alle Zeilen vom Typ Verlängerung.
+- **Stores:** Neben `app_store`/`play_store` kommen `promotional`-Abos vor; sie werden wie im Index verworfen.
+- **Gesehene Status:** `active`, `expired`, `in_billing_retry`, `paused`; `auto_renewal_status` nur `will_renew`/`will_not_renew`. Die übrigen Werte bleiben in der Zuordnung, wie dokumentiert.
+- **Dashboard-Link:** siehe D5.

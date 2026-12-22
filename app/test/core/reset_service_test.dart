@@ -27,6 +27,31 @@ void main() {
           ),
         );
     await db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: 'p', currency: 'EUR', fetchedAt: 1));
+    await db
+        .into(db.rcCustomers)
+        .insert(
+          RcCustomersCompanion.insert(
+            project: 'p',
+            appUserId: 'kunde',
+            customerRef: 'c',
+            state: 'active',
+            checkedAt: 1,
+          ),
+        );
+    await db
+        .into(db.rcSubscriptions)
+        .insert(
+          RcSubscriptionsCompanion.insert(
+            project: 'p',
+            id: 's',
+            appUserId: 'kunde',
+            productId: 'x',
+            store: 'app_store',
+            status: 'active',
+            startsAt: 1,
+            snapshotAt: 1,
+          ),
+        );
 
     await ResetService(
       db: db,
@@ -36,6 +61,8 @@ void main() {
 
     expect(await db.select(db.admobDaily).get(), isEmpty);
     expect(await db.select(db.rcOverview).get(), isEmpty);
+    expect(await db.select(db.rcCustomers).get(), isEmpty);
+    expect(await db.select(db.rcSubscriptions).get(), isEmpty);
     expect(await db.getSetting(onboardingDoneKey), isNull);
     expect(await db.getSetting('net_model'), isNull);
     expect(await db.getSetting('premium_cached'), 'true');

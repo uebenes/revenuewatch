@@ -1116,4 +1116,249 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsData => 'データ';
+
+  @override
+  String get customersOpen => '顧客';
+
+  @override
+  String get customersTitle => '顧客';
+
+  @override
+  String get customerStateActive => '有効';
+
+  @override
+  String get customerStateCancelled => '解約済み – 期間中';
+
+  @override
+  String get customerStateBillingIssue => '支払いの問題';
+
+  @override
+  String get customerStatePaused => '一時停止中';
+
+  @override
+  String get customerStateExpired => '期限切れ';
+
+  @override
+  String get customerStateOneTime => '買い切りのみ';
+
+  @override
+  String get customerTrial => 'トライアル';
+
+  @override
+  String get customerWithAccess => 'アクセスあり';
+
+  @override
+  String get customerWithoutAccess => 'アクセスなし';
+
+  @override
+  String get customerEndingSoon => '7日以内に終了';
+
+  @override
+  String get customerReasonVoluntary => '自発的';
+
+  @override
+  String get customerReasonBillingError => '支払いエラー';
+
+  @override
+  String get customerReasonUnknown => '理由不明';
+
+  @override
+  String customerExpiredReason(String reason) {
+    return '期限切れ – $reason';
+  }
+
+  @override
+  String customerUntil(String date) {
+    return '$dateまで';
+  }
+
+  @override
+  String customersLoading(String done, String total) {
+    return '顧客を読み込み中：$total 件中 $done 件';
+  }
+
+  @override
+  String get customersLoadingHint => 'すべての有料顧客を確認すると数値が表示されます。';
+
+  @override
+  String get customersEmpty => '条件に一致する顧客はいません。';
+
+  @override
+  String get customerFilterState => '状態';
+
+  @override
+  String get customerFilterAllStates => 'すべての状態';
+
+  @override
+  String get customerSort => '並べ替え';
+
+  @override
+  String get customerSortRevenue => '売上';
+
+  @override
+  String get customerSortActiveTime => '有効期間';
+
+  @override
+  String get customerSortLastPurchase => '最終購入';
+
+  @override
+  String get customerSortEndsAt => '終了日が近い順';
+
+  @override
+  String get customerSearchHint => '顧客 ID を検索';
+
+  @override
+  String customersCount(String count) {
+    return '$count 人の顧客';
+  }
+
+  @override
+  String customerFilterReason(String reason) {
+    return '終了：$reason';
+  }
+
+  @override
+  String customerFilterActive(String range) {
+    return '有効期間：$range';
+  }
+
+  @override
+  String get customerFilterClear => 'フィルタを解除';
+
+  @override
+  String customerDays(int count) {
+    return '$count 日';
+  }
+
+  @override
+  String customerMonths(int count) {
+    return '$count か月';
+  }
+
+  @override
+  String get customersReasonsTitle => 'サブスクリプションの終了理由';
+
+  @override
+  String get customersActiveTitle => '顧客の有効期間';
+
+  @override
+  String get customerBucketUnder1 => '1か月未満';
+
+  @override
+  String get customerBucket1to3 => '1〜3か月';
+
+  @override
+  String get customerBucket3to12 => '3〜12か月';
+
+  @override
+  String get customerBucketOver12 => '12か月超';
+
+  @override
+  String get customerWindow30 => '30日';
+
+  @override
+  String get customerWindow90 => '90日';
+
+  @override
+  String get customerWindow12m => '12か月';
+
+  @override
+  String get customerDetailTitle => '顧客';
+
+  @override
+  String get customerIdLabel => '顧客 ID';
+
+  @override
+  String get customerCopyId => '顧客 ID をコピー';
+
+  @override
+  String get customerIdCopied => '顧客 ID をコピーしました';
+
+  @override
+  String get customerStatus => '状態';
+
+  @override
+  String get customerActiveTime => '有効期間';
+
+  @override
+  String get customerRevenue => '売上';
+
+  @override
+  String get customerRenewals => '更新回数';
+
+  @override
+  String get customerSince => '顧客になった日';
+
+  @override
+  String get customerEndsAt => '終了';
+
+  @override
+  String get customerCancelledAt => '解約日';
+
+  @override
+  String get customerTimeline => 'タイムライン';
+
+  @override
+  String get customerTransactions => '取引';
+
+  @override
+  String timelineStarted(String product) {
+    return '$product 開始';
+  }
+
+  @override
+  String timelineEnded(String product) {
+    return '$product 終了';
+  }
+
+  @override
+  String timelineCancelled(String reason) {
+    return '解約（$reason）';
+  }
+
+  @override
+  String get timelineUncancelled => '解約を取り消し';
+
+  @override
+  String timelineExpired(String reason) {
+    return '期限切れ（$reason）';
+  }
+
+  @override
+  String get timelineBillingIssue => '支払いの問題';
+
+  @override
+  String timelineProductChange(String from, String to) {
+    return '$from から $to に変更';
+  }
+
+  @override
+  String get timelinePaused => '一時停止';
+
+  @override
+  String get customerOpenDashboard => 'RevenueCat で開く';
+
+  @override
+  String get customerDashboardDemo => 'デモモードでは利用できません';
+
+  @override
+  String get customerDashboardFailed => 'ブラウザを開けませんでした';
+
+  @override
+  String get txShowCustomer => '顧客を表示';
+
+  @override
+  String customerRowSemantics(String id, String state, String product, String store, String time, String revenue) {
+    return '$id、$state、$product、$store、有効期間 $time、売上 $revenue';
+  }
+
+  @override
+  String customerTileSemantics(String label, String count) {
+    return '$label：$count 人';
+  }
+
+  @override
+  String customerTimelineSemantics(String date, String event) {
+    return '$date：$event';
+  }
 }

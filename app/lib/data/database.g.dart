@@ -3,15 +3,12 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
-class $RcChartPointsTable extends RcChartPoints
-    with TableInfo<$RcChartPointsTable, RcChartPoint> {
+class $RcChartPointsTable extends RcChartPoints with TableInfo<$RcChartPointsTable, RcChartPoint> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcChartPointsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -29,9 +26,7 @@ class $RcChartPointsTable extends RcChartPoints
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _resolutionMeta = const VerificationMeta(
-    'resolution',
-  );
+  static const VerificationMeta _resolutionMeta = const VerificationMeta('resolution');
   @override
   late final GeneratedColumn<String> resolution = GeneratedColumn<String>(
     'resolution',
@@ -40,9 +35,7 @@ class $RcChartPointsTable extends RcChartPoints
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -69,9 +62,7 @@ class $RcChartPointsTable extends RcChartPoints
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _incompleteMeta = const VerificationMeta(
-    'incomplete',
-  );
+  static const VerificationMeta _incompleteMeta = const VerificationMeta('incomplete');
   @override
   late final GeneratedColumn<bool> incomplete = GeneratedColumn<bool>(
     'incomplete',
@@ -79,14 +70,10 @@ class $RcChartPointsTable extends RcChartPoints
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("incomplete" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("incomplete" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
-    'fetchedAt',
-  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
   @override
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
@@ -95,9 +82,7 @@ class $RcChartPointsTable extends RcChartPoints
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _filterKeyMeta = const VerificationMeta(
-    'filterKey',
-  );
+  static const VerificationMeta _filterKeyMeta = const VerificationMeta('filterKey');
   @override
   late final GeneratedColumn<String> filterKey = GeneratedColumn<String>(
     'filter_key',
@@ -125,130 +110,66 @@ class $RcChartPointsTable extends RcChartPoints
   String get actualTableName => $name;
   static const String $name = 'rc_chart_points';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcChartPoint> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcChartPoint> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('chart')) {
-      context.handle(
-        _chartMeta,
-        chart.isAcceptableOrUnknown(data['chart']!, _chartMeta),
-      );
+      context.handle(_chartMeta, chart.isAcceptableOrUnknown(data['chart']!, _chartMeta));
     } else if (isInserting) {
       context.missing(_chartMeta);
     }
     if (data.containsKey('resolution')) {
-      context.handle(
-        _resolutionMeta,
-        resolution.isAcceptableOrUnknown(data['resolution']!, _resolutionMeta),
-      );
+      context.handle(_resolutionMeta, resolution.isAcceptableOrUnknown(data['resolution']!, _resolutionMeta));
     } else if (isInserting) {
       context.missing(_resolutionMeta);
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     } else if (isInserting) {
       context.missing(_currencyMeta);
     }
     if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
+      context.handle(_dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
     if (data.containsKey('value')) {
-      context.handle(
-        _valueMeta,
-        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
-      );
+      context.handle(_valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
     }
     if (data.containsKey('incomplete')) {
-      context.handle(
-        _incompleteMeta,
-        incomplete.isAcceptableOrUnknown(data['incomplete']!, _incompleteMeta),
-      );
+      context.handle(_incompleteMeta, incomplete.isAcceptableOrUnknown(data['incomplete']!, _incompleteMeta));
     }
     if (data.containsKey('fetched_at')) {
-      context.handle(
-        _fetchedAtMeta,
-        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
-      );
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
     if (data.containsKey('filter_key')) {
-      context.handle(
-        _filterKeyMeta,
-        filterKey.isAcceptableOrUnknown(data['filter_key']!, _filterKeyMeta),
-      );
+      context.handle(_filterKeyMeta, filterKey.isAcceptableOrUnknown(data['filter_key']!, _filterKeyMeta));
     }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {
-    project,
-    chart,
-    resolution,
-    currency,
-    filterKey,
-    date,
-  };
+  Set<GeneratedColumn> get $primaryKey => {project, chart, resolution, currency, filterKey, date};
   @override
   RcChartPoint map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcChartPoint(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      chart: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}chart'],
-      )!,
-      resolution: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}resolution'],
-      )!,
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}date'],
-      )!,
-      value: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}value'],
-      ),
-      incomplete: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}incomplete'],
-      )!,
-      fetchedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
-      )!,
-      filterKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}filter_key'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      chart: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}chart'])!,
+      resolution: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}resolution'])!,
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      date: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}date'])!,
+      value: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}value']),
+      incomplete: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}incomplete'])!,
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+      filterKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}filter_key'])!,
     );
   }
 
@@ -305,19 +226,14 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
       resolution: Value(resolution),
       currency: Value(currency),
       date: Value(date),
-      value: value == null && nullToAbsent
-          ? const Value.absent()
-          : Value(value),
+      value: value == null && nullToAbsent ? const Value.absent() : Value(value),
       incomplete: Value(incomplete),
       fetchedAt: Value(fetchedAt),
       filterKey: Value(filterKey),
     );
   }
 
-  factory RcChartPoint.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcChartPoint.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcChartPoint(
       project: serializer.fromJson<String>(json['project']),
@@ -372,15 +288,11 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
     return RcChartPoint(
       project: data.project.present ? data.project.value : this.project,
       chart: data.chart.present ? data.chart.value : this.chart,
-      resolution: data.resolution.present
-          ? data.resolution.value
-          : this.resolution,
+      resolution: data.resolution.present ? data.resolution.value : this.resolution,
       currency: data.currency.present ? data.currency.value : this.currency,
       date: data.date.present ? data.date.value : this.date,
       value: data.value.present ? data.value.value : this.value,
-      incomplete: data.incomplete.present
-          ? data.incomplete.value
-          : this.incomplete,
+      incomplete: data.incomplete.present ? data.incomplete.value : this.incomplete,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
       filterKey: data.filterKey.present ? data.filterKey.value : this.filterKey,
     );
@@ -403,17 +315,7 @@ class RcChartPoint extends DataClass implements Insertable<RcChartPoint> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    project,
-    chart,
-    resolution,
-    currency,
-    date,
-    value,
-    incomplete,
-    fetchedAt,
-    filterKey,
-  );
+  int get hashCode => Object.hash(project, chart, resolution, currency, date, value, incomplete, fetchedAt, filterKey);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -575,15 +477,12 @@ class RcChartPointsCompanion extends UpdateCompanion<RcChartPoint> {
   }
 }
 
-class $RcChartFetchesTable extends RcChartFetches
-    with TableInfo<$RcChartFetchesTable, RcChartFetche> {
+class $RcChartFetchesTable extends RcChartFetches with TableInfo<$RcChartFetchesTable, RcChartFetche> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcChartFetchesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -601,9 +500,7 @@ class $RcChartFetchesTable extends RcChartFetches
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _resolutionMeta = const VerificationMeta(
-    'resolution',
-  );
+  static const VerificationMeta _resolutionMeta = const VerificationMeta('resolution');
   @override
   late final GeneratedColumn<String> resolution = GeneratedColumn<String>(
     'resolution',
@@ -612,9 +509,7 @@ class $RcChartFetchesTable extends RcChartFetches
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -623,9 +518,7 @@ class $RcChartFetchesTable extends RcChartFetches
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _rangeStartMeta = const VerificationMeta(
-    'rangeStart',
-  );
+  static const VerificationMeta _rangeStartMeta = const VerificationMeta('rangeStart');
   @override
   late final GeneratedColumn<String> rangeStart = GeneratedColumn<String>(
     'range_start',
@@ -634,9 +527,7 @@ class $RcChartFetchesTable extends RcChartFetches
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _rangeEndMeta = const VerificationMeta(
-    'rangeEnd',
-  );
+  static const VerificationMeta _rangeEndMeta = const VerificationMeta('rangeEnd');
   @override
   late final GeneratedColumn<String> rangeEnd = GeneratedColumn<String>(
     'range_end',
@@ -645,9 +536,7 @@ class $RcChartFetchesTable extends RcChartFetches
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _excludedMeta = const VerificationMeta(
-    'excluded',
-  );
+  static const VerificationMeta _excludedMeta = const VerificationMeta('excluded');
   @override
   late final GeneratedColumn<int> excluded = GeneratedColumn<int>(
     'excluded',
@@ -657,9 +546,7 @@ class $RcChartFetchesTable extends RcChartFetches
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
-    'fetchedAt',
-  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
   @override
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
@@ -668,9 +555,7 @@ class $RcChartFetchesTable extends RcChartFetches
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _filterKeyMeta = const VerificationMeta(
-    'filterKey',
-  );
+  static const VerificationMeta _filterKeyMeta = const VerificationMeta('filterKey');
   @override
   late final GeneratedColumn<String> filterKey = GeneratedColumn<String>(
     'filter_key',
@@ -698,133 +583,68 @@ class $RcChartFetchesTable extends RcChartFetches
   String get actualTableName => $name;
   static const String $name = 'rc_chart_fetches';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcChartFetche> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcChartFetche> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('chart')) {
-      context.handle(
-        _chartMeta,
-        chart.isAcceptableOrUnknown(data['chart']!, _chartMeta),
-      );
+      context.handle(_chartMeta, chart.isAcceptableOrUnknown(data['chart']!, _chartMeta));
     } else if (isInserting) {
       context.missing(_chartMeta);
     }
     if (data.containsKey('resolution')) {
-      context.handle(
-        _resolutionMeta,
-        resolution.isAcceptableOrUnknown(data['resolution']!, _resolutionMeta),
-      );
+      context.handle(_resolutionMeta, resolution.isAcceptableOrUnknown(data['resolution']!, _resolutionMeta));
     } else if (isInserting) {
       context.missing(_resolutionMeta);
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     } else if (isInserting) {
       context.missing(_currencyMeta);
     }
     if (data.containsKey('range_start')) {
-      context.handle(
-        _rangeStartMeta,
-        rangeStart.isAcceptableOrUnknown(data['range_start']!, _rangeStartMeta),
-      );
+      context.handle(_rangeStartMeta, rangeStart.isAcceptableOrUnknown(data['range_start']!, _rangeStartMeta));
     } else if (isInserting) {
       context.missing(_rangeStartMeta);
     }
     if (data.containsKey('range_end')) {
-      context.handle(
-        _rangeEndMeta,
-        rangeEnd.isAcceptableOrUnknown(data['range_end']!, _rangeEndMeta),
-      );
+      context.handle(_rangeEndMeta, rangeEnd.isAcceptableOrUnknown(data['range_end']!, _rangeEndMeta));
     } else if (isInserting) {
       context.missing(_rangeEndMeta);
     }
     if (data.containsKey('excluded')) {
-      context.handle(
-        _excludedMeta,
-        excluded.isAcceptableOrUnknown(data['excluded']!, _excludedMeta),
-      );
+      context.handle(_excludedMeta, excluded.isAcceptableOrUnknown(data['excluded']!, _excludedMeta));
     }
     if (data.containsKey('fetched_at')) {
-      context.handle(
-        _fetchedAtMeta,
-        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
-      );
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
     if (data.containsKey('filter_key')) {
-      context.handle(
-        _filterKeyMeta,
-        filterKey.isAcceptableOrUnknown(data['filter_key']!, _filterKeyMeta),
-      );
+      context.handle(_filterKeyMeta, filterKey.isAcceptableOrUnknown(data['filter_key']!, _filterKeyMeta));
     }
     return context;
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {
-    project,
-    chart,
-    resolution,
-    currency,
-    filterKey,
-    rangeStart,
-    rangeEnd,
-  };
+  Set<GeneratedColumn> get $primaryKey => {project, chart, resolution, currency, filterKey, rangeStart, rangeEnd};
   @override
   RcChartFetche map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcChartFetche(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      chart: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}chart'],
-      )!,
-      resolution: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}resolution'],
-      )!,
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      )!,
-      rangeStart: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}range_start'],
-      )!,
-      rangeEnd: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}range_end'],
-      )!,
-      excluded: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}excluded'],
-      )!,
-      fetchedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
-      )!,
-      filterKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}filter_key'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      chart: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}chart'])!,
+      resolution: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}resolution'])!,
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      rangeStart: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}range_start'])!,
+      rangeEnd: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}range_end'])!,
+      excluded: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}excluded'])!,
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+      filterKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}filter_key'])!,
     );
   }
 
@@ -884,10 +704,7 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
     );
   }
 
-  factory RcChartFetche.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcChartFetche.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcChartFetche(
       project: serializer.fromJson<String>(json['project']),
@@ -942,13 +759,9 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
     return RcChartFetche(
       project: data.project.present ? data.project.value : this.project,
       chart: data.chart.present ? data.chart.value : this.chart,
-      resolution: data.resolution.present
-          ? data.resolution.value
-          : this.resolution,
+      resolution: data.resolution.present ? data.resolution.value : this.resolution,
       currency: data.currency.present ? data.currency.value : this.currency,
-      rangeStart: data.rangeStart.present
-          ? data.rangeStart.value
-          : this.rangeStart,
+      rangeStart: data.rangeStart.present ? data.rangeStart.value : this.rangeStart,
       rangeEnd: data.rangeEnd.present ? data.rangeEnd.value : this.rangeEnd,
       excluded: data.excluded.present ? data.excluded.value : this.excluded,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
@@ -973,17 +786,8 @@ class RcChartFetche extends DataClass implements Insertable<RcChartFetche> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    project,
-    chart,
-    resolution,
-    currency,
-    rangeStart,
-    rangeEnd,
-    excluded,
-    fetchedAt,
-    filterKey,
-  );
+  int get hashCode =>
+      Object.hash(project, chart, resolution, currency, rangeStart, rangeEnd, excluded, fetchedAt, filterKey);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1146,15 +950,12 @@ class RcChartFetchesCompanion extends UpdateCompanion<RcChartFetche> {
   }
 }
 
-class $RcOverviewTable extends RcOverview
-    with TableInfo<$RcOverviewTable, RcOverviewData> {
+class $RcOverviewTable extends RcOverview with TableInfo<$RcOverviewTable, RcOverviewData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcOverviewTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -1163,9 +964,7 @@ class $RcOverviewTable extends RcOverview
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -1183,31 +982,25 @@ class $RcOverviewTable extends RcOverview
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _activeSubscriptionsMeta =
-      const VerificationMeta('activeSubscriptions');
+  static const VerificationMeta _activeSubscriptionsMeta = const VerificationMeta('activeSubscriptions');
   @override
-  late final GeneratedColumn<double> activeSubscriptions =
-      GeneratedColumn<double>(
-        'active_subscriptions',
-        aliasedName,
-        true,
-        type: DriftSqlType.double,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _activeCustomers28dMeta =
-      const VerificationMeta('activeCustomers28d');
-  @override
-  late final GeneratedColumn<double> activeCustomers28d =
-      GeneratedColumn<double>(
-        'active_customers28d',
-        aliasedName,
-        true,
-        type: DriftSqlType.double,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _activeTrialsMeta = const VerificationMeta(
-    'activeTrials',
+  late final GeneratedColumn<double> activeSubscriptions = GeneratedColumn<double>(
+    'active_subscriptions',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
   );
+  static const VerificationMeta _activeCustomers28dMeta = const VerificationMeta('activeCustomers28d');
+  @override
+  late final GeneratedColumn<double> activeCustomers28d = GeneratedColumn<double>(
+    'active_customers28d',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activeTrialsMeta = const VerificationMeta('activeTrials');
   @override
   late final GeneratedColumn<double> activeTrials = GeneratedColumn<double>(
     'active_trials',
@@ -1216,9 +1009,7 @@ class $RcOverviewTable extends RcOverview
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _revenue28dMeta = const VerificationMeta(
-    'revenue28d',
-  );
+  static const VerificationMeta _revenue28dMeta = const VerificationMeta('revenue28d');
   @override
   late final GeneratedColumn<double> revenue28d = GeneratedColumn<double>(
     'revenue28d',
@@ -1227,9 +1018,7 @@ class $RcOverviewTable extends RcOverview
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
-    'fetchedAt',
-  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
   @override
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
@@ -1255,72 +1044,42 @@ class $RcOverviewTable extends RcOverview
   String get actualTableName => $name;
   static const String $name = 'rc_overview';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcOverviewData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcOverviewData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     } else if (isInserting) {
       context.missing(_currencyMeta);
     }
     if (data.containsKey('mrr')) {
-      context.handle(
-        _mrrMeta,
-        mrr.isAcceptableOrUnknown(data['mrr']!, _mrrMeta),
-      );
+      context.handle(_mrrMeta, mrr.isAcceptableOrUnknown(data['mrr']!, _mrrMeta));
     }
     if (data.containsKey('active_subscriptions')) {
       context.handle(
         _activeSubscriptionsMeta,
-        activeSubscriptions.isAcceptableOrUnknown(
-          data['active_subscriptions']!,
-          _activeSubscriptionsMeta,
-        ),
+        activeSubscriptions.isAcceptableOrUnknown(data['active_subscriptions']!, _activeSubscriptionsMeta),
       );
     }
     if (data.containsKey('active_customers28d')) {
       context.handle(
         _activeCustomers28dMeta,
-        activeCustomers28d.isAcceptableOrUnknown(
-          data['active_customers28d']!,
-          _activeCustomers28dMeta,
-        ),
+        activeCustomers28d.isAcceptableOrUnknown(data['active_customers28d']!, _activeCustomers28dMeta),
       );
     }
     if (data.containsKey('active_trials')) {
-      context.handle(
-        _activeTrialsMeta,
-        activeTrials.isAcceptableOrUnknown(
-          data['active_trials']!,
-          _activeTrialsMeta,
-        ),
-      );
+      context.handle(_activeTrialsMeta, activeTrials.isAcceptableOrUnknown(data['active_trials']!, _activeTrialsMeta));
     }
     if (data.containsKey('revenue28d')) {
-      context.handle(
-        _revenue28dMeta,
-        revenue28d.isAcceptableOrUnknown(data['revenue28d']!, _revenue28dMeta),
-      );
+      context.handle(_revenue28dMeta, revenue28d.isAcceptableOrUnknown(data['revenue28d']!, _revenue28dMeta));
     }
     if (data.containsKey('fetched_at')) {
-      context.handle(
-        _fetchedAtMeta,
-        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
-      );
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
@@ -1333,18 +1092,9 @@ class $RcOverviewTable extends RcOverview
   RcOverviewData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcOverviewData(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      )!,
-      mrr: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}mrr'],
-      ),
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      mrr: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}mrr']),
       activeSubscriptions: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}active_subscriptions'],
@@ -1353,18 +1103,9 @@ class $RcOverviewTable extends RcOverview
         DriftSqlType.double,
         data['${effectivePrefix}active_customers28d'],
       ),
-      activeTrials: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}active_trials'],
-      ),
-      revenue28d: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}revenue28d'],
-      ),
-      fetchedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
-      )!,
+      activeTrials: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}active_trials']),
+      revenue28d: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}revenue28d']),
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
     );
   }
 
@@ -1425,34 +1166,21 @@ class RcOverviewData extends DataClass implements Insertable<RcOverviewData> {
       activeSubscriptions: activeSubscriptions == null && nullToAbsent
           ? const Value.absent()
           : Value(activeSubscriptions),
-      activeCustomers28d: activeCustomers28d == null && nullToAbsent
-          ? const Value.absent()
-          : Value(activeCustomers28d),
-      activeTrials: activeTrials == null && nullToAbsent
-          ? const Value.absent()
-          : Value(activeTrials),
-      revenue28d: revenue28d == null && nullToAbsent
-          ? const Value.absent()
-          : Value(revenue28d),
+      activeCustomers28d: activeCustomers28d == null && nullToAbsent ? const Value.absent() : Value(activeCustomers28d),
+      activeTrials: activeTrials == null && nullToAbsent ? const Value.absent() : Value(activeTrials),
+      revenue28d: revenue28d == null && nullToAbsent ? const Value.absent() : Value(revenue28d),
       fetchedAt: Value(fetchedAt),
     );
   }
 
-  factory RcOverviewData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcOverviewData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcOverviewData(
       project: serializer.fromJson<String>(json['project']),
       currency: serializer.fromJson<String>(json['currency']),
       mrr: serializer.fromJson<double?>(json['mrr']),
-      activeSubscriptions: serializer.fromJson<double?>(
-        json['activeSubscriptions'],
-      ),
-      activeCustomers28d: serializer.fromJson<double?>(
-        json['activeCustomers28d'],
-      ),
+      activeSubscriptions: serializer.fromJson<double?>(json['activeSubscriptions']),
+      activeCustomers28d: serializer.fromJson<double?>(json['activeCustomers28d']),
       activeTrials: serializer.fromJson<double?>(json['activeTrials']),
       revenue28d: serializer.fromJson<double?>(json['revenue28d']),
       fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
@@ -1486,12 +1214,8 @@ class RcOverviewData extends DataClass implements Insertable<RcOverviewData> {
     project: project ?? this.project,
     currency: currency ?? this.currency,
     mrr: mrr.present ? mrr.value : this.mrr,
-    activeSubscriptions: activeSubscriptions.present
-        ? activeSubscriptions.value
-        : this.activeSubscriptions,
-    activeCustomers28d: activeCustomers28d.present
-        ? activeCustomers28d.value
-        : this.activeCustomers28d,
+    activeSubscriptions: activeSubscriptions.present ? activeSubscriptions.value : this.activeSubscriptions,
+    activeCustomers28d: activeCustomers28d.present ? activeCustomers28d.value : this.activeCustomers28d,
     activeTrials: activeTrials.present ? activeTrials.value : this.activeTrials,
     revenue28d: revenue28d.present ? revenue28d.value : this.revenue28d,
     fetchedAt: fetchedAt ?? this.fetchedAt,
@@ -1501,18 +1225,10 @@ class RcOverviewData extends DataClass implements Insertable<RcOverviewData> {
       project: data.project.present ? data.project.value : this.project,
       currency: data.currency.present ? data.currency.value : this.currency,
       mrr: data.mrr.present ? data.mrr.value : this.mrr,
-      activeSubscriptions: data.activeSubscriptions.present
-          ? data.activeSubscriptions.value
-          : this.activeSubscriptions,
-      activeCustomers28d: data.activeCustomers28d.present
-          ? data.activeCustomers28d.value
-          : this.activeCustomers28d,
-      activeTrials: data.activeTrials.present
-          ? data.activeTrials.value
-          : this.activeTrials,
-      revenue28d: data.revenue28d.present
-          ? data.revenue28d.value
-          : this.revenue28d,
+      activeSubscriptions: data.activeSubscriptions.present ? data.activeSubscriptions.value : this.activeSubscriptions,
+      activeCustomers28d: data.activeCustomers28d.present ? data.activeCustomers28d.value : this.activeCustomers28d,
+      activeTrials: data.activeTrials.present ? data.activeTrials.value : this.activeTrials,
+      revenue28d: data.revenue28d.present ? data.revenue28d.value : this.revenue28d,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
     );
   }
@@ -1533,16 +1249,8 @@ class RcOverviewData extends DataClass implements Insertable<RcOverviewData> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    project,
-    currency,
-    mrr,
-    activeSubscriptions,
-    activeCustomers28d,
-    activeTrials,
-    revenue28d,
-    fetchedAt,
-  );
+  int get hashCode =>
+      Object.hash(project, currency, mrr, activeSubscriptions, activeCustomers28d, activeTrials, revenue28d, fetchedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1606,8 +1314,7 @@ class RcOverviewCompanion extends UpdateCompanion<RcOverviewData> {
       if (project != null) 'project': project,
       if (currency != null) 'currency': currency,
       if (mrr != null) 'mrr': mrr,
-      if (activeSubscriptions != null)
-        'active_subscriptions': activeSubscriptions,
+      if (activeSubscriptions != null) 'active_subscriptions': activeSubscriptions,
       if (activeCustomers28d != null) 'active_customers28d': activeCustomers28d,
       if (activeTrials != null) 'active_trials': activeTrials,
       if (revenue28d != null) 'revenue28d': revenue28d,
@@ -1695,9 +1402,7 @@ class $RcTodayTable extends RcToday with TableInfo<$RcTodayTable, RcTodayRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcTodayTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -1706,9 +1411,7 @@ class $RcTodayTable extends RcToday with TableInfo<$RcTodayTable, RcTodayRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -1735,9 +1438,7 @@ class $RcTodayTable extends RcToday with TableInfo<$RcTodayTable, RcTodayRow> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
-    'fetchedAt',
-  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
   @override
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
@@ -1747,60 +1448,36 @@ class $RcTodayTable extends RcToday with TableInfo<$RcTodayTable, RcTodayRow> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    project,
-    currency,
-    date,
-    value,
-    fetchedAt,
-  ];
+  List<GeneratedColumn> get $columns => [project, currency, date, value, fetchedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'rc_today';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcTodayRow> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcTodayRow> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     } else if (isInserting) {
       context.missing(_currencyMeta);
     }
     if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
+      context.handle(_dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
     if (data.containsKey('value')) {
-      context.handle(
-        _valueMeta,
-        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
-      );
+      context.handle(_valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
     }
     if (data.containsKey('fetched_at')) {
-      context.handle(
-        _fetchedAtMeta,
-        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
-      );
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
@@ -1813,26 +1490,11 @@ class $RcTodayTable extends RcToday with TableInfo<$RcTodayTable, RcTodayRow> {
   RcTodayRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcTodayRow(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}date'],
-      )!,
-      value: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}value'],
-      ),
-      fetchedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      date: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}date'])!,
+      value: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}value']),
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
     );
   }
 
@@ -1873,17 +1535,12 @@ class RcTodayRow extends DataClass implements Insertable<RcTodayRow> {
       project: Value(project),
       currency: Value(currency),
       date: Value(date),
-      value: value == null && nullToAbsent
-          ? const Value.absent()
-          : Value(value),
+      value: value == null && nullToAbsent ? const Value.absent() : Value(value),
       fetchedAt: Value(fetchedAt),
     );
   }
 
-  factory RcTodayRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcTodayRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcTodayRow(
       project: serializer.fromJson<String>(json['project']),
@@ -2053,15 +1710,12 @@ class RcTodayCompanion extends UpdateCompanion<RcTodayRow> {
   }
 }
 
-class $RcChartOptionsTable extends RcChartOptions
-    with TableInfo<$RcChartOptionsTable, RcChartOption> {
+class $RcChartOptionsTable extends RcChartOptions with TableInfo<$RcChartOptionsTable, RcChartOption> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcChartOptionsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -2088,9 +1742,7 @@ class $RcChartOptionsTable extends RcChartOptions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
-    'fetchedAt',
-  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
   @override
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
@@ -2107,41 +1759,26 @@ class $RcChartOptionsTable extends RcChartOptions
   String get actualTableName => $name;
   static const String $name = 'rc_chart_options';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcChartOption> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcChartOption> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('chart')) {
-      context.handle(
-        _chartMeta,
-        chart.isAcceptableOrUnknown(data['chart']!, _chartMeta),
-      );
+      context.handle(_chartMeta, chart.isAcceptableOrUnknown(data['chart']!, _chartMeta));
     } else if (isInserting) {
       context.missing(_chartMeta);
     }
     if (data.containsKey('json')) {
-      context.handle(
-        _jsonMeta,
-        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
-      );
+      context.handle(_jsonMeta, json.isAcceptableOrUnknown(data['json']!, _jsonMeta));
     } else if (isInserting) {
       context.missing(_jsonMeta);
     }
     if (data.containsKey('fetched_at')) {
-      context.handle(
-        _fetchedAtMeta,
-        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
-      );
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
@@ -2154,22 +1791,10 @@ class $RcChartOptionsTable extends RcChartOptions
   RcChartOption map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcChartOption(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      chart: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}chart'],
-      )!,
-      json: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}json'],
-      )!,
-      fetchedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      chart: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}chart'])!,
+      json: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}json'])!,
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
     );
   }
 
@@ -2184,12 +1809,7 @@ class RcChartOption extends DataClass implements Insertable<RcChartOption> {
   final String chart;
   final String json;
   final int fetchedAt;
-  const RcChartOption({
-    required this.project,
-    required this.chart,
-    required this.json,
-    required this.fetchedAt,
-  });
+  const RcChartOption({required this.project, required this.chart, required this.json, required this.fetchedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2209,10 +1829,7 @@ class RcChartOption extends DataClass implements Insertable<RcChartOption> {
     );
   }
 
-  factory RcChartOption.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcChartOption.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcChartOption(
       project: serializer.fromJson<String>(json['project']),
@@ -2232,12 +1849,7 @@ class RcChartOption extends DataClass implements Insertable<RcChartOption> {
     };
   }
 
-  RcChartOption copyWith({
-    String? project,
-    String? chart,
-    String? json,
-    int? fetchedAt,
-  }) => RcChartOption(
+  RcChartOption copyWith({String? project, String? chart, String? json, int? fetchedAt}) => RcChartOption(
     project: project ?? this.project,
     chart: chart ?? this.chart,
     json: json ?? this.json,
@@ -2364,15 +1976,12 @@ class RcChartOptionsCompanion extends UpdateCompanion<RcChartOption> {
   }
 }
 
-class $RcTransactionsTable extends RcTransactions
-    with TableInfo<$RcTransactionsTable, RcTransaction> {
+class $RcTransactionsTable extends RcTransactions with TableInfo<$RcTransactionsTable, RcTransaction> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcTransactionsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -2390,9 +1999,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
-    'transactionId',
-  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta('transactionId');
   @override
   late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
     'transaction_id',
@@ -2401,9 +2008,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _publicIdMeta = const VerificationMeta(
-    'publicId',
-  );
+  static const VerificationMeta _publicIdMeta = const VerificationMeta('publicId');
   @override
   late final GeneratedColumn<String> publicId = GeneratedColumn<String>(
     'public_id',
@@ -2412,9 +2017,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _customerRefMeta = const VerificationMeta(
-    'customerRef',
-  );
+  static const VerificationMeta _customerRefMeta = const VerificationMeta('customerRef');
   @override
   late final GeneratedColumn<String> customerRef = GeneratedColumn<String>(
     'customer_ref',
@@ -2423,9 +2026,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _productMeta = const VerificationMeta(
-    'product',
-  );
+  static const VerificationMeta _productMeta = const VerificationMeta('product');
   @override
   late final GeneratedColumn<String> product = GeneratedColumn<String>(
     'product',
@@ -2435,9 +2036,7 @@ class $RcTransactionsTable extends RcTransactions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _purchasedAtMeta = const VerificationMeta(
-    'purchasedAt',
-  );
+  static const VerificationMeta _purchasedAtMeta = const VerificationMeta('purchasedAt');
   @override
   late final GeneratedColumn<String> purchasedAt = GeneratedColumn<String>(
     'purchased_at',
@@ -2464,9 +2063,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _countryMeta = const VerificationMeta(
-    'country',
-  );
+  static const VerificationMeta _countryMeta = const VerificationMeta('country');
   @override
   late final GeneratedColumn<String> country = GeneratedColumn<String>(
     'country',
@@ -2484,9 +2081,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -2495,9 +2090,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _amountReportMeta = const VerificationMeta(
-    'amountReport',
-  );
+  static const VerificationMeta _amountReportMeta = const VerificationMeta('amountReport');
   @override
   late final GeneratedColumn<double> amountReport = GeneratedColumn<double>(
     'amount_report',
@@ -2506,9 +2099,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _reportCurrencyMeta = const VerificationMeta(
-    'reportCurrency',
-  );
+  static const VerificationMeta _reportCurrencyMeta = const VerificationMeta('reportCurrency');
   @override
   late final GeneratedColumn<String> reportCurrency = GeneratedColumn<String>(
     'report_currency',
@@ -2526,9 +2117,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _subscriptionIdMeta = const VerificationMeta(
-    'subscriptionId',
-  );
+  static const VerificationMeta _subscriptionIdMeta = const VerificationMeta('subscriptionId');
   @override
   late final GeneratedColumn<String> subscriptionId = GeneratedColumn<String>(
     'subscription_id',
@@ -2538,9 +2127,7 @@ class $RcTransactionsTable extends RcTransactions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _expirationAtMeta = const VerificationMeta(
-    'expirationAt',
-  );
+  static const VerificationMeta _expirationAtMeta = const VerificationMeta('expirationAt');
   @override
   late final GeneratedColumn<String> expirationAt = GeneratedColumn<String>(
     'expiration_at',
@@ -2549,9 +2136,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _subscriptionJsonMeta = const VerificationMeta(
-    'subscriptionJson',
-  );
+  static const VerificationMeta _subscriptionJsonMeta = const VerificationMeta('subscriptionJson');
   @override
   late final GeneratedColumn<String> subscriptionJson = GeneratedColumn<String>(
     'subscription_json',
@@ -2560,9 +2145,7 @@ class $RcTransactionsTable extends RcTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
     'updated_at',
@@ -2599,167 +2182,95 @@ class $RcTransactionsTable extends RcTransactions
   String get actualTableName => $name;
   static const String $name = 'rc_transactions';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcTransaction> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcTransaction> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('store')) {
-      context.handle(
-        _storeMeta,
-        store.isAcceptableOrUnknown(data['store']!, _storeMeta),
-      );
+      context.handle(_storeMeta, store.isAcceptableOrUnknown(data['store']!, _storeMeta));
     } else if (isInserting) {
       context.missing(_storeMeta);
     }
     if (data.containsKey('transaction_id')) {
       context.handle(
         _transactionIdMeta,
-        transactionId.isAcceptableOrUnknown(
-          data['transaction_id']!,
-          _transactionIdMeta,
-        ),
+        transactionId.isAcceptableOrUnknown(data['transaction_id']!, _transactionIdMeta),
       );
     } else if (isInserting) {
       context.missing(_transactionIdMeta);
     }
     if (data.containsKey('public_id')) {
-      context.handle(
-        _publicIdMeta,
-        publicId.isAcceptableOrUnknown(data['public_id']!, _publicIdMeta),
-      );
+      context.handle(_publicIdMeta, publicId.isAcceptableOrUnknown(data['public_id']!, _publicIdMeta));
     } else if (isInserting) {
       context.missing(_publicIdMeta);
     }
     if (data.containsKey('customer_ref')) {
-      context.handle(
-        _customerRefMeta,
-        customerRef.isAcceptableOrUnknown(
-          data['customer_ref']!,
-          _customerRefMeta,
-        ),
-      );
+      context.handle(_customerRefMeta, customerRef.isAcceptableOrUnknown(data['customer_ref']!, _customerRefMeta));
     } else if (isInserting) {
       context.missing(_customerRefMeta);
     }
     if (data.containsKey('product')) {
-      context.handle(
-        _productMeta,
-        product.isAcceptableOrUnknown(data['product']!, _productMeta),
-      );
+      context.handle(_productMeta, product.isAcceptableOrUnknown(data['product']!, _productMeta));
     }
     if (data.containsKey('purchased_at')) {
-      context.handle(
-        _purchasedAtMeta,
-        purchasedAt.isAcceptableOrUnknown(
-          data['purchased_at']!,
-          _purchasedAtMeta,
-        ),
-      );
+      context.handle(_purchasedAtMeta, purchasedAt.isAcceptableOrUnknown(data['purchased_at']!, _purchasedAtMeta));
     } else if (isInserting) {
       context.missing(_purchasedAtMeta);
     }
     if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
+      context.handle(_dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
     if (data.containsKey('type')) {
-      context.handle(
-        _typeMeta,
-        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
-      );
+      context.handle(_typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
     } else if (isInserting) {
       context.missing(_typeMeta);
     }
     if (data.containsKey('country')) {
-      context.handle(
-        _countryMeta,
-        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
-      );
+      context.handle(_countryMeta, country.isAcceptableOrUnknown(data['country']!, _countryMeta));
     }
     if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
+      context.handle(_amountMeta, amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     }
     if (data.containsKey('amount_report')) {
-      context.handle(
-        _amountReportMeta,
-        amountReport.isAcceptableOrUnknown(
-          data['amount_report']!,
-          _amountReportMeta,
-        ),
-      );
+      context.handle(_amountReportMeta, amountReport.isAcceptableOrUnknown(data['amount_report']!, _amountReportMeta));
     }
     if (data.containsKey('report_currency')) {
       context.handle(
         _reportCurrencyMeta,
-        reportCurrency.isAcceptableOrUnknown(
-          data['report_currency']!,
-          _reportCurrencyMeta,
-        ),
+        reportCurrency.isAcceptableOrUnknown(data['report_currency']!, _reportCurrencyMeta),
       );
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     } else if (isInserting) {
       context.missing(_statusMeta);
     }
     if (data.containsKey('subscription_id')) {
       context.handle(
         _subscriptionIdMeta,
-        subscriptionId.isAcceptableOrUnknown(
-          data['subscription_id']!,
-          _subscriptionIdMeta,
-        ),
+        subscriptionId.isAcceptableOrUnknown(data['subscription_id']!, _subscriptionIdMeta),
       );
     }
     if (data.containsKey('expiration_at')) {
-      context.handle(
-        _expirationAtMeta,
-        expirationAt.isAcceptableOrUnknown(
-          data['expiration_at']!,
-          _expirationAtMeta,
-        ),
-      );
+      context.handle(_expirationAtMeta, expirationAt.isAcceptableOrUnknown(data['expiration_at']!, _expirationAtMeta));
     }
     if (data.containsKey('subscription_json')) {
       context.handle(
         _subscriptionJsonMeta,
-        subscriptionJson.isAcceptableOrUnknown(
-          data['subscription_json']!,
-          _subscriptionJsonMeta,
-        ),
+        subscriptionJson.isAcceptableOrUnknown(data['subscription_json']!, _subscriptionJsonMeta),
       );
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
@@ -2772,82 +2283,31 @@ class $RcTransactionsTable extends RcTransactions
   RcTransaction map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcTransaction(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      store: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}store'],
-      )!,
-      transactionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}transaction_id'],
-      )!,
-      publicId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}public_id'],
-      )!,
-      customerRef: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_ref'],
-      )!,
-      product: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product'],
-      )!,
-      purchasedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}purchased_at'],
-      )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}date'],
-      )!,
-      type: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}type'],
-      )!,
-      country: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}country'],
-      ),
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}amount'],
-      ),
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      ),
-      amountReport: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}amount_report'],
-      ),
-      reportCurrency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}report_currency'],
-      ),
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      store: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}store'])!,
+      transactionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}transaction_id'])!,
+      publicId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}public_id'])!,
+      customerRef: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}customer_ref'])!,
+      product: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}product'])!,
+      purchasedAt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}purchased_at'])!,
+      date: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}date'])!,
+      type: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      country: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}country']),
+      amount: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}amount']),
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency']),
+      amountReport: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}amount_report']),
+      reportCurrency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}report_currency']),
+      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status'])!,
       subscriptionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}subscription_id'],
       )!,
-      expirationAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}expiration_at'],
-      ),
+      expirationAt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}expiration_at']),
       subscriptionJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}subscription_json'],
       ),
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}updated_at'],
-      )!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -2948,37 +2408,20 @@ class RcTransaction extends DataClass implements Insertable<RcTransaction> {
       purchasedAt: Value(purchasedAt),
       date: Value(date),
       type: Value(type),
-      country: country == null && nullToAbsent
-          ? const Value.absent()
-          : Value(country),
-      amount: amount == null && nullToAbsent
-          ? const Value.absent()
-          : Value(amount),
-      currency: currency == null && nullToAbsent
-          ? const Value.absent()
-          : Value(currency),
-      amountReport: amountReport == null && nullToAbsent
-          ? const Value.absent()
-          : Value(amountReport),
-      reportCurrency: reportCurrency == null && nullToAbsent
-          ? const Value.absent()
-          : Value(reportCurrency),
+      country: country == null && nullToAbsent ? const Value.absent() : Value(country),
+      amount: amount == null && nullToAbsent ? const Value.absent() : Value(amount),
+      currency: currency == null && nullToAbsent ? const Value.absent() : Value(currency),
+      amountReport: amountReport == null && nullToAbsent ? const Value.absent() : Value(amountReport),
+      reportCurrency: reportCurrency == null && nullToAbsent ? const Value.absent() : Value(reportCurrency),
       status: Value(status),
       subscriptionId: Value(subscriptionId),
-      expirationAt: expirationAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(expirationAt),
-      subscriptionJson: subscriptionJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(subscriptionJson),
+      expirationAt: expirationAt == null && nullToAbsent ? const Value.absent() : Value(expirationAt),
+      subscriptionJson: subscriptionJson == null && nullToAbsent ? const Value.absent() : Value(subscriptionJson),
       updatedAt: Value(updatedAt),
     );
   }
 
-  factory RcTransaction.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcTransaction.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcTransaction(
       project: serializer.fromJson<String>(json['project']),
@@ -3062,53 +2505,33 @@ class RcTransaction extends DataClass implements Insertable<RcTransaction> {
     amount: amount.present ? amount.value : this.amount,
     currency: currency.present ? currency.value : this.currency,
     amountReport: amountReport.present ? amountReport.value : this.amountReport,
-    reportCurrency: reportCurrency.present
-        ? reportCurrency.value
-        : this.reportCurrency,
+    reportCurrency: reportCurrency.present ? reportCurrency.value : this.reportCurrency,
     status: status ?? this.status,
     subscriptionId: subscriptionId ?? this.subscriptionId,
     expirationAt: expirationAt.present ? expirationAt.value : this.expirationAt,
-    subscriptionJson: subscriptionJson.present
-        ? subscriptionJson.value
-        : this.subscriptionJson,
+    subscriptionJson: subscriptionJson.present ? subscriptionJson.value : this.subscriptionJson,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   RcTransaction copyWithCompanion(RcTransactionsCompanion data) {
     return RcTransaction(
       project: data.project.present ? data.project.value : this.project,
       store: data.store.present ? data.store.value : this.store,
-      transactionId: data.transactionId.present
-          ? data.transactionId.value
-          : this.transactionId,
+      transactionId: data.transactionId.present ? data.transactionId.value : this.transactionId,
       publicId: data.publicId.present ? data.publicId.value : this.publicId,
-      customerRef: data.customerRef.present
-          ? data.customerRef.value
-          : this.customerRef,
+      customerRef: data.customerRef.present ? data.customerRef.value : this.customerRef,
       product: data.product.present ? data.product.value : this.product,
-      purchasedAt: data.purchasedAt.present
-          ? data.purchasedAt.value
-          : this.purchasedAt,
+      purchasedAt: data.purchasedAt.present ? data.purchasedAt.value : this.purchasedAt,
       date: data.date.present ? data.date.value : this.date,
       type: data.type.present ? data.type.value : this.type,
       country: data.country.present ? data.country.value : this.country,
       amount: data.amount.present ? data.amount.value : this.amount,
       currency: data.currency.present ? data.currency.value : this.currency,
-      amountReport: data.amountReport.present
-          ? data.amountReport.value
-          : this.amountReport,
-      reportCurrency: data.reportCurrency.present
-          ? data.reportCurrency.value
-          : this.reportCurrency,
+      amountReport: data.amountReport.present ? data.amountReport.value : this.amountReport,
+      reportCurrency: data.reportCurrency.present ? data.reportCurrency.value : this.reportCurrency,
       status: data.status.present ? data.status.value : this.status,
-      subscriptionId: data.subscriptionId.present
-          ? data.subscriptionId.value
-          : this.subscriptionId,
-      expirationAt: data.expirationAt.present
-          ? data.expirationAt.value
-          : this.expirationAt,
-      subscriptionJson: data.subscriptionJson.present
-          ? data.subscriptionJson.value
-          : this.subscriptionJson,
+      subscriptionId: data.subscriptionId.present ? data.subscriptionId.value : this.subscriptionId,
+      expirationAt: data.expirationAt.present ? data.expirationAt.value : this.expirationAt,
+      subscriptionJson: data.subscriptionJson.present ? data.subscriptionJson.value : this.subscriptionJson,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -3446,15 +2869,12 @@ class RcTransactionsCompanion extends UpdateCompanion<RcTransaction> {
   }
 }
 
-class $RcTxDetailsTable extends RcTxDetails
-    with TableInfo<$RcTxDetailsTable, RcTxDetail> {
+class $RcTxDetailsTable extends RcTxDetails with TableInfo<$RcTxDetailsTable, RcTxDetail> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcTxDetailsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -3472,9 +2892,7 @@ class $RcTxDetailsTable extends RcTxDetails
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
-    'transactionId',
-  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta('transactionId');
   @override
   late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
     'transaction_id',
@@ -3483,9 +2901,7 @@ class $RcTxDetailsTable extends RcTxDetails
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -3512,9 +2928,7 @@ class $RcTxDetailsTable extends RcTxDetails
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _commissionMeta = const VerificationMeta(
-    'commission',
-  );
+  static const VerificationMeta _commissionMeta = const VerificationMeta('commission');
   @override
   late final GeneratedColumn<double> commission = GeneratedColumn<double>(
     'commission',
@@ -3523,9 +2937,7 @@ class $RcTxDetailsTable extends RcTxDetails
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _proceedsMeta = const VerificationMeta(
-    'proceeds',
-  );
+  static const VerificationMeta _proceedsMeta = const VerificationMeta('proceeds');
   @override
   late final GeneratedColumn<double> proceeds = GeneratedColumn<double>(
     'proceeds',
@@ -3534,9 +2946,7 @@ class $RcTxDetailsTable extends RcTxDetails
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _eventJsonMeta = const VerificationMeta(
-    'eventJson',
-  );
+  static const VerificationMeta _eventJsonMeta = const VerificationMeta('eventJson');
   @override
   late final GeneratedColumn<String> eventJson = GeneratedColumn<String>(
     'event_json',
@@ -3545,17 +2955,15 @@ class $RcTxDetailsTable extends RcTxDetails
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _effectiveExpirationAtMeta =
-      const VerificationMeta('effectiveExpirationAt');
+  static const VerificationMeta _effectiveExpirationAtMeta = const VerificationMeta('effectiveExpirationAt');
   @override
-  late final GeneratedColumn<String> effectiveExpirationAt =
-      GeneratedColumn<String>(
-        'effective_expiration_at',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
+  late final GeneratedColumn<String> effectiveExpirationAt = GeneratedColumn<String>(
+    'effective_expiration_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     project,
@@ -3575,82 +2983,49 @@ class $RcTxDetailsTable extends RcTxDetails
   String get actualTableName => $name;
   static const String $name = 'rc_tx_details';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcTxDetail> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcTxDetail> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('store')) {
-      context.handle(
-        _storeMeta,
-        store.isAcceptableOrUnknown(data['store']!, _storeMeta),
-      );
+      context.handle(_storeMeta, store.isAcceptableOrUnknown(data['store']!, _storeMeta));
     } else if (isInserting) {
       context.missing(_storeMeta);
     }
     if (data.containsKey('transaction_id')) {
       context.handle(
         _transactionIdMeta,
-        transactionId.isAcceptableOrUnknown(
-          data['transaction_id']!,
-          _transactionIdMeta,
-        ),
+        transactionId.isAcceptableOrUnknown(data['transaction_id']!, _transactionIdMeta),
       );
     } else if (isInserting) {
       context.missing(_transactionIdMeta);
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     }
     if (data.containsKey('gross')) {
-      context.handle(
-        _grossMeta,
-        gross.isAcceptableOrUnknown(data['gross']!, _grossMeta),
-      );
+      context.handle(_grossMeta, gross.isAcceptableOrUnknown(data['gross']!, _grossMeta));
     }
     if (data.containsKey('tax')) {
-      context.handle(
-        _taxMeta,
-        tax.isAcceptableOrUnknown(data['tax']!, _taxMeta),
-      );
+      context.handle(_taxMeta, tax.isAcceptableOrUnknown(data['tax']!, _taxMeta));
     }
     if (data.containsKey('commission')) {
-      context.handle(
-        _commissionMeta,
-        commission.isAcceptableOrUnknown(data['commission']!, _commissionMeta),
-      );
+      context.handle(_commissionMeta, commission.isAcceptableOrUnknown(data['commission']!, _commissionMeta));
     }
     if (data.containsKey('proceeds')) {
-      context.handle(
-        _proceedsMeta,
-        proceeds.isAcceptableOrUnknown(data['proceeds']!, _proceedsMeta),
-      );
+      context.handle(_proceedsMeta, proceeds.isAcceptableOrUnknown(data['proceeds']!, _proceedsMeta));
     }
     if (data.containsKey('event_json')) {
-      context.handle(
-        _eventJsonMeta,
-        eventJson.isAcceptableOrUnknown(data['event_json']!, _eventJsonMeta),
-      );
+      context.handle(_eventJsonMeta, eventJson.isAcceptableOrUnknown(data['event_json']!, _eventJsonMeta));
     }
     if (data.containsKey('effective_expiration_at')) {
       context.handle(
         _effectiveExpirationAtMeta,
-        effectiveExpirationAt.isAcceptableOrUnknown(
-          data['effective_expiration_at']!,
-          _effectiveExpirationAtMeta,
-        ),
+        effectiveExpirationAt.isAcceptableOrUnknown(data['effective_expiration_at']!, _effectiveExpirationAtMeta),
       );
     }
     return context;
@@ -3662,42 +3037,15 @@ class $RcTxDetailsTable extends RcTxDetails
   RcTxDetail map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcTxDetail(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      store: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}store'],
-      )!,
-      transactionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}transaction_id'],
-      )!,
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      ),
-      gross: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}gross'],
-      ),
-      tax: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}tax'],
-      ),
-      commission: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}commission'],
-      ),
-      proceeds: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}proceeds'],
-      ),
-      eventJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}event_json'],
-      ),
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      store: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}store'])!,
+      transactionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}transaction_id'])!,
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency']),
+      gross: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}gross']),
+      tax: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}tax']),
+      commission: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}commission']),
+      proceeds: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}proceeds']),
+      eventJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}event_json']),
       effectiveExpirationAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}effective_expiration_at'],
@@ -3769,32 +3117,19 @@ class RcTxDetail extends DataClass implements Insertable<RcTxDetail> {
       project: Value(project),
       store: Value(store),
       transactionId: Value(transactionId),
-      currency: currency == null && nullToAbsent
-          ? const Value.absent()
-          : Value(currency),
-      gross: gross == null && nullToAbsent
-          ? const Value.absent()
-          : Value(gross),
+      currency: currency == null && nullToAbsent ? const Value.absent() : Value(currency),
+      gross: gross == null && nullToAbsent ? const Value.absent() : Value(gross),
       tax: tax == null && nullToAbsent ? const Value.absent() : Value(tax),
-      commission: commission == null && nullToAbsent
-          ? const Value.absent()
-          : Value(commission),
-      proceeds: proceeds == null && nullToAbsent
-          ? const Value.absent()
-          : Value(proceeds),
-      eventJson: eventJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(eventJson),
+      commission: commission == null && nullToAbsent ? const Value.absent() : Value(commission),
+      proceeds: proceeds == null && nullToAbsent ? const Value.absent() : Value(proceeds),
+      eventJson: eventJson == null && nullToAbsent ? const Value.absent() : Value(eventJson),
       effectiveExpirationAt: effectiveExpirationAt == null && nullToAbsent
           ? const Value.absent()
           : Value(effectiveExpirationAt),
     );
   }
 
-  factory RcTxDetail.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcTxDetail.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcTxDetail(
       project: serializer.fromJson<String>(json['project']),
@@ -3806,9 +3141,7 @@ class RcTxDetail extends DataClass implements Insertable<RcTxDetail> {
       commission: serializer.fromJson<double?>(json['commission']),
       proceeds: serializer.fromJson<double?>(json['proceeds']),
       eventJson: serializer.fromJson<String?>(json['eventJson']),
-      effectiveExpirationAt: serializer.fromJson<String?>(
-        json['effectiveExpirationAt'],
-      ),
+      effectiveExpirationAt: serializer.fromJson<String?>(json['effectiveExpirationAt']),
     );
   }
   @override
@@ -3824,9 +3157,7 @@ class RcTxDetail extends DataClass implements Insertable<RcTxDetail> {
       'commission': serializer.toJson<double?>(commission),
       'proceeds': serializer.toJson<double?>(proceeds),
       'eventJson': serializer.toJson<String?>(eventJson),
-      'effectiveExpirationAt': serializer.toJson<String?>(
-        effectiveExpirationAt,
-      ),
+      'effectiveExpirationAt': serializer.toJson<String?>(effectiveExpirationAt),
     };
   }
 
@@ -3851,23 +3182,17 @@ class RcTxDetail extends DataClass implements Insertable<RcTxDetail> {
     commission: commission.present ? commission.value : this.commission,
     proceeds: proceeds.present ? proceeds.value : this.proceeds,
     eventJson: eventJson.present ? eventJson.value : this.eventJson,
-    effectiveExpirationAt: effectiveExpirationAt.present
-        ? effectiveExpirationAt.value
-        : this.effectiveExpirationAt,
+    effectiveExpirationAt: effectiveExpirationAt.present ? effectiveExpirationAt.value : this.effectiveExpirationAt,
   );
   RcTxDetail copyWithCompanion(RcTxDetailsCompanion data) {
     return RcTxDetail(
       project: data.project.present ? data.project.value : this.project,
       store: data.store.present ? data.store.value : this.store,
-      transactionId: data.transactionId.present
-          ? data.transactionId.value
-          : this.transactionId,
+      transactionId: data.transactionId.present ? data.transactionId.value : this.transactionId,
       currency: data.currency.present ? data.currency.value : this.currency,
       gross: data.gross.present ? data.gross.value : this.gross,
       tax: data.tax.present ? data.tax.value : this.tax,
-      commission: data.commission.present
-          ? data.commission.value
-          : this.commission,
+      commission: data.commission.present ? data.commission.value : this.commission,
       proceeds: data.proceeds.present ? data.proceeds.value : this.proceeds,
       eventJson: data.eventJson.present ? data.eventJson.value : this.eventJson,
       effectiveExpirationAt: data.effectiveExpirationAt.present
@@ -3985,8 +3310,7 @@ class RcTxDetailsCompanion extends UpdateCompanion<RcTxDetail> {
       if (commission != null) 'commission': commission,
       if (proceeds != null) 'proceeds': proceeds,
       if (eventJson != null) 'event_json': eventJson,
-      if (effectiveExpirationAt != null)
-        'effective_expiration_at': effectiveExpirationAt,
+      if (effectiveExpirationAt != null) 'effective_expiration_at': effectiveExpirationAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4014,8 +3338,7 @@ class RcTxDetailsCompanion extends UpdateCompanion<RcTxDetail> {
       commission: commission ?? this.commission,
       proceeds: proceeds ?? this.proceeds,
       eventJson: eventJson ?? this.eventJson,
-      effectiveExpirationAt:
-          effectiveExpirationAt ?? this.effectiveExpirationAt,
+      effectiveExpirationAt: effectiveExpirationAt ?? this.effectiveExpirationAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4051,9 +3374,7 @@ class RcTxDetailsCompanion extends UpdateCompanion<RcTxDetail> {
       map['event_json'] = Variable<String>(eventJson.value);
     }
     if (effectiveExpirationAt.present) {
-      map['effective_expiration_at'] = Variable<String>(
-        effectiveExpirationAt.value,
-      );
+      map['effective_expiration_at'] = Variable<String>(effectiveExpirationAt.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -4080,15 +3401,12 @@ class RcTxDetailsCompanion extends UpdateCompanion<RcTxDetail> {
   }
 }
 
-class $RcSyncStateTable extends RcSyncState
-    with TableInfo<$RcSyncStateTable, RcSyncStateData> {
+class $RcSyncStateTable extends RcSyncState with TableInfo<$RcSyncStateTable, RcSyncStateData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcSyncStateTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -4106,9 +3424,7 @@ class $RcSyncStateTable extends RcSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _checkpointJsonMeta = const VerificationMeta(
-    'checkpointJson',
-  );
+  static const VerificationMeta _checkpointJsonMeta = const VerificationMeta('checkpointJson');
   @override
   late final GeneratedColumn<String> checkpointJson = GeneratedColumn<String>(
     'checkpoint_json',
@@ -4117,9 +3433,7 @@ class $RcSyncStateTable extends RcSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _progressDoneMeta = const VerificationMeta(
-    'progressDone',
-  );
+  static const VerificationMeta _progressDoneMeta = const VerificationMeta('progressDone');
   @override
   late final GeneratedColumn<int> progressDone = GeneratedColumn<int>(
     'progress_done',
@@ -4129,9 +3443,7 @@ class $RcSyncStateTable extends RcSyncState
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _progressTotalMeta = const VerificationMeta(
-    'progressTotal',
-  );
+  static const VerificationMeta _progressTotalMeta = const VerificationMeta('progressTotal');
   @override
   late final GeneratedColumn<int> progressTotal = GeneratedColumn<int>(
     'progress_total',
@@ -4141,9 +3453,7 @@ class $RcSyncStateTable extends RcSyncState
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _coverageCompleteMeta = const VerificationMeta(
-    'coverageComplete',
-  );
+  static const VerificationMeta _coverageCompleteMeta = const VerificationMeta('coverageComplete');
   @override
   late final GeneratedColumn<bool> coverageComplete = GeneratedColumn<bool>(
     'coverage_complete',
@@ -4151,9 +3461,7 @@ class $RcSyncStateTable extends RcSyncState
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("coverage_complete" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("coverage_complete" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _lastOkMeta = const VerificationMeta('lastOk');
@@ -4165,9 +3473,7 @@ class $RcSyncStateTable extends RcSyncState
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
-    'lastError',
-  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta('lastError');
   @override
   late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
     'last_error',
@@ -4176,9 +3482,7 @@ class $RcSyncStateTable extends RcSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastErrorAtMeta = const VerificationMeta(
-    'lastErrorAt',
-  );
+  static const VerificationMeta _lastErrorAtMeta = const VerificationMeta('lastErrorAt');
   @override
   late final GeneratedColumn<int> lastErrorAt = GeneratedColumn<int>(
     'last_error_at',
@@ -4187,9 +3491,7 @@ class $RcSyncStateTable extends RcSyncState
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lockOwnerMeta = const VerificationMeta(
-    'lockOwner',
-  );
+  static const VerificationMeta _lockOwnerMeta = const VerificationMeta('lockOwner');
   @override
   late final GeneratedColumn<String> lockOwner = GeneratedColumn<String>(
     'lock_owner',
@@ -4198,9 +3500,7 @@ class $RcSyncStateTable extends RcSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lockUntilMeta = const VerificationMeta(
-    'lockUntil',
-  );
+  static const VerificationMeta _lockUntilMeta = const VerificationMeta('lockUntil');
   @override
   late final GeneratedColumn<int> lockUntil = GeneratedColumn<int>(
     'lock_until',
@@ -4229,96 +3529,54 @@ class $RcSyncStateTable extends RcSyncState
   String get actualTableName => $name;
   static const String $name = 'rc_sync_state';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcSyncStateData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcSyncStateData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('mode')) {
-      context.handle(
-        _modeMeta,
-        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
-      );
+      context.handle(_modeMeta, mode.isAcceptableOrUnknown(data['mode']!, _modeMeta));
     } else if (isInserting) {
       context.missing(_modeMeta);
     }
     if (data.containsKey('checkpoint_json')) {
       context.handle(
         _checkpointJsonMeta,
-        checkpointJson.isAcceptableOrUnknown(
-          data['checkpoint_json']!,
-          _checkpointJsonMeta,
-        ),
+        checkpointJson.isAcceptableOrUnknown(data['checkpoint_json']!, _checkpointJsonMeta),
       );
     }
     if (data.containsKey('progress_done')) {
-      context.handle(
-        _progressDoneMeta,
-        progressDone.isAcceptableOrUnknown(
-          data['progress_done']!,
-          _progressDoneMeta,
-        ),
-      );
+      context.handle(_progressDoneMeta, progressDone.isAcceptableOrUnknown(data['progress_done']!, _progressDoneMeta));
     }
     if (data.containsKey('progress_total')) {
       context.handle(
         _progressTotalMeta,
-        progressTotal.isAcceptableOrUnknown(
-          data['progress_total']!,
-          _progressTotalMeta,
-        ),
+        progressTotal.isAcceptableOrUnknown(data['progress_total']!, _progressTotalMeta),
       );
     }
     if (data.containsKey('coverage_complete')) {
       context.handle(
         _coverageCompleteMeta,
-        coverageComplete.isAcceptableOrUnknown(
-          data['coverage_complete']!,
-          _coverageCompleteMeta,
-        ),
+        coverageComplete.isAcceptableOrUnknown(data['coverage_complete']!, _coverageCompleteMeta),
       );
     }
     if (data.containsKey('last_ok')) {
-      context.handle(
-        _lastOkMeta,
-        lastOk.isAcceptableOrUnknown(data['last_ok']!, _lastOkMeta),
-      );
+      context.handle(_lastOkMeta, lastOk.isAcceptableOrUnknown(data['last_ok']!, _lastOkMeta));
     }
     if (data.containsKey('last_error')) {
-      context.handle(
-        _lastErrorMeta,
-        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
-      );
+      context.handle(_lastErrorMeta, lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta));
     }
     if (data.containsKey('last_error_at')) {
-      context.handle(
-        _lastErrorAtMeta,
-        lastErrorAt.isAcceptableOrUnknown(
-          data['last_error_at']!,
-          _lastErrorAtMeta,
-        ),
-      );
+      context.handle(_lastErrorAtMeta, lastErrorAt.isAcceptableOrUnknown(data['last_error_at']!, _lastErrorAtMeta));
     }
     if (data.containsKey('lock_owner')) {
-      context.handle(
-        _lockOwnerMeta,
-        lockOwner.isAcceptableOrUnknown(data['lock_owner']!, _lockOwnerMeta),
-      );
+      context.handle(_lockOwnerMeta, lockOwner.isAcceptableOrUnknown(data['lock_owner']!, _lockOwnerMeta));
     }
     if (data.containsKey('lock_until')) {
-      context.handle(
-        _lockUntilMeta,
-        lockUntil.isAcceptableOrUnknown(data['lock_until']!, _lockUntilMeta),
-      );
+      context.handle(_lockUntilMeta, lockUntil.isAcceptableOrUnknown(data['lock_until']!, _lockUntilMeta));
     }
     return context;
   }
@@ -4329,50 +3587,20 @@ class $RcSyncStateTable extends RcSyncState
   RcSyncStateData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcSyncStateData(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      mode: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}mode'],
-      )!,
-      checkpointJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}checkpoint_json'],
-      ),
-      progressDone: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}progress_done'],
-      )!,
-      progressTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}progress_total'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      mode: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}mode'])!,
+      checkpointJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}checkpoint_json']),
+      progressDone: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}progress_done'])!,
+      progressTotal: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}progress_total'])!,
       coverageComplete: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}coverage_complete'],
       )!,
-      lastOk: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_ok'],
-      ),
-      lastError: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}last_error'],
-      ),
-      lastErrorAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_error_at'],
-      ),
-      lockOwner: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}lock_owner'],
-      ),
-      lockUntil: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}lock_until'],
-      ),
+      lastOk: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_ok']),
+      lastError: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_error']),
+      lastErrorAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_error_at']),
+      lockOwner: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}lock_owner']),
+      lockUntil: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}lock_until']),
     );
   }
 
@@ -4440,34 +3668,19 @@ class RcSyncStateData extends DataClass implements Insertable<RcSyncStateData> {
     return RcSyncStateCompanion(
       project: Value(project),
       mode: Value(mode),
-      checkpointJson: checkpointJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(checkpointJson),
+      checkpointJson: checkpointJson == null && nullToAbsent ? const Value.absent() : Value(checkpointJson),
       progressDone: Value(progressDone),
       progressTotal: Value(progressTotal),
       coverageComplete: Value(coverageComplete),
-      lastOk: lastOk == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastOk),
-      lastError: lastError == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastError),
-      lastErrorAt: lastErrorAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastErrorAt),
-      lockOwner: lockOwner == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lockOwner),
-      lockUntil: lockUntil == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lockUntil),
+      lastOk: lastOk == null && nullToAbsent ? const Value.absent() : Value(lastOk),
+      lastError: lastError == null && nullToAbsent ? const Value.absent() : Value(lastError),
+      lastErrorAt: lastErrorAt == null && nullToAbsent ? const Value.absent() : Value(lastErrorAt),
+      lockOwner: lockOwner == null && nullToAbsent ? const Value.absent() : Value(lockOwner),
+      lockUntil: lockUntil == null && nullToAbsent ? const Value.absent() : Value(lockUntil),
     );
   }
 
-  factory RcSyncStateData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcSyncStateData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcSyncStateData(
       project: serializer.fromJson<String>(json['project']),
@@ -4516,9 +3729,7 @@ class RcSyncStateData extends DataClass implements Insertable<RcSyncStateData> {
   }) => RcSyncStateData(
     project: project ?? this.project,
     mode: mode ?? this.mode,
-    checkpointJson: checkpointJson.present
-        ? checkpointJson.value
-        : this.checkpointJson,
+    checkpointJson: checkpointJson.present ? checkpointJson.value : this.checkpointJson,
     progressDone: progressDone ?? this.progressDone,
     progressTotal: progressTotal ?? this.progressTotal,
     coverageComplete: coverageComplete ?? this.coverageComplete,
@@ -4532,23 +3743,13 @@ class RcSyncStateData extends DataClass implements Insertable<RcSyncStateData> {
     return RcSyncStateData(
       project: data.project.present ? data.project.value : this.project,
       mode: data.mode.present ? data.mode.value : this.mode,
-      checkpointJson: data.checkpointJson.present
-          ? data.checkpointJson.value
-          : this.checkpointJson,
-      progressDone: data.progressDone.present
-          ? data.progressDone.value
-          : this.progressDone,
-      progressTotal: data.progressTotal.present
-          ? data.progressTotal.value
-          : this.progressTotal,
-      coverageComplete: data.coverageComplete.present
-          ? data.coverageComplete.value
-          : this.coverageComplete,
+      checkpointJson: data.checkpointJson.present ? data.checkpointJson.value : this.checkpointJson,
+      progressDone: data.progressDone.present ? data.progressDone.value : this.progressDone,
+      progressTotal: data.progressTotal.present ? data.progressTotal.value : this.progressTotal,
+      coverageComplete: data.coverageComplete.present ? data.coverageComplete.value : this.coverageComplete,
       lastOk: data.lastOk.present ? data.lastOk.value : this.lastOk,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
-      lastErrorAt: data.lastErrorAt.present
-          ? data.lastErrorAt.value
-          : this.lastErrorAt,
+      lastErrorAt: data.lastErrorAt.present ? data.lastErrorAt.value : this.lastErrorAt,
       lockOwner: data.lockOwner.present ? data.lockOwner.value : this.lockOwner,
       lockUntil: data.lockUntil.present ? data.lockUntil.value : this.lockUntil,
     );
@@ -4772,9 +3973,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcPayersTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -4783,9 +3982,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _customerIdMeta = const VerificationMeta(
-    'customerId',
-  );
+  static const VerificationMeta _customerIdMeta = const VerificationMeta('customerId');
   @override
   late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
     'customer_id',
@@ -4794,9 +3991,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _lastPurchaseAtMeta = const VerificationMeta(
-    'lastPurchaseAt',
-  );
+  static const VerificationMeta _lastPurchaseAtMeta = const VerificationMeta('lastPurchaseAt');
   @override
   late final GeneratedColumn<int> lastPurchaseAt = GeneratedColumn<int>(
     'last_purchase_at',
@@ -4815,9 +4010,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _totalSpentMeta = const VerificationMeta(
-    'totalSpent',
-  );
+  static const VerificationMeta _totalSpentMeta = const VerificationMeta('totalSpent');
   @override
   late final GeneratedColumn<double> totalSpent = GeneratedColumn<double>(
     'total_spent',
@@ -4826,9 +4019,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -4837,9 +4028,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _checkedAtMeta = const VerificationMeta(
-    'checkedAt',
-  );
+  static const VerificationMeta _checkedAtMeta = const VerificationMeta('checkedAt');
   @override
   late final GeneratedColumn<int> checkedAt = GeneratedColumn<int>(
     'checked_at',
@@ -4848,9 +4037,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _isPayerMeta = const VerificationMeta(
-    'isPayer',
-  );
+  static const VerificationMeta _isPayerMeta = const VerificationMeta('isPayer');
   @override
   late final GeneratedColumn<bool> isPayer = GeneratedColumn<bool>(
     'is_payer',
@@ -4858,9 +4045,7 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_payer" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("is_payer" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
   @override
@@ -4880,66 +4065,39 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
   String get actualTableName => $name;
   static const String $name = 'rc_payers';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcPayer> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcPayer> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('customer_id')) {
-      context.handle(
-        _customerIdMeta,
-        customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta),
-      );
+      context.handle(_customerIdMeta, customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta));
     } else if (isInserting) {
       context.missing(_customerIdMeta);
     }
     if (data.containsKey('last_purchase_at')) {
       context.handle(
         _lastPurchaseAtMeta,
-        lastPurchaseAt.isAcceptableOrUnknown(
-          data['last_purchase_at']!,
-          _lastPurchaseAtMeta,
-        ),
+        lastPurchaseAt.isAcceptableOrUnknown(data['last_purchase_at']!, _lastPurchaseAtMeta),
       );
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     }
     if (data.containsKey('total_spent')) {
-      context.handle(
-        _totalSpentMeta,
-        totalSpent.isAcceptableOrUnknown(data['total_spent']!, _totalSpentMeta),
-      );
+      context.handle(_totalSpentMeta, totalSpent.isAcceptableOrUnknown(data['total_spent']!, _totalSpentMeta));
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     }
     if (data.containsKey('checked_at')) {
-      context.handle(
-        _checkedAtMeta,
-        checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta),
-      );
+      context.handle(_checkedAtMeta, checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta));
     }
     if (data.containsKey('is_payer')) {
-      context.handle(
-        _isPayerMeta,
-        isPayer.isAcceptableOrUnknown(data['is_payer']!, _isPayerMeta),
-      );
+      context.handle(_isPayerMeta, isPayer.isAcceptableOrUnknown(data['is_payer']!, _isPayerMeta));
     }
     return context;
   }
@@ -4950,38 +4108,14 @@ class $RcPayersTable extends RcPayers with TableInfo<$RcPayersTable, RcPayer> {
   RcPayer map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcPayer(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      customerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}customer_id'],
-      )!,
-      lastPurchaseAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_purchase_at'],
-      )!,
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      ),
-      totalSpent: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}total_spent'],
-      ),
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      ),
-      checkedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}checked_at'],
-      ),
-      isPayer: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_payer'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      customerId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      lastPurchaseAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_purchase_at'])!,
+      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status']),
+      totalSpent: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}total_spent']),
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency']),
+      checkedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}checked_at']),
+      isPayer: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}is_payer'])!,
     );
   }
 
@@ -5047,26 +4181,15 @@ class RcPayer extends DataClass implements Insertable<RcPayer> {
       project: Value(project),
       customerId: Value(customerId),
       lastPurchaseAt: Value(lastPurchaseAt),
-      status: status == null && nullToAbsent
-          ? const Value.absent()
-          : Value(status),
-      totalSpent: totalSpent == null && nullToAbsent
-          ? const Value.absent()
-          : Value(totalSpent),
-      currency: currency == null && nullToAbsent
-          ? const Value.absent()
-          : Value(currency),
-      checkedAt: checkedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(checkedAt),
+      status: status == null && nullToAbsent ? const Value.absent() : Value(status),
+      totalSpent: totalSpent == null && nullToAbsent ? const Value.absent() : Value(totalSpent),
+      currency: currency == null && nullToAbsent ? const Value.absent() : Value(currency),
+      checkedAt: checkedAt == null && nullToAbsent ? const Value.absent() : Value(checkedAt),
       isPayer: Value(isPayer),
     );
   }
 
-  factory RcPayer.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcPayer.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcPayer(
       project: serializer.fromJson<String>(json['project']),
@@ -5116,16 +4239,10 @@ class RcPayer extends DataClass implements Insertable<RcPayer> {
   RcPayer copyWithCompanion(RcPayersCompanion data) {
     return RcPayer(
       project: data.project.present ? data.project.value : this.project,
-      customerId: data.customerId.present
-          ? data.customerId.value
-          : this.customerId,
-      lastPurchaseAt: data.lastPurchaseAt.present
-          ? data.lastPurchaseAt.value
-          : this.lastPurchaseAt,
+      customerId: data.customerId.present ? data.customerId.value : this.customerId,
+      lastPurchaseAt: data.lastPurchaseAt.present ? data.lastPurchaseAt.value : this.lastPurchaseAt,
       status: data.status.present ? data.status.value : this.status,
-      totalSpent: data.totalSpent.present
-          ? data.totalSpent.value
-          : this.totalSpent,
+      totalSpent: data.totalSpent.present ? data.totalSpent.value : this.totalSpent,
       currency: data.currency.present ? data.currency.value : this.currency,
       checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
       isPayer: data.isPayer.present ? data.isPayer.value : this.isPayer,
@@ -5148,16 +4265,8 @@ class RcPayer extends DataClass implements Insertable<RcPayer> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    project,
-    customerId,
-    lastPurchaseAt,
-    status,
-    totalSpent,
-    currency,
-    checkedAt,
-    isPayer,
-  );
+  int get hashCode =>
+      Object.hash(project, customerId, lastPurchaseAt, status, totalSpent, currency, checkedAt, isPayer);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5303,15 +4412,12 @@ class RcPayersCompanion extends UpdateCompanion<RcPayer> {
   }
 }
 
-class $RcAudienceStateTable extends RcAudienceState
-    with TableInfo<$RcAudienceStateTable, RcAudienceStateData> {
+class $RcAudienceStateTable extends RcAudienceState with TableInfo<$RcAudienceStateTable, RcAudienceStateData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $RcAudienceStateTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _projectMeta = const VerificationMeta(
-    'project',
-  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
   @override
   late final GeneratedColumn<String> project = GeneratedColumn<String>(
     'project',
@@ -5320,9 +4426,7 @@ class $RcAudienceStateTable extends RcAudienceState
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _checkedAtMeta = const VerificationMeta(
-    'checkedAt',
-  );
+  static const VerificationMeta _checkedAtMeta = const VerificationMeta('checkedAt');
   @override
   late final GeneratedColumn<int> checkedAt = GeneratedColumn<int>(
     'checked_at',
@@ -5340,9 +4444,7 @@ class $RcAudienceStateTable extends RcAudienceState
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _keyFingerprintMeta = const VerificationMeta(
-    'keyFingerprint',
-  );
+  static const VerificationMeta _keyFingerprintMeta = const VerificationMeta('keyFingerprint');
   @override
   late final GeneratedColumn<String> keyFingerprint = GeneratedColumn<String>(
     'key_fingerprint',
@@ -5351,9 +4453,7 @@ class $RcAudienceStateTable extends RcAudienceState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastRunAtMeta = const VerificationMeta(
-    'lastRunAt',
-  );
+  static const VerificationMeta _lastRunAtMeta = const VerificationMeta('lastRunAt');
   @override
   late final GeneratedColumn<int> lastRunAt = GeneratedColumn<int>(
     'last_run_at',
@@ -5362,9 +4462,7 @@ class $RcAudienceStateTable extends RcAudienceState
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _incompleteMeta = const VerificationMeta(
-    'incomplete',
-  );
+  static const VerificationMeta _incompleteMeta = const VerificationMeta('incomplete');
   @override
   late final GeneratedColumn<bool> incomplete = GeneratedColumn<bool>(
     'incomplete',
@@ -5372,14 +4470,10 @@ class $RcAudienceStateTable extends RcAudienceState
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("incomplete" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("incomplete" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _lastFallbackScanMeta = const VerificationMeta(
-    'lastFallbackScan',
-  );
+  static const VerificationMeta _lastFallbackScanMeta = const VerificationMeta('lastFallbackScan');
   @override
   late final GeneratedColumn<int> lastFallbackScan = GeneratedColumn<int>(
     'last_fallback_scan',
@@ -5404,64 +4498,40 @@ class $RcAudienceStateTable extends RcAudienceState
   String get actualTableName => $name;
   static const String $name = 'rc_audience_state';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<RcAudienceStateData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<RcAudienceStateData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('project')) {
-      context.handle(
-        _projectMeta,
-        project.isAcceptableOrUnknown(data['project']!, _projectMeta),
-      );
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
     } else if (isInserting) {
       context.missing(_projectMeta);
     }
     if (data.containsKey('checked_at')) {
-      context.handle(
-        _checkedAtMeta,
-        checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta),
-      );
+      context.handle(_checkedAtMeta, checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta));
     } else if (isInserting) {
       context.missing(_checkedAtMeta);
     }
     if (data.containsKey('result')) {
-      context.handle(
-        _resultMeta,
-        result.isAcceptableOrUnknown(data['result']!, _resultMeta),
-      );
+      context.handle(_resultMeta, result.isAcceptableOrUnknown(data['result']!, _resultMeta));
     } else if (isInserting) {
       context.missing(_resultMeta);
     }
     if (data.containsKey('key_fingerprint')) {
       context.handle(
         _keyFingerprintMeta,
-        keyFingerprint.isAcceptableOrUnknown(
-          data['key_fingerprint']!,
-          _keyFingerprintMeta,
-        ),
+        keyFingerprint.isAcceptableOrUnknown(data['key_fingerprint']!, _keyFingerprintMeta),
       );
     }
     if (data.containsKey('last_run_at')) {
-      context.handle(
-        _lastRunAtMeta,
-        lastRunAt.isAcceptableOrUnknown(data['last_run_at']!, _lastRunAtMeta),
-      );
+      context.handle(_lastRunAtMeta, lastRunAt.isAcceptableOrUnknown(data['last_run_at']!, _lastRunAtMeta));
     }
     if (data.containsKey('incomplete')) {
-      context.handle(
-        _incompleteMeta,
-        incomplete.isAcceptableOrUnknown(data['incomplete']!, _incompleteMeta),
-      );
+      context.handle(_incompleteMeta, incomplete.isAcceptableOrUnknown(data['incomplete']!, _incompleteMeta));
     }
     if (data.containsKey('last_fallback_scan')) {
       context.handle(
         _lastFallbackScanMeta,
-        lastFallbackScan.isAcceptableOrUnknown(
-          data['last_fallback_scan']!,
-          _lastFallbackScanMeta,
-        ),
+        lastFallbackScan.isAcceptableOrUnknown(data['last_fallback_scan']!, _lastFallbackScanMeta),
       );
     }
     return context;
@@ -5473,30 +4543,12 @@ class $RcAudienceStateTable extends RcAudienceState
   RcAudienceStateData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return RcAudienceStateData(
-      project: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}project'],
-      )!,
-      checkedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}checked_at'],
-      )!,
-      result: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}result'],
-      )!,
-      keyFingerprint: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}key_fingerprint'],
-      ),
-      lastRunAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_run_at'],
-      ),
-      incomplete: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}incomplete'],
-      )!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      checkedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}checked_at'])!,
+      result: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}result'])!,
+      keyFingerprint: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}key_fingerprint']),
+      lastRunAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_run_at']),
+      incomplete: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}incomplete'])!,
       lastFallbackScan: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}last_fallback_scan'],
@@ -5510,8 +4562,7 @@ class $RcAudienceStateTable extends RcAudienceState
   }
 }
 
-class RcAudienceStateData extends DataClass
-    implements Insertable<RcAudienceStateData> {
+class RcAudienceStateData extends DataClass implements Insertable<RcAudienceStateData> {
   final String project;
 
   /// Zeitpunkt der letzten Prüfung (ms).
@@ -5564,23 +4615,14 @@ class RcAudienceStateData extends DataClass
       project: Value(project),
       checkedAt: Value(checkedAt),
       result: Value(result),
-      keyFingerprint: keyFingerprint == null && nullToAbsent
-          ? const Value.absent()
-          : Value(keyFingerprint),
-      lastRunAt: lastRunAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastRunAt),
+      keyFingerprint: keyFingerprint == null && nullToAbsent ? const Value.absent() : Value(keyFingerprint),
+      lastRunAt: lastRunAt == null && nullToAbsent ? const Value.absent() : Value(lastRunAt),
       incomplete: Value(incomplete),
-      lastFallbackScan: lastFallbackScan == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastFallbackScan),
+      lastFallbackScan: lastFallbackScan == null && nullToAbsent ? const Value.absent() : Value(lastFallbackScan),
     );
   }
 
-  factory RcAudienceStateData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory RcAudienceStateData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RcAudienceStateData(
       project: serializer.fromJson<String>(json['project']),
@@ -5618,30 +4660,20 @@ class RcAudienceStateData extends DataClass
     project: project ?? this.project,
     checkedAt: checkedAt ?? this.checkedAt,
     result: result ?? this.result,
-    keyFingerprint: keyFingerprint.present
-        ? keyFingerprint.value
-        : this.keyFingerprint,
+    keyFingerprint: keyFingerprint.present ? keyFingerprint.value : this.keyFingerprint,
     lastRunAt: lastRunAt.present ? lastRunAt.value : this.lastRunAt,
     incomplete: incomplete ?? this.incomplete,
-    lastFallbackScan: lastFallbackScan.present
-        ? lastFallbackScan.value
-        : this.lastFallbackScan,
+    lastFallbackScan: lastFallbackScan.present ? lastFallbackScan.value : this.lastFallbackScan,
   );
   RcAudienceStateData copyWithCompanion(RcAudienceStateCompanion data) {
     return RcAudienceStateData(
       project: data.project.present ? data.project.value : this.project,
       checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
       result: data.result.present ? data.result.value : this.result,
-      keyFingerprint: data.keyFingerprint.present
-          ? data.keyFingerprint.value
-          : this.keyFingerprint,
+      keyFingerprint: data.keyFingerprint.present ? data.keyFingerprint.value : this.keyFingerprint,
       lastRunAt: data.lastRunAt.present ? data.lastRunAt.value : this.lastRunAt,
-      incomplete: data.incomplete.present
-          ? data.incomplete.value
-          : this.incomplete,
-      lastFallbackScan: data.lastFallbackScan.present
-          ? data.lastFallbackScan.value
-          : this.lastFallbackScan,
+      incomplete: data.incomplete.present ? data.incomplete.value : this.incomplete,
+      lastFallbackScan: data.lastFallbackScan.present ? data.lastFallbackScan.value : this.lastFallbackScan,
     );
   }
 
@@ -5660,15 +4692,7 @@ class RcAudienceStateData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
-    project,
-    checkedAt,
-    result,
-    keyFingerprint,
-    lastRunAt,
-    incomplete,
-    lastFallbackScan,
-  );
+  int get hashCode => Object.hash(project, checkedAt, result, keyFingerprint, lastRunAt, incomplete, lastFallbackScan);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5803,15 +4827,2093 @@ class RcAudienceStateCompanion extends UpdateCompanion<RcAudienceStateData> {
   }
 }
 
-class $AdmobDailyTable extends AdmobDaily
-    with TableInfo<$AdmobDailyTable, AdmobDailyData> {
+class $RcCustomersTable extends RcCustomers with TableInfo<$RcCustomersTable, RcCustomer> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcCustomersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
+  @override
+  late final GeneratedColumn<String> project = GeneratedColumn<String>(
+    'project',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appUserIdMeta = const VerificationMeta('appUserId');
+  @override
+  late final GeneratedColumn<String> appUserId = GeneratedColumn<String>(
+    'app_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customerRefMeta = const VerificationMeta('customerRef');
+  @override
+  late final GeneratedColumn<String> customerRef = GeneratedColumn<String>(
+    'customer_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trialMeta = const VerificationMeta('trial');
+  @override
+  late final GeneratedColumn<bool> trial = GeneratedColumn<bool>(
+    'trial',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("trial" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _billingWithAccessMeta = const VerificationMeta('billingWithAccess');
+  @override
+  late final GeneratedColumn<bool> billingWithAccess = GeneratedColumn<bool>(
+    'billing_with_access',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("billing_with_access" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _productMeta = const VerificationMeta('product');
+  @override
+  late final GeneratedColumn<String> product = GeneratedColumn<String>(
+    'product',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _storeMeta = const VerificationMeta('store');
+  @override
+  late final GeneratedColumn<String> store = GeneratedColumn<String>(
+    'store',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cancelledAtMeta = const VerificationMeta('cancelledAt');
+  @override
+  late final GeneratedColumn<int> cancelledAt = GeneratedColumn<int>(
+    'cancelled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cancelReasonMeta = const VerificationMeta('cancelReason');
+  @override
+  late final GeneratedColumn<String> cancelReason = GeneratedColumn<String>(
+    'cancel_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expiryReasonMeta = const VerificationMeta('expiryReason');
+  @override
+  late final GeneratedColumn<String> expiryReason = GeneratedColumn<String>(
+    'expiry_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _firstStartMeta = const VerificationMeta('firstStart');
+  @override
+  late final GeneratedColumn<int> firstStart = GeneratedColumn<int>(
+    'first_start',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endsAtMeta = const VerificationMeta('endsAt');
+  @override
+  late final GeneratedColumn<int> endsAt = GeneratedColumn<int>(
+    'ends_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activeDaysMeta = const VerificationMeta('activeDays');
+  @override
+  late final GeneratedColumn<int> activeDays = GeneratedColumn<int>(
+    'active_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _subscriptionCountMeta = const VerificationMeta('subscriptionCount');
+  @override
+  late final GeneratedColumn<int> subscriptionCount = GeneratedColumn<int>(
+    'subscription_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _revenueReportMeta = const VerificationMeta('revenueReport');
+  @override
+  late final GeneratedColumn<double> revenueReport = GeneratedColumn<double>(
+    'revenue_report',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastPurchaseAtMeta = const VerificationMeta('lastPurchaseAt');
+  @override
+  late final GeneratedColumn<int> lastPurchaseAt = GeneratedColumn<int>(
+    'last_purchase_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkedAtMeta = const VerificationMeta('checkedAt');
+  @override
+  late final GeneratedColumn<int> checkedAt = GeneratedColumn<int>(
+    'checked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    project,
+    appUserId,
+    customerRef,
+    state,
+    trial,
+    billingWithAccess,
+    product,
+    store,
+    cancelledAt,
+    cancelReason,
+    expiryReason,
+    firstStart,
+    endsAt,
+    activeDays,
+    subscriptionCount,
+    revenueReport,
+    lastPurchaseAt,
+    checkedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_customers';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcCustomer> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project')) {
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
+    } else if (isInserting) {
+      context.missing(_projectMeta);
+    }
+    if (data.containsKey('app_user_id')) {
+      context.handle(_appUserIdMeta, appUserId.isAcceptableOrUnknown(data['app_user_id']!, _appUserIdMeta));
+    } else if (isInserting) {
+      context.missing(_appUserIdMeta);
+    }
+    if (data.containsKey('customer_ref')) {
+      context.handle(_customerRefMeta, customerRef.isAcceptableOrUnknown(data['customer_ref']!, _customerRefMeta));
+    } else if (isInserting) {
+      context.missing(_customerRefMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(_stateMeta, state.isAcceptableOrUnknown(data['state']!, _stateMeta));
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('trial')) {
+      context.handle(_trialMeta, trial.isAcceptableOrUnknown(data['trial']!, _trialMeta));
+    }
+    if (data.containsKey('billing_with_access')) {
+      context.handle(
+        _billingWithAccessMeta,
+        billingWithAccess.isAcceptableOrUnknown(data['billing_with_access']!, _billingWithAccessMeta),
+      );
+    }
+    if (data.containsKey('product')) {
+      context.handle(_productMeta, product.isAcceptableOrUnknown(data['product']!, _productMeta));
+    }
+    if (data.containsKey('store')) {
+      context.handle(_storeMeta, store.isAcceptableOrUnknown(data['store']!, _storeMeta));
+    }
+    if (data.containsKey('cancelled_at')) {
+      context.handle(_cancelledAtMeta, cancelledAt.isAcceptableOrUnknown(data['cancelled_at']!, _cancelledAtMeta));
+    }
+    if (data.containsKey('cancel_reason')) {
+      context.handle(_cancelReasonMeta, cancelReason.isAcceptableOrUnknown(data['cancel_reason']!, _cancelReasonMeta));
+    }
+    if (data.containsKey('expiry_reason')) {
+      context.handle(_expiryReasonMeta, expiryReason.isAcceptableOrUnknown(data['expiry_reason']!, _expiryReasonMeta));
+    }
+    if (data.containsKey('first_start')) {
+      context.handle(_firstStartMeta, firstStart.isAcceptableOrUnknown(data['first_start']!, _firstStartMeta));
+    }
+    if (data.containsKey('ends_at')) {
+      context.handle(_endsAtMeta, endsAt.isAcceptableOrUnknown(data['ends_at']!, _endsAtMeta));
+    }
+    if (data.containsKey('active_days')) {
+      context.handle(_activeDaysMeta, activeDays.isAcceptableOrUnknown(data['active_days']!, _activeDaysMeta));
+    }
+    if (data.containsKey('subscription_count')) {
+      context.handle(
+        _subscriptionCountMeta,
+        subscriptionCount.isAcceptableOrUnknown(data['subscription_count']!, _subscriptionCountMeta),
+      );
+    }
+    if (data.containsKey('revenue_report')) {
+      context.handle(
+        _revenueReportMeta,
+        revenueReport.isAcceptableOrUnknown(data['revenue_report']!, _revenueReportMeta),
+      );
+    }
+    if (data.containsKey('last_purchase_at')) {
+      context.handle(
+        _lastPurchaseAtMeta,
+        lastPurchaseAt.isAcceptableOrUnknown(data['last_purchase_at']!, _lastPurchaseAtMeta),
+      );
+    }
+    if (data.containsKey('checked_at')) {
+      context.handle(_checkedAtMeta, checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta));
+    } else if (isInserting) {
+      context.missing(_checkedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {project, appUserId};
+  @override
+  RcCustomer map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcCustomer(
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      appUserId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}app_user_id'])!,
+      customerRef: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}customer_ref'])!,
+      state: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}state'])!,
+      trial: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}trial'])!,
+      billingWithAccess: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}billing_with_access'],
+      )!,
+      product: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}product']),
+      store: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}store']),
+      cancelledAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}cancelled_at']),
+      cancelReason: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}cancel_reason']),
+      expiryReason: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}expiry_reason']),
+      firstStart: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}first_start']),
+      endsAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}ends_at']),
+      activeDays: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}active_days'])!,
+      subscriptionCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subscription_count'],
+      )!,
+      revenueReport: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}revenue_report']),
+      lastPurchaseAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_purchase_at']),
+      checkedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}checked_at'])!,
+    );
+  }
+
+  @override
+  $RcCustomersTable createAlias(String alias) {
+    return $RcCustomersTable(attachedDatabase, alias);
+  }
+}
+
+class RcCustomer extends DataClass implements Insertable<RcCustomer> {
+  final String project;
+  final String appUserId;
+
+  /// Derselbe Hash wie `rc_transactions.customer_ref`.
+  final String customerRef;
+
+  /// active|cancelled|billingIssue|paused|expired|oneTime
+  final String state;
+  final bool trial;
+  final bool billingWithAccess;
+  final String? product;
+  final String? store;
+
+  /// Zeitpunkte in ms.
+  final int? cancelledAt;
+  final String? cancelReason;
+
+  /// voluntary|billingError|unknown, nur bei abgelaufenen Kunden.
+  final String? expiryReason;
+  final int? firstStart;
+  final int? endsAt;
+  final int activeDays;
+  final int subscriptionCount;
+
+  /// Aus dem Index beim Schreiben: Umsatz in Berichtswährung (nur explizit
+  /// gelieferte Beträge, ohne Erstattungen) und letzter Kauf (ms), für die Sortierung.
+  final double? revenueReport;
+  final int? lastPurchaseAt;
+  final int checkedAt;
+  const RcCustomer({
+    required this.project,
+    required this.appUserId,
+    required this.customerRef,
+    required this.state,
+    required this.trial,
+    required this.billingWithAccess,
+    this.product,
+    this.store,
+    this.cancelledAt,
+    this.cancelReason,
+    this.expiryReason,
+    this.firstStart,
+    this.endsAt,
+    required this.activeDays,
+    required this.subscriptionCount,
+    this.revenueReport,
+    this.lastPurchaseAt,
+    required this.checkedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project'] = Variable<String>(project);
+    map['app_user_id'] = Variable<String>(appUserId);
+    map['customer_ref'] = Variable<String>(customerRef);
+    map['state'] = Variable<String>(state);
+    map['trial'] = Variable<bool>(trial);
+    map['billing_with_access'] = Variable<bool>(billingWithAccess);
+    if (!nullToAbsent || product != null) {
+      map['product'] = Variable<String>(product);
+    }
+    if (!nullToAbsent || store != null) {
+      map['store'] = Variable<String>(store);
+    }
+    if (!nullToAbsent || cancelledAt != null) {
+      map['cancelled_at'] = Variable<int>(cancelledAt);
+    }
+    if (!nullToAbsent || cancelReason != null) {
+      map['cancel_reason'] = Variable<String>(cancelReason);
+    }
+    if (!nullToAbsent || expiryReason != null) {
+      map['expiry_reason'] = Variable<String>(expiryReason);
+    }
+    if (!nullToAbsent || firstStart != null) {
+      map['first_start'] = Variable<int>(firstStart);
+    }
+    if (!nullToAbsent || endsAt != null) {
+      map['ends_at'] = Variable<int>(endsAt);
+    }
+    map['active_days'] = Variable<int>(activeDays);
+    map['subscription_count'] = Variable<int>(subscriptionCount);
+    if (!nullToAbsent || revenueReport != null) {
+      map['revenue_report'] = Variable<double>(revenueReport);
+    }
+    if (!nullToAbsent || lastPurchaseAt != null) {
+      map['last_purchase_at'] = Variable<int>(lastPurchaseAt);
+    }
+    map['checked_at'] = Variable<int>(checkedAt);
+    return map;
+  }
+
+  RcCustomersCompanion toCompanion(bool nullToAbsent) {
+    return RcCustomersCompanion(
+      project: Value(project),
+      appUserId: Value(appUserId),
+      customerRef: Value(customerRef),
+      state: Value(state),
+      trial: Value(trial),
+      billingWithAccess: Value(billingWithAccess),
+      product: product == null && nullToAbsent ? const Value.absent() : Value(product),
+      store: store == null && nullToAbsent ? const Value.absent() : Value(store),
+      cancelledAt: cancelledAt == null && nullToAbsent ? const Value.absent() : Value(cancelledAt),
+      cancelReason: cancelReason == null && nullToAbsent ? const Value.absent() : Value(cancelReason),
+      expiryReason: expiryReason == null && nullToAbsent ? const Value.absent() : Value(expiryReason),
+      firstStart: firstStart == null && nullToAbsent ? const Value.absent() : Value(firstStart),
+      endsAt: endsAt == null && nullToAbsent ? const Value.absent() : Value(endsAt),
+      activeDays: Value(activeDays),
+      subscriptionCount: Value(subscriptionCount),
+      revenueReport: revenueReport == null && nullToAbsent ? const Value.absent() : Value(revenueReport),
+      lastPurchaseAt: lastPurchaseAt == null && nullToAbsent ? const Value.absent() : Value(lastPurchaseAt),
+      checkedAt: Value(checkedAt),
+    );
+  }
+
+  factory RcCustomer.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcCustomer(
+      project: serializer.fromJson<String>(json['project']),
+      appUserId: serializer.fromJson<String>(json['appUserId']),
+      customerRef: serializer.fromJson<String>(json['customerRef']),
+      state: serializer.fromJson<String>(json['state']),
+      trial: serializer.fromJson<bool>(json['trial']),
+      billingWithAccess: serializer.fromJson<bool>(json['billingWithAccess']),
+      product: serializer.fromJson<String?>(json['product']),
+      store: serializer.fromJson<String?>(json['store']),
+      cancelledAt: serializer.fromJson<int?>(json['cancelledAt']),
+      cancelReason: serializer.fromJson<String?>(json['cancelReason']),
+      expiryReason: serializer.fromJson<String?>(json['expiryReason']),
+      firstStart: serializer.fromJson<int?>(json['firstStart']),
+      endsAt: serializer.fromJson<int?>(json['endsAt']),
+      activeDays: serializer.fromJson<int>(json['activeDays']),
+      subscriptionCount: serializer.fromJson<int>(json['subscriptionCount']),
+      revenueReport: serializer.fromJson<double?>(json['revenueReport']),
+      lastPurchaseAt: serializer.fromJson<int?>(json['lastPurchaseAt']),
+      checkedAt: serializer.fromJson<int>(json['checkedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'project': serializer.toJson<String>(project),
+      'appUserId': serializer.toJson<String>(appUserId),
+      'customerRef': serializer.toJson<String>(customerRef),
+      'state': serializer.toJson<String>(state),
+      'trial': serializer.toJson<bool>(trial),
+      'billingWithAccess': serializer.toJson<bool>(billingWithAccess),
+      'product': serializer.toJson<String?>(product),
+      'store': serializer.toJson<String?>(store),
+      'cancelledAt': serializer.toJson<int?>(cancelledAt),
+      'cancelReason': serializer.toJson<String?>(cancelReason),
+      'expiryReason': serializer.toJson<String?>(expiryReason),
+      'firstStart': serializer.toJson<int?>(firstStart),
+      'endsAt': serializer.toJson<int?>(endsAt),
+      'activeDays': serializer.toJson<int>(activeDays),
+      'subscriptionCount': serializer.toJson<int>(subscriptionCount),
+      'revenueReport': serializer.toJson<double?>(revenueReport),
+      'lastPurchaseAt': serializer.toJson<int?>(lastPurchaseAt),
+      'checkedAt': serializer.toJson<int>(checkedAt),
+    };
+  }
+
+  RcCustomer copyWith({
+    String? project,
+    String? appUserId,
+    String? customerRef,
+    String? state,
+    bool? trial,
+    bool? billingWithAccess,
+    Value<String?> product = const Value.absent(),
+    Value<String?> store = const Value.absent(),
+    Value<int?> cancelledAt = const Value.absent(),
+    Value<String?> cancelReason = const Value.absent(),
+    Value<String?> expiryReason = const Value.absent(),
+    Value<int?> firstStart = const Value.absent(),
+    Value<int?> endsAt = const Value.absent(),
+    int? activeDays,
+    int? subscriptionCount,
+    Value<double?> revenueReport = const Value.absent(),
+    Value<int?> lastPurchaseAt = const Value.absent(),
+    int? checkedAt,
+  }) => RcCustomer(
+    project: project ?? this.project,
+    appUserId: appUserId ?? this.appUserId,
+    customerRef: customerRef ?? this.customerRef,
+    state: state ?? this.state,
+    trial: trial ?? this.trial,
+    billingWithAccess: billingWithAccess ?? this.billingWithAccess,
+    product: product.present ? product.value : this.product,
+    store: store.present ? store.value : this.store,
+    cancelledAt: cancelledAt.present ? cancelledAt.value : this.cancelledAt,
+    cancelReason: cancelReason.present ? cancelReason.value : this.cancelReason,
+    expiryReason: expiryReason.present ? expiryReason.value : this.expiryReason,
+    firstStart: firstStart.present ? firstStart.value : this.firstStart,
+    endsAt: endsAt.present ? endsAt.value : this.endsAt,
+    activeDays: activeDays ?? this.activeDays,
+    subscriptionCount: subscriptionCount ?? this.subscriptionCount,
+    revenueReport: revenueReport.present ? revenueReport.value : this.revenueReport,
+    lastPurchaseAt: lastPurchaseAt.present ? lastPurchaseAt.value : this.lastPurchaseAt,
+    checkedAt: checkedAt ?? this.checkedAt,
+  );
+  RcCustomer copyWithCompanion(RcCustomersCompanion data) {
+    return RcCustomer(
+      project: data.project.present ? data.project.value : this.project,
+      appUserId: data.appUserId.present ? data.appUserId.value : this.appUserId,
+      customerRef: data.customerRef.present ? data.customerRef.value : this.customerRef,
+      state: data.state.present ? data.state.value : this.state,
+      trial: data.trial.present ? data.trial.value : this.trial,
+      billingWithAccess: data.billingWithAccess.present ? data.billingWithAccess.value : this.billingWithAccess,
+      product: data.product.present ? data.product.value : this.product,
+      store: data.store.present ? data.store.value : this.store,
+      cancelledAt: data.cancelledAt.present ? data.cancelledAt.value : this.cancelledAt,
+      cancelReason: data.cancelReason.present ? data.cancelReason.value : this.cancelReason,
+      expiryReason: data.expiryReason.present ? data.expiryReason.value : this.expiryReason,
+      firstStart: data.firstStart.present ? data.firstStart.value : this.firstStart,
+      endsAt: data.endsAt.present ? data.endsAt.value : this.endsAt,
+      activeDays: data.activeDays.present ? data.activeDays.value : this.activeDays,
+      subscriptionCount: data.subscriptionCount.present ? data.subscriptionCount.value : this.subscriptionCount,
+      revenueReport: data.revenueReport.present ? data.revenueReport.value : this.revenueReport,
+      lastPurchaseAt: data.lastPurchaseAt.present ? data.lastPurchaseAt.value : this.lastPurchaseAt,
+      checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcCustomer(')
+          ..write('project: $project, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('customerRef: $customerRef, ')
+          ..write('state: $state, ')
+          ..write('trial: $trial, ')
+          ..write('billingWithAccess: $billingWithAccess, ')
+          ..write('product: $product, ')
+          ..write('store: $store, ')
+          ..write('cancelledAt: $cancelledAt, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('expiryReason: $expiryReason, ')
+          ..write('firstStart: $firstStart, ')
+          ..write('endsAt: $endsAt, ')
+          ..write('activeDays: $activeDays, ')
+          ..write('subscriptionCount: $subscriptionCount, ')
+          ..write('revenueReport: $revenueReport, ')
+          ..write('lastPurchaseAt: $lastPurchaseAt, ')
+          ..write('checkedAt: $checkedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    project,
+    appUserId,
+    customerRef,
+    state,
+    trial,
+    billingWithAccess,
+    product,
+    store,
+    cancelledAt,
+    cancelReason,
+    expiryReason,
+    firstStart,
+    endsAt,
+    activeDays,
+    subscriptionCount,
+    revenueReport,
+    lastPurchaseAt,
+    checkedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcCustomer &&
+          other.project == this.project &&
+          other.appUserId == this.appUserId &&
+          other.customerRef == this.customerRef &&
+          other.state == this.state &&
+          other.trial == this.trial &&
+          other.billingWithAccess == this.billingWithAccess &&
+          other.product == this.product &&
+          other.store == this.store &&
+          other.cancelledAt == this.cancelledAt &&
+          other.cancelReason == this.cancelReason &&
+          other.expiryReason == this.expiryReason &&
+          other.firstStart == this.firstStart &&
+          other.endsAt == this.endsAt &&
+          other.activeDays == this.activeDays &&
+          other.subscriptionCount == this.subscriptionCount &&
+          other.revenueReport == this.revenueReport &&
+          other.lastPurchaseAt == this.lastPurchaseAt &&
+          other.checkedAt == this.checkedAt);
+}
+
+class RcCustomersCompanion extends UpdateCompanion<RcCustomer> {
+  final Value<String> project;
+  final Value<String> appUserId;
+  final Value<String> customerRef;
+  final Value<String> state;
+  final Value<bool> trial;
+  final Value<bool> billingWithAccess;
+  final Value<String?> product;
+  final Value<String?> store;
+  final Value<int?> cancelledAt;
+  final Value<String?> cancelReason;
+  final Value<String?> expiryReason;
+  final Value<int?> firstStart;
+  final Value<int?> endsAt;
+  final Value<int> activeDays;
+  final Value<int> subscriptionCount;
+  final Value<double?> revenueReport;
+  final Value<int?> lastPurchaseAt;
+  final Value<int> checkedAt;
+  final Value<int> rowid;
+  const RcCustomersCompanion({
+    this.project = const Value.absent(),
+    this.appUserId = const Value.absent(),
+    this.customerRef = const Value.absent(),
+    this.state = const Value.absent(),
+    this.trial = const Value.absent(),
+    this.billingWithAccess = const Value.absent(),
+    this.product = const Value.absent(),
+    this.store = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    this.expiryReason = const Value.absent(),
+    this.firstStart = const Value.absent(),
+    this.endsAt = const Value.absent(),
+    this.activeDays = const Value.absent(),
+    this.subscriptionCount = const Value.absent(),
+    this.revenueReport = const Value.absent(),
+    this.lastPurchaseAt = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RcCustomersCompanion.insert({
+    required String project,
+    required String appUserId,
+    required String customerRef,
+    required String state,
+    this.trial = const Value.absent(),
+    this.billingWithAccess = const Value.absent(),
+    this.product = const Value.absent(),
+    this.store = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    this.expiryReason = const Value.absent(),
+    this.firstStart = const Value.absent(),
+    this.endsAt = const Value.absent(),
+    this.activeDays = const Value.absent(),
+    this.subscriptionCount = const Value.absent(),
+    this.revenueReport = const Value.absent(),
+    this.lastPurchaseAt = const Value.absent(),
+    required int checkedAt,
+    this.rowid = const Value.absent(),
+  }) : project = Value(project),
+       appUserId = Value(appUserId),
+       customerRef = Value(customerRef),
+       state = Value(state),
+       checkedAt = Value(checkedAt);
+  static Insertable<RcCustomer> custom({
+    Expression<String>? project,
+    Expression<String>? appUserId,
+    Expression<String>? customerRef,
+    Expression<String>? state,
+    Expression<bool>? trial,
+    Expression<bool>? billingWithAccess,
+    Expression<String>? product,
+    Expression<String>? store,
+    Expression<int>? cancelledAt,
+    Expression<String>? cancelReason,
+    Expression<String>? expiryReason,
+    Expression<int>? firstStart,
+    Expression<int>? endsAt,
+    Expression<int>? activeDays,
+    Expression<int>? subscriptionCount,
+    Expression<double>? revenueReport,
+    Expression<int>? lastPurchaseAt,
+    Expression<int>? checkedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (project != null) 'project': project,
+      if (appUserId != null) 'app_user_id': appUserId,
+      if (customerRef != null) 'customer_ref': customerRef,
+      if (state != null) 'state': state,
+      if (trial != null) 'trial': trial,
+      if (billingWithAccess != null) 'billing_with_access': billingWithAccess,
+      if (product != null) 'product': product,
+      if (store != null) 'store': store,
+      if (cancelledAt != null) 'cancelled_at': cancelledAt,
+      if (cancelReason != null) 'cancel_reason': cancelReason,
+      if (expiryReason != null) 'expiry_reason': expiryReason,
+      if (firstStart != null) 'first_start': firstStart,
+      if (endsAt != null) 'ends_at': endsAt,
+      if (activeDays != null) 'active_days': activeDays,
+      if (subscriptionCount != null) 'subscription_count': subscriptionCount,
+      if (revenueReport != null) 'revenue_report': revenueReport,
+      if (lastPurchaseAt != null) 'last_purchase_at': lastPurchaseAt,
+      if (checkedAt != null) 'checked_at': checkedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RcCustomersCompanion copyWith({
+    Value<String>? project,
+    Value<String>? appUserId,
+    Value<String>? customerRef,
+    Value<String>? state,
+    Value<bool>? trial,
+    Value<bool>? billingWithAccess,
+    Value<String?>? product,
+    Value<String?>? store,
+    Value<int?>? cancelledAt,
+    Value<String?>? cancelReason,
+    Value<String?>? expiryReason,
+    Value<int?>? firstStart,
+    Value<int?>? endsAt,
+    Value<int>? activeDays,
+    Value<int>? subscriptionCount,
+    Value<double?>? revenueReport,
+    Value<int?>? lastPurchaseAt,
+    Value<int>? checkedAt,
+    Value<int>? rowid,
+  }) {
+    return RcCustomersCompanion(
+      project: project ?? this.project,
+      appUserId: appUserId ?? this.appUserId,
+      customerRef: customerRef ?? this.customerRef,
+      state: state ?? this.state,
+      trial: trial ?? this.trial,
+      billingWithAccess: billingWithAccess ?? this.billingWithAccess,
+      product: product ?? this.product,
+      store: store ?? this.store,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      cancelReason: cancelReason ?? this.cancelReason,
+      expiryReason: expiryReason ?? this.expiryReason,
+      firstStart: firstStart ?? this.firstStart,
+      endsAt: endsAt ?? this.endsAt,
+      activeDays: activeDays ?? this.activeDays,
+      subscriptionCount: subscriptionCount ?? this.subscriptionCount,
+      revenueReport: revenueReport ?? this.revenueReport,
+      lastPurchaseAt: lastPurchaseAt ?? this.lastPurchaseAt,
+      checkedAt: checkedAt ?? this.checkedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (project.present) {
+      map['project'] = Variable<String>(project.value);
+    }
+    if (appUserId.present) {
+      map['app_user_id'] = Variable<String>(appUserId.value);
+    }
+    if (customerRef.present) {
+      map['customer_ref'] = Variable<String>(customerRef.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (trial.present) {
+      map['trial'] = Variable<bool>(trial.value);
+    }
+    if (billingWithAccess.present) {
+      map['billing_with_access'] = Variable<bool>(billingWithAccess.value);
+    }
+    if (product.present) {
+      map['product'] = Variable<String>(product.value);
+    }
+    if (store.present) {
+      map['store'] = Variable<String>(store.value);
+    }
+    if (cancelledAt.present) {
+      map['cancelled_at'] = Variable<int>(cancelledAt.value);
+    }
+    if (cancelReason.present) {
+      map['cancel_reason'] = Variable<String>(cancelReason.value);
+    }
+    if (expiryReason.present) {
+      map['expiry_reason'] = Variable<String>(expiryReason.value);
+    }
+    if (firstStart.present) {
+      map['first_start'] = Variable<int>(firstStart.value);
+    }
+    if (endsAt.present) {
+      map['ends_at'] = Variable<int>(endsAt.value);
+    }
+    if (activeDays.present) {
+      map['active_days'] = Variable<int>(activeDays.value);
+    }
+    if (subscriptionCount.present) {
+      map['subscription_count'] = Variable<int>(subscriptionCount.value);
+    }
+    if (revenueReport.present) {
+      map['revenue_report'] = Variable<double>(revenueReport.value);
+    }
+    if (lastPurchaseAt.present) {
+      map['last_purchase_at'] = Variable<int>(lastPurchaseAt.value);
+    }
+    if (checkedAt.present) {
+      map['checked_at'] = Variable<int>(checkedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcCustomersCompanion(')
+          ..write('project: $project, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('customerRef: $customerRef, ')
+          ..write('state: $state, ')
+          ..write('trial: $trial, ')
+          ..write('billingWithAccess: $billingWithAccess, ')
+          ..write('product: $product, ')
+          ..write('store: $store, ')
+          ..write('cancelledAt: $cancelledAt, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('expiryReason: $expiryReason, ')
+          ..write('firstStart: $firstStart, ')
+          ..write('endsAt: $endsAt, ')
+          ..write('activeDays: $activeDays, ')
+          ..write('subscriptionCount: $subscriptionCount, ')
+          ..write('revenueReport: $revenueReport, ')
+          ..write('lastPurchaseAt: $lastPurchaseAt, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RcSubscriptionsTable extends RcSubscriptions with TableInfo<$RcSubscriptionsTable, RcSubscription> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcSubscriptionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
+  @override
+  late final GeneratedColumn<String> project = GeneratedColumn<String>(
+    'project',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appUserIdMeta = const VerificationMeta('appUserId');
+  @override
+  late final GeneratedColumn<String> appUserId = GeneratedColumn<String>(
+    'app_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _storeSubscriptionIdMeta = const VerificationMeta('storeSubscriptionId');
+  @override
+  late final GeneratedColumn<String> storeSubscriptionId = GeneratedColumn<String>(
+    'store_subscription_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta('productId');
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _storeMeta = const VerificationMeta('store');
+  @override
+  late final GeneratedColumn<String> store = GeneratedColumn<String>(
+    'store',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _autoRenewalStatusMeta = const VerificationMeta('autoRenewalStatus');
+  @override
+  late final GeneratedColumn<String> autoRenewalStatus = GeneratedColumn<String>(
+    'auto_renewal_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _givesAccessMeta = const VerificationMeta('givesAccess');
+  @override
+  late final GeneratedColumn<bool> givesAccess = GeneratedColumn<bool>(
+    'gives_access',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("gives_access" IN (0, 1))'),
+  );
+  static const VerificationMeta _startsAtMeta = const VerificationMeta('startsAt');
+  @override
+  late final GeneratedColumn<int> startsAt = GeneratedColumn<int>(
+    'starts_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currentPeriodEndsAtMeta = const VerificationMeta('currentPeriodEndsAt');
+  @override
+  late final GeneratedColumn<int> currentPeriodEndsAt = GeneratedColumn<int>(
+    'current_period_ends_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endsAtMeta = const VerificationMeta('endsAt');
+  @override
+  late final GeneratedColumn<int> endsAt = GeneratedColumn<int>(
+    'ends_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _trialingMeta = const VerificationMeta('trialing');
+  @override
+  late final GeneratedColumn<bool> trialing = GeneratedColumn<bool>(
+    'trialing',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("trialing" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _snapshotAtMeta = const VerificationMeta('snapshotAt');
+  @override
+  late final GeneratedColumn<int> snapshotAt = GeneratedColumn<int>(
+    'snapshot_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    project,
+    id,
+    appUserId,
+    storeSubscriptionId,
+    productId,
+    store,
+    status,
+    autoRenewalStatus,
+    givesAccess,
+    startsAt,
+    currentPeriodEndsAt,
+    endsAt,
+    trialing,
+    snapshotAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_subscriptions';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcSubscription> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project')) {
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
+    } else if (isInserting) {
+      context.missing(_projectMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('app_user_id')) {
+      context.handle(_appUserIdMeta, appUserId.isAcceptableOrUnknown(data['app_user_id']!, _appUserIdMeta));
+    } else if (isInserting) {
+      context.missing(_appUserIdMeta);
+    }
+    if (data.containsKey('store_subscription_id')) {
+      context.handle(
+        _storeSubscriptionIdMeta,
+        storeSubscriptionId.isAcceptableOrUnknown(data['store_subscription_id']!, _storeSubscriptionIdMeta),
+      );
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(_productIdMeta, productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('store')) {
+      context.handle(_storeMeta, store.isAcceptableOrUnknown(data['store']!, _storeMeta));
+    } else if (isInserting) {
+      context.missing(_storeMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('auto_renewal_status')) {
+      context.handle(
+        _autoRenewalStatusMeta,
+        autoRenewalStatus.isAcceptableOrUnknown(data['auto_renewal_status']!, _autoRenewalStatusMeta),
+      );
+    }
+    if (data.containsKey('gives_access')) {
+      context.handle(_givesAccessMeta, givesAccess.isAcceptableOrUnknown(data['gives_access']!, _givesAccessMeta));
+    }
+    if (data.containsKey('starts_at')) {
+      context.handle(_startsAtMeta, startsAt.isAcceptableOrUnknown(data['starts_at']!, _startsAtMeta));
+    } else if (isInserting) {
+      context.missing(_startsAtMeta);
+    }
+    if (data.containsKey('current_period_ends_at')) {
+      context.handle(
+        _currentPeriodEndsAtMeta,
+        currentPeriodEndsAt.isAcceptableOrUnknown(data['current_period_ends_at']!, _currentPeriodEndsAtMeta),
+      );
+    }
+    if (data.containsKey('ends_at')) {
+      context.handle(_endsAtMeta, endsAt.isAcceptableOrUnknown(data['ends_at']!, _endsAtMeta));
+    }
+    if (data.containsKey('trialing')) {
+      context.handle(_trialingMeta, trialing.isAcceptableOrUnknown(data['trialing']!, _trialingMeta));
+    }
+    if (data.containsKey('snapshot_at')) {
+      context.handle(_snapshotAtMeta, snapshotAt.isAcceptableOrUnknown(data['snapshot_at']!, _snapshotAtMeta));
+    } else if (isInserting) {
+      context.missing(_snapshotAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {project, id};
+  @override
+  RcSubscription map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcSubscription(
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      appUserId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}app_user_id'])!,
+      storeSubscriptionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}store_subscription_id'],
+      ),
+      productId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}product_id'])!,
+      store: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}store'])!,
+      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      autoRenewalStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}auto_renewal_status'],
+      ),
+      givesAccess: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}gives_access']),
+      startsAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}starts_at'])!,
+      currentPeriodEndsAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_period_ends_at'],
+      ),
+      endsAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}ends_at']),
+      trialing: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}trialing'])!,
+      snapshotAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}snapshot_at'])!,
+    );
+  }
+
+  @override
+  $RcSubscriptionsTable createAlias(String alias) {
+    return $RcSubscriptionsTable(attachedDatabase, alias);
+  }
+}
+
+class RcSubscription extends DataClass implements Insertable<RcSubscription> {
+  final String project;
+  final String id;
+  final String appUserId;
+  final String? storeSubscriptionId;
+  final String productId;
+  final String store;
+  final String status;
+  final String? autoRenewalStatus;
+  final bool? givesAccess;
+  final int startsAt;
+  final int? currentPeriodEndsAt;
+  final int? endsAt;
+  final bool trialing;
+  final int snapshotAt;
+  const RcSubscription({
+    required this.project,
+    required this.id,
+    required this.appUserId,
+    this.storeSubscriptionId,
+    required this.productId,
+    required this.store,
+    required this.status,
+    this.autoRenewalStatus,
+    this.givesAccess,
+    required this.startsAt,
+    this.currentPeriodEndsAt,
+    this.endsAt,
+    required this.trialing,
+    required this.snapshotAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project'] = Variable<String>(project);
+    map['id'] = Variable<String>(id);
+    map['app_user_id'] = Variable<String>(appUserId);
+    if (!nullToAbsent || storeSubscriptionId != null) {
+      map['store_subscription_id'] = Variable<String>(storeSubscriptionId);
+    }
+    map['product_id'] = Variable<String>(productId);
+    map['store'] = Variable<String>(store);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || autoRenewalStatus != null) {
+      map['auto_renewal_status'] = Variable<String>(autoRenewalStatus);
+    }
+    if (!nullToAbsent || givesAccess != null) {
+      map['gives_access'] = Variable<bool>(givesAccess);
+    }
+    map['starts_at'] = Variable<int>(startsAt);
+    if (!nullToAbsent || currentPeriodEndsAt != null) {
+      map['current_period_ends_at'] = Variable<int>(currentPeriodEndsAt);
+    }
+    if (!nullToAbsent || endsAt != null) {
+      map['ends_at'] = Variable<int>(endsAt);
+    }
+    map['trialing'] = Variable<bool>(trialing);
+    map['snapshot_at'] = Variable<int>(snapshotAt);
+    return map;
+  }
+
+  RcSubscriptionsCompanion toCompanion(bool nullToAbsent) {
+    return RcSubscriptionsCompanion(
+      project: Value(project),
+      id: Value(id),
+      appUserId: Value(appUserId),
+      storeSubscriptionId: storeSubscriptionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storeSubscriptionId),
+      productId: Value(productId),
+      store: Value(store),
+      status: Value(status),
+      autoRenewalStatus: autoRenewalStatus == null && nullToAbsent ? const Value.absent() : Value(autoRenewalStatus),
+      givesAccess: givesAccess == null && nullToAbsent ? const Value.absent() : Value(givesAccess),
+      startsAt: Value(startsAt),
+      currentPeriodEndsAt: currentPeriodEndsAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currentPeriodEndsAt),
+      endsAt: endsAt == null && nullToAbsent ? const Value.absent() : Value(endsAt),
+      trialing: Value(trialing),
+      snapshotAt: Value(snapshotAt),
+    );
+  }
+
+  factory RcSubscription.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcSubscription(
+      project: serializer.fromJson<String>(json['project']),
+      id: serializer.fromJson<String>(json['id']),
+      appUserId: serializer.fromJson<String>(json['appUserId']),
+      storeSubscriptionId: serializer.fromJson<String?>(json['storeSubscriptionId']),
+      productId: serializer.fromJson<String>(json['productId']),
+      store: serializer.fromJson<String>(json['store']),
+      status: serializer.fromJson<String>(json['status']),
+      autoRenewalStatus: serializer.fromJson<String?>(json['autoRenewalStatus']),
+      givesAccess: serializer.fromJson<bool?>(json['givesAccess']),
+      startsAt: serializer.fromJson<int>(json['startsAt']),
+      currentPeriodEndsAt: serializer.fromJson<int?>(json['currentPeriodEndsAt']),
+      endsAt: serializer.fromJson<int?>(json['endsAt']),
+      trialing: serializer.fromJson<bool>(json['trialing']),
+      snapshotAt: serializer.fromJson<int>(json['snapshotAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'project': serializer.toJson<String>(project),
+      'id': serializer.toJson<String>(id),
+      'appUserId': serializer.toJson<String>(appUserId),
+      'storeSubscriptionId': serializer.toJson<String?>(storeSubscriptionId),
+      'productId': serializer.toJson<String>(productId),
+      'store': serializer.toJson<String>(store),
+      'status': serializer.toJson<String>(status),
+      'autoRenewalStatus': serializer.toJson<String?>(autoRenewalStatus),
+      'givesAccess': serializer.toJson<bool?>(givesAccess),
+      'startsAt': serializer.toJson<int>(startsAt),
+      'currentPeriodEndsAt': serializer.toJson<int?>(currentPeriodEndsAt),
+      'endsAt': serializer.toJson<int?>(endsAt),
+      'trialing': serializer.toJson<bool>(trialing),
+      'snapshotAt': serializer.toJson<int>(snapshotAt),
+    };
+  }
+
+  RcSubscription copyWith({
+    String? project,
+    String? id,
+    String? appUserId,
+    Value<String?> storeSubscriptionId = const Value.absent(),
+    String? productId,
+    String? store,
+    String? status,
+    Value<String?> autoRenewalStatus = const Value.absent(),
+    Value<bool?> givesAccess = const Value.absent(),
+    int? startsAt,
+    Value<int?> currentPeriodEndsAt = const Value.absent(),
+    Value<int?> endsAt = const Value.absent(),
+    bool? trialing,
+    int? snapshotAt,
+  }) => RcSubscription(
+    project: project ?? this.project,
+    id: id ?? this.id,
+    appUserId: appUserId ?? this.appUserId,
+    storeSubscriptionId: storeSubscriptionId.present ? storeSubscriptionId.value : this.storeSubscriptionId,
+    productId: productId ?? this.productId,
+    store: store ?? this.store,
+    status: status ?? this.status,
+    autoRenewalStatus: autoRenewalStatus.present ? autoRenewalStatus.value : this.autoRenewalStatus,
+    givesAccess: givesAccess.present ? givesAccess.value : this.givesAccess,
+    startsAt: startsAt ?? this.startsAt,
+    currentPeriodEndsAt: currentPeriodEndsAt.present ? currentPeriodEndsAt.value : this.currentPeriodEndsAt,
+    endsAt: endsAt.present ? endsAt.value : this.endsAt,
+    trialing: trialing ?? this.trialing,
+    snapshotAt: snapshotAt ?? this.snapshotAt,
+  );
+  RcSubscription copyWithCompanion(RcSubscriptionsCompanion data) {
+    return RcSubscription(
+      project: data.project.present ? data.project.value : this.project,
+      id: data.id.present ? data.id.value : this.id,
+      appUserId: data.appUserId.present ? data.appUserId.value : this.appUserId,
+      storeSubscriptionId: data.storeSubscriptionId.present ? data.storeSubscriptionId.value : this.storeSubscriptionId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      store: data.store.present ? data.store.value : this.store,
+      status: data.status.present ? data.status.value : this.status,
+      autoRenewalStatus: data.autoRenewalStatus.present ? data.autoRenewalStatus.value : this.autoRenewalStatus,
+      givesAccess: data.givesAccess.present ? data.givesAccess.value : this.givesAccess,
+      startsAt: data.startsAt.present ? data.startsAt.value : this.startsAt,
+      currentPeriodEndsAt: data.currentPeriodEndsAt.present ? data.currentPeriodEndsAt.value : this.currentPeriodEndsAt,
+      endsAt: data.endsAt.present ? data.endsAt.value : this.endsAt,
+      trialing: data.trialing.present ? data.trialing.value : this.trialing,
+      snapshotAt: data.snapshotAt.present ? data.snapshotAt.value : this.snapshotAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcSubscription(')
+          ..write('project: $project, ')
+          ..write('id: $id, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('storeSubscriptionId: $storeSubscriptionId, ')
+          ..write('productId: $productId, ')
+          ..write('store: $store, ')
+          ..write('status: $status, ')
+          ..write('autoRenewalStatus: $autoRenewalStatus, ')
+          ..write('givesAccess: $givesAccess, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('currentPeriodEndsAt: $currentPeriodEndsAt, ')
+          ..write('endsAt: $endsAt, ')
+          ..write('trialing: $trialing, ')
+          ..write('snapshotAt: $snapshotAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    project,
+    id,
+    appUserId,
+    storeSubscriptionId,
+    productId,
+    store,
+    status,
+    autoRenewalStatus,
+    givesAccess,
+    startsAt,
+    currentPeriodEndsAt,
+    endsAt,
+    trialing,
+    snapshotAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcSubscription &&
+          other.project == this.project &&
+          other.id == this.id &&
+          other.appUserId == this.appUserId &&
+          other.storeSubscriptionId == this.storeSubscriptionId &&
+          other.productId == this.productId &&
+          other.store == this.store &&
+          other.status == this.status &&
+          other.autoRenewalStatus == this.autoRenewalStatus &&
+          other.givesAccess == this.givesAccess &&
+          other.startsAt == this.startsAt &&
+          other.currentPeriodEndsAt == this.currentPeriodEndsAt &&
+          other.endsAt == this.endsAt &&
+          other.trialing == this.trialing &&
+          other.snapshotAt == this.snapshotAt);
+}
+
+class RcSubscriptionsCompanion extends UpdateCompanion<RcSubscription> {
+  final Value<String> project;
+  final Value<String> id;
+  final Value<String> appUserId;
+  final Value<String?> storeSubscriptionId;
+  final Value<String> productId;
+  final Value<String> store;
+  final Value<String> status;
+  final Value<String?> autoRenewalStatus;
+  final Value<bool?> givesAccess;
+  final Value<int> startsAt;
+  final Value<int?> currentPeriodEndsAt;
+  final Value<int?> endsAt;
+  final Value<bool> trialing;
+  final Value<int> snapshotAt;
+  final Value<int> rowid;
+  const RcSubscriptionsCompanion({
+    this.project = const Value.absent(),
+    this.id = const Value.absent(),
+    this.appUserId = const Value.absent(),
+    this.storeSubscriptionId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.store = const Value.absent(),
+    this.status = const Value.absent(),
+    this.autoRenewalStatus = const Value.absent(),
+    this.givesAccess = const Value.absent(),
+    this.startsAt = const Value.absent(),
+    this.currentPeriodEndsAt = const Value.absent(),
+    this.endsAt = const Value.absent(),
+    this.trialing = const Value.absent(),
+    this.snapshotAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RcSubscriptionsCompanion.insert({
+    required String project,
+    required String id,
+    required String appUserId,
+    this.storeSubscriptionId = const Value.absent(),
+    required String productId,
+    required String store,
+    required String status,
+    this.autoRenewalStatus = const Value.absent(),
+    this.givesAccess = const Value.absent(),
+    required int startsAt,
+    this.currentPeriodEndsAt = const Value.absent(),
+    this.endsAt = const Value.absent(),
+    this.trialing = const Value.absent(),
+    required int snapshotAt,
+    this.rowid = const Value.absent(),
+  }) : project = Value(project),
+       id = Value(id),
+       appUserId = Value(appUserId),
+       productId = Value(productId),
+       store = Value(store),
+       status = Value(status),
+       startsAt = Value(startsAt),
+       snapshotAt = Value(snapshotAt);
+  static Insertable<RcSubscription> custom({
+    Expression<String>? project,
+    Expression<String>? id,
+    Expression<String>? appUserId,
+    Expression<String>? storeSubscriptionId,
+    Expression<String>? productId,
+    Expression<String>? store,
+    Expression<String>? status,
+    Expression<String>? autoRenewalStatus,
+    Expression<bool>? givesAccess,
+    Expression<int>? startsAt,
+    Expression<int>? currentPeriodEndsAt,
+    Expression<int>? endsAt,
+    Expression<bool>? trialing,
+    Expression<int>? snapshotAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (project != null) 'project': project,
+      if (id != null) 'id': id,
+      if (appUserId != null) 'app_user_id': appUserId,
+      if (storeSubscriptionId != null) 'store_subscription_id': storeSubscriptionId,
+      if (productId != null) 'product_id': productId,
+      if (store != null) 'store': store,
+      if (status != null) 'status': status,
+      if (autoRenewalStatus != null) 'auto_renewal_status': autoRenewalStatus,
+      if (givesAccess != null) 'gives_access': givesAccess,
+      if (startsAt != null) 'starts_at': startsAt,
+      if (currentPeriodEndsAt != null) 'current_period_ends_at': currentPeriodEndsAt,
+      if (endsAt != null) 'ends_at': endsAt,
+      if (trialing != null) 'trialing': trialing,
+      if (snapshotAt != null) 'snapshot_at': snapshotAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RcSubscriptionsCompanion copyWith({
+    Value<String>? project,
+    Value<String>? id,
+    Value<String>? appUserId,
+    Value<String?>? storeSubscriptionId,
+    Value<String>? productId,
+    Value<String>? store,
+    Value<String>? status,
+    Value<String?>? autoRenewalStatus,
+    Value<bool?>? givesAccess,
+    Value<int>? startsAt,
+    Value<int?>? currentPeriodEndsAt,
+    Value<int?>? endsAt,
+    Value<bool>? trialing,
+    Value<int>? snapshotAt,
+    Value<int>? rowid,
+  }) {
+    return RcSubscriptionsCompanion(
+      project: project ?? this.project,
+      id: id ?? this.id,
+      appUserId: appUserId ?? this.appUserId,
+      storeSubscriptionId: storeSubscriptionId ?? this.storeSubscriptionId,
+      productId: productId ?? this.productId,
+      store: store ?? this.store,
+      status: status ?? this.status,
+      autoRenewalStatus: autoRenewalStatus ?? this.autoRenewalStatus,
+      givesAccess: givesAccess ?? this.givesAccess,
+      startsAt: startsAt ?? this.startsAt,
+      currentPeriodEndsAt: currentPeriodEndsAt ?? this.currentPeriodEndsAt,
+      endsAt: endsAt ?? this.endsAt,
+      trialing: trialing ?? this.trialing,
+      snapshotAt: snapshotAt ?? this.snapshotAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (project.present) {
+      map['project'] = Variable<String>(project.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (appUserId.present) {
+      map['app_user_id'] = Variable<String>(appUserId.value);
+    }
+    if (storeSubscriptionId.present) {
+      map['store_subscription_id'] = Variable<String>(storeSubscriptionId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (store.present) {
+      map['store'] = Variable<String>(store.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (autoRenewalStatus.present) {
+      map['auto_renewal_status'] = Variable<String>(autoRenewalStatus.value);
+    }
+    if (givesAccess.present) {
+      map['gives_access'] = Variable<bool>(givesAccess.value);
+    }
+    if (startsAt.present) {
+      map['starts_at'] = Variable<int>(startsAt.value);
+    }
+    if (currentPeriodEndsAt.present) {
+      map['current_period_ends_at'] = Variable<int>(currentPeriodEndsAt.value);
+    }
+    if (endsAt.present) {
+      map['ends_at'] = Variable<int>(endsAt.value);
+    }
+    if (trialing.present) {
+      map['trialing'] = Variable<bool>(trialing.value);
+    }
+    if (snapshotAt.present) {
+      map['snapshot_at'] = Variable<int>(snapshotAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcSubscriptionsCompanion(')
+          ..write('project: $project, ')
+          ..write('id: $id, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('storeSubscriptionId: $storeSubscriptionId, ')
+          ..write('productId: $productId, ')
+          ..write('store: $store, ')
+          ..write('status: $status, ')
+          ..write('autoRenewalStatus: $autoRenewalStatus, ')
+          ..write('givesAccess: $givesAccess, ')
+          ..write('startsAt: $startsAt, ')
+          ..write('currentPeriodEndsAt: $currentPeriodEndsAt, ')
+          ..write('endsAt: $endsAt, ')
+          ..write('trialing: $trialing, ')
+          ..write('snapshotAt: $snapshotAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RcLifecycleEventsTable extends RcLifecycleEvents with TableInfo<$RcLifecycleEventsTable, RcLifecycleEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcLifecycleEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _rowIdMeta = const VerificationMeta('rowId');
+  @override
+  late final GeneratedColumn<int> rowId = GeneratedColumn<int>(
+    'row_id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+  );
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
+  @override
+  late final GeneratedColumn<String> project = GeneratedColumn<String>(
+    'project',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appUserIdMeta = const VerificationMeta('appUserId');
+  @override
+  late final GeneratedColumn<String> appUserId = GeneratedColumn<String>(
+    'app_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subscriptionIdMeta = const VerificationMeta('subscriptionId');
+  @override
+  late final GeneratedColumn<String> subscriptionId = GeneratedColumn<String>(
+    'subscription_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _productIdMeta = const VerificationMeta('productId');
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _newProductIdMeta = const VerificationMeta('newProductId');
+  @override
+  late final GeneratedColumn<String> newProductId = GeneratedColumn<String>(
+    'new_product_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cancelReasonMeta = const VerificationMeta('cancelReason');
+  @override
+  late final GeneratedColumn<String> cancelReason = GeneratedColumn<String>(
+    'cancel_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expirationReasonMeta = const VerificationMeta('expirationReason');
+  @override
+  late final GeneratedColumn<String> expirationReason = GeneratedColumn<String>(
+    'expiration_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    rowId,
+    project,
+    appUserId,
+    type,
+    at,
+    subscriptionId,
+    productId,
+    newProductId,
+    cancelReason,
+    expirationReason,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_lifecycle_events';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcLifecycleEvent> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('row_id')) {
+      context.handle(_rowIdMeta, rowId.isAcceptableOrUnknown(data['row_id']!, _rowIdMeta));
+    }
+    if (data.containsKey('project')) {
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
+    } else if (isInserting) {
+      context.missing(_projectMeta);
+    }
+    if (data.containsKey('app_user_id')) {
+      context.handle(_appUserIdMeta, appUserId.isAcceptableOrUnknown(data['app_user_id']!, _appUserIdMeta));
+    } else if (isInserting) {
+      context.missing(_appUserIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(_typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('subscription_id')) {
+      context.handle(
+        _subscriptionIdMeta,
+        subscriptionId.isAcceptableOrUnknown(data['subscription_id']!, _subscriptionIdMeta),
+      );
+    }
+    if (data.containsKey('product_id')) {
+      context.handle(_productIdMeta, productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta));
+    }
+    if (data.containsKey('new_product_id')) {
+      context.handle(_newProductIdMeta, newProductId.isAcceptableOrUnknown(data['new_product_id']!, _newProductIdMeta));
+    }
+    if (data.containsKey('cancel_reason')) {
+      context.handle(_cancelReasonMeta, cancelReason.isAcceptableOrUnknown(data['cancel_reason']!, _cancelReasonMeta));
+    }
+    if (data.containsKey('expiration_reason')) {
+      context.handle(
+        _expirationReasonMeta,
+        expirationReason.isAcceptableOrUnknown(data['expiration_reason']!, _expirationReasonMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {rowId};
+  @override
+  RcLifecycleEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcLifecycleEvent(
+      rowId: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}row_id'])!,
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      appUserId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}app_user_id'])!,
+      type: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}type'])!,
+      at: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}at'])!,
+      subscriptionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}subscription_id']),
+      productId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}product_id']),
+      newProductId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}new_product_id']),
+      cancelReason: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}cancel_reason']),
+      expirationReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expiration_reason'],
+      ),
+    );
+  }
+
+  @override
+  $RcLifecycleEventsTable createAlias(String alias) {
+    return $RcLifecycleEventsTable(attachedDatabase, alias);
+  }
+}
+
+class RcLifecycleEvent extends DataClass implements Insertable<RcLifecycleEvent> {
+  final int rowId;
+  final String project;
+  final String appUserId;
+  final String type;
+  final int at;
+  final String? subscriptionId;
+  final String? productId;
+  final String? newProductId;
+  final String? cancelReason;
+  final String? expirationReason;
+  const RcLifecycleEvent({
+    required this.rowId,
+    required this.project,
+    required this.appUserId,
+    required this.type,
+    required this.at,
+    this.subscriptionId,
+    this.productId,
+    this.newProductId,
+    this.cancelReason,
+    this.expirationReason,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['row_id'] = Variable<int>(rowId);
+    map['project'] = Variable<String>(project);
+    map['app_user_id'] = Variable<String>(appUserId);
+    map['type'] = Variable<String>(type);
+    map['at'] = Variable<int>(at);
+    if (!nullToAbsent || subscriptionId != null) {
+      map['subscription_id'] = Variable<String>(subscriptionId);
+    }
+    if (!nullToAbsent || productId != null) {
+      map['product_id'] = Variable<String>(productId);
+    }
+    if (!nullToAbsent || newProductId != null) {
+      map['new_product_id'] = Variable<String>(newProductId);
+    }
+    if (!nullToAbsent || cancelReason != null) {
+      map['cancel_reason'] = Variable<String>(cancelReason);
+    }
+    if (!nullToAbsent || expirationReason != null) {
+      map['expiration_reason'] = Variable<String>(expirationReason);
+    }
+    return map;
+  }
+
+  RcLifecycleEventsCompanion toCompanion(bool nullToAbsent) {
+    return RcLifecycleEventsCompanion(
+      rowId: Value(rowId),
+      project: Value(project),
+      appUserId: Value(appUserId),
+      type: Value(type),
+      at: Value(at),
+      subscriptionId: subscriptionId == null && nullToAbsent ? const Value.absent() : Value(subscriptionId),
+      productId: productId == null && nullToAbsent ? const Value.absent() : Value(productId),
+      newProductId: newProductId == null && nullToAbsent ? const Value.absent() : Value(newProductId),
+      cancelReason: cancelReason == null && nullToAbsent ? const Value.absent() : Value(cancelReason),
+      expirationReason: expirationReason == null && nullToAbsent ? const Value.absent() : Value(expirationReason),
+    );
+  }
+
+  factory RcLifecycleEvent.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcLifecycleEvent(
+      rowId: serializer.fromJson<int>(json['rowId']),
+      project: serializer.fromJson<String>(json['project']),
+      appUserId: serializer.fromJson<String>(json['appUserId']),
+      type: serializer.fromJson<String>(json['type']),
+      at: serializer.fromJson<int>(json['at']),
+      subscriptionId: serializer.fromJson<String?>(json['subscriptionId']),
+      productId: serializer.fromJson<String?>(json['productId']),
+      newProductId: serializer.fromJson<String?>(json['newProductId']),
+      cancelReason: serializer.fromJson<String?>(json['cancelReason']),
+      expirationReason: serializer.fromJson<String?>(json['expirationReason']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'rowId': serializer.toJson<int>(rowId),
+      'project': serializer.toJson<String>(project),
+      'appUserId': serializer.toJson<String>(appUserId),
+      'type': serializer.toJson<String>(type),
+      'at': serializer.toJson<int>(at),
+      'subscriptionId': serializer.toJson<String?>(subscriptionId),
+      'productId': serializer.toJson<String?>(productId),
+      'newProductId': serializer.toJson<String?>(newProductId),
+      'cancelReason': serializer.toJson<String?>(cancelReason),
+      'expirationReason': serializer.toJson<String?>(expirationReason),
+    };
+  }
+
+  RcLifecycleEvent copyWith({
+    int? rowId,
+    String? project,
+    String? appUserId,
+    String? type,
+    int? at,
+    Value<String?> subscriptionId = const Value.absent(),
+    Value<String?> productId = const Value.absent(),
+    Value<String?> newProductId = const Value.absent(),
+    Value<String?> cancelReason = const Value.absent(),
+    Value<String?> expirationReason = const Value.absent(),
+  }) => RcLifecycleEvent(
+    rowId: rowId ?? this.rowId,
+    project: project ?? this.project,
+    appUserId: appUserId ?? this.appUserId,
+    type: type ?? this.type,
+    at: at ?? this.at,
+    subscriptionId: subscriptionId.present ? subscriptionId.value : this.subscriptionId,
+    productId: productId.present ? productId.value : this.productId,
+    newProductId: newProductId.present ? newProductId.value : this.newProductId,
+    cancelReason: cancelReason.present ? cancelReason.value : this.cancelReason,
+    expirationReason: expirationReason.present ? expirationReason.value : this.expirationReason,
+  );
+  RcLifecycleEvent copyWithCompanion(RcLifecycleEventsCompanion data) {
+    return RcLifecycleEvent(
+      rowId: data.rowId.present ? data.rowId.value : this.rowId,
+      project: data.project.present ? data.project.value : this.project,
+      appUserId: data.appUserId.present ? data.appUserId.value : this.appUserId,
+      type: data.type.present ? data.type.value : this.type,
+      at: data.at.present ? data.at.value : this.at,
+      subscriptionId: data.subscriptionId.present ? data.subscriptionId.value : this.subscriptionId,
+      productId: data.productId.present ? data.productId.value : this.productId,
+      newProductId: data.newProductId.present ? data.newProductId.value : this.newProductId,
+      cancelReason: data.cancelReason.present ? data.cancelReason.value : this.cancelReason,
+      expirationReason: data.expirationReason.present ? data.expirationReason.value : this.expirationReason,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcLifecycleEvent(')
+          ..write('rowId: $rowId, ')
+          ..write('project: $project, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('type: $type, ')
+          ..write('at: $at, ')
+          ..write('subscriptionId: $subscriptionId, ')
+          ..write('productId: $productId, ')
+          ..write('newProductId: $newProductId, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('expirationReason: $expirationReason')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    rowId,
+    project,
+    appUserId,
+    type,
+    at,
+    subscriptionId,
+    productId,
+    newProductId,
+    cancelReason,
+    expirationReason,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcLifecycleEvent &&
+          other.rowId == this.rowId &&
+          other.project == this.project &&
+          other.appUserId == this.appUserId &&
+          other.type == this.type &&
+          other.at == this.at &&
+          other.subscriptionId == this.subscriptionId &&
+          other.productId == this.productId &&
+          other.newProductId == this.newProductId &&
+          other.cancelReason == this.cancelReason &&
+          other.expirationReason == this.expirationReason);
+}
+
+class RcLifecycleEventsCompanion extends UpdateCompanion<RcLifecycleEvent> {
+  final Value<int> rowId;
+  final Value<String> project;
+  final Value<String> appUserId;
+  final Value<String> type;
+  final Value<int> at;
+  final Value<String?> subscriptionId;
+  final Value<String?> productId;
+  final Value<String?> newProductId;
+  final Value<String?> cancelReason;
+  final Value<String?> expirationReason;
+  const RcLifecycleEventsCompanion({
+    this.rowId = const Value.absent(),
+    this.project = const Value.absent(),
+    this.appUserId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.at = const Value.absent(),
+    this.subscriptionId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.newProductId = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    this.expirationReason = const Value.absent(),
+  });
+  RcLifecycleEventsCompanion.insert({
+    this.rowId = const Value.absent(),
+    required String project,
+    required String appUserId,
+    required String type,
+    required int at,
+    this.subscriptionId = const Value.absent(),
+    this.productId = const Value.absent(),
+    this.newProductId = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    this.expirationReason = const Value.absent(),
+  }) : project = Value(project),
+       appUserId = Value(appUserId),
+       type = Value(type),
+       at = Value(at);
+  static Insertable<RcLifecycleEvent> custom({
+    Expression<int>? rowId,
+    Expression<String>? project,
+    Expression<String>? appUserId,
+    Expression<String>? type,
+    Expression<int>? at,
+    Expression<String>? subscriptionId,
+    Expression<String>? productId,
+    Expression<String>? newProductId,
+    Expression<String>? cancelReason,
+    Expression<String>? expirationReason,
+  }) {
+    return RawValuesInsertable({
+      if (rowId != null) 'row_id': rowId,
+      if (project != null) 'project': project,
+      if (appUserId != null) 'app_user_id': appUserId,
+      if (type != null) 'type': type,
+      if (at != null) 'at': at,
+      if (subscriptionId != null) 'subscription_id': subscriptionId,
+      if (productId != null) 'product_id': productId,
+      if (newProductId != null) 'new_product_id': newProductId,
+      if (cancelReason != null) 'cancel_reason': cancelReason,
+      if (expirationReason != null) 'expiration_reason': expirationReason,
+    });
+  }
+
+  RcLifecycleEventsCompanion copyWith({
+    Value<int>? rowId,
+    Value<String>? project,
+    Value<String>? appUserId,
+    Value<String>? type,
+    Value<int>? at,
+    Value<String?>? subscriptionId,
+    Value<String?>? productId,
+    Value<String?>? newProductId,
+    Value<String?>? cancelReason,
+    Value<String?>? expirationReason,
+  }) {
+    return RcLifecycleEventsCompanion(
+      rowId: rowId ?? this.rowId,
+      project: project ?? this.project,
+      appUserId: appUserId ?? this.appUserId,
+      type: type ?? this.type,
+      at: at ?? this.at,
+      subscriptionId: subscriptionId ?? this.subscriptionId,
+      productId: productId ?? this.productId,
+      newProductId: newProductId ?? this.newProductId,
+      cancelReason: cancelReason ?? this.cancelReason,
+      expirationReason: expirationReason ?? this.expirationReason,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (rowId.present) {
+      map['row_id'] = Variable<int>(rowId.value);
+    }
+    if (project.present) {
+      map['project'] = Variable<String>(project.value);
+    }
+    if (appUserId.present) {
+      map['app_user_id'] = Variable<String>(appUserId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (subscriptionId.present) {
+      map['subscription_id'] = Variable<String>(subscriptionId.value);
+    }
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (newProductId.present) {
+      map['new_product_id'] = Variable<String>(newProductId.value);
+    }
+    if (cancelReason.present) {
+      map['cancel_reason'] = Variable<String>(cancelReason.value);
+    }
+    if (expirationReason.present) {
+      map['expiration_reason'] = Variable<String>(expirationReason.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcLifecycleEventsCompanion(')
+          ..write('rowId: $rowId, ')
+          ..write('project: $project, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('type: $type, ')
+          ..write('at: $at, ')
+          ..write('subscriptionId: $subscriptionId, ')
+          ..write('productId: $productId, ')
+          ..write('newProductId: $newProductId, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('expirationReason: $expirationReason')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AdmobDailyTable extends AdmobDaily with TableInfo<$AdmobDailyTable, AdmobDailyData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AdmobDailyTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _publisherMeta = const VerificationMeta(
-    'publisher',
-  );
+  static const VerificationMeta _publisherMeta = const VerificationMeta('publisher');
   @override
   late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
     'publisher',
@@ -5829,9 +6931,7 @@ class $AdmobDailyTable extends AdmobDaily
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _platformMeta = const VerificationMeta(
-    'platform',
-  );
+  static const VerificationMeta _platformMeta = const VerificationMeta('platform');
   @override
   late final GeneratedColumn<String> platform = GeneratedColumn<String>(
     'platform',
@@ -5849,9 +6949,7 @@ class $AdmobDailyTable extends AdmobDaily
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _earningsMicrosMeta = const VerificationMeta(
-    'earningsMicros',
-  );
+  static const VerificationMeta _earningsMicrosMeta = const VerificationMeta('earningsMicros');
   @override
   late final GeneratedColumn<int> earningsMicros = GeneratedColumn<int>(
     'earnings_micros',
@@ -5860,9 +6958,7 @@ class $AdmobDailyTable extends AdmobDaily
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -5871,9 +6967,7 @@ class $AdmobDailyTable extends AdmobDaily
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _impressionsMeta = const VerificationMeta(
-    'impressions',
-  );
+  static const VerificationMeta _impressionsMeta = const VerificationMeta('impressions');
   @override
   late final GeneratedColumn<int> impressions = GeneratedColumn<int>(
     'impressions',
@@ -5882,9 +6976,7 @@ class $AdmobDailyTable extends AdmobDaily
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _requestsMeta = const VerificationMeta(
-    'requests',
-  );
+  static const VerificationMeta _requestsMeta = const VerificationMeta('requests');
   @override
   late final GeneratedColumn<int> requests = GeneratedColumn<int>(
     'requests',
@@ -5893,9 +6985,7 @@ class $AdmobDailyTable extends AdmobDaily
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _matchedMeta = const VerificationMeta(
-    'matched',
-  );
+  static const VerificationMeta _matchedMeta = const VerificationMeta('matched');
   @override
   late final GeneratedColumn<int> matched = GeneratedColumn<int>(
     'matched',
@@ -5913,9 +7003,7 @@ class $AdmobDailyTable extends AdmobDaily
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _provisionalMeta = const VerificationMeta(
-    'provisional',
-  );
+  static const VerificationMeta _provisionalMeta = const VerificationMeta('provisional');
   @override
   late final GeneratedColumn<bool> provisional = GeneratedColumn<bool>(
     'provisional',
@@ -5923,14 +7011,10 @@ class $AdmobDailyTable extends AdmobDaily
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("provisional" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("provisional" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
-    'fetchedAt',
-  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
   @override
   late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
     'fetched_at',
@@ -5960,102 +7044,57 @@ class $AdmobDailyTable extends AdmobDaily
   String get actualTableName => $name;
   static const String $name = 'admob_daily';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<AdmobDailyData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<AdmobDailyData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('publisher')) {
-      context.handle(
-        _publisherMeta,
-        publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta),
-      );
+      context.handle(_publisherMeta, publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta));
     } else if (isInserting) {
       context.missing(_publisherMeta);
     }
     if (data.containsKey('app_id')) {
-      context.handle(
-        _appIdMeta,
-        appId.isAcceptableOrUnknown(data['app_id']!, _appIdMeta),
-      );
+      context.handle(_appIdMeta, appId.isAcceptableOrUnknown(data['app_id']!, _appIdMeta));
     } else if (isInserting) {
       context.missing(_appIdMeta);
     }
     if (data.containsKey('platform')) {
-      context.handle(
-        _platformMeta,
-        platform.isAcceptableOrUnknown(data['platform']!, _platformMeta),
-      );
+      context.handle(_platformMeta, platform.isAcceptableOrUnknown(data['platform']!, _platformMeta));
     } else if (isInserting) {
       context.missing(_platformMeta);
     }
     if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
+      context.handle(_dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
     if (data.containsKey('earnings_micros')) {
       context.handle(
         _earningsMicrosMeta,
-        earningsMicros.isAcceptableOrUnknown(
-          data['earnings_micros']!,
-          _earningsMicrosMeta,
-        ),
+        earningsMicros.isAcceptableOrUnknown(data['earnings_micros']!, _earningsMicrosMeta),
       );
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     } else if (isInserting) {
       context.missing(_currencyMeta);
     }
     if (data.containsKey('impressions')) {
-      context.handle(
-        _impressionsMeta,
-        impressions.isAcceptableOrUnknown(
-          data['impressions']!,
-          _impressionsMeta,
-        ),
-      );
+      context.handle(_impressionsMeta, impressions.isAcceptableOrUnknown(data['impressions']!, _impressionsMeta));
     }
     if (data.containsKey('requests')) {
-      context.handle(
-        _requestsMeta,
-        requests.isAcceptableOrUnknown(data['requests']!, _requestsMeta),
-      );
+      context.handle(_requestsMeta, requests.isAcceptableOrUnknown(data['requests']!, _requestsMeta));
     }
     if (data.containsKey('matched')) {
-      context.handle(
-        _matchedMeta,
-        matched.isAcceptableOrUnknown(data['matched']!, _matchedMeta),
-      );
+      context.handle(_matchedMeta, matched.isAcceptableOrUnknown(data['matched']!, _matchedMeta));
     }
     if (data.containsKey('clicks')) {
-      context.handle(
-        _clicksMeta,
-        clicks.isAcceptableOrUnknown(data['clicks']!, _clicksMeta),
-      );
+      context.handle(_clicksMeta, clicks.isAcceptableOrUnknown(data['clicks']!, _clicksMeta));
     }
     if (data.containsKey('provisional')) {
-      context.handle(
-        _provisionalMeta,
-        provisional.isAcceptableOrUnknown(
-          data['provisional']!,
-          _provisionalMeta,
-        ),
-      );
+      context.handle(_provisionalMeta, provisional.isAcceptableOrUnknown(data['provisional']!, _provisionalMeta));
     }
     if (data.containsKey('fetched_at')) {
-      context.handle(
-        _fetchedAtMeta,
-        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
-      );
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
     } else if (isInserting) {
       context.missing(_fetchedAtMeta);
     }
@@ -6068,54 +7107,18 @@ class $AdmobDailyTable extends AdmobDaily
   AdmobDailyData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AdmobDailyData(
-      publisher: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}publisher'],
-      )!,
-      appId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}app_id'],
-      )!,
-      platform: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}platform'],
-      )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}date'],
-      )!,
-      earningsMicros: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}earnings_micros'],
-      ),
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      )!,
-      impressions: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}impressions'],
-      ),
-      requests: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}requests'],
-      ),
-      matched: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}matched'],
-      ),
-      clicks: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}clicks'],
-      ),
-      provisional: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}provisional'],
-      )!,
-      fetchedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fetched_at'],
-      )!,
+      publisher: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}publisher'])!,
+      appId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}app_id'])!,
+      platform: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}platform'])!,
+      date: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}date'])!,
+      earningsMicros: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}earnings_micros']),
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      impressions: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}impressions']),
+      requests: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}requests']),
+      matched: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}matched']),
+      clicks: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}clicks']),
+      provisional: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}provisional'])!,
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
     );
   }
 
@@ -6186,31 +7189,18 @@ class AdmobDailyData extends DataClass implements Insertable<AdmobDailyData> {
       appId: Value(appId),
       platform: Value(platform),
       date: Value(date),
-      earningsMicros: earningsMicros == null && nullToAbsent
-          ? const Value.absent()
-          : Value(earningsMicros),
+      earningsMicros: earningsMicros == null && nullToAbsent ? const Value.absent() : Value(earningsMicros),
       currency: Value(currency),
-      impressions: impressions == null && nullToAbsent
-          ? const Value.absent()
-          : Value(impressions),
-      requests: requests == null && nullToAbsent
-          ? const Value.absent()
-          : Value(requests),
-      matched: matched == null && nullToAbsent
-          ? const Value.absent()
-          : Value(matched),
-      clicks: clicks == null && nullToAbsent
-          ? const Value.absent()
-          : Value(clicks),
+      impressions: impressions == null && nullToAbsent ? const Value.absent() : Value(impressions),
+      requests: requests == null && nullToAbsent ? const Value.absent() : Value(requests),
+      matched: matched == null && nullToAbsent ? const Value.absent() : Value(matched),
+      clicks: clicks == null && nullToAbsent ? const Value.absent() : Value(clicks),
       provisional: Value(provisional),
       fetchedAt: Value(fetchedAt),
     );
   }
 
-  factory AdmobDailyData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory AdmobDailyData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AdmobDailyData(
       publisher: serializer.fromJson<String>(json['publisher']),
@@ -6264,9 +7254,7 @@ class AdmobDailyData extends DataClass implements Insertable<AdmobDailyData> {
     appId: appId ?? this.appId,
     platform: platform ?? this.platform,
     date: date ?? this.date,
-    earningsMicros: earningsMicros.present
-        ? earningsMicros.value
-        : this.earningsMicros,
+    earningsMicros: earningsMicros.present ? earningsMicros.value : this.earningsMicros,
     currency: currency ?? this.currency,
     impressions: impressions.present ? impressions.value : this.impressions,
     requests: requests.present ? requests.value : this.requests,
@@ -6281,19 +7269,13 @@ class AdmobDailyData extends DataClass implements Insertable<AdmobDailyData> {
       appId: data.appId.present ? data.appId.value : this.appId,
       platform: data.platform.present ? data.platform.value : this.platform,
       date: data.date.present ? data.date.value : this.date,
-      earningsMicros: data.earningsMicros.present
-          ? data.earningsMicros.value
-          : this.earningsMicros,
+      earningsMicros: data.earningsMicros.present ? data.earningsMicros.value : this.earningsMicros,
       currency: data.currency.present ? data.currency.value : this.currency,
-      impressions: data.impressions.present
-          ? data.impressions.value
-          : this.impressions,
+      impressions: data.impressions.present ? data.impressions.value : this.impressions,
       requests: data.requests.present ? data.requests.value : this.requests,
       matched: data.matched.present ? data.matched.value : this.matched,
       clicks: data.clicks.present ? data.clicks.value : this.clicks,
-      provisional: data.provisional.present
-          ? data.provisional.value
-          : this.provisional,
+      provisional: data.provisional.present ? data.provisional.value : this.provisional,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
     );
   }
@@ -6529,15 +7511,12 @@ class AdmobDailyCompanion extends UpdateCompanion<AdmobDailyData> {
   }
 }
 
-class $AdmobCoverageTable extends AdmobCoverage
-    with TableInfo<$AdmobCoverageTable, AdmobCoverageData> {
+class $AdmobCoverageTable extends AdmobCoverage with TableInfo<$AdmobCoverageTable, AdmobCoverageData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AdmobCoverageTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _publisherMeta = const VerificationMeta(
-    'publisher',
-  );
+  static const VerificationMeta _publisherMeta = const VerificationMeta('publisher');
   @override
   late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
     'publisher',
@@ -6555,9 +7534,7 @@ class $AdmobCoverageTable extends AdmobCoverage
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _provisionalMeta = const VerificationMeta(
-    'provisional',
-  );
+  static const VerificationMeta _provisionalMeta = const VerificationMeta('provisional');
   @override
   late final GeneratedColumn<bool> provisional = GeneratedColumn<bool>(
     'provisional',
@@ -6565,9 +7542,7 @@ class $AdmobCoverageTable extends AdmobCoverage
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("provisional" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("provisional" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
   @override
@@ -6578,36 +7553,21 @@ class $AdmobCoverageTable extends AdmobCoverage
   String get actualTableName => $name;
   static const String $name = 'admob_coverage';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<AdmobCoverageData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<AdmobCoverageData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('publisher')) {
-      context.handle(
-        _publisherMeta,
-        publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta),
-      );
+      context.handle(_publisherMeta, publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta));
     } else if (isInserting) {
       context.missing(_publisherMeta);
     }
     if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
+      context.handle(_dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
     if (data.containsKey('provisional')) {
-      context.handle(
-        _provisionalMeta,
-        provisional.isAcceptableOrUnknown(
-          data['provisional']!,
-          _provisionalMeta,
-        ),
-      );
+      context.handle(_provisionalMeta, provisional.isAcceptableOrUnknown(data['provisional']!, _provisionalMeta));
     }
     return context;
   }
@@ -6618,18 +7578,9 @@ class $AdmobCoverageTable extends AdmobCoverage
   AdmobCoverageData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AdmobCoverageData(
-      publisher: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}publisher'],
-      )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}date'],
-      )!,
-      provisional: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}provisional'],
-      )!,
+      publisher: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}publisher'])!,
+      date: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}date'])!,
+      provisional: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}provisional'])!,
     );
   }
 
@@ -6639,16 +7590,11 @@ class $AdmobCoverageTable extends AdmobCoverage
   }
 }
 
-class AdmobCoverageData extends DataClass
-    implements Insertable<AdmobCoverageData> {
+class AdmobCoverageData extends DataClass implements Insertable<AdmobCoverageData> {
   final String publisher;
   final String date;
   final bool provisional;
-  const AdmobCoverageData({
-    required this.publisher,
-    required this.date,
-    required this.provisional,
-  });
+  const AdmobCoverageData({required this.publisher, required this.date, required this.provisional});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -6659,17 +7605,10 @@ class AdmobCoverageData extends DataClass
   }
 
   AdmobCoverageCompanion toCompanion(bool nullToAbsent) {
-    return AdmobCoverageCompanion(
-      publisher: Value(publisher),
-      date: Value(date),
-      provisional: Value(provisional),
-    );
+    return AdmobCoverageCompanion(publisher: Value(publisher), date: Value(date), provisional: Value(provisional));
   }
 
-  factory AdmobCoverageData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory AdmobCoverageData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AdmobCoverageData(
       publisher: serializer.fromJson<String>(json['publisher']),
@@ -6687,11 +7626,7 @@ class AdmobCoverageData extends DataClass
     };
   }
 
-  AdmobCoverageData copyWith({
-    String? publisher,
-    String? date,
-    bool? provisional,
-  }) => AdmobCoverageData(
+  AdmobCoverageData copyWith({String? publisher, String? date, bool? provisional}) => AdmobCoverageData(
     publisher: publisher ?? this.publisher,
     date: date ?? this.date,
     provisional: provisional ?? this.provisional,
@@ -6700,9 +7635,7 @@ class AdmobCoverageData extends DataClass
     return AdmobCoverageData(
       publisher: data.publisher.present ? data.publisher.value : this.publisher,
       date: data.date.present ? data.date.value : this.date,
-      provisional: data.provisional.present
-          ? data.provisional.value
-          : this.provisional,
+      provisional: data.provisional.present ? data.provisional.value : this.provisional,
     );
   }
 
@@ -6803,15 +7736,12 @@ class AdmobCoverageCompanion extends UpdateCompanion<AdmobCoverageData> {
   }
 }
 
-class $AdmobAppsTable extends AdmobApps
-    with TableInfo<$AdmobAppsTable, AdmobApp> {
+class $AdmobAppsTable extends AdmobApps with TableInfo<$AdmobAppsTable, AdmobApp> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AdmobAppsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _publisherMeta = const VerificationMeta(
-    'publisher',
-  );
+  static const VerificationMeta _publisherMeta = const VerificationMeta('publisher');
   @override
   late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
     'publisher',
@@ -6838,9 +7768,7 @@ class $AdmobAppsTable extends AdmobApps
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _platformMeta = const VerificationMeta(
-    'platform',
-  );
+  static const VerificationMeta _platformMeta = const VerificationMeta('platform');
   @override
   late final GeneratedColumn<String> platform = GeneratedColumn<String>(
     'platform',
@@ -6849,9 +7777,7 @@ class $AdmobAppsTable extends AdmobApps
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _selectedMeta = const VerificationMeta(
-    'selected',
-  );
+  static const VerificationMeta _selectedMeta = const VerificationMeta('selected');
   @override
   late final GeneratedColumn<bool> selected = GeneratedColumn<bool>(
     'selected',
@@ -6859,14 +7785,10 @@ class $AdmobAppsTable extends AdmobApps
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("selected" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("selected" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _acknowledgedMeta = const VerificationMeta(
-    'acknowledged',
-  );
+  static const VerificationMeta _acknowledgedMeta = const VerificationMeta('acknowledged');
   @override
   late final GeneratedColumn<bool> acknowledged = GeneratedColumn<bool>(
     'acknowledged',
@@ -6874,78 +7796,45 @@ class $AdmobAppsTable extends AdmobApps
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("acknowledged" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("acknowledged" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    publisher,
-    appId,
-    name,
-    platform,
-    selected,
-    acknowledged,
-  ];
+  List<GeneratedColumn> get $columns => [publisher, appId, name, platform, selected, acknowledged];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'admob_apps';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<AdmobApp> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<AdmobApp> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('publisher')) {
-      context.handle(
-        _publisherMeta,
-        publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta),
-      );
+      context.handle(_publisherMeta, publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta));
     } else if (isInserting) {
       context.missing(_publisherMeta);
     }
     if (data.containsKey('app_id')) {
-      context.handle(
-        _appIdMeta,
-        appId.isAcceptableOrUnknown(data['app_id']!, _appIdMeta),
-      );
+      context.handle(_appIdMeta, appId.isAcceptableOrUnknown(data['app_id']!, _appIdMeta));
     } else if (isInserting) {
       context.missing(_appIdMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('platform')) {
-      context.handle(
-        _platformMeta,
-        platform.isAcceptableOrUnknown(data['platform']!, _platformMeta),
-      );
+      context.handle(_platformMeta, platform.isAcceptableOrUnknown(data['platform']!, _platformMeta));
     } else if (isInserting) {
       context.missing(_platformMeta);
     }
     if (data.containsKey('selected')) {
-      context.handle(
-        _selectedMeta,
-        selected.isAcceptableOrUnknown(data['selected']!, _selectedMeta),
-      );
+      context.handle(_selectedMeta, selected.isAcceptableOrUnknown(data['selected']!, _selectedMeta));
     }
     if (data.containsKey('acknowledged')) {
-      context.handle(
-        _acknowledgedMeta,
-        acknowledged.isAcceptableOrUnknown(
-          data['acknowledged']!,
-          _acknowledgedMeta,
-        ),
-      );
+      context.handle(_acknowledgedMeta, acknowledged.isAcceptableOrUnknown(data['acknowledged']!, _acknowledgedMeta));
     }
     return context;
   }
@@ -6956,30 +7845,12 @@ class $AdmobAppsTable extends AdmobApps
   AdmobApp map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AdmobApp(
-      publisher: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}publisher'],
-      )!,
-      appId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}app_id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      platform: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}platform'],
-      )!,
-      selected: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}selected'],
-      )!,
-      acknowledged: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}acknowledged'],
-      )!,
+      publisher: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}publisher'])!,
+      appId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}app_id'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      platform: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}platform'])!,
+      selected: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}selected'])!,
+      acknowledged: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}acknowledged'])!,
     );
   }
 
@@ -7027,10 +7898,7 @@ class AdmobApp extends DataClass implements Insertable<AdmobApp> {
     );
   }
 
-  factory AdmobApp.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory AdmobApp.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AdmobApp(
       publisher: serializer.fromJson<String>(json['publisher']),
@@ -7076,9 +7944,7 @@ class AdmobApp extends DataClass implements Insertable<AdmobApp> {
       name: data.name.present ? data.name.value : this.name,
       platform: data.platform.present ? data.platform.value : this.platform,
       selected: data.selected.present ? data.selected.value : this.selected,
-      acknowledged: data.acknowledged.present
-          ? data.acknowledged.value
-          : this.acknowledged,
+      acknowledged: data.acknowledged.present ? data.acknowledged.value : this.acknowledged,
     );
   }
 
@@ -7096,8 +7962,7 @@ class AdmobApp extends DataClass implements Insertable<AdmobApp> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(publisher, appId, name, platform, selected, acknowledged);
+  int get hashCode => Object.hash(publisher, appId, name, platform, selected, acknowledged);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7221,15 +8086,12 @@ class AdmobAppsCompanion extends UpdateCompanion<AdmobApp> {
   }
 }
 
-class $AdmobSyncStateTable extends AdmobSyncState
-    with TableInfo<$AdmobSyncStateTable, AdmobSyncStateData> {
+class $AdmobSyncStateTable extends AdmobSyncState with TableInfo<$AdmobSyncStateTable, AdmobSyncStateData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AdmobSyncStateTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _publisherMeta = const VerificationMeta(
-    'publisher',
-  );
+  static const VerificationMeta _publisherMeta = const VerificationMeta('publisher');
   @override
   late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
     'publisher',
@@ -7238,9 +8100,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _backfillCursorMeta = const VerificationMeta(
-    'backfillCursor',
-  );
+  static const VerificationMeta _backfillCursorMeta = const VerificationMeta('backfillCursor');
   @override
   late final GeneratedColumn<String> backfillCursor = GeneratedColumn<String>(
     'backfill_cursor',
@@ -7249,9 +8109,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _backfillDoneMeta = const VerificationMeta(
-    'backfillDone',
-  );
+  static const VerificationMeta _backfillDoneMeta = const VerificationMeta('backfillDone');
   @override
   late final GeneratedColumn<bool> backfillDone = GeneratedColumn<bool>(
     'backfill_done',
@@ -7259,14 +8117,10 @@ class $AdmobSyncStateTable extends AdmobSyncState
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("backfill_done" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("backfill_done" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _oldestDataMeta = const VerificationMeta(
-    'oldestData',
-  );
+  static const VerificationMeta _oldestDataMeta = const VerificationMeta('oldestData');
   @override
   late final GeneratedColumn<String> oldestData = GeneratedColumn<String>(
     'oldest_data',
@@ -7275,9 +8129,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastCompleteDayMeta = const VerificationMeta(
-    'lastCompleteDay',
-  );
+  static const VerificationMeta _lastCompleteDayMeta = const VerificationMeta('lastCompleteDay');
   @override
   late final GeneratedColumn<String> lastCompleteDay = GeneratedColumn<String>(
     'last_complete_day',
@@ -7286,9 +8138,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _timezoneMeta = const VerificationMeta(
-    'timezone',
-  );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta('timezone');
   @override
   late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
     'timezone',
@@ -7297,9 +8147,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _currencyMeta = const VerificationMeta(
-    'currency',
-  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
     'currency',
@@ -7317,9 +8165,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
-    'lastError',
-  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta('lastError');
   @override
   late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
     'last_error',
@@ -7328,9 +8174,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _lastErrorAtMeta = const VerificationMeta(
-    'lastErrorAt',
-  );
+  static const VerificationMeta _lastErrorAtMeta = const VerificationMeta('lastErrorAt');
   @override
   late final GeneratedColumn<int> lastErrorAt = GeneratedColumn<int>(
     'last_error_at',
@@ -7358,85 +8202,46 @@ class $AdmobSyncStateTable extends AdmobSyncState
   String get actualTableName => $name;
   static const String $name = 'admob_sync_state';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<AdmobSyncStateData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<AdmobSyncStateData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('publisher')) {
-      context.handle(
-        _publisherMeta,
-        publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta),
-      );
+      context.handle(_publisherMeta, publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta));
     } else if (isInserting) {
       context.missing(_publisherMeta);
     }
     if (data.containsKey('backfill_cursor')) {
       context.handle(
         _backfillCursorMeta,
-        backfillCursor.isAcceptableOrUnknown(
-          data['backfill_cursor']!,
-          _backfillCursorMeta,
-        ),
+        backfillCursor.isAcceptableOrUnknown(data['backfill_cursor']!, _backfillCursorMeta),
       );
     }
     if (data.containsKey('backfill_done')) {
-      context.handle(
-        _backfillDoneMeta,
-        backfillDone.isAcceptableOrUnknown(
-          data['backfill_done']!,
-          _backfillDoneMeta,
-        ),
-      );
+      context.handle(_backfillDoneMeta, backfillDone.isAcceptableOrUnknown(data['backfill_done']!, _backfillDoneMeta));
     }
     if (data.containsKey('oldest_data')) {
-      context.handle(
-        _oldestDataMeta,
-        oldestData.isAcceptableOrUnknown(data['oldest_data']!, _oldestDataMeta),
-      );
+      context.handle(_oldestDataMeta, oldestData.isAcceptableOrUnknown(data['oldest_data']!, _oldestDataMeta));
     }
     if (data.containsKey('last_complete_day')) {
       context.handle(
         _lastCompleteDayMeta,
-        lastCompleteDay.isAcceptableOrUnknown(
-          data['last_complete_day']!,
-          _lastCompleteDayMeta,
-        ),
+        lastCompleteDay.isAcceptableOrUnknown(data['last_complete_day']!, _lastCompleteDayMeta),
       );
     }
     if (data.containsKey('timezone')) {
-      context.handle(
-        _timezoneMeta,
-        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
-      );
+      context.handle(_timezoneMeta, timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta));
     }
     if (data.containsKey('currency')) {
-      context.handle(
-        _currencyMeta,
-        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
-      );
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     }
     if (data.containsKey('last_ok')) {
-      context.handle(
-        _lastOkMeta,
-        lastOk.isAcceptableOrUnknown(data['last_ok']!, _lastOkMeta),
-      );
+      context.handle(_lastOkMeta, lastOk.isAcceptableOrUnknown(data['last_ok']!, _lastOkMeta));
     }
     if (data.containsKey('last_error')) {
-      context.handle(
-        _lastErrorMeta,
-        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
-      );
+      context.handle(_lastErrorMeta, lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta));
     }
     if (data.containsKey('last_error_at')) {
-      context.handle(
-        _lastErrorAtMeta,
-        lastErrorAt.isAcceptableOrUnknown(
-          data['last_error_at']!,
-          _lastErrorAtMeta,
-        ),
-      );
+      context.handle(_lastErrorAtMeta, lastErrorAt.isAcceptableOrUnknown(data['last_error_at']!, _lastErrorAtMeta));
     }
     return context;
   }
@@ -7447,46 +8252,19 @@ class $AdmobSyncStateTable extends AdmobSyncState
   AdmobSyncStateData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AdmobSyncStateData(
-      publisher: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}publisher'],
-      )!,
-      backfillCursor: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}backfill_cursor'],
-      ),
-      backfillDone: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}backfill_done'],
-      )!,
-      oldestData: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}oldest_data'],
-      ),
+      publisher: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}publisher'])!,
+      backfillCursor: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}backfill_cursor']),
+      backfillDone: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}backfill_done'])!,
+      oldestData: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}oldest_data']),
       lastCompleteDay: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_complete_day'],
       ),
-      timezone: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}timezone'],
-      ),
-      currency: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}currency'],
-      ),
-      lastOk: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_ok'],
-      ),
-      lastError: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}last_error'],
-      ),
-      lastErrorAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_error_at'],
-      ),
+      timezone: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}timezone']),
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency']),
+      lastOk: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_ok']),
+      lastError: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_error']),
+      lastErrorAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_error_at']),
     );
   }
 
@@ -7496,8 +8274,7 @@ class $AdmobSyncStateTable extends AdmobSyncState
   }
 }
 
-class AdmobSyncStateData extends DataClass
-    implements Insertable<AdmobSyncStateData> {
+class AdmobSyncStateData extends DataClass implements Insertable<AdmobSyncStateData> {
   final String publisher;
   final String? backfillCursor;
   final bool backfillDone;
@@ -7555,38 +8332,19 @@ class AdmobSyncStateData extends DataClass
   AdmobSyncStateCompanion toCompanion(bool nullToAbsent) {
     return AdmobSyncStateCompanion(
       publisher: Value(publisher),
-      backfillCursor: backfillCursor == null && nullToAbsent
-          ? const Value.absent()
-          : Value(backfillCursor),
+      backfillCursor: backfillCursor == null && nullToAbsent ? const Value.absent() : Value(backfillCursor),
       backfillDone: Value(backfillDone),
-      oldestData: oldestData == null && nullToAbsent
-          ? const Value.absent()
-          : Value(oldestData),
-      lastCompleteDay: lastCompleteDay == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastCompleteDay),
-      timezone: timezone == null && nullToAbsent
-          ? const Value.absent()
-          : Value(timezone),
-      currency: currency == null && nullToAbsent
-          ? const Value.absent()
-          : Value(currency),
-      lastOk: lastOk == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastOk),
-      lastError: lastError == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastError),
-      lastErrorAt: lastErrorAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastErrorAt),
+      oldestData: oldestData == null && nullToAbsent ? const Value.absent() : Value(oldestData),
+      lastCompleteDay: lastCompleteDay == null && nullToAbsent ? const Value.absent() : Value(lastCompleteDay),
+      timezone: timezone == null && nullToAbsent ? const Value.absent() : Value(timezone),
+      currency: currency == null && nullToAbsent ? const Value.absent() : Value(currency),
+      lastOk: lastOk == null && nullToAbsent ? const Value.absent() : Value(lastOk),
+      lastError: lastError == null && nullToAbsent ? const Value.absent() : Value(lastError),
+      lastErrorAt: lastErrorAt == null && nullToAbsent ? const Value.absent() : Value(lastErrorAt),
     );
   }
 
-  factory AdmobSyncStateData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory AdmobSyncStateData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AdmobSyncStateData(
       publisher: serializer.fromJson<String>(json['publisher']),
@@ -7631,14 +8389,10 @@ class AdmobSyncStateData extends DataClass
     Value<int?> lastErrorAt = const Value.absent(),
   }) => AdmobSyncStateData(
     publisher: publisher ?? this.publisher,
-    backfillCursor: backfillCursor.present
-        ? backfillCursor.value
-        : this.backfillCursor,
+    backfillCursor: backfillCursor.present ? backfillCursor.value : this.backfillCursor,
     backfillDone: backfillDone ?? this.backfillDone,
     oldestData: oldestData.present ? oldestData.value : this.oldestData,
-    lastCompleteDay: lastCompleteDay.present
-        ? lastCompleteDay.value
-        : this.lastCompleteDay,
+    lastCompleteDay: lastCompleteDay.present ? lastCompleteDay.value : this.lastCompleteDay,
     timezone: timezone.present ? timezone.value : this.timezone,
     currency: currency.present ? currency.value : this.currency,
     lastOk: lastOk.present ? lastOk.value : this.lastOk,
@@ -7648,25 +8402,15 @@ class AdmobSyncStateData extends DataClass
   AdmobSyncStateData copyWithCompanion(AdmobSyncStateCompanion data) {
     return AdmobSyncStateData(
       publisher: data.publisher.present ? data.publisher.value : this.publisher,
-      backfillCursor: data.backfillCursor.present
-          ? data.backfillCursor.value
-          : this.backfillCursor,
-      backfillDone: data.backfillDone.present
-          ? data.backfillDone.value
-          : this.backfillDone,
-      oldestData: data.oldestData.present
-          ? data.oldestData.value
-          : this.oldestData,
-      lastCompleteDay: data.lastCompleteDay.present
-          ? data.lastCompleteDay.value
-          : this.lastCompleteDay,
+      backfillCursor: data.backfillCursor.present ? data.backfillCursor.value : this.backfillCursor,
+      backfillDone: data.backfillDone.present ? data.backfillDone.value : this.backfillDone,
+      oldestData: data.oldestData.present ? data.oldestData.value : this.oldestData,
+      lastCompleteDay: data.lastCompleteDay.present ? data.lastCompleteDay.value : this.lastCompleteDay,
       timezone: data.timezone.present ? data.timezone.value : this.timezone,
       currency: data.currency.present ? data.currency.value : this.currency,
       lastOk: data.lastOk.present ? data.lastOk.value : this.lastOk,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
-      lastErrorAt: data.lastErrorAt.present
-          ? data.lastErrorAt.value
-          : this.lastErrorAt,
+      lastErrorAt: data.lastErrorAt.present ? data.lastErrorAt.value : this.lastErrorAt,
     );
   }
 
@@ -7899,25 +8643,16 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   String get actualTableName => $name;
   static const String $name = 'settings';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Setting> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Setting> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('key')) {
-      context.handle(
-        _keyMeta,
-        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
-      );
+      context.handle(_keyMeta, key.isAcceptableOrUnknown(data['key']!, _keyMeta));
     } else if (isInserting) {
       context.missing(_keyMeta);
     }
     if (data.containsKey('value')) {
-      context.handle(
-        _valueMeta,
-        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
-      );
+      context.handle(_valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
     } else if (isInserting) {
       context.missing(_valueMeta);
     }
@@ -7930,14 +8665,8 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   Setting map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Setting(
-      key: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}key'],
-      )!,
-      value: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}value'],
-      )!,
+      key: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}key'])!,
+      value: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}value'])!,
     );
   }
 
@@ -7963,27 +8692,17 @@ class Setting extends DataClass implements Insertable<Setting> {
     return SettingsCompanion(key: Value(key), value: Value(value));
   }
 
-  factory Setting.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Setting.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Setting(
-      key: serializer.fromJson<String>(json['key']),
-      value: serializer.fromJson<String>(json['value']),
-    );
+    return Setting(key: serializer.fromJson<String>(json['key']), value: serializer.fromJson<String>(json['value']));
   }
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'key': serializer.toJson<String>(key),
-      'value': serializer.toJson<String>(value),
-    };
+    return <String, dynamic>{'key': serializer.toJson<String>(key), 'value': serializer.toJson<String>(value)};
   }
 
-  Setting copyWith({String? key, String? value}) =>
-      Setting(key: key ?? this.key, value: value ?? this.value);
+  Setting copyWith({String? key, String? value}) => Setting(key: key ?? this.key, value: value ?? this.value);
   Setting copyWithCompanion(SettingsCompanion data) {
     return Setting(
       key: data.key.present ? data.key.value : this.key,
@@ -8004,8 +8723,7 @@ class Setting extends DataClass implements Insertable<Setting> {
   int get hashCode => Object.hash(key, value);
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Setting && other.key == this.key && other.value == this.value);
+      identical(this, other) || (other is Setting && other.key == this.key && other.value == this.value);
 }
 
 class SettingsCompanion extends UpdateCompanion<Setting> {
@@ -8017,17 +8735,10 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     this.value = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  SettingsCompanion.insert({
-    required String key,
-    required String value,
-    this.rowid = const Value.absent(),
-  }) : key = Value(key),
-       value = Value(value);
-  static Insertable<Setting> custom({
-    Expression<String>? key,
-    Expression<String>? value,
-    Expression<int>? rowid,
-  }) {
+  SettingsCompanion.insert({required String key, required String value, this.rowid = const Value.absent()})
+    : key = Value(key),
+      value = Value(value);
+  static Insertable<Setting> custom({Expression<String>? key, Expression<String>? value, Expression<int>? rowid}) {
     return RawValuesInsertable({
       if (key != null) 'key': key,
       if (value != null) 'value': value,
@@ -8035,16 +8746,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     });
   }
 
-  SettingsCompanion copyWith({
-    Value<String>? key,
-    Value<String>? value,
-    Value<int>? rowid,
-  }) {
-    return SettingsCompanion(
-      key: key ?? this.key,
-      value: value ?? this.value,
-      rowid: rowid ?? this.rowid,
-    );
+  SettingsCompanion copyWith({Value<String>? key, Value<String>? value, Value<int>? rowid}) {
+    return SettingsCompanion(key: key ?? this.key, value: value ?? this.value, rowid: rowid ?? this.rowid);
   }
 
   @override
@@ -8085,17 +8788,53 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RcTxDetailsTable rcTxDetails = $RcTxDetailsTable(this);
   late final $RcSyncStateTable rcSyncState = $RcSyncStateTable(this);
   late final $RcPayersTable rcPayers = $RcPayersTable(this);
-  late final $RcAudienceStateTable rcAudienceState = $RcAudienceStateTable(
-    this,
-  );
+  late final $RcAudienceStateTable rcAudienceState = $RcAudienceStateTable(this);
+  late final $RcCustomersTable rcCustomers = $RcCustomersTable(this);
+  late final $RcSubscriptionsTable rcSubscriptions = $RcSubscriptionsTable(this);
+  late final $RcLifecycleEventsTable rcLifecycleEvents = $RcLifecycleEventsTable(this);
   late final $AdmobDailyTable admobDaily = $AdmobDailyTable(this);
   late final $AdmobCoverageTable admobCoverage = $AdmobCoverageTable(this);
   late final $AdmobAppsTable admobApps = $AdmobAppsTable(this);
   late final $AdmobSyncStateTable admobSyncState = $AdmobSyncStateTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final Index rcTransactionsCustomer = Index(
+    'rc_transactions_customer',
+    'CREATE INDEX rc_transactions_customer ON rc_transactions (project, customer_ref)',
+  );
+  late final Index rcCustomersState = Index(
+    'rc_customers_state',
+    'CREATE INDEX rc_customers_state ON rc_customers (project, state)',
+  );
+  late final Index rcCustomersProduct = Index(
+    'rc_customers_product',
+    'CREATE INDEX rc_customers_product ON rc_customers (project, product)',
+  );
+  late final Index rcCustomersStore = Index(
+    'rc_customers_store',
+    'CREATE INDEX rc_customers_store ON rc_customers (project, store)',
+  );
+  late final Index rcCustomersEnds = Index(
+    'rc_customers_ends',
+    'CREATE INDEX rc_customers_ends ON rc_customers (project, ends_at)',
+  );
+  late final Index rcCustomersRef = Index(
+    'rc_customers_ref',
+    'CREATE INDEX rc_customers_ref ON rc_customers (project, customer_ref)',
+  );
+  late final Index rcSubscriptionsCustomer = Index(
+    'rc_subscriptions_customer',
+    'CREATE INDEX rc_subscriptions_customer ON rc_subscriptions (project, app_user_id)',
+  );
+  late final Index rcSubscriptionsPeriodEnd = Index(
+    'rc_subscriptions_period_end',
+    'CREATE INDEX rc_subscriptions_period_end ON rc_subscriptions (project, current_period_ends_at)',
+  );
+  late final Index rcLifecycleEventsCustomer = Index(
+    'rc_lifecycle_events_customer',
+    'CREATE INDEX rc_lifecycle_events_customer ON rc_lifecycle_events (project, app_user_id)',
+  );
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     rcChartPoints,
@@ -8108,43 +8847,52 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     rcSyncState,
     rcPayers,
     rcAudienceState,
+    rcCustomers,
+    rcSubscriptions,
+    rcLifecycleEvents,
     admobDaily,
     admobCoverage,
     admobApps,
     admobSyncState,
     settings,
+    rcTransactionsCustomer,
+    rcCustomersState,
+    rcCustomersProduct,
+    rcCustomersStore,
+    rcCustomersEnds,
+    rcCustomersRef,
+    rcSubscriptionsCustomer,
+    rcSubscriptionsPeriodEnd,
+    rcLifecycleEventsCustomer,
   ];
 }
 
-typedef $$RcChartPointsTableCreateCompanionBuilder =
-    RcChartPointsCompanion Function({
-      required String project,
-      required String chart,
-      required String resolution,
-      required String currency,
-      required String date,
-      Value<double?> value,
-      Value<bool> incomplete,
-      required int fetchedAt,
-      Value<String> filterKey,
-      Value<int> rowid,
-    });
-typedef $$RcChartPointsTableUpdateCompanionBuilder =
-    RcChartPointsCompanion Function({
-      Value<String> project,
-      Value<String> chart,
-      Value<String> resolution,
-      Value<String> currency,
-      Value<String> date,
-      Value<double?> value,
-      Value<bool> incomplete,
-      Value<int> fetchedAt,
-      Value<String> filterKey,
-      Value<int> rowid,
-    });
+typedef $$RcChartPointsTableCreateCompanionBuilder = RcChartPointsCompanion Function({
+  required String project,
+  required String chart,
+  required String resolution,
+  required String currency,
+  required String date,
+  Value<double?> value,
+  Value<bool> incomplete,
+  required int fetchedAt,
+  Value<String> filterKey,
+  Value<int> rowid,
+});
+typedef $$RcChartPointsTableUpdateCompanionBuilder = RcChartPointsCompanion Function({
+  Value<String> project,
+  Value<String> chart,
+  Value<String> resolution,
+  Value<String> currency,
+  Value<String> date,
+  Value<double?> value,
+  Value<bool> incomplete,
+  Value<int> fetchedAt,
+  Value<String> filterKey,
+  Value<int> rowid,
+});
 
-class $$RcChartPointsTableFilterComposer
-    extends Composer<_$AppDatabase, $RcChartPointsTable> {
+class $$RcChartPointsTableFilterComposer extends Composer<_$AppDatabase, $RcChartPointsTable> {
   $$RcChartPointsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8152,54 +8900,34 @@ class $$RcChartPointsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get chart => $composableBuilder(
-    column: $table.chart,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get resolution => $composableBuilder(
-    column: $table.resolution,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get resolution =>
+      $composableBuilder(column: $table.resolution, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get date => $composableBuilder(column: $table.date, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get incomplete => $composableBuilder(
-    column: $table.incomplete,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get incomplete =>
+      $composableBuilder(column: $table.incomplete, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get filterKey => $composableBuilder(
-    column: $table.filterKey,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcChartPointsTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcChartPointsTable> {
+class $$RcChartPointsTableOrderingComposer extends Composer<_$AppDatabase, $RcChartPointsTable> {
   $$RcChartPointsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8207,54 +8935,35 @@ class $$RcChartPointsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get chart => $composableBuilder(
-    column: $table.chart,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get resolution => $composableBuilder(
-    column: $table.resolution,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get resolution =>
+      $composableBuilder(column: $table.resolution, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get incomplete => $composableBuilder(
-    column: $table.incomplete,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get incomplete =>
+      $composableBuilder(column: $table.incomplete, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get filterKey => $composableBuilder(
-    column: $table.filterKey,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcChartPointsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcChartPointsTable> {
+class $$RcChartPointsTableAnnotationComposer extends Composer<_$AppDatabase, $RcChartPointsTable> {
   $$RcChartPointsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8262,36 +8971,23 @@ class $$RcChartPointsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get chart =>
-      $composableBuilder(column: $table.chart, builder: (column) => column);
+  GeneratedColumn<String> get chart => $composableBuilder(column: $table.chart, builder: (column) => column);
 
-  GeneratedColumn<String> get resolution => $composableBuilder(
-    column: $table.resolution,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get resolution => $composableBuilder(column: $table.resolution, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<String> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
+  GeneratedColumn<String> get date => $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<double> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
+  GeneratedColumn<double> get value => $composableBuilder(column: $table.value, builder: (column) => column);
 
-  GeneratedColumn<bool> get incomplete => $composableBuilder(
-    column: $table.incomplete,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get incomplete => $composableBuilder(column: $table.incomplete, builder: (column) => column);
 
-  GeneratedColumn<int> get fetchedAt =>
-      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
 
-  GeneratedColumn<String> get filterKey =>
-      $composableBuilder(column: $table.filterKey, builder: (column) => column);
+  GeneratedColumn<String> get filterKey => $composableBuilder(column: $table.filterKey, builder: (column) => column);
 }
 
 class $$RcChartPointsTableTableManager
@@ -8305,10 +9001,7 @@ class $$RcChartPointsTableTableManager
           $$RcChartPointsTableAnnotationComposer,
           $$RcChartPointsTableCreateCompanionBuilder,
           $$RcChartPointsTableUpdateCompanionBuilder,
-          (
-            RcChartPoint,
-            BaseReferences<_$AppDatabase, $RcChartPointsTable, RcChartPoint>,
-          ),
+          (RcChartPoint, BaseReferences<_$AppDatabase, $RcChartPointsTable, RcChartPoint>),
           RcChartPoint,
           PrefetchHooks Function()
         > {
@@ -8317,12 +9010,9 @@ class $$RcChartPointsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcChartPointsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcChartPointsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcChartPointsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcChartPointsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcChartPointsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcChartPointsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -8375,11 +9065,7 @@ class $$RcChartPointsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcChartPointsTable, RcChartPoint>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $RcChartPointsTable,
-                    RcChartPoint
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $RcChartPointsTable, RcChartPoint>(db, table, e),
                 ),
               )
               .toList(),
@@ -8398,42 +9084,36 @@ typedef $$RcChartPointsTableProcessedTableManager =
       $$RcChartPointsTableAnnotationComposer,
       $$RcChartPointsTableCreateCompanionBuilder,
       $$RcChartPointsTableUpdateCompanionBuilder,
-      (
-        RcChartPoint,
-        BaseReferences<_$AppDatabase, $RcChartPointsTable, RcChartPoint>,
-      ),
+      (RcChartPoint, BaseReferences<_$AppDatabase, $RcChartPointsTable, RcChartPoint>),
       RcChartPoint,
       PrefetchHooks Function()
     >;
-typedef $$RcChartFetchesTableCreateCompanionBuilder =
-    RcChartFetchesCompanion Function({
-      required String project,
-      required String chart,
-      required String resolution,
-      required String currency,
-      required String rangeStart,
-      required String rangeEnd,
-      Value<int> excluded,
-      required int fetchedAt,
-      Value<String> filterKey,
-      Value<int> rowid,
-    });
-typedef $$RcChartFetchesTableUpdateCompanionBuilder =
-    RcChartFetchesCompanion Function({
-      Value<String> project,
-      Value<String> chart,
-      Value<String> resolution,
-      Value<String> currency,
-      Value<String> rangeStart,
-      Value<String> rangeEnd,
-      Value<int> excluded,
-      Value<int> fetchedAt,
-      Value<String> filterKey,
-      Value<int> rowid,
-    });
+typedef $$RcChartFetchesTableCreateCompanionBuilder = RcChartFetchesCompanion Function({
+  required String project,
+  required String chart,
+  required String resolution,
+  required String currency,
+  required String rangeStart,
+  required String rangeEnd,
+  Value<int> excluded,
+  required int fetchedAt,
+  Value<String> filterKey,
+  Value<int> rowid,
+});
+typedef $$RcChartFetchesTableUpdateCompanionBuilder = RcChartFetchesCompanion Function({
+  Value<String> project,
+  Value<String> chart,
+  Value<String> resolution,
+  Value<String> currency,
+  Value<String> rangeStart,
+  Value<String> rangeEnd,
+  Value<int> excluded,
+  Value<int> fetchedAt,
+  Value<String> filterKey,
+  Value<int> rowid,
+});
 
-class $$RcChartFetchesTableFilterComposer
-    extends Composer<_$AppDatabase, $RcChartFetchesTable> {
+class $$RcChartFetchesTableFilterComposer extends Composer<_$AppDatabase, $RcChartFetchesTable> {
   $$RcChartFetchesTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8441,54 +9121,35 @@ class $$RcChartFetchesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get chart => $composableBuilder(
-    column: $table.chart,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get resolution => $composableBuilder(
-    column: $table.resolution,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get resolution =>
+      $composableBuilder(column: $table.resolution, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get rangeStart => $composableBuilder(
-    column: $table.rangeStart,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get rangeStart =>
+      $composableBuilder(column: $table.rangeStart, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get rangeEnd => $composableBuilder(
-    column: $table.rangeEnd,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get rangeEnd =>
+      $composableBuilder(column: $table.rangeEnd, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get excluded => $composableBuilder(
-    column: $table.excluded,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get excluded =>
+      $composableBuilder(column: $table.excluded, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get filterKey => $composableBuilder(
-    column: $table.filterKey,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcChartFetchesTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcChartFetchesTable> {
+class $$RcChartFetchesTableOrderingComposer extends Composer<_$AppDatabase, $RcChartFetchesTable> {
   $$RcChartFetchesTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8496,54 +9157,35 @@ class $$RcChartFetchesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get chart => $composableBuilder(
-    column: $table.chart,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get resolution => $composableBuilder(
-    column: $table.resolution,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get resolution =>
+      $composableBuilder(column: $table.resolution, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get rangeStart => $composableBuilder(
-    column: $table.rangeStart,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get rangeStart =>
+      $composableBuilder(column: $table.rangeStart, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get rangeEnd => $composableBuilder(
-    column: $table.rangeEnd,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get rangeEnd =>
+      $composableBuilder(column: $table.rangeEnd, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get excluded => $composableBuilder(
-    column: $table.excluded,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get excluded =>
+      $composableBuilder(column: $table.excluded, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get filterKey => $composableBuilder(
-    column: $table.filterKey,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get filterKey =>
+      $composableBuilder(column: $table.filterKey, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcChartFetchesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcChartFetchesTable> {
+class $$RcChartFetchesTableAnnotationComposer extends Composer<_$AppDatabase, $RcChartFetchesTable> {
   $$RcChartFetchesTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8551,36 +9193,23 @@ class $$RcChartFetchesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get chart =>
-      $composableBuilder(column: $table.chart, builder: (column) => column);
+  GeneratedColumn<String> get chart => $composableBuilder(column: $table.chart, builder: (column) => column);
 
-  GeneratedColumn<String> get resolution => $composableBuilder(
-    column: $table.resolution,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get resolution => $composableBuilder(column: $table.resolution, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<String> get rangeStart => $composableBuilder(
-    column: $table.rangeStart,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get rangeStart => $composableBuilder(column: $table.rangeStart, builder: (column) => column);
 
-  GeneratedColumn<String> get rangeEnd =>
-      $composableBuilder(column: $table.rangeEnd, builder: (column) => column);
+  GeneratedColumn<String> get rangeEnd => $composableBuilder(column: $table.rangeEnd, builder: (column) => column);
 
-  GeneratedColumn<int> get excluded =>
-      $composableBuilder(column: $table.excluded, builder: (column) => column);
+  GeneratedColumn<int> get excluded => $composableBuilder(column: $table.excluded, builder: (column) => column);
 
-  GeneratedColumn<int> get fetchedAt =>
-      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
 
-  GeneratedColumn<String> get filterKey =>
-      $composableBuilder(column: $table.filterKey, builder: (column) => column);
+  GeneratedColumn<String> get filterKey => $composableBuilder(column: $table.filterKey, builder: (column) => column);
 }
 
 class $$RcChartFetchesTableTableManager
@@ -8594,26 +9223,18 @@ class $$RcChartFetchesTableTableManager
           $$RcChartFetchesTableAnnotationComposer,
           $$RcChartFetchesTableCreateCompanionBuilder,
           $$RcChartFetchesTableUpdateCompanionBuilder,
-          (
-            RcChartFetche,
-            BaseReferences<_$AppDatabase, $RcChartFetchesTable, RcChartFetche>,
-          ),
+          (RcChartFetche, BaseReferences<_$AppDatabase, $RcChartFetchesTable, RcChartFetche>),
           RcChartFetche,
           PrefetchHooks Function()
         > {
-  $$RcChartFetchesTableTableManager(
-    _$AppDatabase db,
-    $RcChartFetchesTable table,
-  ) : super(
+  $$RcChartFetchesTableTableManager(_$AppDatabase db, $RcChartFetchesTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcChartFetchesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcChartFetchesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcChartFetchesTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcChartFetchesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcChartFetchesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcChartFetchesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -8666,11 +9287,7 @@ class $$RcChartFetchesTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcChartFetchesTable, RcChartFetche>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $RcChartFetchesTable,
-                    RcChartFetche
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $RcChartFetchesTable, RcChartFetche>(db, table, e),
                 ),
               )
               .toList(),
@@ -8689,10 +9306,7 @@ typedef $$RcChartFetchesTableProcessedTableManager =
       $$RcChartFetchesTableAnnotationComposer,
       $$RcChartFetchesTableCreateCompanionBuilder,
       $$RcChartFetchesTableUpdateCompanionBuilder,
-      (
-        RcChartFetche,
-        BaseReferences<_$AppDatabase, $RcChartFetchesTable, RcChartFetche>,
-      ),
+      (RcChartFetche, BaseReferences<_$AppDatabase, $RcChartFetchesTable, RcChartFetche>),
       RcChartFetche,
       PrefetchHooks Function()
     >;
@@ -8719,8 +9333,7 @@ typedef $$RcOverviewTableUpdateCompanionBuilder = RcOverviewCompanion Function({
   Value<int> rowid,
 });
 
-class $$RcOverviewTableFilterComposer
-    extends Composer<_$AppDatabase, $RcOverviewTable> {
+class $$RcOverviewTableFilterComposer extends Composer<_$AppDatabase, $RcOverviewTable> {
   $$RcOverviewTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8728,49 +9341,31 @@ class $$RcOverviewTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get mrr => $composableBuilder(
-    column: $table.mrr,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get mrr => $composableBuilder(column: $table.mrr, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get activeSubscriptions => $composableBuilder(
-    column: $table.activeSubscriptions,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get activeSubscriptions =>
+      $composableBuilder(column: $table.activeSubscriptions, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get activeCustomers28d => $composableBuilder(
-    column: $table.activeCustomers28d,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get activeCustomers28d =>
+      $composableBuilder(column: $table.activeCustomers28d, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get activeTrials => $composableBuilder(
-    column: $table.activeTrials,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get activeTrials =>
+      $composableBuilder(column: $table.activeTrials, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get revenue28d => $composableBuilder(
-    column: $table.revenue28d,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get revenue28d =>
+      $composableBuilder(column: $table.revenue28d, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcOverviewTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcOverviewTable> {
+class $$RcOverviewTableOrderingComposer extends Composer<_$AppDatabase, $RcOverviewTable> {
   $$RcOverviewTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -8778,49 +9373,32 @@ class $$RcOverviewTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get mrr => $composableBuilder(
-    column: $table.mrr,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get mrr =>
+      $composableBuilder(column: $table.mrr, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get activeSubscriptions => $composableBuilder(
-    column: $table.activeSubscriptions,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get activeSubscriptions =>
+      $composableBuilder(column: $table.activeSubscriptions, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get activeCustomers28d => $composableBuilder(
-    column: $table.activeCustomers28d,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get activeCustomers28d =>
+      $composableBuilder(column: $table.activeCustomers28d, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get activeTrials => $composableBuilder(
-    column: $table.activeTrials,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get activeTrials =>
+      $composableBuilder(column: $table.activeTrials, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get revenue28d => $composableBuilder(
-    column: $table.revenue28d,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get revenue28d =>
+      $composableBuilder(column: $table.revenue28d, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcOverviewTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcOverviewTable> {
+class $$RcOverviewTableAnnotationComposer extends Composer<_$AppDatabase, $RcOverviewTable> {
   $$RcOverviewTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -8828,37 +9406,24 @@ class $$RcOverviewTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<double> get mrr =>
-      $composableBuilder(column: $table.mrr, builder: (column) => column);
+  GeneratedColumn<double> get mrr => $composableBuilder(column: $table.mrr, builder: (column) => column);
 
-  GeneratedColumn<double> get activeSubscriptions => $composableBuilder(
-    column: $table.activeSubscriptions,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get activeSubscriptions =>
+      $composableBuilder(column: $table.activeSubscriptions, builder: (column) => column);
 
-  GeneratedColumn<double> get activeCustomers28d => $composableBuilder(
-    column: $table.activeCustomers28d,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get activeCustomers28d =>
+      $composableBuilder(column: $table.activeCustomers28d, builder: (column) => column);
 
-  GeneratedColumn<double> get activeTrials => $composableBuilder(
-    column: $table.activeTrials,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get activeTrials =>
+      $composableBuilder(column: $table.activeTrials, builder: (column) => column);
 
-  GeneratedColumn<double> get revenue28d => $composableBuilder(
-    column: $table.revenue28d,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get revenue28d => $composableBuilder(column: $table.revenue28d, builder: (column) => column);
 
-  GeneratedColumn<int> get fetchedAt =>
-      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
 }
 
 class $$RcOverviewTableTableManager
@@ -8872,10 +9437,7 @@ class $$RcOverviewTableTableManager
           $$RcOverviewTableAnnotationComposer,
           $$RcOverviewTableCreateCompanionBuilder,
           $$RcOverviewTableUpdateCompanionBuilder,
-          (
-            RcOverviewData,
-            BaseReferences<_$AppDatabase, $RcOverviewTable, RcOverviewData>,
-          ),
+          (RcOverviewData, BaseReferences<_$AppDatabase, $RcOverviewTable, RcOverviewData>),
           RcOverviewData,
           PrefetchHooks Function()
         > {
@@ -8884,12 +9446,9 @@ class $$RcOverviewTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcOverviewTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcOverviewTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcOverviewTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcOverviewTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcOverviewTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcOverviewTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -8938,11 +9497,7 @@ class $$RcOverviewTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcOverviewTable, RcOverviewData>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $RcOverviewTable,
-                    RcOverviewData
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $RcOverviewTable, RcOverviewData>(db, table, e),
                 ),
               )
               .toList(),
@@ -8961,10 +9516,7 @@ typedef $$RcOverviewTableProcessedTableManager =
       $$RcOverviewTableAnnotationComposer,
       $$RcOverviewTableCreateCompanionBuilder,
       $$RcOverviewTableUpdateCompanionBuilder,
-      (
-        RcOverviewData,
-        BaseReferences<_$AppDatabase, $RcOverviewTable, RcOverviewData>,
-      ),
+      (RcOverviewData, BaseReferences<_$AppDatabase, $RcOverviewTable, RcOverviewData>),
       RcOverviewData,
       PrefetchHooks Function()
     >;
@@ -8985,8 +9537,7 @@ typedef $$RcTodayTableUpdateCompanionBuilder = RcTodayCompanion Function({
   Value<int> rowid,
 });
 
-class $$RcTodayTableFilterComposer
-    extends Composer<_$AppDatabase, $RcTodayTable> {
+class $$RcTodayTableFilterComposer extends Composer<_$AppDatabase, $RcTodayTable> {
   $$RcTodayTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -8994,34 +9545,22 @@ class $$RcTodayTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get date => $composableBuilder(column: $table.date, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcTodayTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcTodayTable> {
+class $$RcTodayTableOrderingComposer extends Composer<_$AppDatabase, $RcTodayTable> {
   $$RcTodayTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9029,34 +9568,23 @@ class $$RcTodayTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcTodayTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcTodayTable> {
+class $$RcTodayTableAnnotationComposer extends Composer<_$AppDatabase, $RcTodayTable> {
   $$RcTodayTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9064,20 +9592,15 @@ class $$RcTodayTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<String> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
+  GeneratedColumn<String> get date => $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<double> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
+  GeneratedColumn<double> get value => $composableBuilder(column: $table.value, builder: (column) => column);
 
-  GeneratedColumn<int> get fetchedAt =>
-      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
 }
 
 class $$RcTodayTableTableManager
@@ -9091,10 +9614,7 @@ class $$RcTodayTableTableManager
           $$RcTodayTableAnnotationComposer,
           $$RcTodayTableCreateCompanionBuilder,
           $$RcTodayTableUpdateCompanionBuilder,
-          (
-            RcTodayRow,
-            BaseReferences<_$AppDatabase, $RcTodayTable, RcTodayRow>,
-          ),
+          (RcTodayRow, BaseReferences<_$AppDatabase, $RcTodayTable, RcTodayRow>),
           RcTodayRow,
           PrefetchHooks Function()
         > {
@@ -9103,12 +9623,9 @@ class $$RcTodayTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcTodayTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcTodayTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcTodayTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcTodayTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcTodayTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcTodayTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -9145,11 +9662,7 @@ class $$RcTodayTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcTodayTable, RcTodayRow>(table),
-                  BaseReferences<_$AppDatabase, $RcTodayTable, RcTodayRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  BaseReferences<_$AppDatabase, $RcTodayTable, RcTodayRow>(db, table, e),
                 ),
               )
               .toList(),
@@ -9172,25 +9685,22 @@ typedef $$RcTodayTableProcessedTableManager =
       RcTodayRow,
       PrefetchHooks Function()
     >;
-typedef $$RcChartOptionsTableCreateCompanionBuilder =
-    RcChartOptionsCompanion Function({
-      required String project,
-      required String chart,
-      required String json,
-      required int fetchedAt,
-      Value<int> rowid,
-    });
-typedef $$RcChartOptionsTableUpdateCompanionBuilder =
-    RcChartOptionsCompanion Function({
-      Value<String> project,
-      Value<String> chart,
-      Value<String> json,
-      Value<int> fetchedAt,
-      Value<int> rowid,
-    });
+typedef $$RcChartOptionsTableCreateCompanionBuilder = RcChartOptionsCompanion Function({
+  required String project,
+  required String chart,
+  required String json,
+  required int fetchedAt,
+  Value<int> rowid,
+});
+typedef $$RcChartOptionsTableUpdateCompanionBuilder = RcChartOptionsCompanion Function({
+  Value<String> project,
+  Value<String> chart,
+  Value<String> json,
+  Value<int> fetchedAt,
+  Value<int> rowid,
+});
 
-class $$RcChartOptionsTableFilterComposer
-    extends Composer<_$AppDatabase, $RcChartOptionsTable> {
+class $$RcChartOptionsTableFilterComposer extends Composer<_$AppDatabase, $RcChartOptionsTable> {
   $$RcChartOptionsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9198,29 +9708,19 @@ class $$RcChartOptionsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get chart => $composableBuilder(
-    column: $table.chart,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get json => $composableBuilder(
-    column: $table.json,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get json => $composableBuilder(column: $table.json, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcChartOptionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcChartOptionsTable> {
+class $$RcChartOptionsTableOrderingComposer extends Composer<_$AppDatabase, $RcChartOptionsTable> {
   $$RcChartOptionsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9228,29 +9728,20 @@ class $$RcChartOptionsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get chart => $composableBuilder(
-    column: $table.chart,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get chart =>
+      $composableBuilder(column: $table.chart, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get json => $composableBuilder(
-    column: $table.json,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcChartOptionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcChartOptionsTable> {
+class $$RcChartOptionsTableAnnotationComposer extends Composer<_$AppDatabase, $RcChartOptionsTable> {
   $$RcChartOptionsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9258,17 +9749,13 @@ class $$RcChartOptionsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get chart =>
-      $composableBuilder(column: $table.chart, builder: (column) => column);
+  GeneratedColumn<String> get chart => $composableBuilder(column: $table.chart, builder: (column) => column);
 
-  GeneratedColumn<String> get json =>
-      $composableBuilder(column: $table.json, builder: (column) => column);
+  GeneratedColumn<String> get json => $composableBuilder(column: $table.json, builder: (column) => column);
 
-  GeneratedColumn<int> get fetchedAt =>
-      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
 }
 
 class $$RcChartOptionsTableTableManager
@@ -9282,40 +9769,25 @@ class $$RcChartOptionsTableTableManager
           $$RcChartOptionsTableAnnotationComposer,
           $$RcChartOptionsTableCreateCompanionBuilder,
           $$RcChartOptionsTableUpdateCompanionBuilder,
-          (
-            RcChartOption,
-            BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>,
-          ),
+          (RcChartOption, BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>),
           RcChartOption,
           PrefetchHooks Function()
         > {
-  $$RcChartOptionsTableTableManager(
-    _$AppDatabase db,
-    $RcChartOptionsTable table,
-  ) : super(
+  $$RcChartOptionsTableTableManager(_$AppDatabase db, $RcChartOptionsTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcChartOptionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcChartOptionsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcChartOptionsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> project = const Value.absent(),
-                Value<String> chart = const Value.absent(),
-                Value<String> json = const Value.absent(),
-                Value<int> fetchedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => RcChartOptionsCompanion(
-                project: project,
-                chart: chart,
-                json: json,
-                fetchedAt: fetchedAt,
-                rowid: rowid,
-              ),
+          createFilteringComposer: () => $$RcChartOptionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcChartOptionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcChartOptionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> project = const Value.absent(),
+            Value<String> chart = const Value.absent(),
+            Value<String> json = const Value.absent(),
+            Value<int> fetchedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => RcChartOptionsCompanion(project: project, chart: chart, json: json, fetchedAt: fetchedAt, rowid: rowid),
           createCompanionCallback:
               ({
                 required String project,
@@ -9334,11 +9806,7 @@ class $$RcChartOptionsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcChartOptionsTable, RcChartOption>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $RcChartOptionsTable,
-                    RcChartOption
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>(db, table, e),
                 ),
               )
               .toList(),
@@ -9357,62 +9825,56 @@ typedef $$RcChartOptionsTableProcessedTableManager =
       $$RcChartOptionsTableAnnotationComposer,
       $$RcChartOptionsTableCreateCompanionBuilder,
       $$RcChartOptionsTableUpdateCompanionBuilder,
-      (
-        RcChartOption,
-        BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>,
-      ),
+      (RcChartOption, BaseReferences<_$AppDatabase, $RcChartOptionsTable, RcChartOption>),
       RcChartOption,
       PrefetchHooks Function()
     >;
-typedef $$RcTransactionsTableCreateCompanionBuilder =
-    RcTransactionsCompanion Function({
-      required String project,
-      required String store,
-      required String transactionId,
-      required String publicId,
-      required String customerRef,
-      Value<String> product,
-      required String purchasedAt,
-      required String date,
-      required String type,
-      Value<String?> country,
-      Value<double?> amount,
-      Value<String?> currency,
-      Value<double?> amountReport,
-      Value<String?> reportCurrency,
-      required String status,
-      Value<String> subscriptionId,
-      Value<String?> expirationAt,
-      Value<String?> subscriptionJson,
-      required String updatedAt,
-      Value<int> rowid,
-    });
-typedef $$RcTransactionsTableUpdateCompanionBuilder =
-    RcTransactionsCompanion Function({
-      Value<String> project,
-      Value<String> store,
-      Value<String> transactionId,
-      Value<String> publicId,
-      Value<String> customerRef,
-      Value<String> product,
-      Value<String> purchasedAt,
-      Value<String> date,
-      Value<String> type,
-      Value<String?> country,
-      Value<double?> amount,
-      Value<String?> currency,
-      Value<double?> amountReport,
-      Value<String?> reportCurrency,
-      Value<String> status,
-      Value<String> subscriptionId,
-      Value<String?> expirationAt,
-      Value<String?> subscriptionJson,
-      Value<String> updatedAt,
-      Value<int> rowid,
-    });
+typedef $$RcTransactionsTableCreateCompanionBuilder = RcTransactionsCompanion Function({
+  required String project,
+  required String store,
+  required String transactionId,
+  required String publicId,
+  required String customerRef,
+  Value<String> product,
+  required String purchasedAt,
+  required String date,
+  required String type,
+  Value<String?> country,
+  Value<double?> amount,
+  Value<String?> currency,
+  Value<double?> amountReport,
+  Value<String?> reportCurrency,
+  required String status,
+  Value<String> subscriptionId,
+  Value<String?> expirationAt,
+  Value<String?> subscriptionJson,
+  required String updatedAt,
+  Value<int> rowid,
+});
+typedef $$RcTransactionsTableUpdateCompanionBuilder = RcTransactionsCompanion Function({
+  Value<String> project,
+  Value<String> store,
+  Value<String> transactionId,
+  Value<String> publicId,
+  Value<String> customerRef,
+  Value<String> product,
+  Value<String> purchasedAt,
+  Value<String> date,
+  Value<String> type,
+  Value<String?> country,
+  Value<double?> amount,
+  Value<String?> currency,
+  Value<double?> amountReport,
+  Value<String?> reportCurrency,
+  Value<String> status,
+  Value<String> subscriptionId,
+  Value<String?> expirationAt,
+  Value<String?> subscriptionJson,
+  Value<String> updatedAt,
+  Value<int> rowid,
+});
 
-class $$RcTransactionsTableFilterComposer
-    extends Composer<_$AppDatabase, $RcTransactionsTable> {
+class $$RcTransactionsTableFilterComposer extends Composer<_$AppDatabase, $RcTransactionsTable> {
   $$RcTransactionsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9420,104 +9882,63 @@ class $$RcTransactionsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get store => $composableBuilder(
-    column: $table.store,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get transactionId => $composableBuilder(
-    column: $table.transactionId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get transactionId =>
+      $composableBuilder(column: $table.transactionId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get publicId => $composableBuilder(
-    column: $table.publicId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get publicId =>
+      $composableBuilder(column: $table.publicId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get customerRef => $composableBuilder(
-    column: $table.customerRef,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerRef =>
+      $composableBuilder(column: $table.customerRef, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get product => $composableBuilder(
-    column: $table.product,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get product =>
+      $composableBuilder(column: $table.product, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get purchasedAt => $composableBuilder(
-    column: $table.purchasedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get purchasedAt =>
+      $composableBuilder(column: $table.purchasedAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get date => $composableBuilder(column: $table.date, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get type => $composableBuilder(
-    column: $table.type,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get type => $composableBuilder(column: $table.type, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get country => $composableBuilder(
-    column: $table.country,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get amountReport => $composableBuilder(
-    column: $table.amountReport,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get amountReport =>
+      $composableBuilder(column: $table.amountReport, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get reportCurrency => $composableBuilder(
-    column: $table.reportCurrency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get reportCurrency =>
+      $composableBuilder(column: $table.reportCurrency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get subscriptionId => $composableBuilder(
-    column: $table.subscriptionId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get subscriptionId =>
+      $composableBuilder(column: $table.subscriptionId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get expirationAt => $composableBuilder(
-    column: $table.expirationAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get expirationAt =>
+      $composableBuilder(column: $table.expirationAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get subscriptionJson => $composableBuilder(
-    column: $table.subscriptionJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get subscriptionJson =>
+      $composableBuilder(column: $table.subscriptionJson, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcTransactionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcTransactionsTable> {
+class $$RcTransactionsTableOrderingComposer extends Composer<_$AppDatabase, $RcTransactionsTable> {
   $$RcTransactionsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9525,104 +9946,65 @@ class $$RcTransactionsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get store => $composableBuilder(
-    column: $table.store,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get transactionId => $composableBuilder(
-    column: $table.transactionId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get transactionId =>
+      $composableBuilder(column: $table.transactionId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get publicId => $composableBuilder(
-    column: $table.publicId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get publicId =>
+      $composableBuilder(column: $table.publicId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get customerRef => $composableBuilder(
-    column: $table.customerRef,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerRef =>
+      $composableBuilder(column: $table.customerRef, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get product => $composableBuilder(
-    column: $table.product,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get product =>
+      $composableBuilder(column: $table.product, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get purchasedAt => $composableBuilder(
-    column: $table.purchasedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get purchasedAt =>
+      $composableBuilder(column: $table.purchasedAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get type => $composableBuilder(
-    column: $table.type,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get country => $composableBuilder(
-    column: $table.country,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get amountReport => $composableBuilder(
-    column: $table.amountReport,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get amountReport =>
+      $composableBuilder(column: $table.amountReport, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get reportCurrency => $composableBuilder(
-    column: $table.reportCurrency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get reportCurrency =>
+      $composableBuilder(column: $table.reportCurrency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get subscriptionId => $composableBuilder(
-    column: $table.subscriptionId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get subscriptionId =>
+      $composableBuilder(column: $table.subscriptionId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get expirationAt => $composableBuilder(
-    column: $table.expirationAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get expirationAt =>
+      $composableBuilder(column: $table.expirationAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get subscriptionJson => $composableBuilder(
-    column: $table.subscriptionJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get subscriptionJson =>
+      $composableBuilder(column: $table.subscriptionJson, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcTransactionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcTransactionsTable> {
+class $$RcTransactionsTableAnnotationComposer extends Composer<_$AppDatabase, $RcTransactionsTable> {
   $$RcTransactionsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -9630,78 +10012,51 @@ class $$RcTransactionsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get store =>
-      $composableBuilder(column: $table.store, builder: (column) => column);
+  GeneratedColumn<String> get store => $composableBuilder(column: $table.store, builder: (column) => column);
 
-  GeneratedColumn<String> get transactionId => $composableBuilder(
-    column: $table.transactionId,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get transactionId =>
+      $composableBuilder(column: $table.transactionId, builder: (column) => column);
 
-  GeneratedColumn<String> get publicId =>
-      $composableBuilder(column: $table.publicId, builder: (column) => column);
+  GeneratedColumn<String> get publicId => $composableBuilder(column: $table.publicId, builder: (column) => column);
 
-  GeneratedColumn<String> get customerRef => $composableBuilder(
-    column: $table.customerRef,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get customerRef =>
+      $composableBuilder(column: $table.customerRef, builder: (column) => column);
 
-  GeneratedColumn<String> get product =>
-      $composableBuilder(column: $table.product, builder: (column) => column);
+  GeneratedColumn<String> get product => $composableBuilder(column: $table.product, builder: (column) => column);
 
-  GeneratedColumn<String> get purchasedAt => $composableBuilder(
-    column: $table.purchasedAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get purchasedAt =>
+      $composableBuilder(column: $table.purchasedAt, builder: (column) => column);
 
-  GeneratedColumn<String> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
+  GeneratedColumn<String> get date => $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
+  GeneratedColumn<String> get type => $composableBuilder(column: $table.type, builder: (column) => column);
 
-  GeneratedColumn<String> get country =>
-      $composableBuilder(column: $table.country, builder: (column) => column);
+  GeneratedColumn<String> get country => $composableBuilder(column: $table.country, builder: (column) => column);
 
-  GeneratedColumn<double> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
+  GeneratedColumn<double> get amount => $composableBuilder(column: $table.amount, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<double> get amountReport => $composableBuilder(
-    column: $table.amountReport,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get amountReport =>
+      $composableBuilder(column: $table.amountReport, builder: (column) => column);
 
-  GeneratedColumn<String> get reportCurrency => $composableBuilder(
-    column: $table.reportCurrency,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get reportCurrency =>
+      $composableBuilder(column: $table.reportCurrency, builder: (column) => column);
 
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
+  GeneratedColumn<String> get status => $composableBuilder(column: $table.status, builder: (column) => column);
 
-  GeneratedColumn<String> get subscriptionId => $composableBuilder(
-    column: $table.subscriptionId,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get subscriptionId =>
+      $composableBuilder(column: $table.subscriptionId, builder: (column) => column);
 
-  GeneratedColumn<String> get expirationAt => $composableBuilder(
-    column: $table.expirationAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get expirationAt =>
+      $composableBuilder(column: $table.expirationAt, builder: (column) => column);
 
-  GeneratedColumn<String> get subscriptionJson => $composableBuilder(
-    column: $table.subscriptionJson,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get subscriptionJson =>
+      $composableBuilder(column: $table.subscriptionJson, builder: (column) => column);
 
-  GeneratedColumn<String> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+  GeneratedColumn<String> get updatedAt => $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$RcTransactionsTableTableManager
@@ -9715,26 +10070,18 @@ class $$RcTransactionsTableTableManager
           $$RcTransactionsTableAnnotationComposer,
           $$RcTransactionsTableCreateCompanionBuilder,
           $$RcTransactionsTableUpdateCompanionBuilder,
-          (
-            RcTransaction,
-            BaseReferences<_$AppDatabase, $RcTransactionsTable, RcTransaction>,
-          ),
+          (RcTransaction, BaseReferences<_$AppDatabase, $RcTransactionsTable, RcTransaction>),
           RcTransaction,
           PrefetchHooks Function()
         > {
-  $$RcTransactionsTableTableManager(
-    _$AppDatabase db,
-    $RcTransactionsTable table,
-  ) : super(
+  $$RcTransactionsTableTableManager(_$AppDatabase db, $RcTransactionsTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcTransactionsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcTransactionsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcTransactionsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcTransactionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcTransactionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcTransactionsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -9827,11 +10174,7 @@ class $$RcTransactionsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcTransactionsTable, RcTransaction>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $RcTransactionsTable,
-                    RcTransaction
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $RcTransactionsTable, RcTransaction>(db, table, e),
                 ),
               )
               .toList(),
@@ -9850,44 +10193,38 @@ typedef $$RcTransactionsTableProcessedTableManager =
       $$RcTransactionsTableAnnotationComposer,
       $$RcTransactionsTableCreateCompanionBuilder,
       $$RcTransactionsTableUpdateCompanionBuilder,
-      (
-        RcTransaction,
-        BaseReferences<_$AppDatabase, $RcTransactionsTable, RcTransaction>,
-      ),
+      (RcTransaction, BaseReferences<_$AppDatabase, $RcTransactionsTable, RcTransaction>),
       RcTransaction,
       PrefetchHooks Function()
     >;
-typedef $$RcTxDetailsTableCreateCompanionBuilder =
-    RcTxDetailsCompanion Function({
-      required String project,
-      required String store,
-      required String transactionId,
-      Value<String?> currency,
-      Value<double?> gross,
-      Value<double?> tax,
-      Value<double?> commission,
-      Value<double?> proceeds,
-      Value<String?> eventJson,
-      Value<String?> effectiveExpirationAt,
-      Value<int> rowid,
-    });
-typedef $$RcTxDetailsTableUpdateCompanionBuilder =
-    RcTxDetailsCompanion Function({
-      Value<String> project,
-      Value<String> store,
-      Value<String> transactionId,
-      Value<String?> currency,
-      Value<double?> gross,
-      Value<double?> tax,
-      Value<double?> commission,
-      Value<double?> proceeds,
-      Value<String?> eventJson,
-      Value<String?> effectiveExpirationAt,
-      Value<int> rowid,
-    });
+typedef $$RcTxDetailsTableCreateCompanionBuilder = RcTxDetailsCompanion Function({
+  required String project,
+  required String store,
+  required String transactionId,
+  Value<String?> currency,
+  Value<double?> gross,
+  Value<double?> tax,
+  Value<double?> commission,
+  Value<double?> proceeds,
+  Value<String?> eventJson,
+  Value<String?> effectiveExpirationAt,
+  Value<int> rowid,
+});
+typedef $$RcTxDetailsTableUpdateCompanionBuilder = RcTxDetailsCompanion Function({
+  Value<String> project,
+  Value<String> store,
+  Value<String> transactionId,
+  Value<String?> currency,
+  Value<double?> gross,
+  Value<double?> tax,
+  Value<double?> commission,
+  Value<double?> proceeds,
+  Value<String?> eventJson,
+  Value<String?> effectiveExpirationAt,
+  Value<int> rowid,
+});
 
-class $$RcTxDetailsTableFilterComposer
-    extends Composer<_$AppDatabase, $RcTxDetailsTable> {
+class $$RcTxDetailsTableFilterComposer extends Composer<_$AppDatabase, $RcTxDetailsTable> {
   $$RcTxDetailsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -9895,59 +10232,37 @@ class $$RcTxDetailsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get store => $composableBuilder(
-    column: $table.store,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get transactionId => $composableBuilder(
-    column: $table.transactionId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get transactionId =>
+      $composableBuilder(column: $table.transactionId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get gross => $composableBuilder(
-    column: $table.gross,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get gross =>
+      $composableBuilder(column: $table.gross, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get tax => $composableBuilder(
-    column: $table.tax,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get tax => $composableBuilder(column: $table.tax, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get commission => $composableBuilder(
-    column: $table.commission,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get commission =>
+      $composableBuilder(column: $table.commission, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get proceeds => $composableBuilder(
-    column: $table.proceeds,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get proceeds =>
+      $composableBuilder(column: $table.proceeds, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get eventJson => $composableBuilder(
-    column: $table.eventJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get eventJson =>
+      $composableBuilder(column: $table.eventJson, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get effectiveExpirationAt => $composableBuilder(
-    column: $table.effectiveExpirationAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get effectiveExpirationAt =>
+      $composableBuilder(column: $table.effectiveExpirationAt, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcTxDetailsTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcTxDetailsTable> {
+class $$RcTxDetailsTableOrderingComposer extends Composer<_$AppDatabase, $RcTxDetailsTable> {
   $$RcTxDetailsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -9955,59 +10270,38 @@ class $$RcTxDetailsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get store => $composableBuilder(
-    column: $table.store,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get transactionId => $composableBuilder(
-    column: $table.transactionId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get transactionId =>
+      $composableBuilder(column: $table.transactionId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get gross => $composableBuilder(
-    column: $table.gross,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get gross =>
+      $composableBuilder(column: $table.gross, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get tax => $composableBuilder(
-    column: $table.tax,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get tax =>
+      $composableBuilder(column: $table.tax, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get commission => $composableBuilder(
-    column: $table.commission,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get commission =>
+      $composableBuilder(column: $table.commission, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get proceeds => $composableBuilder(
-    column: $table.proceeds,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get proceeds =>
+      $composableBuilder(column: $table.proceeds, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get eventJson => $composableBuilder(
-    column: $table.eventJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get eventJson =>
+      $composableBuilder(column: $table.eventJson, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get effectiveExpirationAt => $composableBuilder(
-    column: $table.effectiveExpirationAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get effectiveExpirationAt =>
+      $composableBuilder(column: $table.effectiveExpirationAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcTxDetailsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcTxDetailsTable> {
+class $$RcTxDetailsTableAnnotationComposer extends Composer<_$AppDatabase, $RcTxDetailsTable> {
   $$RcTxDetailsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -10015,41 +10309,27 @@ class $$RcTxDetailsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get store =>
-      $composableBuilder(column: $table.store, builder: (column) => column);
+  GeneratedColumn<String> get store => $composableBuilder(column: $table.store, builder: (column) => column);
 
-  GeneratedColumn<String> get transactionId => $composableBuilder(
-    column: $table.transactionId,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get transactionId =>
+      $composableBuilder(column: $table.transactionId, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<double> get gross =>
-      $composableBuilder(column: $table.gross, builder: (column) => column);
+  GeneratedColumn<double> get gross => $composableBuilder(column: $table.gross, builder: (column) => column);
 
-  GeneratedColumn<double> get tax =>
-      $composableBuilder(column: $table.tax, builder: (column) => column);
+  GeneratedColumn<double> get tax => $composableBuilder(column: $table.tax, builder: (column) => column);
 
-  GeneratedColumn<double> get commission => $composableBuilder(
-    column: $table.commission,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get commission => $composableBuilder(column: $table.commission, builder: (column) => column);
 
-  GeneratedColumn<double> get proceeds =>
-      $composableBuilder(column: $table.proceeds, builder: (column) => column);
+  GeneratedColumn<double> get proceeds => $composableBuilder(column: $table.proceeds, builder: (column) => column);
 
-  GeneratedColumn<String> get eventJson =>
-      $composableBuilder(column: $table.eventJson, builder: (column) => column);
+  GeneratedColumn<String> get eventJson => $composableBuilder(column: $table.eventJson, builder: (column) => column);
 
-  GeneratedColumn<String> get effectiveExpirationAt => $composableBuilder(
-    column: $table.effectiveExpirationAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get effectiveExpirationAt =>
+      $composableBuilder(column: $table.effectiveExpirationAt, builder: (column) => column);
 }
 
 class $$RcTxDetailsTableTableManager
@@ -10063,10 +10343,7 @@ class $$RcTxDetailsTableTableManager
           $$RcTxDetailsTableAnnotationComposer,
           $$RcTxDetailsTableCreateCompanionBuilder,
           $$RcTxDetailsTableUpdateCompanionBuilder,
-          (
-            RcTxDetail,
-            BaseReferences<_$AppDatabase, $RcTxDetailsTable, RcTxDetail>,
-          ),
+          (RcTxDetail, BaseReferences<_$AppDatabase, $RcTxDetailsTable, RcTxDetail>),
           RcTxDetail,
           PrefetchHooks Function()
         > {
@@ -10075,12 +10352,9 @@ class $$RcTxDetailsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcTxDetailsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcTxDetailsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcTxDetailsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcTxDetailsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcTxDetailsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcTxDetailsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -10137,11 +10411,7 @@ class $$RcTxDetailsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcTxDetailsTable, RcTxDetail>(table),
-                  BaseReferences<_$AppDatabase, $RcTxDetailsTable, RcTxDetail>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  BaseReferences<_$AppDatabase, $RcTxDetailsTable, RcTxDetail>(db, table, e),
                 ),
               )
               .toList(),
@@ -10160,46 +10430,40 @@ typedef $$RcTxDetailsTableProcessedTableManager =
       $$RcTxDetailsTableAnnotationComposer,
       $$RcTxDetailsTableCreateCompanionBuilder,
       $$RcTxDetailsTableUpdateCompanionBuilder,
-      (
-        RcTxDetail,
-        BaseReferences<_$AppDatabase, $RcTxDetailsTable, RcTxDetail>,
-      ),
+      (RcTxDetail, BaseReferences<_$AppDatabase, $RcTxDetailsTable, RcTxDetail>),
       RcTxDetail,
       PrefetchHooks Function()
     >;
-typedef $$RcSyncStateTableCreateCompanionBuilder =
-    RcSyncStateCompanion Function({
-      required String project,
-      required String mode,
-      Value<String?> checkpointJson,
-      Value<int> progressDone,
-      Value<int> progressTotal,
-      Value<bool> coverageComplete,
-      Value<int?> lastOk,
-      Value<String?> lastError,
-      Value<int?> lastErrorAt,
-      Value<String?> lockOwner,
-      Value<int?> lockUntil,
-      Value<int> rowid,
-    });
-typedef $$RcSyncStateTableUpdateCompanionBuilder =
-    RcSyncStateCompanion Function({
-      Value<String> project,
-      Value<String> mode,
-      Value<String?> checkpointJson,
-      Value<int> progressDone,
-      Value<int> progressTotal,
-      Value<bool> coverageComplete,
-      Value<int?> lastOk,
-      Value<String?> lastError,
-      Value<int?> lastErrorAt,
-      Value<String?> lockOwner,
-      Value<int?> lockUntil,
-      Value<int> rowid,
-    });
+typedef $$RcSyncStateTableCreateCompanionBuilder = RcSyncStateCompanion Function({
+  required String project,
+  required String mode,
+  Value<String?> checkpointJson,
+  Value<int> progressDone,
+  Value<int> progressTotal,
+  Value<bool> coverageComplete,
+  Value<int?> lastOk,
+  Value<String?> lastError,
+  Value<int?> lastErrorAt,
+  Value<String?> lockOwner,
+  Value<int?> lockUntil,
+  Value<int> rowid,
+});
+typedef $$RcSyncStateTableUpdateCompanionBuilder = RcSyncStateCompanion Function({
+  Value<String> project,
+  Value<String> mode,
+  Value<String?> checkpointJson,
+  Value<int> progressDone,
+  Value<int> progressTotal,
+  Value<bool> coverageComplete,
+  Value<int?> lastOk,
+  Value<String?> lastError,
+  Value<int?> lastErrorAt,
+  Value<String?> lockOwner,
+  Value<int?> lockUntil,
+  Value<int> rowid,
+});
 
-class $$RcSyncStateTableFilterComposer
-    extends Composer<_$AppDatabase, $RcSyncStateTable> {
+class $$RcSyncStateTableFilterComposer extends Composer<_$AppDatabase, $RcSyncStateTable> {
   $$RcSyncStateTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -10207,64 +10471,40 @@ class $$RcSyncStateTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get mode => $composableBuilder(
-    column: $table.mode,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get checkpointJson => $composableBuilder(
-    column: $table.checkpointJson,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get checkpointJson =>
+      $composableBuilder(column: $table.checkpointJson, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get progressDone => $composableBuilder(
-    column: $table.progressDone,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get progressDone =>
+      $composableBuilder(column: $table.progressDone, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get progressTotal => $composableBuilder(
-    column: $table.progressTotal,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get progressTotal =>
+      $composableBuilder(column: $table.progressTotal, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get coverageComplete => $composableBuilder(
-    column: $table.coverageComplete,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get coverageComplete =>
+      $composableBuilder(column: $table.coverageComplete, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lastOk => $composableBuilder(
-    column: $table.lastOk,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lastOk =>
+      $composableBuilder(column: $table.lastOk, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lastErrorAt => $composableBuilder(
-    column: $table.lastErrorAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lastErrorAt =>
+      $composableBuilder(column: $table.lastErrorAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get lockOwner => $composableBuilder(
-    column: $table.lockOwner,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get lockOwner =>
+      $composableBuilder(column: $table.lockOwner, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lockUntil => $composableBuilder(
-    column: $table.lockUntil,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lockUntil =>
+      $composableBuilder(column: $table.lockUntil, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcSyncStateTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcSyncStateTable> {
+class $$RcSyncStateTableOrderingComposer extends Composer<_$AppDatabase, $RcSyncStateTable> {
   $$RcSyncStateTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -10272,64 +10512,41 @@ class $$RcSyncStateTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get mode => $composableBuilder(
-    column: $table.mode,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get checkpointJson => $composableBuilder(
-    column: $table.checkpointJson,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get checkpointJson =>
+      $composableBuilder(column: $table.checkpointJson, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get progressDone => $composableBuilder(
-    column: $table.progressDone,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get progressDone =>
+      $composableBuilder(column: $table.progressDone, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get progressTotal => $composableBuilder(
-    column: $table.progressTotal,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get progressTotal =>
+      $composableBuilder(column: $table.progressTotal, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get coverageComplete => $composableBuilder(
-    column: $table.coverageComplete,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get coverageComplete =>
+      $composableBuilder(column: $table.coverageComplete, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lastOk => $composableBuilder(
-    column: $table.lastOk,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lastOk =>
+      $composableBuilder(column: $table.lastOk, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lastErrorAt => $composableBuilder(
-    column: $table.lastErrorAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lastErrorAt =>
+      $composableBuilder(column: $table.lastErrorAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get lockOwner => $composableBuilder(
-    column: $table.lockOwner,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get lockOwner =>
+      $composableBuilder(column: $table.lockOwner, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lockUntil => $composableBuilder(
-    column: $table.lockUntil,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lockUntil =>
+      $composableBuilder(column: $table.lockUntil, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcSyncStateTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcSyncStateTable> {
+class $$RcSyncStateTableAnnotationComposer extends Composer<_$AppDatabase, $RcSyncStateTable> {
   $$RcSyncStateTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -10337,48 +10554,30 @@ class $$RcSyncStateTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get mode =>
-      $composableBuilder(column: $table.mode, builder: (column) => column);
+  GeneratedColumn<String> get mode => $composableBuilder(column: $table.mode, builder: (column) => column);
 
-  GeneratedColumn<String> get checkpointJson => $composableBuilder(
-    column: $table.checkpointJson,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get checkpointJson =>
+      $composableBuilder(column: $table.checkpointJson, builder: (column) => column);
 
-  GeneratedColumn<int> get progressDone => $composableBuilder(
-    column: $table.progressDone,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get progressDone => $composableBuilder(column: $table.progressDone, builder: (column) => column);
 
-  GeneratedColumn<int> get progressTotal => $composableBuilder(
-    column: $table.progressTotal,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get progressTotal =>
+      $composableBuilder(column: $table.progressTotal, builder: (column) => column);
 
-  GeneratedColumn<bool> get coverageComplete => $composableBuilder(
-    column: $table.coverageComplete,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get coverageComplete =>
+      $composableBuilder(column: $table.coverageComplete, builder: (column) => column);
 
-  GeneratedColumn<int> get lastOk =>
-      $composableBuilder(column: $table.lastOk, builder: (column) => column);
+  GeneratedColumn<int> get lastOk => $composableBuilder(column: $table.lastOk, builder: (column) => column);
 
-  GeneratedColumn<String> get lastError =>
-      $composableBuilder(column: $table.lastError, builder: (column) => column);
+  GeneratedColumn<String> get lastError => $composableBuilder(column: $table.lastError, builder: (column) => column);
 
-  GeneratedColumn<int> get lastErrorAt => $composableBuilder(
-    column: $table.lastErrorAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get lastErrorAt => $composableBuilder(column: $table.lastErrorAt, builder: (column) => column);
 
-  GeneratedColumn<String> get lockOwner =>
-      $composableBuilder(column: $table.lockOwner, builder: (column) => column);
+  GeneratedColumn<String> get lockOwner => $composableBuilder(column: $table.lockOwner, builder: (column) => column);
 
-  GeneratedColumn<int> get lockUntil =>
-      $composableBuilder(column: $table.lockUntil, builder: (column) => column);
+  GeneratedColumn<int> get lockUntil => $composableBuilder(column: $table.lockUntil, builder: (column) => column);
 }
 
 class $$RcSyncStateTableTableManager
@@ -10392,10 +10591,7 @@ class $$RcSyncStateTableTableManager
           $$RcSyncStateTableAnnotationComposer,
           $$RcSyncStateTableCreateCompanionBuilder,
           $$RcSyncStateTableUpdateCompanionBuilder,
-          (
-            RcSyncStateData,
-            BaseReferences<_$AppDatabase, $RcSyncStateTable, RcSyncStateData>,
-          ),
+          (RcSyncStateData, BaseReferences<_$AppDatabase, $RcSyncStateTable, RcSyncStateData>),
           RcSyncStateData,
           PrefetchHooks Function()
         > {
@@ -10404,12 +10600,9 @@ class $$RcSyncStateTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcSyncStateTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcSyncStateTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcSyncStateTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcSyncStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcSyncStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcSyncStateTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -10470,11 +10663,7 @@ class $$RcSyncStateTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcSyncStateTable, RcSyncStateData>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $RcSyncStateTable,
-                    RcSyncStateData
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $RcSyncStateTable, RcSyncStateData>(db, table, e),
                 ),
               )
               .toList(),
@@ -10493,10 +10682,7 @@ typedef $$RcSyncStateTableProcessedTableManager =
       $$RcSyncStateTableAnnotationComposer,
       $$RcSyncStateTableCreateCompanionBuilder,
       $$RcSyncStateTableUpdateCompanionBuilder,
-      (
-        RcSyncStateData,
-        BaseReferences<_$AppDatabase, $RcSyncStateTable, RcSyncStateData>,
-      ),
+      (RcSyncStateData, BaseReferences<_$AppDatabase, $RcSyncStateTable, RcSyncStateData>),
       RcSyncStateData,
       PrefetchHooks Function()
     >;
@@ -10523,8 +10709,7 @@ typedef $$RcPayersTableUpdateCompanionBuilder = RcPayersCompanion Function({
   Value<int> rowid,
 });
 
-class $$RcPayersTableFilterComposer
-    extends Composer<_$AppDatabase, $RcPayersTable> {
+class $$RcPayersTableFilterComposer extends Composer<_$AppDatabase, $RcPayersTable> {
   $$RcPayersTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -10532,49 +10717,32 @@ class $$RcPayersTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get customerId =>
+      $composableBuilder(column: $table.customerId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lastPurchaseAt => $composableBuilder(
-    column: $table.lastPurchaseAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lastPurchaseAt =>
+      $composableBuilder(column: $table.lastPurchaseAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get totalSpent => $composableBuilder(
-    column: $table.totalSpent,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<double> get totalSpent =>
+      $composableBuilder(column: $table.totalSpent, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get checkedAt => $composableBuilder(
-    column: $table.checkedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get isPayer => $composableBuilder(
-    column: $table.isPayer,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get isPayer =>
+      $composableBuilder(column: $table.isPayer, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcPayersTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcPayersTable> {
+class $$RcPayersTableOrderingComposer extends Composer<_$AppDatabase, $RcPayersTable> {
   $$RcPayersTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -10582,49 +10750,32 @@ class $$RcPayersTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get customerId =>
+      $composableBuilder(column: $table.customerId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lastPurchaseAt => $composableBuilder(
-    column: $table.lastPurchaseAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lastPurchaseAt =>
+      $composableBuilder(column: $table.lastPurchaseAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get status => $composableBuilder(
-    column: $table.status,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get totalSpent => $composableBuilder(
-    column: $table.totalSpent,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<double> get totalSpent =>
+      $composableBuilder(column: $table.totalSpent, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get checkedAt => $composableBuilder(
-    column: $table.checkedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get isPayer => $composableBuilder(
-    column: $table.isPayer,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get isPayer =>
+      $composableBuilder(column: $table.isPayer, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcPayersTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcPayersTable> {
+class $$RcPayersTableAnnotationComposer extends Composer<_$AppDatabase, $RcPayersTable> {
   $$RcPayersTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -10632,35 +10783,22 @@ class $$RcPayersTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<String> get customerId => $composableBuilder(
-    column: $table.customerId,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get customerId => $composableBuilder(column: $table.customerId, builder: (column) => column);
 
-  GeneratedColumn<int> get lastPurchaseAt => $composableBuilder(
-    column: $table.lastPurchaseAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get lastPurchaseAt =>
+      $composableBuilder(column: $table.lastPurchaseAt, builder: (column) => column);
 
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
+  GeneratedColumn<String> get status => $composableBuilder(column: $table.status, builder: (column) => column);
 
-  GeneratedColumn<double> get totalSpent => $composableBuilder(
-    column: $table.totalSpent,
-    builder: (column) => column,
-  );
+  GeneratedColumn<double> get totalSpent => $composableBuilder(column: $table.totalSpent, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<int> get checkedAt =>
-      $composableBuilder(column: $table.checkedAt, builder: (column) => column);
+  GeneratedColumn<int> get checkedAt => $composableBuilder(column: $table.checkedAt, builder: (column) => column);
 
-  GeneratedColumn<bool> get isPayer =>
-      $composableBuilder(column: $table.isPayer, builder: (column) => column);
+  GeneratedColumn<bool> get isPayer => $composableBuilder(column: $table.isPayer, builder: (column) => column);
 }
 
 class $$RcPayersTableTableManager
@@ -10683,12 +10821,9 @@ class $$RcPayersTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcPayersTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcPayersTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcPayersTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcPayersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcPayersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcPayersTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -10737,11 +10872,7 @@ class $$RcPayersTableTableManager
               .map(
                 (e) => (
                   e.readTable<$RcPayersTable, RcPayer>(table),
-                  BaseReferences<_$AppDatabase, $RcPayersTable, RcPayer>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  BaseReferences<_$AppDatabase, $RcPayersTable, RcPayer>(db, table, e),
                 ),
               )
               .toList(),
@@ -10764,31 +10895,28 @@ typedef $$RcPayersTableProcessedTableManager =
       RcPayer,
       PrefetchHooks Function()
     >;
-typedef $$RcAudienceStateTableCreateCompanionBuilder =
-    RcAudienceStateCompanion Function({
-      required String project,
-      required int checkedAt,
-      required String result,
-      Value<String?> keyFingerprint,
-      Value<int?> lastRunAt,
-      Value<bool> incomplete,
-      Value<int?> lastFallbackScan,
-      Value<int> rowid,
-    });
-typedef $$RcAudienceStateTableUpdateCompanionBuilder =
-    RcAudienceStateCompanion Function({
-      Value<String> project,
-      Value<int> checkedAt,
-      Value<String> result,
-      Value<String?> keyFingerprint,
-      Value<int?> lastRunAt,
-      Value<bool> incomplete,
-      Value<int?> lastFallbackScan,
-      Value<int> rowid,
-    });
+typedef $$RcAudienceStateTableCreateCompanionBuilder = RcAudienceStateCompanion Function({
+  required String project,
+  required int checkedAt,
+  required String result,
+  Value<String?> keyFingerprint,
+  Value<int?> lastRunAt,
+  Value<bool> incomplete,
+  Value<int?> lastFallbackScan,
+  Value<int> rowid,
+});
+typedef $$RcAudienceStateTableUpdateCompanionBuilder = RcAudienceStateCompanion Function({
+  Value<String> project,
+  Value<int> checkedAt,
+  Value<String> result,
+  Value<String?> keyFingerprint,
+  Value<int?> lastRunAt,
+  Value<bool> incomplete,
+  Value<int?> lastFallbackScan,
+  Value<int> rowid,
+});
 
-class $$RcAudienceStateTableFilterComposer
-    extends Composer<_$AppDatabase, $RcAudienceStateTable> {
+class $$RcAudienceStateTableFilterComposer extends Composer<_$AppDatabase, $RcAudienceStateTable> {
   $$RcAudienceStateTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -10796,44 +10924,29 @@ class $$RcAudienceStateTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get checkedAt => $composableBuilder(
-    column: $table.checkedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get result => $composableBuilder(
-    column: $table.result,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get result =>
+      $composableBuilder(column: $table.result, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get keyFingerprint => $composableBuilder(
-    column: $table.keyFingerprint,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get keyFingerprint =>
+      $composableBuilder(column: $table.keyFingerprint, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lastRunAt => $composableBuilder(
-    column: $table.lastRunAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lastRunAt =>
+      $composableBuilder(column: $table.lastRunAt, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get incomplete => $composableBuilder(
-    column: $table.incomplete,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get incomplete =>
+      $composableBuilder(column: $table.incomplete, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lastFallbackScan => $composableBuilder(
-    column: $table.lastFallbackScan,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lastFallbackScan =>
+      $composableBuilder(column: $table.lastFallbackScan, builder: (column) => ColumnFilters(column));
 }
 
-class $$RcAudienceStateTableOrderingComposer
-    extends Composer<_$AppDatabase, $RcAudienceStateTable> {
+class $$RcAudienceStateTableOrderingComposer extends Composer<_$AppDatabase, $RcAudienceStateTable> {
   $$RcAudienceStateTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -10841,44 +10954,29 @@ class $$RcAudienceStateTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get project => $composableBuilder(
-    column: $table.project,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get checkedAt => $composableBuilder(
-    column: $table.checkedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get result => $composableBuilder(
-    column: $table.result,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get result =>
+      $composableBuilder(column: $table.result, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get keyFingerprint => $composableBuilder(
-    column: $table.keyFingerprint,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get keyFingerprint =>
+      $composableBuilder(column: $table.keyFingerprint, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lastRunAt => $composableBuilder(
-    column: $table.lastRunAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lastRunAt =>
+      $composableBuilder(column: $table.lastRunAt, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get incomplete => $composableBuilder(
-    column: $table.incomplete,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get incomplete =>
+      $composableBuilder(column: $table.incomplete, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lastFallbackScan => $composableBuilder(
-    column: $table.lastFallbackScan,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lastFallbackScan =>
+      $composableBuilder(column: $table.lastFallbackScan, builder: (column) => ColumnOrderings(column));
 }
 
-class $$RcAudienceStateTableAnnotationComposer
-    extends Composer<_$AppDatabase, $RcAudienceStateTable> {
+class $$RcAudienceStateTableAnnotationComposer extends Composer<_$AppDatabase, $RcAudienceStateTable> {
   $$RcAudienceStateTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -10886,32 +10984,21 @@ class $$RcAudienceStateTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get project =>
-      $composableBuilder(column: $table.project, builder: (column) => column);
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
 
-  GeneratedColumn<int> get checkedAt =>
-      $composableBuilder(column: $table.checkedAt, builder: (column) => column);
+  GeneratedColumn<int> get checkedAt => $composableBuilder(column: $table.checkedAt, builder: (column) => column);
 
-  GeneratedColumn<String> get result =>
-      $composableBuilder(column: $table.result, builder: (column) => column);
+  GeneratedColumn<String> get result => $composableBuilder(column: $table.result, builder: (column) => column);
 
-  GeneratedColumn<String> get keyFingerprint => $composableBuilder(
-    column: $table.keyFingerprint,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get keyFingerprint =>
+      $composableBuilder(column: $table.keyFingerprint, builder: (column) => column);
 
-  GeneratedColumn<int> get lastRunAt =>
-      $composableBuilder(column: $table.lastRunAt, builder: (column) => column);
+  GeneratedColumn<int> get lastRunAt => $composableBuilder(column: $table.lastRunAt, builder: (column) => column);
 
-  GeneratedColumn<bool> get incomplete => $composableBuilder(
-    column: $table.incomplete,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get incomplete => $composableBuilder(column: $table.incomplete, builder: (column) => column);
 
-  GeneratedColumn<int> get lastFallbackScan => $composableBuilder(
-    column: $table.lastFallbackScan,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get lastFallbackScan =>
+      $composableBuilder(column: $table.lastFallbackScan, builder: (column) => column);
 }
 
 class $$RcAudienceStateTableTableManager
@@ -10925,30 +11012,18 @@ class $$RcAudienceStateTableTableManager
           $$RcAudienceStateTableAnnotationComposer,
           $$RcAudienceStateTableCreateCompanionBuilder,
           $$RcAudienceStateTableUpdateCompanionBuilder,
-          (
-            RcAudienceStateData,
-            BaseReferences<
-              _$AppDatabase,
-              $RcAudienceStateTable,
-              RcAudienceStateData
-            >,
-          ),
+          (RcAudienceStateData, BaseReferences<_$AppDatabase, $RcAudienceStateTable, RcAudienceStateData>),
           RcAudienceStateData,
           PrefetchHooks Function()
         > {
-  $$RcAudienceStateTableTableManager(
-    _$AppDatabase db,
-    $RcAudienceStateTable table,
-  ) : super(
+  $$RcAudienceStateTableTableManager(_$AppDatabase db, $RcAudienceStateTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$RcAudienceStateTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$RcAudienceStateTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$RcAudienceStateTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$RcAudienceStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcAudienceStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcAudienceStateTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> project = const Value.absent(),
@@ -10992,14 +11067,8 @@ class $$RcAudienceStateTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RcAudienceStateTable, RcAudienceStateData>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $RcAudienceStateTable,
-                    RcAudienceStateData
-                  >(db, table, e),
+                  e.readTable<$RcAudienceStateTable, RcAudienceStateData>(table),
+                  BaseReferences<_$AppDatabase, $RcAudienceStateTable, RcAudienceStateData>(db, table, e),
                 ),
               )
               .toList(),
@@ -11018,15 +11087,885 @@ typedef $$RcAudienceStateTableProcessedTableManager =
       $$RcAudienceStateTableAnnotationComposer,
       $$RcAudienceStateTableCreateCompanionBuilder,
       $$RcAudienceStateTableUpdateCompanionBuilder,
-      (
-        RcAudienceStateData,
-        BaseReferences<
-          _$AppDatabase,
-          $RcAudienceStateTable,
-          RcAudienceStateData
-        >,
-      ),
+      (RcAudienceStateData, BaseReferences<_$AppDatabase, $RcAudienceStateTable, RcAudienceStateData>),
       RcAudienceStateData,
+      PrefetchHooks Function()
+    >;
+typedef $$RcCustomersTableCreateCompanionBuilder = RcCustomersCompanion Function({
+  required String project,
+  required String appUserId,
+  required String customerRef,
+  required String state,
+  Value<bool> trial,
+  Value<bool> billingWithAccess,
+  Value<String?> product,
+  Value<String?> store,
+  Value<int?> cancelledAt,
+  Value<String?> cancelReason,
+  Value<String?> expiryReason,
+  Value<int?> firstStart,
+  Value<int?> endsAt,
+  Value<int> activeDays,
+  Value<int> subscriptionCount,
+  Value<double?> revenueReport,
+  Value<int?> lastPurchaseAt,
+  required int checkedAt,
+  Value<int> rowid,
+});
+typedef $$RcCustomersTableUpdateCompanionBuilder = RcCustomersCompanion Function({
+  Value<String> project,
+  Value<String> appUserId,
+  Value<String> customerRef,
+  Value<String> state,
+  Value<bool> trial,
+  Value<bool> billingWithAccess,
+  Value<String?> product,
+  Value<String?> store,
+  Value<int?> cancelledAt,
+  Value<String?> cancelReason,
+  Value<String?> expiryReason,
+  Value<int?> firstStart,
+  Value<int?> endsAt,
+  Value<int> activeDays,
+  Value<int> subscriptionCount,
+  Value<double?> revenueReport,
+  Value<int?> lastPurchaseAt,
+  Value<int> checkedAt,
+  Value<int> rowid,
+});
+
+class $$RcCustomersTableFilterComposer extends Composer<_$AppDatabase, $RcCustomersTable> {
+  $$RcCustomersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get customerRef =>
+      $composableBuilder(column: $table.customerRef, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get trial => $composableBuilder(column: $table.trial, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get billingWithAccess =>
+      $composableBuilder(column: $table.billingWithAccess, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get product =>
+      $composableBuilder(column: $table.product, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get cancelledAt =>
+      $composableBuilder(column: $table.cancelledAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cancelReason =>
+      $composableBuilder(column: $table.cancelReason, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get expiryReason =>
+      $composableBuilder(column: $table.expiryReason, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get firstStart =>
+      $composableBuilder(column: $table.firstStart, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get endsAt =>
+      $composableBuilder(column: $table.endsAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get activeDays =>
+      $composableBuilder(column: $table.activeDays, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get subscriptionCount =>
+      $composableBuilder(column: $table.subscriptionCount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get revenueReport =>
+      $composableBuilder(column: $table.revenueReport, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get lastPurchaseAt =>
+      $composableBuilder(column: $table.lastPurchaseAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcCustomersTableOrderingComposer extends Composer<_$AppDatabase, $RcCustomersTable> {
+  $$RcCustomersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get customerRef =>
+      $composableBuilder(column: $table.customerRef, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get trial =>
+      $composableBuilder(column: $table.trial, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get billingWithAccess =>
+      $composableBuilder(column: $table.billingWithAccess, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get product =>
+      $composableBuilder(column: $table.product, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get cancelledAt =>
+      $composableBuilder(column: $table.cancelledAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cancelReason =>
+      $composableBuilder(column: $table.cancelReason, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get expiryReason =>
+      $composableBuilder(column: $table.expiryReason, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get firstStart =>
+      $composableBuilder(column: $table.firstStart, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get endsAt =>
+      $composableBuilder(column: $table.endsAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get activeDays =>
+      $composableBuilder(column: $table.activeDays, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get subscriptionCount =>
+      $composableBuilder(column: $table.subscriptionCount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get revenueReport =>
+      $composableBuilder(column: $table.revenueReport, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get lastPurchaseAt =>
+      $composableBuilder(column: $table.lastPurchaseAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcCustomersTableAnnotationComposer extends Composer<_$AppDatabase, $RcCustomersTable> {
+  $$RcCustomersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
+
+  GeneratedColumn<String> get appUserId => $composableBuilder(column: $table.appUserId, builder: (column) => column);
+
+  GeneratedColumn<String> get customerRef =>
+      $composableBuilder(column: $table.customerRef, builder: (column) => column);
+
+  GeneratedColumn<String> get state => $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<bool> get trial => $composableBuilder(column: $table.trial, builder: (column) => column);
+
+  GeneratedColumn<bool> get billingWithAccess =>
+      $composableBuilder(column: $table.billingWithAccess, builder: (column) => column);
+
+  GeneratedColumn<String> get product => $composableBuilder(column: $table.product, builder: (column) => column);
+
+  GeneratedColumn<String> get store => $composableBuilder(column: $table.store, builder: (column) => column);
+
+  GeneratedColumn<int> get cancelledAt => $composableBuilder(column: $table.cancelledAt, builder: (column) => column);
+
+  GeneratedColumn<String> get cancelReason =>
+      $composableBuilder(column: $table.cancelReason, builder: (column) => column);
+
+  GeneratedColumn<String> get expiryReason =>
+      $composableBuilder(column: $table.expiryReason, builder: (column) => column);
+
+  GeneratedColumn<int> get firstStart => $composableBuilder(column: $table.firstStart, builder: (column) => column);
+
+  GeneratedColumn<int> get endsAt => $composableBuilder(column: $table.endsAt, builder: (column) => column);
+
+  GeneratedColumn<int> get activeDays => $composableBuilder(column: $table.activeDays, builder: (column) => column);
+
+  GeneratedColumn<int> get subscriptionCount =>
+      $composableBuilder(column: $table.subscriptionCount, builder: (column) => column);
+
+  GeneratedColumn<double> get revenueReport =>
+      $composableBuilder(column: $table.revenueReport, builder: (column) => column);
+
+  GeneratedColumn<int> get lastPurchaseAt =>
+      $composableBuilder(column: $table.lastPurchaseAt, builder: (column) => column);
+
+  GeneratedColumn<int> get checkedAt => $composableBuilder(column: $table.checkedAt, builder: (column) => column);
+}
+
+class $$RcCustomersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcCustomersTable,
+          RcCustomer,
+          $$RcCustomersTableFilterComposer,
+          $$RcCustomersTableOrderingComposer,
+          $$RcCustomersTableAnnotationComposer,
+          $$RcCustomersTableCreateCompanionBuilder,
+          $$RcCustomersTableUpdateCompanionBuilder,
+          (RcCustomer, BaseReferences<_$AppDatabase, $RcCustomersTable, RcCustomer>),
+          RcCustomer,
+          PrefetchHooks Function()
+        > {
+  $$RcCustomersTableTableManager(_$AppDatabase db, $RcCustomersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcCustomersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcCustomersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcCustomersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> project = const Value.absent(),
+                Value<String> appUserId = const Value.absent(),
+                Value<String> customerRef = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<bool> trial = const Value.absent(),
+                Value<bool> billingWithAccess = const Value.absent(),
+                Value<String?> product = const Value.absent(),
+                Value<String?> store = const Value.absent(),
+                Value<int?> cancelledAt = const Value.absent(),
+                Value<String?> cancelReason = const Value.absent(),
+                Value<String?> expiryReason = const Value.absent(),
+                Value<int?> firstStart = const Value.absent(),
+                Value<int?> endsAt = const Value.absent(),
+                Value<int> activeDays = const Value.absent(),
+                Value<int> subscriptionCount = const Value.absent(),
+                Value<double?> revenueReport = const Value.absent(),
+                Value<int?> lastPurchaseAt = const Value.absent(),
+                Value<int> checkedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RcCustomersCompanion(
+                project: project,
+                appUserId: appUserId,
+                customerRef: customerRef,
+                state: state,
+                trial: trial,
+                billingWithAccess: billingWithAccess,
+                product: product,
+                store: store,
+                cancelledAt: cancelledAt,
+                cancelReason: cancelReason,
+                expiryReason: expiryReason,
+                firstStart: firstStart,
+                endsAt: endsAt,
+                activeDays: activeDays,
+                subscriptionCount: subscriptionCount,
+                revenueReport: revenueReport,
+                lastPurchaseAt: lastPurchaseAt,
+                checkedAt: checkedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String project,
+                required String appUserId,
+                required String customerRef,
+                required String state,
+                Value<bool> trial = const Value.absent(),
+                Value<bool> billingWithAccess = const Value.absent(),
+                Value<String?> product = const Value.absent(),
+                Value<String?> store = const Value.absent(),
+                Value<int?> cancelledAt = const Value.absent(),
+                Value<String?> cancelReason = const Value.absent(),
+                Value<String?> expiryReason = const Value.absent(),
+                Value<int?> firstStart = const Value.absent(),
+                Value<int?> endsAt = const Value.absent(),
+                Value<int> activeDays = const Value.absent(),
+                Value<int> subscriptionCount = const Value.absent(),
+                Value<double?> revenueReport = const Value.absent(),
+                Value<int?> lastPurchaseAt = const Value.absent(),
+                required int checkedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RcCustomersCompanion.insert(
+                project: project,
+                appUserId: appUserId,
+                customerRef: customerRef,
+                state: state,
+                trial: trial,
+                billingWithAccess: billingWithAccess,
+                product: product,
+                store: store,
+                cancelledAt: cancelledAt,
+                cancelReason: cancelReason,
+                expiryReason: expiryReason,
+                firstStart: firstStart,
+                endsAt: endsAt,
+                activeDays: activeDays,
+                subscriptionCount: subscriptionCount,
+                revenueReport: revenueReport,
+                lastPurchaseAt: lastPurchaseAt,
+                checkedAt: checkedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcCustomersTable, RcCustomer>(table),
+                  BaseReferences<_$AppDatabase, $RcCustomersTable, RcCustomer>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcCustomersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcCustomersTable,
+      RcCustomer,
+      $$RcCustomersTableFilterComposer,
+      $$RcCustomersTableOrderingComposer,
+      $$RcCustomersTableAnnotationComposer,
+      $$RcCustomersTableCreateCompanionBuilder,
+      $$RcCustomersTableUpdateCompanionBuilder,
+      (RcCustomer, BaseReferences<_$AppDatabase, $RcCustomersTable, RcCustomer>),
+      RcCustomer,
+      PrefetchHooks Function()
+    >;
+typedef $$RcSubscriptionsTableCreateCompanionBuilder = RcSubscriptionsCompanion Function({
+  required String project,
+  required String id,
+  required String appUserId,
+  Value<String?> storeSubscriptionId,
+  required String productId,
+  required String store,
+  required String status,
+  Value<String?> autoRenewalStatus,
+  Value<bool?> givesAccess,
+  required int startsAt,
+  Value<int?> currentPeriodEndsAt,
+  Value<int?> endsAt,
+  Value<bool> trialing,
+  required int snapshotAt,
+  Value<int> rowid,
+});
+typedef $$RcSubscriptionsTableUpdateCompanionBuilder = RcSubscriptionsCompanion Function({
+  Value<String> project,
+  Value<String> id,
+  Value<String> appUserId,
+  Value<String?> storeSubscriptionId,
+  Value<String> productId,
+  Value<String> store,
+  Value<String> status,
+  Value<String?> autoRenewalStatus,
+  Value<bool?> givesAccess,
+  Value<int> startsAt,
+  Value<int?> currentPeriodEndsAt,
+  Value<int?> endsAt,
+  Value<bool> trialing,
+  Value<int> snapshotAt,
+  Value<int> rowid,
+});
+
+class $$RcSubscriptionsTableFilterComposer extends Composer<_$AppDatabase, $RcSubscriptionsTable> {
+  $$RcSubscriptionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get storeSubscriptionId =>
+      $composableBuilder(column: $table.storeSubscriptionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get autoRenewalStatus =>
+      $composableBuilder(column: $table.autoRenewalStatus, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get givesAccess =>
+      $composableBuilder(column: $table.givesAccess, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get startsAt =>
+      $composableBuilder(column: $table.startsAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get currentPeriodEndsAt =>
+      $composableBuilder(column: $table.currentPeriodEndsAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get endsAt =>
+      $composableBuilder(column: $table.endsAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get trialing =>
+      $composableBuilder(column: $table.trialing, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get snapshotAt =>
+      $composableBuilder(column: $table.snapshotAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcSubscriptionsTableOrderingComposer extends Composer<_$AppDatabase, $RcSubscriptionsTable> {
+  $$RcSubscriptionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get storeSubscriptionId =>
+      $composableBuilder(column: $table.storeSubscriptionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get store =>
+      $composableBuilder(column: $table.store, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get autoRenewalStatus =>
+      $composableBuilder(column: $table.autoRenewalStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get givesAccess =>
+      $composableBuilder(column: $table.givesAccess, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get startsAt =>
+      $composableBuilder(column: $table.startsAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get currentPeriodEndsAt =>
+      $composableBuilder(column: $table.currentPeriodEndsAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get endsAt =>
+      $composableBuilder(column: $table.endsAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get trialing =>
+      $composableBuilder(column: $table.trialing, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get snapshotAt =>
+      $composableBuilder(column: $table.snapshotAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcSubscriptionsTableAnnotationComposer extends Composer<_$AppDatabase, $RcSubscriptionsTable> {
+  $$RcSubscriptionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
+
+  GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get appUserId => $composableBuilder(column: $table.appUserId, builder: (column) => column);
+
+  GeneratedColumn<String> get storeSubscriptionId =>
+      $composableBuilder(column: $table.storeSubscriptionId, builder: (column) => column);
+
+  GeneratedColumn<String> get productId => $composableBuilder(column: $table.productId, builder: (column) => column);
+
+  GeneratedColumn<String> get store => $composableBuilder(column: $table.store, builder: (column) => column);
+
+  GeneratedColumn<String> get status => $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get autoRenewalStatus =>
+      $composableBuilder(column: $table.autoRenewalStatus, builder: (column) => column);
+
+  GeneratedColumn<bool> get givesAccess => $composableBuilder(column: $table.givesAccess, builder: (column) => column);
+
+  GeneratedColumn<int> get startsAt => $composableBuilder(column: $table.startsAt, builder: (column) => column);
+
+  GeneratedColumn<int> get currentPeriodEndsAt =>
+      $composableBuilder(column: $table.currentPeriodEndsAt, builder: (column) => column);
+
+  GeneratedColumn<int> get endsAt => $composableBuilder(column: $table.endsAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get trialing => $composableBuilder(column: $table.trialing, builder: (column) => column);
+
+  GeneratedColumn<int> get snapshotAt => $composableBuilder(column: $table.snapshotAt, builder: (column) => column);
+}
+
+class $$RcSubscriptionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcSubscriptionsTable,
+          RcSubscription,
+          $$RcSubscriptionsTableFilterComposer,
+          $$RcSubscriptionsTableOrderingComposer,
+          $$RcSubscriptionsTableAnnotationComposer,
+          $$RcSubscriptionsTableCreateCompanionBuilder,
+          $$RcSubscriptionsTableUpdateCompanionBuilder,
+          (RcSubscription, BaseReferences<_$AppDatabase, $RcSubscriptionsTable, RcSubscription>),
+          RcSubscription,
+          PrefetchHooks Function()
+        > {
+  $$RcSubscriptionsTableTableManager(_$AppDatabase db, $RcSubscriptionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcSubscriptionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcSubscriptionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcSubscriptionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> project = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> appUserId = const Value.absent(),
+                Value<String?> storeSubscriptionId = const Value.absent(),
+                Value<String> productId = const Value.absent(),
+                Value<String> store = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> autoRenewalStatus = const Value.absent(),
+                Value<bool?> givesAccess = const Value.absent(),
+                Value<int> startsAt = const Value.absent(),
+                Value<int?> currentPeriodEndsAt = const Value.absent(),
+                Value<int?> endsAt = const Value.absent(),
+                Value<bool> trialing = const Value.absent(),
+                Value<int> snapshotAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RcSubscriptionsCompanion(
+                project: project,
+                id: id,
+                appUserId: appUserId,
+                storeSubscriptionId: storeSubscriptionId,
+                productId: productId,
+                store: store,
+                status: status,
+                autoRenewalStatus: autoRenewalStatus,
+                givesAccess: givesAccess,
+                startsAt: startsAt,
+                currentPeriodEndsAt: currentPeriodEndsAt,
+                endsAt: endsAt,
+                trialing: trialing,
+                snapshotAt: snapshotAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String project,
+                required String id,
+                required String appUserId,
+                Value<String?> storeSubscriptionId = const Value.absent(),
+                required String productId,
+                required String store,
+                required String status,
+                Value<String?> autoRenewalStatus = const Value.absent(),
+                Value<bool?> givesAccess = const Value.absent(),
+                required int startsAt,
+                Value<int?> currentPeriodEndsAt = const Value.absent(),
+                Value<int?> endsAt = const Value.absent(),
+                Value<bool> trialing = const Value.absent(),
+                required int snapshotAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RcSubscriptionsCompanion.insert(
+                project: project,
+                id: id,
+                appUserId: appUserId,
+                storeSubscriptionId: storeSubscriptionId,
+                productId: productId,
+                store: store,
+                status: status,
+                autoRenewalStatus: autoRenewalStatus,
+                givesAccess: givesAccess,
+                startsAt: startsAt,
+                currentPeriodEndsAt: currentPeriodEndsAt,
+                endsAt: endsAt,
+                trialing: trialing,
+                snapshotAt: snapshotAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcSubscriptionsTable, RcSubscription>(table),
+                  BaseReferences<_$AppDatabase, $RcSubscriptionsTable, RcSubscription>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcSubscriptionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcSubscriptionsTable,
+      RcSubscription,
+      $$RcSubscriptionsTableFilterComposer,
+      $$RcSubscriptionsTableOrderingComposer,
+      $$RcSubscriptionsTableAnnotationComposer,
+      $$RcSubscriptionsTableCreateCompanionBuilder,
+      $$RcSubscriptionsTableUpdateCompanionBuilder,
+      (RcSubscription, BaseReferences<_$AppDatabase, $RcSubscriptionsTable, RcSubscription>),
+      RcSubscription,
+      PrefetchHooks Function()
+    >;
+typedef $$RcLifecycleEventsTableCreateCompanionBuilder = RcLifecycleEventsCompanion Function({
+  Value<int> rowId,
+  required String project,
+  required String appUserId,
+  required String type,
+  required int at,
+  Value<String?> subscriptionId,
+  Value<String?> productId,
+  Value<String?> newProductId,
+  Value<String?> cancelReason,
+  Value<String?> expirationReason,
+});
+typedef $$RcLifecycleEventsTableUpdateCompanionBuilder = RcLifecycleEventsCompanion Function({
+  Value<int> rowId,
+  Value<String> project,
+  Value<String> appUserId,
+  Value<String> type,
+  Value<int> at,
+  Value<String?> subscriptionId,
+  Value<String?> productId,
+  Value<String?> newProductId,
+  Value<String?> cancelReason,
+  Value<String?> expirationReason,
+});
+
+class $$RcLifecycleEventsTableFilterComposer extends Composer<_$AppDatabase, $RcLifecycleEventsTable> {
+  $$RcLifecycleEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get rowId => $composableBuilder(column: $table.rowId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get type => $composableBuilder(column: $table.type, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get at => $composableBuilder(column: $table.at, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get subscriptionId =>
+      $composableBuilder(column: $table.subscriptionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get newProductId =>
+      $composableBuilder(column: $table.newProductId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cancelReason =>
+      $composableBuilder(column: $table.cancelReason, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get expirationReason =>
+      $composableBuilder(column: $table.expirationReason, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcLifecycleEventsTableOrderingComposer extends Composer<_$AppDatabase, $RcLifecycleEventsTable> {
+  $$RcLifecycleEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get rowId =>
+      $composableBuilder(column: $table.rowId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get at => $composableBuilder(column: $table.at, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get subscriptionId =>
+      $composableBuilder(column: $table.subscriptionId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get productId =>
+      $composableBuilder(column: $table.productId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get newProductId =>
+      $composableBuilder(column: $table.newProductId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cancelReason =>
+      $composableBuilder(column: $table.cancelReason, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get expirationReason =>
+      $composableBuilder(column: $table.expirationReason, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcLifecycleEventsTableAnnotationComposer extends Composer<_$AppDatabase, $RcLifecycleEventsTable> {
+  $$RcLifecycleEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get rowId => $composableBuilder(column: $table.rowId, builder: (column) => column);
+
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
+
+  GeneratedColumn<String> get appUserId => $composableBuilder(column: $table.appUserId, builder: (column) => column);
+
+  GeneratedColumn<String> get type => $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get at => $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get subscriptionId =>
+      $composableBuilder(column: $table.subscriptionId, builder: (column) => column);
+
+  GeneratedColumn<String> get productId => $composableBuilder(column: $table.productId, builder: (column) => column);
+
+  GeneratedColumn<String> get newProductId =>
+      $composableBuilder(column: $table.newProductId, builder: (column) => column);
+
+  GeneratedColumn<String> get cancelReason =>
+      $composableBuilder(column: $table.cancelReason, builder: (column) => column);
+
+  GeneratedColumn<String> get expirationReason =>
+      $composableBuilder(column: $table.expirationReason, builder: (column) => column);
+}
+
+class $$RcLifecycleEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcLifecycleEventsTable,
+          RcLifecycleEvent,
+          $$RcLifecycleEventsTableFilterComposer,
+          $$RcLifecycleEventsTableOrderingComposer,
+          $$RcLifecycleEventsTableAnnotationComposer,
+          $$RcLifecycleEventsTableCreateCompanionBuilder,
+          $$RcLifecycleEventsTableUpdateCompanionBuilder,
+          (RcLifecycleEvent, BaseReferences<_$AppDatabase, $RcLifecycleEventsTable, RcLifecycleEvent>),
+          RcLifecycleEvent,
+          PrefetchHooks Function()
+        > {
+  $$RcLifecycleEventsTableTableManager(_$AppDatabase db, $RcLifecycleEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcLifecycleEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcLifecycleEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcLifecycleEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> rowId = const Value.absent(),
+                Value<String> project = const Value.absent(),
+                Value<String> appUserId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<String?> subscriptionId = const Value.absent(),
+                Value<String?> productId = const Value.absent(),
+                Value<String?> newProductId = const Value.absent(),
+                Value<String?> cancelReason = const Value.absent(),
+                Value<String?> expirationReason = const Value.absent(),
+              }) => RcLifecycleEventsCompanion(
+                rowId: rowId,
+                project: project,
+                appUserId: appUserId,
+                type: type,
+                at: at,
+                subscriptionId: subscriptionId,
+                productId: productId,
+                newProductId: newProductId,
+                cancelReason: cancelReason,
+                expirationReason: expirationReason,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> rowId = const Value.absent(),
+                required String project,
+                required String appUserId,
+                required String type,
+                required int at,
+                Value<String?> subscriptionId = const Value.absent(),
+                Value<String?> productId = const Value.absent(),
+                Value<String?> newProductId = const Value.absent(),
+                Value<String?> cancelReason = const Value.absent(),
+                Value<String?> expirationReason = const Value.absent(),
+              }) => RcLifecycleEventsCompanion.insert(
+                rowId: rowId,
+                project: project,
+                appUserId: appUserId,
+                type: type,
+                at: at,
+                subscriptionId: subscriptionId,
+                productId: productId,
+                newProductId: newProductId,
+                cancelReason: cancelReason,
+                expirationReason: expirationReason,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcLifecycleEventsTable, RcLifecycleEvent>(table),
+                  BaseReferences<_$AppDatabase, $RcLifecycleEventsTable, RcLifecycleEvent>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcLifecycleEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcLifecycleEventsTable,
+      RcLifecycleEvent,
+      $$RcLifecycleEventsTableFilterComposer,
+      $$RcLifecycleEventsTableOrderingComposer,
+      $$RcLifecycleEventsTableAnnotationComposer,
+      $$RcLifecycleEventsTableCreateCompanionBuilder,
+      $$RcLifecycleEventsTableUpdateCompanionBuilder,
+      (RcLifecycleEvent, BaseReferences<_$AppDatabase, $RcLifecycleEventsTable, RcLifecycleEvent>),
+      RcLifecycleEvent,
       PrefetchHooks Function()
     >;
 typedef $$AdmobDailyTableCreateCompanionBuilder = AdmobDailyCompanion Function({
@@ -11060,8 +11999,7 @@ typedef $$AdmobDailyTableUpdateCompanionBuilder = AdmobDailyCompanion Function({
   Value<int> rowid,
 });
 
-class $$AdmobDailyTableFilterComposer
-    extends Composer<_$AppDatabase, $AdmobDailyTable> {
+class $$AdmobDailyTableFilterComposer extends Composer<_$AppDatabase, $AdmobDailyTable> {
   $$AdmobDailyTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -11069,69 +12007,43 @@ class $$AdmobDailyTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get appId => $composableBuilder(
-    column: $table.appId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get appId =>
+      $composableBuilder(column: $table.appId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get platform => $composableBuilder(
-    column: $table.platform,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get platform =>
+      $composableBuilder(column: $table.platform, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get date => $composableBuilder(column: $table.date, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get earningsMicros => $composableBuilder(
-    column: $table.earningsMicros,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get earningsMicros =>
+      $composableBuilder(column: $table.earningsMicros, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get impressions => $composableBuilder(
-    column: $table.impressions,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get impressions =>
+      $composableBuilder(column: $table.impressions, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get requests => $composableBuilder(
-    column: $table.requests,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get requests =>
+      $composableBuilder(column: $table.requests, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get matched => $composableBuilder(
-    column: $table.matched,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get matched =>
+      $composableBuilder(column: $table.matched, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get clicks => $composableBuilder(
-    column: $table.clicks,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get clicks =>
+      $composableBuilder(column: $table.clicks, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get provisional => $composableBuilder(
-    column: $table.provisional,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get provisional =>
+      $composableBuilder(column: $table.provisional, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
 }
 
-class $$AdmobDailyTableOrderingComposer
-    extends Composer<_$AppDatabase, $AdmobDailyTable> {
+class $$AdmobDailyTableOrderingComposer extends Composer<_$AppDatabase, $AdmobDailyTable> {
   $$AdmobDailyTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -11139,69 +12051,44 @@ class $$AdmobDailyTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get appId => $composableBuilder(
-    column: $table.appId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get appId =>
+      $composableBuilder(column: $table.appId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get platform => $composableBuilder(
-    column: $table.platform,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get platform =>
+      $composableBuilder(column: $table.platform, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get earningsMicros => $composableBuilder(
-    column: $table.earningsMicros,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get earningsMicros =>
+      $composableBuilder(column: $table.earningsMicros, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get impressions => $composableBuilder(
-    column: $table.impressions,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get impressions =>
+      $composableBuilder(column: $table.impressions, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get requests => $composableBuilder(
-    column: $table.requests,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get requests =>
+      $composableBuilder(column: $table.requests, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get matched => $composableBuilder(
-    column: $table.matched,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get matched =>
+      $composableBuilder(column: $table.matched, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get clicks => $composableBuilder(
-    column: $table.clicks,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get clicks =>
+      $composableBuilder(column: $table.clicks, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get provisional => $composableBuilder(
-    column: $table.provisional,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get provisional =>
+      $composableBuilder(column: $table.provisional, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get fetchedAt => $composableBuilder(
-    column: $table.fetchedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$AdmobDailyTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AdmobDailyTable> {
+class $$AdmobDailyTableAnnotationComposer extends Composer<_$AppDatabase, $AdmobDailyTable> {
   $$AdmobDailyTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -11209,47 +12096,30 @@ class $$AdmobDailyTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get publisher =>
-      $composableBuilder(column: $table.publisher, builder: (column) => column);
+  GeneratedColumn<String> get publisher => $composableBuilder(column: $table.publisher, builder: (column) => column);
 
-  GeneratedColumn<String> get appId =>
-      $composableBuilder(column: $table.appId, builder: (column) => column);
+  GeneratedColumn<String> get appId => $composableBuilder(column: $table.appId, builder: (column) => column);
 
-  GeneratedColumn<String> get platform =>
-      $composableBuilder(column: $table.platform, builder: (column) => column);
+  GeneratedColumn<String> get platform => $composableBuilder(column: $table.platform, builder: (column) => column);
 
-  GeneratedColumn<String> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
+  GeneratedColumn<String> get date => $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<int> get earningsMicros => $composableBuilder(
-    column: $table.earningsMicros,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get earningsMicros =>
+      $composableBuilder(column: $table.earningsMicros, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<int> get impressions => $composableBuilder(
-    column: $table.impressions,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get impressions => $composableBuilder(column: $table.impressions, builder: (column) => column);
 
-  GeneratedColumn<int> get requests =>
-      $composableBuilder(column: $table.requests, builder: (column) => column);
+  GeneratedColumn<int> get requests => $composableBuilder(column: $table.requests, builder: (column) => column);
 
-  GeneratedColumn<int> get matched =>
-      $composableBuilder(column: $table.matched, builder: (column) => column);
+  GeneratedColumn<int> get matched => $composableBuilder(column: $table.matched, builder: (column) => column);
 
-  GeneratedColumn<int> get clicks =>
-      $composableBuilder(column: $table.clicks, builder: (column) => column);
+  GeneratedColumn<int> get clicks => $composableBuilder(column: $table.clicks, builder: (column) => column);
 
-  GeneratedColumn<bool> get provisional => $composableBuilder(
-    column: $table.provisional,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get provisional => $composableBuilder(column: $table.provisional, builder: (column) => column);
 
-  GeneratedColumn<int> get fetchedAt =>
-      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
 }
 
 class $$AdmobDailyTableTableManager
@@ -11263,10 +12133,7 @@ class $$AdmobDailyTableTableManager
           $$AdmobDailyTableAnnotationComposer,
           $$AdmobDailyTableCreateCompanionBuilder,
           $$AdmobDailyTableUpdateCompanionBuilder,
-          (
-            AdmobDailyData,
-            BaseReferences<_$AppDatabase, $AdmobDailyTable, AdmobDailyData>,
-          ),
+          (AdmobDailyData, BaseReferences<_$AppDatabase, $AdmobDailyTable, AdmobDailyData>),
           AdmobDailyData,
           PrefetchHooks Function()
         > {
@@ -11275,12 +12142,9 @@ class $$AdmobDailyTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$AdmobDailyTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AdmobDailyTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AdmobDailyTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$AdmobDailyTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$AdmobDailyTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$AdmobDailyTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> publisher = const Value.absent(),
@@ -11345,11 +12209,7 @@ class $$AdmobDailyTableTableManager
               .map(
                 (e) => (
                   e.readTable<$AdmobDailyTable, AdmobDailyData>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $AdmobDailyTable,
-                    AdmobDailyData
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $AdmobDailyTable, AdmobDailyData>(db, table, e),
                 ),
               )
               .toList(),
@@ -11368,30 +12228,24 @@ typedef $$AdmobDailyTableProcessedTableManager =
       $$AdmobDailyTableAnnotationComposer,
       $$AdmobDailyTableCreateCompanionBuilder,
       $$AdmobDailyTableUpdateCompanionBuilder,
-      (
-        AdmobDailyData,
-        BaseReferences<_$AppDatabase, $AdmobDailyTable, AdmobDailyData>,
-      ),
+      (AdmobDailyData, BaseReferences<_$AppDatabase, $AdmobDailyTable, AdmobDailyData>),
       AdmobDailyData,
       PrefetchHooks Function()
     >;
-typedef $$AdmobCoverageTableCreateCompanionBuilder =
-    AdmobCoverageCompanion Function({
-      required String publisher,
-      required String date,
-      Value<bool> provisional,
-      Value<int> rowid,
-    });
-typedef $$AdmobCoverageTableUpdateCompanionBuilder =
-    AdmobCoverageCompanion Function({
-      Value<String> publisher,
-      Value<String> date,
-      Value<bool> provisional,
-      Value<int> rowid,
-    });
+typedef $$AdmobCoverageTableCreateCompanionBuilder = AdmobCoverageCompanion Function({
+  required String publisher,
+  required String date,
+  Value<bool> provisional,
+  Value<int> rowid,
+});
+typedef $$AdmobCoverageTableUpdateCompanionBuilder = AdmobCoverageCompanion Function({
+  Value<String> publisher,
+  Value<String> date,
+  Value<bool> provisional,
+  Value<int> rowid,
+});
 
-class $$AdmobCoverageTableFilterComposer
-    extends Composer<_$AppDatabase, $AdmobCoverageTable> {
+class $$AdmobCoverageTableFilterComposer extends Composer<_$AppDatabase, $AdmobCoverageTable> {
   $$AdmobCoverageTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -11399,24 +12253,16 @@ class $$AdmobCoverageTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get date => $composableBuilder(column: $table.date, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get provisional => $composableBuilder(
-    column: $table.provisional,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get provisional =>
+      $composableBuilder(column: $table.provisional, builder: (column) => ColumnFilters(column));
 }
 
-class $$AdmobCoverageTableOrderingComposer
-    extends Composer<_$AppDatabase, $AdmobCoverageTable> {
+class $$AdmobCoverageTableOrderingComposer extends Composer<_$AppDatabase, $AdmobCoverageTable> {
   $$AdmobCoverageTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -11424,24 +12270,17 @@ class $$AdmobCoverageTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get provisional => $composableBuilder(
-    column: $table.provisional,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get provisional =>
+      $composableBuilder(column: $table.provisional, builder: (column) => ColumnOrderings(column));
 }
 
-class $$AdmobCoverageTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AdmobCoverageTable> {
+class $$AdmobCoverageTableAnnotationComposer extends Composer<_$AppDatabase, $AdmobCoverageTable> {
   $$AdmobCoverageTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -11449,16 +12288,11 @@ class $$AdmobCoverageTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get publisher =>
-      $composableBuilder(column: $table.publisher, builder: (column) => column);
+  GeneratedColumn<String> get publisher => $composableBuilder(column: $table.publisher, builder: (column) => column);
 
-  GeneratedColumn<String> get date =>
-      $composableBuilder(column: $table.date, builder: (column) => column);
+  GeneratedColumn<String> get date => $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<bool> get provisional => $composableBuilder(
-    column: $table.provisional,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get provisional => $composableBuilder(column: $table.provisional, builder: (column) => column);
 }
 
 class $$AdmobCoverageTableTableManager
@@ -11472,14 +12306,7 @@ class $$AdmobCoverageTableTableManager
           $$AdmobCoverageTableAnnotationComposer,
           $$AdmobCoverageTableCreateCompanionBuilder,
           $$AdmobCoverageTableUpdateCompanionBuilder,
-          (
-            AdmobCoverageData,
-            BaseReferences<
-              _$AppDatabase,
-              $AdmobCoverageTable,
-              AdmobCoverageData
-            >,
-          ),
+          (AdmobCoverageData, BaseReferences<_$AppDatabase, $AdmobCoverageTable, AdmobCoverageData>),
           AdmobCoverageData,
           PrefetchHooks Function()
         > {
@@ -11488,45 +12315,26 @@ class $$AdmobCoverageTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$AdmobCoverageTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AdmobCoverageTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AdmobCoverageTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> publisher = const Value.absent(),
-                Value<String> date = const Value.absent(),
-                Value<bool> provisional = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => AdmobCoverageCompanion(
-                publisher: publisher,
-                date: date,
-                provisional: provisional,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String publisher,
-                required String date,
-                Value<bool> provisional = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => AdmobCoverageCompanion.insert(
-                publisher: publisher,
-                date: date,
-                provisional: provisional,
-                rowid: rowid,
-              ),
+          createFilteringComposer: () => $$AdmobCoverageTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$AdmobCoverageTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$AdmobCoverageTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> publisher = const Value.absent(),
+            Value<String> date = const Value.absent(),
+            Value<bool> provisional = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AdmobCoverageCompanion(publisher: publisher, date: date, provisional: provisional, rowid: rowid),
+          createCompanionCallback: ({
+            required String publisher,
+            required String date,
+            Value<bool> provisional = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AdmobCoverageCompanion.insert(publisher: publisher, date: date, provisional: provisional, rowid: rowid),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
                   e.readTable<$AdmobCoverageTable, AdmobCoverageData>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $AdmobCoverageTable,
-                    AdmobCoverageData
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $AdmobCoverageTable, AdmobCoverageData>(db, table, e),
                 ),
               )
               .toList(),
@@ -11545,10 +12353,7 @@ typedef $$AdmobCoverageTableProcessedTableManager =
       $$AdmobCoverageTableAnnotationComposer,
       $$AdmobCoverageTableCreateCompanionBuilder,
       $$AdmobCoverageTableUpdateCompanionBuilder,
-      (
-        AdmobCoverageData,
-        BaseReferences<_$AppDatabase, $AdmobCoverageTable, AdmobCoverageData>,
-      ),
+      (AdmobCoverageData, BaseReferences<_$AppDatabase, $AdmobCoverageTable, AdmobCoverageData>),
       AdmobCoverageData,
       PrefetchHooks Function()
     >;
@@ -11571,8 +12376,7 @@ typedef $$AdmobAppsTableUpdateCompanionBuilder = AdmobAppsCompanion Function({
   Value<int> rowid,
 });
 
-class $$AdmobAppsTableFilterComposer
-    extends Composer<_$AppDatabase, $AdmobAppsTable> {
+class $$AdmobAppsTableFilterComposer extends Composer<_$AppDatabase, $AdmobAppsTable> {
   $$AdmobAppsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -11580,39 +12384,25 @@ class $$AdmobAppsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get appId => $composableBuilder(
-    column: $table.appId,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get appId =>
+      $composableBuilder(column: $table.appId, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get platform => $composableBuilder(
-    column: $table.platform,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get platform =>
+      $composableBuilder(column: $table.platform, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get selected => $composableBuilder(
-    column: $table.selected,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get selected =>
+      $composableBuilder(column: $table.selected, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get acknowledged => $composableBuilder(
-    column: $table.acknowledged,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get acknowledged =>
+      $composableBuilder(column: $table.acknowledged, builder: (column) => ColumnFilters(column));
 }
 
-class $$AdmobAppsTableOrderingComposer
-    extends Composer<_$AppDatabase, $AdmobAppsTable> {
+class $$AdmobAppsTableOrderingComposer extends Composer<_$AppDatabase, $AdmobAppsTable> {
   $$AdmobAppsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -11620,39 +12410,26 @@ class $$AdmobAppsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get appId => $composableBuilder(
-    column: $table.appId,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get appId =>
+      $composableBuilder(column: $table.appId, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get platform => $composableBuilder(
-    column: $table.platform,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get platform =>
+      $composableBuilder(column: $table.platform, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get selected => $composableBuilder(
-    column: $table.selected,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get selected =>
+      $composableBuilder(column: $table.selected, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get acknowledged => $composableBuilder(
-    column: $table.acknowledged,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get acknowledged =>
+      $composableBuilder(column: $table.acknowledged, builder: (column) => ColumnOrderings(column));
 }
 
-class $$AdmobAppsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AdmobAppsTable> {
+class $$AdmobAppsTableAnnotationComposer extends Composer<_$AppDatabase, $AdmobAppsTable> {
   $$AdmobAppsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -11660,25 +12437,18 @@ class $$AdmobAppsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get publisher =>
-      $composableBuilder(column: $table.publisher, builder: (column) => column);
+  GeneratedColumn<String> get publisher => $composableBuilder(column: $table.publisher, builder: (column) => column);
 
-  GeneratedColumn<String> get appId =>
-      $composableBuilder(column: $table.appId, builder: (column) => column);
+  GeneratedColumn<String> get appId => $composableBuilder(column: $table.appId, builder: (column) => column);
 
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
+  GeneratedColumn<String> get name => $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<String> get platform =>
-      $composableBuilder(column: $table.platform, builder: (column) => column);
+  GeneratedColumn<String> get platform => $composableBuilder(column: $table.platform, builder: (column) => column);
 
-  GeneratedColumn<bool> get selected =>
-      $composableBuilder(column: $table.selected, builder: (column) => column);
+  GeneratedColumn<bool> get selected => $composableBuilder(column: $table.selected, builder: (column) => column);
 
-  GeneratedColumn<bool> get acknowledged => $composableBuilder(
-    column: $table.acknowledged,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get acknowledged =>
+      $composableBuilder(column: $table.acknowledged, builder: (column) => column);
 }
 
 class $$AdmobAppsTableTableManager
@@ -11701,12 +12471,9 @@ class $$AdmobAppsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$AdmobAppsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AdmobAppsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AdmobAppsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$AdmobAppsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$AdmobAppsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$AdmobAppsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> publisher = const Value.absent(),
@@ -11747,11 +12514,7 @@ class $$AdmobAppsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$AdmobAppsTable, AdmobApp>(table),
-                  BaseReferences<_$AppDatabase, $AdmobAppsTable, AdmobApp>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  BaseReferences<_$AppDatabase, $AdmobAppsTable, AdmobApp>(db, table, e),
                 ),
               )
               .toList(),
@@ -11774,37 +12537,34 @@ typedef $$AdmobAppsTableProcessedTableManager =
       AdmobApp,
       PrefetchHooks Function()
     >;
-typedef $$AdmobSyncStateTableCreateCompanionBuilder =
-    AdmobSyncStateCompanion Function({
-      required String publisher,
-      Value<String?> backfillCursor,
-      Value<bool> backfillDone,
-      Value<String?> oldestData,
-      Value<String?> lastCompleteDay,
-      Value<String?> timezone,
-      Value<String?> currency,
-      Value<int?> lastOk,
-      Value<String?> lastError,
-      Value<int?> lastErrorAt,
-      Value<int> rowid,
-    });
-typedef $$AdmobSyncStateTableUpdateCompanionBuilder =
-    AdmobSyncStateCompanion Function({
-      Value<String> publisher,
-      Value<String?> backfillCursor,
-      Value<bool> backfillDone,
-      Value<String?> oldestData,
-      Value<String?> lastCompleteDay,
-      Value<String?> timezone,
-      Value<String?> currency,
-      Value<int?> lastOk,
-      Value<String?> lastError,
-      Value<int?> lastErrorAt,
-      Value<int> rowid,
-    });
+typedef $$AdmobSyncStateTableCreateCompanionBuilder = AdmobSyncStateCompanion Function({
+  required String publisher,
+  Value<String?> backfillCursor,
+  Value<bool> backfillDone,
+  Value<String?> oldestData,
+  Value<String?> lastCompleteDay,
+  Value<String?> timezone,
+  Value<String?> currency,
+  Value<int?> lastOk,
+  Value<String?> lastError,
+  Value<int?> lastErrorAt,
+  Value<int> rowid,
+});
+typedef $$AdmobSyncStateTableUpdateCompanionBuilder = AdmobSyncStateCompanion Function({
+  Value<String> publisher,
+  Value<String?> backfillCursor,
+  Value<bool> backfillDone,
+  Value<String?> oldestData,
+  Value<String?> lastCompleteDay,
+  Value<String?> timezone,
+  Value<String?> currency,
+  Value<int?> lastOk,
+  Value<String?> lastError,
+  Value<int?> lastErrorAt,
+  Value<int> rowid,
+});
 
-class $$AdmobSyncStateTableFilterComposer
-    extends Composer<_$AppDatabase, $AdmobSyncStateTable> {
+class $$AdmobSyncStateTableFilterComposer extends Composer<_$AppDatabase, $AdmobSyncStateTable> {
   $$AdmobSyncStateTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -11812,59 +12572,38 @@ class $$AdmobSyncStateTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get backfillCursor => $composableBuilder(
-    column: $table.backfillCursor,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get backfillCursor =>
+      $composableBuilder(column: $table.backfillCursor, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get backfillDone => $composableBuilder(
-    column: $table.backfillDone,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<bool> get backfillDone =>
+      $composableBuilder(column: $table.backfillDone, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get oldestData => $composableBuilder(
-    column: $table.oldestData,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get oldestData =>
+      $composableBuilder(column: $table.oldestData, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get lastCompleteDay => $composableBuilder(
-    column: $table.lastCompleteDay,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get lastCompleteDay =>
+      $composableBuilder(column: $table.lastCompleteDay, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get timezone => $composableBuilder(
-    column: $table.timezone,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lastOk => $composableBuilder(
-    column: $table.lastOk,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lastOk =>
+      $composableBuilder(column: $table.lastOk, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get lastErrorAt => $composableBuilder(
-    column: $table.lastErrorAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<int> get lastErrorAt =>
+      $composableBuilder(column: $table.lastErrorAt, builder: (column) => ColumnFilters(column));
 }
 
-class $$AdmobSyncStateTableOrderingComposer
-    extends Composer<_$AppDatabase, $AdmobSyncStateTable> {
+class $$AdmobSyncStateTableOrderingComposer extends Composer<_$AppDatabase, $AdmobSyncStateTable> {
   $$AdmobSyncStateTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -11872,59 +12611,38 @@ class $$AdmobSyncStateTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get publisher => $composableBuilder(
-    column: $table.publisher,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get backfillCursor => $composableBuilder(
-    column: $table.backfillCursor,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get backfillCursor =>
+      $composableBuilder(column: $table.backfillCursor, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get backfillDone => $composableBuilder(
-    column: $table.backfillDone,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<bool> get backfillDone =>
+      $composableBuilder(column: $table.backfillDone, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get oldestData => $composableBuilder(
-    column: $table.oldestData,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get oldestData =>
+      $composableBuilder(column: $table.oldestData, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get lastCompleteDay => $composableBuilder(
-    column: $table.lastCompleteDay,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get lastCompleteDay =>
+      $composableBuilder(column: $table.lastCompleteDay, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get timezone => $composableBuilder(
-    column: $table.timezone,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get currency => $composableBuilder(
-    column: $table.currency,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lastOk => $composableBuilder(
-    column: $table.lastOk,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lastOk =>
+      $composableBuilder(column: $table.lastOk, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get lastErrorAt => $composableBuilder(
-    column: $table.lastErrorAt,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<int> get lastErrorAt =>
+      $composableBuilder(column: $table.lastErrorAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$AdmobSyncStateTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AdmobSyncStateTable> {
+class $$AdmobSyncStateTableAnnotationComposer extends Composer<_$AppDatabase, $AdmobSyncStateTable> {
   $$AdmobSyncStateTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -11932,45 +12650,28 @@ class $$AdmobSyncStateTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get publisher =>
-      $composableBuilder(column: $table.publisher, builder: (column) => column);
+  GeneratedColumn<String> get publisher => $composableBuilder(column: $table.publisher, builder: (column) => column);
 
-  GeneratedColumn<String> get backfillCursor => $composableBuilder(
-    column: $table.backfillCursor,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get backfillCursor =>
+      $composableBuilder(column: $table.backfillCursor, builder: (column) => column);
 
-  GeneratedColumn<bool> get backfillDone => $composableBuilder(
-    column: $table.backfillDone,
-    builder: (column) => column,
-  );
+  GeneratedColumn<bool> get backfillDone =>
+      $composableBuilder(column: $table.backfillDone, builder: (column) => column);
 
-  GeneratedColumn<String> get oldestData => $composableBuilder(
-    column: $table.oldestData,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get oldestData => $composableBuilder(column: $table.oldestData, builder: (column) => column);
 
-  GeneratedColumn<String> get lastCompleteDay => $composableBuilder(
-    column: $table.lastCompleteDay,
-    builder: (column) => column,
-  );
+  GeneratedColumn<String> get lastCompleteDay =>
+      $composableBuilder(column: $table.lastCompleteDay, builder: (column) => column);
 
-  GeneratedColumn<String> get timezone =>
-      $composableBuilder(column: $table.timezone, builder: (column) => column);
+  GeneratedColumn<String> get timezone => $composableBuilder(column: $table.timezone, builder: (column) => column);
 
-  GeneratedColumn<String> get currency =>
-      $composableBuilder(column: $table.currency, builder: (column) => column);
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
-  GeneratedColumn<int> get lastOk =>
-      $composableBuilder(column: $table.lastOk, builder: (column) => column);
+  GeneratedColumn<int> get lastOk => $composableBuilder(column: $table.lastOk, builder: (column) => column);
 
-  GeneratedColumn<String> get lastError =>
-      $composableBuilder(column: $table.lastError, builder: (column) => column);
+  GeneratedColumn<String> get lastError => $composableBuilder(column: $table.lastError, builder: (column) => column);
 
-  GeneratedColumn<int> get lastErrorAt => $composableBuilder(
-    column: $table.lastErrorAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get lastErrorAt => $composableBuilder(column: $table.lastErrorAt, builder: (column) => column);
 }
 
 class $$AdmobSyncStateTableTableManager
@@ -11984,30 +12685,18 @@ class $$AdmobSyncStateTableTableManager
           $$AdmobSyncStateTableAnnotationComposer,
           $$AdmobSyncStateTableCreateCompanionBuilder,
           $$AdmobSyncStateTableUpdateCompanionBuilder,
-          (
-            AdmobSyncStateData,
-            BaseReferences<
-              _$AppDatabase,
-              $AdmobSyncStateTable,
-              AdmobSyncStateData
-            >,
-          ),
+          (AdmobSyncStateData, BaseReferences<_$AppDatabase, $AdmobSyncStateTable, AdmobSyncStateData>),
           AdmobSyncStateData,
           PrefetchHooks Function()
         > {
-  $$AdmobSyncStateTableTableManager(
-    _$AppDatabase db,
-    $AdmobSyncStateTable table,
-  ) : super(
+  $$AdmobSyncStateTableTableManager(_$AppDatabase db, $AdmobSyncStateTable table)
+    : super(
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$AdmobSyncStateTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AdmobSyncStateTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AdmobSyncStateTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$AdmobSyncStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$AdmobSyncStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$AdmobSyncStateTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> publisher = const Value.absent(),
@@ -12064,11 +12753,7 @@ class $$AdmobSyncStateTableTableManager
               .map(
                 (e) => (
                   e.readTable<$AdmobSyncStateTable, AdmobSyncStateData>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $AdmobSyncStateTable,
-                    AdmobSyncStateData
-                  >(db, table, e),
+                  BaseReferences<_$AppDatabase, $AdmobSyncStateTable, AdmobSyncStateData>(db, table, e),
                 ),
               )
               .toList(),
@@ -12087,10 +12772,7 @@ typedef $$AdmobSyncStateTableProcessedTableManager =
       $$AdmobSyncStateTableAnnotationComposer,
       $$AdmobSyncStateTableCreateCompanionBuilder,
       $$AdmobSyncStateTableUpdateCompanionBuilder,
-      (
-        AdmobSyncStateData,
-        BaseReferences<_$AppDatabase, $AdmobSyncStateTable, AdmobSyncStateData>,
-      ),
+      (AdmobSyncStateData, BaseReferences<_$AppDatabase, $AdmobSyncStateTable, AdmobSyncStateData>),
       AdmobSyncStateData,
       PrefetchHooks Function()
     >;
@@ -12105,8 +12787,7 @@ typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
   Value<int> rowid,
 });
 
-class $$SettingsTableFilterComposer
-    extends Composer<_$AppDatabase, $SettingsTable> {
+class $$SettingsTableFilterComposer extends Composer<_$AppDatabase, $SettingsTable> {
   $$SettingsTableFilterComposer({
     required super.$db,
     required super.$table,
@@ -12114,19 +12795,13 @@ class $$SettingsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get key => $composableBuilder(column: $table.key, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnFilters<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnFilters(column));
 }
 
-class $$SettingsTableOrderingComposer
-    extends Composer<_$AppDatabase, $SettingsTable> {
+class $$SettingsTableOrderingComposer extends Composer<_$AppDatabase, $SettingsTable> {
   $$SettingsTableOrderingComposer({
     required super.$db,
     required super.$table,
@@ -12134,19 +12809,14 @@ class $$SettingsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnOrderings(column),
-  );
+  ColumnOrderings<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnOrderings(column));
 }
 
-class $$SettingsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SettingsTable> {
+class $$SettingsTableAnnotationComposer extends Composer<_$AppDatabase, $SettingsTable> {
   $$SettingsTableAnnotationComposer({
     required super.$db,
     required super.$table,
@@ -12154,11 +12824,9 @@ class $$SettingsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get key =>
-      $composableBuilder(column: $table.key, builder: (column) => column);
+  GeneratedColumn<String> get key => $composableBuilder(column: $table.key, builder: (column) => column);
 
-  GeneratedColumn<String> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
+  GeneratedColumn<String> get value => $composableBuilder(column: $table.value, builder: (column) => column);
 }
 
 class $$SettingsTableTableManager
@@ -12181,12 +12849,9 @@ class $$SettingsTableTableManager
         TableManagerState(
           db: db,
           table: table,
-          createFilteringComposer: () =>
-              $$SettingsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$SettingsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$SettingsTableAnnotationComposer($db: db, $table: table),
+          createFilteringComposer: () => $$SettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$SettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$SettingsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<String> key = const Value.absent(),
             Value<String> value = const Value.absent(),
@@ -12201,11 +12866,7 @@ class $$SettingsTableTableManager
               .map(
                 (e) => (
                   e.readTable<$SettingsTable, Setting>(table),
-                  BaseReferences<_$AppDatabase, $SettingsTable, Setting>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  BaseReferences<_$AppDatabase, $SettingsTable, Setting>(db, table, e),
                 ),
               )
               .toList(),
@@ -12232,34 +12893,25 @@ typedef $$SettingsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
-  $$RcChartPointsTableTableManager get rcChartPoints =>
-      $$RcChartPointsTableTableManager(_db, _db.rcChartPoints);
-  $$RcChartFetchesTableTableManager get rcChartFetches =>
-      $$RcChartFetchesTableTableManager(_db, _db.rcChartFetches);
-  $$RcOverviewTableTableManager get rcOverview =>
-      $$RcOverviewTableTableManager(_db, _db.rcOverview);
-  $$RcTodayTableTableManager get rcToday =>
-      $$RcTodayTableTableManager(_db, _db.rcToday);
-  $$RcChartOptionsTableTableManager get rcChartOptions =>
-      $$RcChartOptionsTableTableManager(_db, _db.rcChartOptions);
-  $$RcTransactionsTableTableManager get rcTransactions =>
-      $$RcTransactionsTableTableManager(_db, _db.rcTransactions);
-  $$RcTxDetailsTableTableManager get rcTxDetails =>
-      $$RcTxDetailsTableTableManager(_db, _db.rcTxDetails);
-  $$RcSyncStateTableTableManager get rcSyncState =>
-      $$RcSyncStateTableTableManager(_db, _db.rcSyncState);
-  $$RcPayersTableTableManager get rcPayers =>
-      $$RcPayersTableTableManager(_db, _db.rcPayers);
+  $$RcChartPointsTableTableManager get rcChartPoints => $$RcChartPointsTableTableManager(_db, _db.rcChartPoints);
+  $$RcChartFetchesTableTableManager get rcChartFetches => $$RcChartFetchesTableTableManager(_db, _db.rcChartFetches);
+  $$RcOverviewTableTableManager get rcOverview => $$RcOverviewTableTableManager(_db, _db.rcOverview);
+  $$RcTodayTableTableManager get rcToday => $$RcTodayTableTableManager(_db, _db.rcToday);
+  $$RcChartOptionsTableTableManager get rcChartOptions => $$RcChartOptionsTableTableManager(_db, _db.rcChartOptions);
+  $$RcTransactionsTableTableManager get rcTransactions => $$RcTransactionsTableTableManager(_db, _db.rcTransactions);
+  $$RcTxDetailsTableTableManager get rcTxDetails => $$RcTxDetailsTableTableManager(_db, _db.rcTxDetails);
+  $$RcSyncStateTableTableManager get rcSyncState => $$RcSyncStateTableTableManager(_db, _db.rcSyncState);
+  $$RcPayersTableTableManager get rcPayers => $$RcPayersTableTableManager(_db, _db.rcPayers);
   $$RcAudienceStateTableTableManager get rcAudienceState =>
       $$RcAudienceStateTableTableManager(_db, _db.rcAudienceState);
-  $$AdmobDailyTableTableManager get admobDaily =>
-      $$AdmobDailyTableTableManager(_db, _db.admobDaily);
-  $$AdmobCoverageTableTableManager get admobCoverage =>
-      $$AdmobCoverageTableTableManager(_db, _db.admobCoverage);
-  $$AdmobAppsTableTableManager get admobApps =>
-      $$AdmobAppsTableTableManager(_db, _db.admobApps);
-  $$AdmobSyncStateTableTableManager get admobSyncState =>
-      $$AdmobSyncStateTableTableManager(_db, _db.admobSyncState);
-  $$SettingsTableTableManager get settings =>
-      $$SettingsTableTableManager(_db, _db.settings);
+  $$RcCustomersTableTableManager get rcCustomers => $$RcCustomersTableTableManager(_db, _db.rcCustomers);
+  $$RcSubscriptionsTableTableManager get rcSubscriptions =>
+      $$RcSubscriptionsTableTableManager(_db, _db.rcSubscriptions);
+  $$RcLifecycleEventsTableTableManager get rcLifecycleEvents =>
+      $$RcLifecycleEventsTableTableManager(_db, _db.rcLifecycleEvents);
+  $$AdmobDailyTableTableManager get admobDaily => $$AdmobDailyTableTableManager(_db, _db.admobDaily);
+  $$AdmobCoverageTableTableManager get admobCoverage => $$AdmobCoverageTableTableManager(_db, _db.admobCoverage);
+  $$AdmobAppsTableTableManager get admobApps => $$AdmobAppsTableTableManager(_db, _db.admobApps);
+  $$AdmobSyncStateTableTableManager get admobSyncState => $$AdmobSyncStateTableTableManager(_db, _db.admobSyncState);
+  $$SettingsTableTableManager get settings => $$SettingsTableTableManager(_db, _db.settings);
 }

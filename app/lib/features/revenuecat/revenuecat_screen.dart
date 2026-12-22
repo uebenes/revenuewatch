@@ -26,6 +26,7 @@ import '../common/delta_text.dart';
 import '../common/labels.dart';
 import '../common/rw_icons.dart';
 import '../connections/connectors.dart';
+import '../customers/customers_page.dart';
 import '../settings/connection_pages.dart';
 import 'rc_detail_page.dart';
 import 'rc_fetch.dart';
@@ -154,6 +155,9 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
         key: const ValueKey('rc-kpis'),
         padding: dockListPadding(context),
         children: [
+          // Einstieg in die Kundensicht (revenuecat-overview), auch während des Nachladens.
+          const Align(alignment: Alignment.centerRight, child: CustomersButton()),
+          const SizedBox(height: 8),
           if (s.rcStatus == SourceStatus.reauthRequired)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -166,6 +170,31 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
           for (final k in RcKpi.values) card(k),
         ],
       ),
+    );
+  }
+}
+
+/// Kompakter Button „Kunden“ (Symbol und Text, Quellfarbe Violett,
+/// Trefferfläche mindestens 44×44); öffnet die Kunden-Seite im Bereich.
+class CustomersButton extends StatelessWidget {
+  const CustomersButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final rw = context.rw;
+    return TextButton.icon(
+      key: const ValueKey('rc-customers'),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        foregroundColor: rw.rcText,
+        backgroundColor: rw.rcSoft,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CustomersPage())),
+      icon: const Icon(RwIcons.activeCustomers, size: 20),
+      label: Text(l.customersOpen, style: const TextStyle(fontWeight: FontWeight.w600)),
     );
   }
 }

@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/core/secret_store.dart';
+import 'package:revenuewatch/data/customers_dao.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/domain/customers.dart';
 import 'package:revenuewatch/features/connections/connectors.dart';
 import 'package:revenuewatch/sources/admob/admob_auth.dart';
 import 'package:revenuewatch/sources/admob/admob_client.dart';
@@ -36,6 +38,26 @@ FakeReply _apps() => const FakeReply(200, {
     },
   ],
 });
+
+/// Ein Kunde im Kundenbestand von [project].
+Future<void> _seedCustomer(AppDatabase db, String project) async {
+  final now = DateTime.utc(2026, 12, 22);
+  final sub = CustomerSubscription(
+    id: 's1',
+    productId: 'premium',
+    store: 'app_store',
+    status: 'active',
+    startsAt: now.subtract(const Duration(days: 30)),
+  );
+  final events = [LifecycleEvent(type: LifecycleType.cancellation, at: now, subscriptionId: 's1')];
+  await CustomersDao(db, project, reportCurrency: 'EUR').replaceCustomer(
+    'kunde',
+    subscriptions: [sub],
+    events: events,
+    derived: deriveCustomer(subscriptions: [sub], events: events, hasPurchases: true, now: now),
+    now: now,
+  );
+}
 
 void main() {
   late AppDatabase db;
@@ -168,7 +190,10 @@ void main() {
         projects();
         http.path('/audiences/actions/preview', const FakeReply(503));
         final c = container();
-        expect(await c.read(rcConnectorProvider).save('sk_abcdefghijklmnop', const RcProject('proj1', 'Eins')), isFalse);
+        expect(
+          await c.read(rcConnectorProvider).save('sk_abcdefghijklmnop', const RcProject('proj1', 'Eins')),
+          isFalse,
+        );
         expect(await db.select(db.rcAudienceState).get(), isEmpty);
         expect(c.read(settingsProvider).rcStatus, SourceStatus.connected);
       });
@@ -181,17 +206,26 @@ void main() {
           rcStatus: SourceStatus.connected,
         ),
       );
-      Future<void> seed() => db
-          .into(db.rcOverview)
-          .insertOnConflictUpdate(RcOverviewCompanion.insert(project: 'old', currency: 'EUR', fetchedAt: 1));
+      Future<void> seed() async {
+        await db
+            .into(db.rcOverview)
+            .insertOnConflictUpdate(RcOverviewCompanion.insert(project: 'old', currency: 'EUR', fetchedAt: 1));
+        await _seedCustomer(db, 'old');
+      }
+
       await seed();
       final rc = c.read(rcConnectorProvider);
       expect(rc.switchesProject(const RcProject('old', 'Alt')), isFalse);
       await rc.save('sk_abcdefghijklmnop', const RcProject('old', 'Alt'));
       expect(await db.select(db.rcOverview).get(), hasLength(1));
+      expect(await db.select(db.rcCustomers).get(), hasLength(1));
       expect(rc.switchesProject(const RcProject('new', 'Neu')), isTrue);
       await rc.save('sk_abcdefghijklmnop', const RcProject('new', 'Neu'));
       expect(await db.select(db.rcOverview).get(), isEmpty);
+      // Kunden-Seite zeigt keine Kunden des alten Projekts mehr.
+      expect(await db.select(db.rcCustomers).get(), isEmpty);
+      expect(await db.select(db.rcSubscriptions).get(), isEmpty);
+      expect(await db.select(db.rcLifecycleEvents).get(), isEmpty);
     });
 
     test('Trennen: behalten → historisch, löschen → alles weg', () async {
@@ -203,8 +237,11 @@ void main() {
       );
       secrets.values[SecretKey.revenueCatKey] = 'sk_abcdefghijklmnop';
       await db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: 'p', currency: 'EUR', fetchedAt: 1));
+      await _seedCustomer(db, 'p');
       final rc = c.read(rcConnectorProvider);
       await rc.disconnect(keepData: true);
+      expect(await db.select(db.rcCustomers).get(), hasLength(1));
+      expect(await db.select(db.rcSubscriptions).get(), hasLength(1));
       expect(secrets.values, isEmpty);
       expect(c.read(settingsProvider).rcStatus, SourceStatus.historical);
       expect(c.read(settingsProvider).rcHasData, isTrue);
@@ -213,6 +250,9 @@ void main() {
       expect(c.read(settingsProvider).rc, isNull);
       expect(c.read(settingsProvider).rcStatus, SourceStatus.none);
       expect(await db.select(db.rcOverview).get(), isEmpty);
+      expect(await db.select(db.rcCustomers).get(), isEmpty);
+      expect(await db.select(db.rcSubscriptions).get(), isEmpty);
+      expect(await db.select(db.rcLifecycleEvents).get(), isEmpty);
     });
 
     test('Berichtswährung ändern verwirft gecachte Kennzahlen', () async {

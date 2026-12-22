@@ -25,7 +25,7 @@ Niniejsza polityka prywatności dotyczy aplikacji RevenueWatch na iOS i Androida
 
 ### 3.1 Połączenie z RevenueCat
 
-Łącząc projekt RevenueCat, wpisujesz klucz tajny (tylko do odczytu) i identyfikator projektu. Aplikacja używa ich do pobierania wskaźników i transakcji Twojego projektu bezpośrednio przez API RevenueCat. Dane są przesyłane wyłącznie do RevenueCat, Inc. W zakresie tego przetwarzania RevenueCat jest Twoim kontrahentem; obowiązują warunki Twojego konta RevenueCat.
+Łącząc projekt RevenueCat, wpisujesz klucz tajny (tylko do odczytu) i identyfikator projektu. Aplikacja używa ich do pobierania wskaźników i transakcji Twojego projektu bezpośrednio przez API RevenueCat. Dane są przesyłane wyłącznie do RevenueCat, Inc. W zakresie tego przetwarzania RevenueCat jest Twoim kontrahentem; obowiązują warunki Twojego konta RevenueCat. Na potrzeby widoku klientów aplikacja pobiera także subskrypcje i zdarzenia subskrypcji (np. anulowanie, wygaśnięcie, problem z płatnością) Twoich płacących klientów. Przetwarza przy tym identyfikator klienta (`app_user_id`), który Twoja aplikacja nadaje w RevenueCat; adresy e-mail i atrybuty subskrybentów nie są zapisywane.
 
 ### 3.2 Połączenie z AdMob
 
@@ -33,7 +33,7 @@ Niniejsza polityka prywatności dotyczy aplikacji RevenueWatch na iOS i Androida
 
 ### 3.3 Przechowywanie lokalne
 
-Aplikacja zapisuje wskaźniki, raporty, transakcje i ustawienia w bazie danych na Twoim urządzeniu, aby były dostępne także offline. Dane dostępowe są przechowywane w pęku kluczy iOS lub Android Keystore i wyłączone z kopii zapasowych urządzenia. Opcja „Usuń wszystkie dane lokalne” w ustawieniach lub odinstalowanie aplikacji usuwa wszystkie te dane. Opcjonalna blokada aplikacji korzysta z biometrii lub kodu Twojego urządzenia; nie otrzymujemy przy tym żadnych danych.
+Aplikacja zapisuje wskaźniki, raporty, transakcje i ustawienia w bazie danych na Twoim urządzeniu, aby były dostępne także offline. Obejmuje to listę klientów z identyfikatorem klienta (`app_user_id`), subskrypcjami i zdarzeniami subskrypcji Twoich płacących klientów. Lista nie opuszcza urządzenia; tylko gdy w szczegółach klienta wybierzesz „Otwórz w RevenueCat”, przeglądarka otworzy panel RevenueCat z identyfikatorem klienta w adresie. Lista klientów jest usuwana po odłączeniu RevenueCat, opcją „Usuń wszystkie dane lokalne” lub przez odinstalowanie aplikacji. Dane dostępowe są przechowywane w pęku kluczy iOS lub Android Keystore i wyłączone z kopii zapasowych urządzenia. Opcja „Usuń wszystkie dane lokalne” w ustawieniach lub odinstalowanie aplikacji usuwa wszystkie te dane. Opcjonalna blokada aplikacji korzysta z biometrii lub kodu Twojego urządzenia; nie otrzymujemy przy tym żadnych danych.
 
 Podstawą prawną udostępniania tych funkcji jest wykonanie umowy o korzystanie (art. 6 ust. 1 lit. b RODO). Ponieważ dane opuszczają Twoje urządzenie wyłącznie w kierunku danego dostawcy, SmartDeer GmbH nie przetwarza żadnych Twoich danych o przychodach ani danych dostępowych.
 

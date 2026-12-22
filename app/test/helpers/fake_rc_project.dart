@@ -35,6 +35,11 @@ class FakeProject {
   final Set<int> oneTime;
   final lastSeen = <int, DateTime>{};
 
+  /// Abo-Objekte bzw. Events eines Kunden statt der Standardwerte
+  /// (customer-lifecycle-view).
+  final subscriptionsFor = <int, List<Map<String, Object?>>>{};
+  final eventsFor = <int, List<Map<String, Object?>>>{};
+
   /// Zahler laut Audience-Abfrage (Kunden-Nummer → Daten). Leer und
   /// [audienceStatus] null: Preview antwortet mit 404 (Endpunkt fehlt).
   final audience = <int, FakeAudienceMember>{};
@@ -137,10 +142,24 @@ class FakeProject {
       final i = int.parse(sub.group(1)!);
       checked.add('c$i');
       return FakeReply(200, {
-        'items': [
-          if (payers.contains(i))
-            {'id': 'sub-c$i', 'store': 'app_store', 'environment': 'production', 'ownership': 'purchased'},
-        ],
+        'items':
+            subscriptionsFor[i] ??
+            [
+              if (payers.contains(i))
+                {
+                  'id': 'sub-c$i',
+                  'store': 'app_store',
+                  'environment': 'production',
+                  'ownership': 'purchased',
+                  'product_id': 'prod-monthly',
+                  'status': 'active',
+                  'auto_renewal_status': 'will_renew',
+                  'gives_access': true,
+                  'starts_at': DateTime.utc(2026, 8, 1).add(Duration(hours: i)).millisecondsSinceEpoch,
+                  'current_period_ends_at': DateTime.utc(2027, 8, 1).millisecondsSinceEpoch,
+                  'ends_at': DateTime.utc(2027, 8, 1).millisecondsSinceEpoch,
+                },
+            ],
       });
     }
     final purchases = RegExp(r'/customers/c(\d+)/purchases').firstMatch(p);
@@ -163,14 +182,16 @@ class FakeProject {
         ],
       });
     }
-    if (p.contains('/events')) return const FakeReply(200, {'items': <Object>[]});
-    final tx = RegExp(r'/subscriptions/sub-c(\d+)/transactions').firstMatch(p);
+    final ev = RegExp(r'/customers/c(\d+)/events').firstMatch(p);
+    if (ev != null) return FakeReply(200, {'items': eventsFor[int.parse(ev.group(1)!)] ?? <Object>[]});
+    final tx = RegExp(r'/subscriptions/sub-(c(\d+)[^/]*)/transactions').firstMatch(p);
     if (tx != null) {
-      final i = int.parse(tx.group(1)!);
+      final i = int.parse(tx.group(2)!);
       return FakeReply(200, {
         'items': [
           {
-            'id': 'tx-c$i',
+            'id': 'tx-${tx.group(1)}',
+            'product_store_identifier': 'premium_monthly',
             // Jüngere Kunden-Nummer = jüngerer Kauf.
             'purchased_at': DateTime.utc(2026, 8, 1).add(Duration(hours: i)).millisecondsSinceEpoch,
             'revenue_in_local_currency': {'currency': 'EUR', 'gross': 9.99},
@@ -181,4 +202,3 @@ class FakeProject {
     return null;
   }
 }
-

@@ -57,12 +57,16 @@ Der Zustand eines Kunden MUST der Zustand seines Abos mit Zugang sein; hat er ke
 - **THEN** ist sein Zustand „nur Einmalkauf“
 
 ### Requirement: Kündigung und Ablaufgrund
-Zeitpunkt und Grund einer Kündigung MUST aus dem letzten Kündigungsereignis vor dem Ablauf stammen; ein späteres Aufheben der Kündigung hebt sie auf. Der Ablaufgrund MUST Zahlungsfehler (`BILLING_ERROR`), freiwillig (`UNSUBSCRIBE`, `PRICE_INCREASE`) oder sonst „unbekannt“ sein. Ohne passendes Ereignis MUST der Grund „unbekannt“ sein.
+Zeitpunkt und Grund einer Kündigung MUST aus dem letzten Kündigungsereignis des Abos vor dem Ablauf stammen; ein späteres Aufheben der Kündigung hebt sie auf. Der Ablaufgrund MUST aus dem Grund des Ablaufereignisses des Abos stammen und, wenn kein Ablaufereignis vorliegt, aus dem Grund der Kündigung. Er MUST Zahlungsfehler (`BILLING_ERROR`), freiwillig (`UNSUBSCRIBE`, `PRICE_INCREASE`) oder bei jedem anderen Wert „unbekannt“ sein. Ohne passendes Ereignis MUST der Grund „unbekannt“ sein.
 
 #### Scenario: Abgelaufen nach Zahlungsfehler
 - **GIVEN** das letzte Kündigungsereignis vor dem Ablauf hat den Grund `BILLING_ERROR`
 - **WHEN** das Abo abgelaufen ist
 - **THEN** zeigt die App „abgelaufen – Zahlungsfehler“
+
+#### Scenario: Ablaufereignis ohne Kündigung
+- **GIVEN** zu einem abgelaufenen Abo gibt es kein Kündigungsereignis, aber ein Ablaufereignis mit dem Grund `UNSUBSCRIBE`
+- **THEN** zeigt die App „abgelaufen – freiwillig“
 
 #### Scenario: Kündigung zurückgenommen
 - **GIVEN** ein Kunde hat gekündigt und die Kündigung danach aufgehoben
@@ -71,6 +75,13 @@ Zeitpunkt und Grund einer Kündigung MUST aus dem letzten Kündigungsereignis vo
 #### Scenario: Kein Ereignis
 - **WHEN** zu einem abgelaufenen Abo kein Kündigungsereignis vorliegt
 - **THEN** zeigt die App „abgelaufen – Grund unbekannt“
+
+### Requirement: Zuordnung der Ereignisse zu Abos
+Ein Lebenszyklus-Ereignis MUST dem Abo zugeordnet werden, dessen Store-Kennung es nennt. Passt keine Store-Kennung, MUST es dem Abo zugeordnet werden, in dessen Zeitraum (Beginn bis Ende plus zwei Tage) es fällt, bei mehreren dem zuletzt begonnenen.
+
+#### Scenario: Erneutes Abo im App Store
+- **GIVEN** ein Kunde hat zwei aufeinanderfolgende Abos, und die Ereignisse beider nennen dieselbe ursprüngliche Transaktion, die keinem Abo entspricht
+- **THEN** ordnet die App jede Kündigung dem Abo zu, in dessen Zeitraum sie fällt
 
 ### Requirement: Aktive Zeit
 Die aktive Zeit eines Kunden MUST die Gesamtdauer seiner Abos von Beginn bis Ende bzw. heute sein, wobei überlappende oder direkt aneinander anschließende Zeiträume zusammengelegt werden. Ein Produktwechsel MUST die aktive Zeit nicht unterbrechen.

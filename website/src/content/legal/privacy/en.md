@@ -25,7 +25,7 @@ This privacy policy applies to the RevenueWatch app for iOS and Android ("app") 
 
 ### 3.1 Connection to RevenueCat
 
-When you connect a RevenueCat project, you enter a secret key (read-only) and the project ID. The app uses them to fetch metrics and transactions of your project directly from the RevenueCat API. The data is transferred exclusively to RevenueCat, Inc. For this processing, RevenueCat is your contractual partner; the terms of your RevenueCat account apply.
+When you connect a RevenueCat project, you enter a secret key (read-only) and the project ID. The app uses them to fetch metrics and transactions of your project directly from the RevenueCat API. The data is transferred exclusively to RevenueCat, Inc. For this processing, RevenueCat is your contractual partner; the terms of your RevenueCat account apply. For the customer view, the app also fetches the subscriptions and subscription events (e.g. cancellation, expiration, billing issue) of your paying customers. In doing so it processes the customer ID (`app_user_id`) that your app assigns in RevenueCat; email addresses and subscriber attributes are not stored.
 
 ### 3.2 Connection to AdMob
 
@@ -33,7 +33,7 @@ When you connect an AdMob account, you sign in with Google and grant the app rea
 
 ### 3.3 Local storage
 
-The app stores metrics, reports, transactions and settings in a database on your device so they are available offline. Credentials are kept in the iOS Keychain or Android Keystore and are excluded from device backups. "Delete all local data" in the settings, or uninstalling the app, removes all of this data. The optional app lock uses your device's biometrics or passcode; we receive no data from it.
+The app stores metrics, reports, transactions and settings in a database on your device so they are available offline. This includes a customer list with the customer ID (`app_user_id`), subscriptions and subscription events of your paying customers. It does not leave the device; only when you choose "Open in RevenueCat" in the customer detail does your browser open the RevenueCat dashboard with the customer ID in the address. The customer list is deleted when you disconnect RevenueCat, with "Delete all local data", or by uninstalling the app. Credentials are kept in the iOS Keychain or Android Keystore and are excluded from device backups. "Delete all local data" in the settings, or uninstalling the app, removes all of this data. The optional app lock uses your device's biometrics or passcode; we receive no data from it.
 
 The legal basis for providing these functions is the performance of the user agreement (Art. 6(1)(b) GDPR). Since the data only leaves your device towards the respective provider, SmartDeer GmbH does not process any of your revenue data or credentials.
 

@@ -41,8 +41,10 @@ import 'package:drift/drift.dart';
 import '../../core/errors.dart';
 import '../../core/log.dart';
 import '../../core/rate_limiter.dart';
+import '../../data/customers_dao.dart';
 import '../../data/database.dart';
 import '../../data/tx_dao.dart';
+import '../../domain/customers.dart';
 import '../../domain/transactions.dart';
 import 'audience.dart';
 import 'rc_client.dart' hide Json;
@@ -238,6 +240,15 @@ class _Stop implements Exception {
   const _Stop();
 }
 
+/// Ergebnis der Detailprüfung eines Kunden: Indexzeilen und Kundenbestand
+/// (customer-lifecycle-view D1).
+class _CustomerResult {
+  const _CustomerResult(this.rows, {this.subscriptions = const [], this.events = const []});
+  final List<TxRow> rows;
+  final List<CustomerSubscription> subscriptions;
+  final List<LifecycleEvent> events;
+}
+
 class TxSync {
   TxSync({
     required this.db,
@@ -258,7 +269,8 @@ class TxSync {
     DateTime? projectStart,
   }) : clock = clock ?? const SystemClock(),
        projectStart = projectStart ?? DateTime.utc(2010),
-       dao = TxDao(db, project);
+       dao = TxDao(db, project),
+       customers = CustomersDao(db, project, reportCurrency: reportCurrency.toUpperCase());
 
   final AppDatabase db;
   final RevenueCatClient client;
@@ -285,6 +297,7 @@ class TxSync {
   /// Beginn des ersten Fensters (D1).
   final DateTime projectStart;
   final TxDao dao;
+  final CustomersDao customers;
 
   int get _now => clock.now().millisecondsSinceEpoch;
 
@@ -406,7 +419,11 @@ class TxSync {
   }
 
   Future<void> _recordAvailability(String result) => _putAudience(
-    RcAudienceStateCompanion(checkedAt: Value(_now), result: Value(result), keyFingerprint: Value(client.keyFingerprint)),
+    RcAudienceStateCompanion(
+      checkedAt: Value(_now),
+      result: Value(result),
+      keyFingerprint: Value(client.keyFingerprint),
+    ),
   );
 
   Future<bool> _audienceDisabled() async => (await db.getSetting(audienceDisabledSetting)) == 'true';
@@ -428,7 +445,10 @@ class TxSync {
     if (await _rawCheckpoint() != null) return true;
     final full = await _row('full');
     final audienceRun = (await audienceState())?.lastRunAt;
-    final started = [full?.lastOk, audienceRun].whereType<int>().fold<int?>(null, (a, b) => a == null ? b : math.max(a, b));
+    final started = [
+      full?.lastOk,
+      audienceRun,
+    ].whereType<int>().fold<int?>(null, (a, b) => a == null ? b : math.max(a, b));
     return started == null || _now - started >= scanInterval.inMilliseconds;
   }
 
@@ -626,7 +646,11 @@ class TxSync {
         }
         if (skipped.isNotEmpty) await _storeAudienceValues(skipped, rows);
         if (batch.isNotEmpty) {
-          final r = await _checkBatch([for (final m in batch) m.id], payers, audience: {for (final m in batch) m.id: m});
+          final r = await _checkBatch(
+            [for (final m in batch) m.id],
+            payers,
+            audience: {for (final m in batch) m.id: m},
+          );
           added += r.added;
           cp.failed += r.failed;
           rows.addAll(await _payerRowsFor(batch.map((m) => m.id)));
@@ -678,7 +702,9 @@ class TxSync {
 
   Future<Map<String, RcPayer>> _payerRowsFor(Iterable<String> ids) async {
     final list = ids.toList();
-    final rows = await (db.select(db.rcPayers)..where((t) => t.project.equals(project) & t.customerId.isIn(list))).get();
+    final rows = await (db.select(
+      db.rcPayers,
+    )..where((t) => t.project.equals(project) & t.customerId.isIn(list))).get();
     return {for (final r in rows) r.customerId: r};
   }
 
@@ -697,7 +723,9 @@ class TxSync {
     });
     for (final m in members) {
       final r = rows[m.id];
-      if (r != null) rows[m.id] = r.copyWith(status: Value(m.status), totalSpent: Value(m.totalSpent), currency: Value(m.currency));
+      if (r != null) {
+        rows[m.id] = r.copyWith(status: Value(m.status), totalSpent: Value(m.totalSpent), currency: Value(m.currency));
+      }
     }
   }
 
@@ -783,7 +811,9 @@ class TxSync {
     return added;
   }
 
-  /// Prüft Kunden parallel, speichert Zeilen und pflegt die Zahlerliste.
+  /// Prüft Kunden parallel, speichert Zeilen, pflegt die Zahlerliste und
+  /// ersetzt den Kundenbestand – alles in einer Datenbanktransaktion, damit
+  /// Index und Kundenbestand nie auseinanderlaufen (customer-lifecycle-view D1).
   /// [audience]: Werte der Audience-Abfrage für die geprüften Zahler; dann
   /// bleibt auch ein Kunde ohne berücksichtigten Kauf als „kein Zahler“
   /// gespeichert, damit ihn der nächste Durchlauf nicht als neu ansieht.
@@ -795,7 +825,7 @@ class TxSync {
     var failed = 0;
     final results = await Future.wait(
       batch.map(
-        (id) => _customer(id).then<List<TxRow>?>(
+        (id) => _customer(id).then<_CustomerResult?>(
           (v) => v,
           onError: (Object e) {
             if (e is SourceException && _abortsRun(e)) throw e;
@@ -808,57 +838,85 @@ class TxSync {
     );
     final rows = <TxRow>[];
     final now = _now;
-    await db.batch((b) {
-      for (var j = 0; j < batch.length; j++) {
-        final r = results[j];
-        if (r == null) continue;
-        final id = batch[j];
-        final a = audience?[id];
-        final values = a == null
-            ? const RcPayersCompanion()
-            : RcPayersCompanion(status: Value(a.status), totalSpent: Value(a.totalSpent), currency: Value(a.currency));
-        if (r.isEmpty) {
-          payers.remove(id);
-          if (a != null) {
+    final nowAt = clock.now().toUtc();
+    final payersAfter = Map.of(payers);
+    final added = await db.transaction(() async {
+      await db.batch((b) {
+        for (var j = 0; j < batch.length; j++) {
+          final r = results[j]?.rows;
+          if (r == null) continue;
+          final id = batch[j];
+          final a = audience?[id];
+          final values = a == null
+              ? const RcPayersCompanion()
+              : RcPayersCompanion(
+                  status: Value(a.status),
+                  totalSpent: Value(a.totalSpent),
+                  currency: Value(a.currency),
+                );
+          if (r.isEmpty) {
+            payersAfter.remove(id);
+            if (a != null) {
+              b.insert(
+                db.rcPayers,
+                values.copyWith(
+                  project: Value(project),
+                  customerId: Value(id),
+                  isPayer: const Value(false),
+                  lastPurchaseAt: const Value(0),
+                  checkedAt: Value(now),
+                ),
+                mode: InsertMode.insertOrReplace,
+              );
+            } else {
+              b.deleteWhere(db.rcPayers, (t) => t.project.equals(project) & t.customerId.equals(id));
+            }
+          } else {
+            final last = r.map((t) => t.purchasedAt.millisecondsSinceEpoch).reduce(math.max);
+            payersAfter[id] = last;
             b.insert(
               db.rcPayers,
               values.copyWith(
                 project: Value(project),
                 customerId: Value(id),
-                isPayer: const Value(false),
-                lastPurchaseAt: const Value(0),
+                isPayer: const Value(true),
+                lastPurchaseAt: Value(last),
                 checkedAt: Value(now),
               ),
-              mode: InsertMode.insertOrReplace,
+              onConflict: DoUpdate(
+                (_) => a == null
+                    ? RcPayersCompanion(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now))
+                    : values.copyWith(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now)),
+              ),
             );
-          } else {
-            b.deleteWhere(db.rcPayers, (t) => t.project.equals(project) & t.customerId.equals(id));
           }
-        } else {
-          final last = r.map((t) => t.purchasedAt.millisecondsSinceEpoch).reduce(math.max);
-          payers[id] = last;
-          b.insert(
-            db.rcPayers,
-            values.copyWith(
-              project: Value(project),
-              customerId: Value(id),
-              isPayer: const Value(true),
-              lastPurchaseAt: Value(last),
-              checkedAt: Value(now),
-            ),
-            onConflict: DoUpdate(
-              (_) => a == null
-                  ? RcPayersCompanion(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now))
-                  : values.copyWith(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now)),
-            ),
-          );
+          rows.addAll(r);
         }
-        rows.addAll(r);
+      });
+      final before = await _count();
+      if (rows.isNotEmpty) await dao.upsertAll(rows);
+      final added = await _count() - before;
+      // Kundenbestand nach den Indexzeilen, damit der Umsatz sie enthält.
+      for (var j = 0; j < batch.length; j++) {
+        final c = results[j];
+        if (c == null) continue;
+        await customers.replaceCustomer(
+          batch[j],
+          subscriptions: c.subscriptions,
+          events: c.events,
+          // Kunden ohne berücksichtigten Kauf erscheinen nicht.
+          derived: c.rows.isEmpty
+              ? null
+              : deriveCustomer(subscriptions: c.subscriptions, events: c.events, hasPurchases: true, now: nowAt),
+          now: nowAt,
+        );
       }
+      return added;
     });
-    final before = await _count();
-    if (rows.isNotEmpty) await dao.upsertAll(rows);
-    final added = await _count() - before;
+    // Erst nach erfolgreichem Schreiben übernehmen.
+    payers
+      ..clear()
+      ..addAll(payersAfter);
     return (added: added, failed: failed);
   }
 
@@ -871,8 +929,9 @@ class TxSync {
   }
 
   /// Abos und Einmalkäufe eines Kunden (beide Abfragen parallel); Events und
-  /// Abo-Transaktionen nur, wenn der Kunde überhaupt gekauft hat.
-  Future<List<TxRow>> _customer(String id) async {
+  /// Abo-Transaktionen nur, wenn der Kunde überhaupt gekauft hat. Liefert
+  /// außerdem Abos und Lebenszyklus-Events für den Kundenbestand (D1).
+  Future<_CustomerResult> _customer(String id) async {
     final prefix = client.projectPath('/customers/${Uri.encodeComponent(id)}');
     bool storeOk(Json x) =>
         x['environment'] == 'production' &&
@@ -884,7 +943,7 @@ class TxSync {
     ]);
     final subs = lists[0].where(storeOk).toList();
     final purchases = lists[1].where(storeOk).toList();
-    if (subs.isEmpty && purchases.isEmpty) return const [];
+    if (subs.isEmpty && purchases.isEmpty) return const _CustomerResult([]);
     final events = await client.pages('$prefix/events?environment=production&limit=100');
     final stamp = clock.now().toUtc();
     final rows = <TxRow>[];
@@ -898,10 +957,12 @@ class TxSync {
       );
       if (row != null) rows.add(row);
     }
+    final parsedSubs = <CustomerSubscription>[];
     for (final s in subs) {
       final txs = await client.pages(
         client.projectPath('/subscriptions/${Uri.encodeComponent(s['id'].toString())}/transactions?limit=100'),
       );
+      String? storeProduct;
       for (final t in txs) {
         final row = normalizeTransaction(
           transaction: t,
@@ -911,10 +972,19 @@ class TxSync {
           updatedAt: stamp,
           reportCurrency: reportCurrency,
         );
-        if (row != null) rows.add(row);
+        if (row != null) {
+          rows.add(row);
+          if (row.product.isNotEmpty) storeProduct ??= row.product;
+        }
       }
+      final parsed = parseSubscription(s, storeProduct: storeProduct);
+      if (parsed != null) parsedSubs.add(parsed);
     }
-    return rows;
+    return _CustomerResult(
+      rows,
+      subscriptions: parsedSubs,
+      events: [for (final e in events) ?parseLifecycleEvent(e, parsedSubs)],
+    );
   }
 
   // ---- Status ----

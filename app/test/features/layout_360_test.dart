@@ -10,6 +10,8 @@ import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/features/customers/customer_detail_page.dart';
+import 'package:revenuewatch/features/customers/customers_page.dart';
 import 'package:revenuewatch/features/revenuecat/rc_detail_page.dart';
 
 import '../helpers/fake_http.dart';
@@ -91,6 +93,47 @@ void main() {
       await _scrollThrough(t);
       expect(t.takeException(), isNull, reason: 'RC-Detail (gescrollt)');
       Navigator.of(t.element(find.byType(RcDetailPage))).pop();
+      await _settle(t);
+
+      // Kunden-Seite und Kundendetail (customer-lifecycle-view 5.6).
+      await go(const NavState(area: AppArea.revenueCat));
+      final down = find
+          .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
+          .hitTestable()
+          .first;
+      await t.scrollUntilVisible(find.byKey(const ValueKey('rc-customers')), -400, scrollable: down);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('rc-customers')));
+      await _settle(t);
+      expect(find.byType(CustomersPage), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'Kunden');
+      // Auswahl-Sheet des Zustandsfilters.
+      final custScroll = find
+          .descendant(of: find.byKey(const ValueKey('cust-list')), matching: find.byType(Scrollable))
+          .first;
+      await t.scrollUntilVisible(find.byKey(const ValueKey('cust-filter-state')), 300, scrollable: custScroll);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('cust-filter-state')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull, reason: 'Kunden-Sheet');
+      await t.tap(find.byKey(const ValueKey('cust-option-cancelled')));
+      await _settle(t);
+      await _scrollThrough(t);
+      expect(t.takeException(), isNull, reason: 'Kunden (gescrollt)');
+      final firstCustomer = find.byWidgetPredicate(
+        (w) => w is InkWell && w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('cust-'),
+      );
+      await t.scrollUntilVisible(firstCustomer.first, -400, scrollable: custScroll);
+      await t.pumpAndSettle();
+      await t.tapAt(t.getRect(firstCustomer.hitTestable().first).topCenter + const Offset(0, 16));
+      await _settle(t);
+      expect(find.byType(CustomerDetailPage), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'Kundendetail');
+      await _scrollThrough(t);
+      expect(t.takeException(), isNull, reason: 'Kundendetail (gescrollt)');
+      Navigator.of(t.element(find.byType(CustomerDetailPage))).pop();
+      await _settle(t);
+      Navigator.of(t.element(find.byType(CustomersPage))).pop();
       await _settle(t);
 
       // AdMob-Detail-Sheet.

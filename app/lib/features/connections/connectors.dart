@@ -11,6 +11,7 @@ import '../../app/settings.dart';
 import '../../core/errors.dart';
 import '../../core/log.dart';
 import '../../core/secret_store.dart';
+import '../../data/customers_dao.dart';
 import '../../data/database.dart';
 import '../../domain/connection_state.dart';
 import '../../sources/admob/admob_auth.dart';
@@ -141,6 +142,8 @@ class RcConnector {
     if (c == ref.read(settingsProvider).reportCurrency) return;
     await _db.clearRevenueCatCharts();
     await _settings.update((s) => s.copyWith(reportCurrency: c));
+    final project = ref.read(settingsProvider).rc?.projectId;
+    if (project != null) await CustomersDao(_db, project, reportCurrency: c).refreshRevenue();
   }
 }
 

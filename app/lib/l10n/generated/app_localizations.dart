@@ -2122,6 +2122,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Data'**
   String get settingsData;
+
+  /// No description provided for @customersOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get customersOpen;
+
+  /// No description provided for @customersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get customersTitle;
+
+  /// No description provided for @customerStateActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get customerStateActive;
+
+  /// No description provided for @customerStateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled – still active'**
+  String get customerStateCancelled;
+
+  /// No description provided for @customerStateBillingIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing issue'**
+  String get customerStateBillingIssue;
+
+  /// No description provided for @customerStatePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get customerStatePaused;
+
+  /// No description provided for @customerStateExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get customerStateExpired;
+
+  /// No description provided for @customerStateOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchase only'**
+  String get customerStateOneTime;
+
+  /// No description provided for @customerTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial'**
+  String get customerTrial;
+
+  /// No description provided for @customerWithAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'with access'**
+  String get customerWithAccess;
+
+  /// No description provided for @customerWithoutAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'without access'**
+  String get customerWithoutAccess;
+
+  /// No description provided for @customerEndingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending within 7 days'**
+  String get customerEndingSoon;
+
+  /// No description provided for @customerReasonVoluntary.
+  ///
+  /// In en, this message translates to:
+  /// **'voluntary'**
+  String get customerReasonVoluntary;
+
+  /// No description provided for @customerReasonBillingError.
+  ///
+  /// In en, this message translates to:
+  /// **'billing error'**
+  String get customerReasonBillingError;
+
+  /// No description provided for @customerReasonUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'reason unknown'**
+  String get customerReasonUnknown;
+
+  /// No description provided for @customerExpiredReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired – {reason}'**
+  String customerExpiredReason(String reason);
+
+  /// No description provided for @customerUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {date}'**
+  String customerUntil(String date);
+
+  /// No description provided for @customersLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading customers: {done} of {total}'**
+  String customersLoading(String done, String total);
+
+  /// No description provided for @customersLoadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The figures appear once every paying customer has been checked.'**
+  String get customersLoadingHint;
+
+  /// No description provided for @customersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No customers match these filters.'**
+  String get customersEmpty;
+
+  /// No description provided for @customerFilterState.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get customerFilterState;
+
+  /// No description provided for @customerFilterAllStates.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get customerFilterAllStates;
+
+  /// No description provided for @customerSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get customerSort;
+
+  /// No description provided for @customerSortRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get customerSortRevenue;
+
+  /// No description provided for @customerSortActiveTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Active time'**
+  String get customerSortActiveTime;
+
+  /// No description provided for @customerSortLastPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Last purchase'**
+  String get customerSortLastPurchase;
+
+  /// No description provided for @customerSortEndsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Next expiry'**
+  String get customerSortEndsAt;
+
+  /// No description provided for @customerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search customer ID'**
+  String get customerSearchHint;
+
+  /// No description provided for @customersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} customers'**
+  String customersCount(String count);
+
+  /// No description provided for @customerFilterReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended: {reason}'**
+  String customerFilterReason(String reason);
+
+  /// No description provided for @customerFilterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active time: {range}'**
+  String customerFilterActive(String range);
+
+  /// No description provided for @customerFilterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter'**
+  String get customerFilterClear;
+
+  /// No description provided for @customerDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 day} other{{count} days}}'**
+  String customerDays(int count);
+
+  /// No description provided for @customerMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 month} other{{count} months}}'**
+  String customerMonths(int count);
+
+  /// No description provided for @customersReasonsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why subscriptions ended'**
+  String get customersReasonsTitle;
+
+  /// No description provided for @customersActiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active time of customers'**
+  String get customersActiveTitle;
+
+  /// No description provided for @customerBucketUnder1.
+  ///
+  /// In en, this message translates to:
+  /// **'< 1 month'**
+  String get customerBucketUnder1;
+
+  /// No description provided for @customerBucket1to3.
+  ///
+  /// In en, this message translates to:
+  /// **'1–3 months'**
+  String get customerBucket1to3;
+
+  /// No description provided for @customerBucket3to12.
+  ///
+  /// In en, this message translates to:
+  /// **'3–12 months'**
+  String get customerBucket3to12;
+
+  /// No description provided for @customerBucketOver12.
+  ///
+  /// In en, this message translates to:
+  /// **'> 12 months'**
+  String get customerBucketOver12;
+
+  /// No description provided for @customerWindow30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get customerWindow30;
+
+  /// No description provided for @customerWindow90.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days'**
+  String get customerWindow90;
+
+  /// No description provided for @customerWindow12m.
+  ///
+  /// In en, this message translates to:
+  /// **'12 months'**
+  String get customerWindow12m;
+
+  /// No description provided for @customerDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get customerDetailTitle;
+
+  /// No description provided for @customerIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer ID'**
+  String get customerIdLabel;
+
+  /// No description provided for @customerCopyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy customer ID'**
+  String get customerCopyId;
+
+  /// No description provided for @customerIdCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer ID copied'**
+  String get customerIdCopied;
+
+  /// No description provided for @customerStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get customerStatus;
+
+  /// No description provided for @customerActiveTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Active time'**
+  String get customerActiveTime;
+
+  /// No description provided for @customerRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get customerRevenue;
+
+  /// No description provided for @customerRenewals.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewals'**
+  String get customerRenewals;
+
+  /// No description provided for @customerSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer since'**
+  String get customerSince;
+
+  /// No description provided for @customerEndsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get customerEndsAt;
+
+  /// No description provided for @customerCancelledAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled on'**
+  String get customerCancelledAt;
+
+  /// No description provided for @customerTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline'**
+  String get customerTimeline;
+
+  /// No description provided for @customerTransactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get customerTransactions;
+
+  /// No description provided for @timelineStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} started'**
+  String timelineStarted(String product);
+
+  /// No description provided for @timelineEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} ended'**
+  String timelineEnded(String product);
+
+  /// No description provided for @timelineCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled ({reason})'**
+  String timelineCancelled(String reason);
+
+  /// No description provided for @timelineUncancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation withdrawn'**
+  String get timelineUncancelled;
+
+  /// No description provided for @timelineExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired ({reason})'**
+  String timelineExpired(String reason);
+
+  /// No description provided for @timelineBillingIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing issue'**
+  String get timelineBillingIssue;
+
+  /// No description provided for @timelineProductChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched from {from} to {to}'**
+  String timelineProductChange(String from, String to);
+
+  /// No description provided for @timelinePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get timelinePaused;
+
+  /// No description provided for @customerOpenDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in RevenueCat'**
+  String get customerOpenDashboard;
+
+  /// No description provided for @customerDashboardDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available in demo mode'**
+  String get customerDashboardDemo;
+
+  /// No description provided for @customerDashboardFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the browser'**
+  String get customerDashboardFailed;
+
+  /// No description provided for @txShowCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show customer'**
+  String get txShowCustomer;
+
+  /// No description provided for @customerRowSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{id}, {state}, {product}, {store}, active for {time}, revenue {revenue}'**
+  String customerRowSemantics(String id, String state, String product, String store, String time, String revenue);
+
+  /// No description provided for @customerTileSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {count} customers'**
+  String customerTileSemantics(String label, String count);
+
+  /// No description provided for @customerTimelineSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: {event}'**
+  String customerTimelineSemantics(String date, String event);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

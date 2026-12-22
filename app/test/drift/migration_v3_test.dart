@@ -15,7 +15,7 @@ void main() {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
   });
 
   Future<AppDatabase> v2With(List<String> statements) async {
@@ -41,11 +41,10 @@ void main() {
     addTearDown(db.close);
 
     final payers = await db.select(db.rcPayers).get();
-    expect({for (final p in payers) '${p.project}/${p.customerId}': p.lastPurchaseAt}, {
-      'p/a': 1700000000000,
-      'p/b': 0,
-      'q/x': 0,
-    });
+    expect(
+      {for (final p in payers) '${p.project}/${p.customerId}': p.lastPurchaseAt},
+      {'p/a': 1700000000000, 'p/b': 0, 'q/x': 0},
+    );
     expect(payers.every((p) => p.status == null && p.checkedAt == null), isTrue);
 
     final sync = await db.select(db.rcSyncState).get();
@@ -62,7 +61,7 @@ void main() {
     final schema = await verifier.schemaAt(1);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
   });
 
   test('neue Tabellen beschreibbar und beim Trennen gelöscht', () async {

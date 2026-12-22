@@ -25,7 +25,7 @@ Bu gizlilik politikası, iOS ve Android için RevenueWatch uygulaması ("uygulam
 
 ### 3.1 RevenueCat bağlantısı
 
-Bir RevenueCat projesi bağladığınızda gizli bir anahtar (salt okunur) ve proje kimliğini girersiniz. Uygulama bunları, projenizin metriklerini ve işlemlerini doğrudan RevenueCat API'si üzerinden almak için kullanır. Veriler yalnızca RevenueCat, Inc.'e aktarılır. Bu işleme için sözleşme tarafınız RevenueCat'tir; RevenueCat hesabınızın koşulları geçerlidir.
+Bir RevenueCat projesi bağladığınızda gizli bir anahtar (salt okunur) ve proje kimliğini girersiniz. Uygulama bunları, projenizin metriklerini ve işlemlerini doğrudan RevenueCat API'si üzerinden almak için kullanır. Veriler yalnızca RevenueCat, Inc.'e aktarılır. Bu işleme için sözleşme tarafınız RevenueCat'tir; RevenueCat hesabınızın koşulları geçerlidir. Müşteri görünümü için uygulama ayrıca ücretli müşterilerinizin aboneliklerini ve abonelik olaylarını (ör. iptal, sona erme, ödeme sorunu) alır. Bu sırada uygulamanızın RevenueCat'te atadığı müşteri kimliğini (`app_user_id`) işler; e-posta adresleri ve abone öznitelikleri saklanmaz.
 
 ### 3.2 AdMob bağlantısı
 
@@ -33,7 +33,7 @@ Bir AdMob hesabı bağladığınızda Google ile oturum açar ve uygulamaya salt
 
 ### 3.3 Yerel depolama
 
-Uygulama metrikleri, raporları, işlemleri ve ayarları çevrimdışı da kullanılabilmeleri için cihazınızdaki bir veritabanında saklar. Erişim bilgileri iOS Anahtar Zinciri'nde veya Android Keystore'da tutulur ve cihaz yedeklerinin dışında bırakılır. Ayarlardaki "Tüm yerel verileri sil" seçeneği veya uygulamanın kaldırılması bu verilerin tümünü siler. İsteğe bağlı uygulama kilidi, cihazınızın biyometrisini veya şifresini kullanır; bu sırada hiçbir veri almayız.
+Uygulama metrikleri, raporları, işlemleri ve ayarları çevrimdışı da kullanılabilmeleri için cihazınızdaki bir veritabanında saklar. Buna, ücretli müşterilerinizin müşteri kimliğini (`app_user_id`), aboneliklerini ve abonelik olaylarını içeren bir müşteri listesi de dahildir. Liste cihazdan çıkmaz; yalnızca müşteri ayrıntısında "RevenueCat'te aç" seçeneğini seçtiğinizde tarayıcınız, adresinde müşteri kimliği bulunan RevenueCat panosunu açar. Müşteri listesi, RevenueCat bağlantısını kestiğinizde, "Tüm yerel verileri sil" ile veya uygulamayı kaldırdığınızda silinir. Erişim bilgileri iOS Anahtar Zinciri'nde veya Android Keystore'da tutulur ve cihaz yedeklerinin dışında bırakılır. Ayarlardaki "Tüm yerel verileri sil" seçeneği veya uygulamanın kaldırılması bu verilerin tümünü siler. İsteğe bağlı uygulama kilidi, cihazınızın biyometrisini veya şifresini kullanır; bu sırada hiçbir veri almayız.
 
 Bu işlevlerin sunulmasının hukuki dayanağı kullanım sözleşmesinin ifasıdır (GVKT md. 6 f. 1 b). Veriler cihazınızdan yalnızca ilgili sağlayıcıya doğru çıktığından, SmartDeer GmbH gelir verilerinizin veya erişim bilgilerinizin hiçbirini işlemez.
 

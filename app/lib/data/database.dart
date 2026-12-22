@@ -87,6 +87,7 @@ class RcOverview extends Table {
   Set<Column<Object>> get primaryKey => {project, currency};
 }
 
+@TableIndex(name: 'rc_transactions_customer', columns: {#project, #customerRef})
 class RcTransactions extends Table {
   TextColumn get project => text()();
   TextColumn get store => text()();
@@ -199,6 +200,89 @@ class RcAudienceState extends Table {
   Set<Column<Object>> get primaryKey => {project};
 }
 
+/// Kundenbestand (customer-lifecycle-view D1): ein Eintrag je zahlendem
+/// Kunden mit den abgeleiteten Werten (D3), damit Liste, Filter, Sortierung
+/// und Kacheln per SQL laufen. [appUserId] ist die RevenueCat-Kunden-ID; sie
+/// verlässt das Gerät nur im Dashboard-Link (D7).
+@TableIndex(name: 'rc_customers_state', columns: {#project, #state})
+@TableIndex(name: 'rc_customers_product', columns: {#project, #product})
+@TableIndex(name: 'rc_customers_store', columns: {#project, #store})
+@TableIndex(name: 'rc_customers_ends', columns: {#project, #endsAt})
+@TableIndex(name: 'rc_customers_ref', columns: {#project, #customerRef})
+class RcCustomers extends Table {
+  TextColumn get project => text()();
+  TextColumn get appUserId => text()();
+
+  /// Derselbe Hash wie `rc_transactions.customer_ref`.
+  TextColumn get customerRef => text()();
+
+  /// active|cancelled|billingIssue|paused|expired|oneTime
+  TextColumn get state => text()();
+  BoolColumn get trial => boolean().withDefault(const Constant(false))();
+  BoolColumn get billingWithAccess => boolean().withDefault(const Constant(false))();
+  TextColumn get product => text().nullable()();
+  TextColumn get store => text().nullable()();
+
+  /// Zeitpunkte in ms.
+  IntColumn get cancelledAt => integer().nullable()();
+  TextColumn get cancelReason => text().nullable()();
+
+  /// voluntary|billingError|unknown, nur bei abgelaufenen Kunden.
+  TextColumn get expiryReason => text().nullable()();
+  IntColumn get firstStart => integer().nullable()();
+  IntColumn get endsAt => integer().nullable()();
+  IntColumn get activeDays => integer().withDefault(const Constant(0))();
+  IntColumn get subscriptionCount => integer().withDefault(const Constant(0))();
+
+  /// Aus dem Index beim Schreiben: Umsatz in Berichtswährung (nur explizit
+  /// gelieferte Beträge, ohne Erstattungen) und letzter Kauf (ms), für die Sortierung.
+  RealColumn get revenueReport => real().nullable()();
+  IntColumn get lastPurchaseAt => integer().nullable()();
+  IntColumn get checkedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project, appUserId};
+}
+
+/// Production-Abos der Kunden (D1), je Abo-Objekt.
+@TableIndex(name: 'rc_subscriptions_customer', columns: {#project, #appUserId})
+@TableIndex(name: 'rc_subscriptions_period_end', columns: {#project, #currentPeriodEndsAt})
+class RcSubscriptions extends Table {
+  TextColumn get project => text()();
+  TextColumn get id => text()();
+  TextColumn get appUserId => text()();
+  TextColumn get storeSubscriptionId => text().nullable()();
+  TextColumn get productId => text()();
+  TextColumn get store => text()();
+  TextColumn get status => text()();
+  TextColumn get autoRenewalStatus => text().nullable()();
+  BoolColumn get givesAccess => boolean().nullable()();
+  IntColumn get startsAt => integer()();
+  IntColumn get currentPeriodEndsAt => integer().nullable()();
+  IntColumn get endsAt => integer().nullable()();
+  BoolColumn get trialing => boolean().withDefault(const Constant(false))();
+  IntColumn get snapshotAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project, id};
+}
+
+/// Lebenszyklus-Ereignisse der Kunden (D1): nur Typ, Zeitpunkt, Abo- bzw.
+/// Produktbezug und Gründe.
+@TableIndex(name: 'rc_lifecycle_events_customer', columns: {#project, #appUserId})
+class RcLifecycleEvents extends Table {
+  IntColumn get rowId => integer().autoIncrement()();
+  TextColumn get project => text()();
+  TextColumn get appUserId => text()();
+  TextColumn get type => text()();
+  IntColumn get at => integer()();
+  TextColumn get subscriptionId => text().nullable()();
+  TextColumn get productId => text().nullable()();
+  TextColumn get newProductId => text().nullable()();
+  TextColumn get cancelReason => text().nullable()();
+  TextColumn get expirationReason => text().nullable()();
+}
+
 class AdmobDaily extends Table {
   TextColumn get publisher => text()();
   TextColumn get appId => text()();
@@ -275,6 +359,9 @@ class Settings extends Table {
     RcSyncState,
     RcPayers,
     RcAudienceState,
+    RcCustomers,
+    RcSubscriptions,
+    RcLifecycleEvents,
     AdmobDaily,
     AdmobCoverage,
     AdmobApps,
@@ -289,7 +376,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'revenuewatch'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -308,6 +395,27 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(rcPayers);
         await m.createTable(rcAudienceState);
         await _migratePayersJson();
+      }
+      if (from < 4) {
+        // v4 (customer-lifecycle-view): Kundenbestand und Index über Kunden.
+        await m.createTable(rcCustomers);
+        await m.createTable(rcSubscriptions);
+        await m.createTable(rcLifecycleEvents);
+        for (final i in [
+          rcTransactionsCustomer,
+          rcCustomersState,
+          rcCustomersProduct,
+          rcCustomersStore,
+          rcCustomersEnds,
+          rcCustomersRef,
+          rcSubscriptionsCustomer,
+          rcSubscriptionsPeriodEnd,
+          rcLifecycleEventsCustomer,
+        ]) {
+          await m.createIndex(i);
+        }
+        // D2: alle bekannten Zahler einmal neu prüfen, damit der Bestand entsteht.
+        await customStatement('UPDATE rc_payers SET checked_at = NULL');
       }
     },
     beforeOpen: (details) async {
@@ -373,6 +481,9 @@ class AppDatabase extends _$AppDatabase {
       rcSyncState,
       rcPayers,
       rcAudienceState,
+      rcCustomers,
+      rcSubscriptions,
+      rcLifecycleEvents,
     ]) {
       await delete(t).go();
     }

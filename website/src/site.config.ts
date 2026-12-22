@@ -22,5 +22,5 @@ export const site = {
   /** Zeilen der app-ads.txt (AdMob-Publisher-Konto der App). */
   appAds: ['google.com, pub-7706294681173059, DIRECT, f08c47fec0942fa0'],
   /** Stand der Rechtstexte (ISO-Datum), gilt für alle Sprachfassungen. */
-  legalUpdated: '2026-12-17',
+  legalUpdated: '2026-12-22',
 } as const;

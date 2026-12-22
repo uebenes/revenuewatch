@@ -25,7 +25,7 @@ Diese Datenschutzerklärung gilt für die App RevenueWatch für iOS und Android 
 
 ### 3.1 Verbindung zu RevenueCat
 
-Wenn Sie ein RevenueCat-Projekt verbinden, geben Sie einen Secret Key (nur lesend) und die Projekt-ID ein. Die App ruft damit Kennzahlen und Transaktionen Ihres Projekts direkt über die API von RevenueCat ab. Die Daten werden ausschließlich an RevenueCat, Inc. übertragen. Für diese Verarbeitung ist RevenueCat Ihr Vertragspartner; es gelten die Bedingungen Ihres RevenueCat-Kontos.
+Wenn Sie ein RevenueCat-Projekt verbinden, geben Sie einen Secret Key (nur lesend) und die Projekt-ID ein. Die App ruft damit Kennzahlen und Transaktionen Ihres Projekts direkt über die API von RevenueCat ab. Die Daten werden ausschließlich an RevenueCat, Inc. übertragen. Für diese Verarbeitung ist RevenueCat Ihr Vertragspartner; es gelten die Bedingungen Ihres RevenueCat-Kontos. Für die Kundensicht ruft die App außerdem die Abos und Abo-Ereignisse (z. B. Kündigung, Ablauf, Zahlungsproblem) Ihrer zahlenden Kunden ab. Dabei verarbeitet sie die Kunden-ID (`app_user_id`), die Ihre App bei RevenueCat vergibt; E-Mail-Adressen und Subscriber-Attribute werden nicht gespeichert.
 
 ### 3.2 Verbindung zu AdMob
 
@@ -33,7 +33,7 @@ Wenn Sie ein AdMob-Konto verbinden, melden Sie sich bei Google an und erteilen d
 
 ### 3.3 Lokale Speicherung
 
-Kennzahlen, Berichte, Transaktionen und Einstellungen speichert die App in einer Datenbank auf Ihrem Gerät, damit sie auch offline verfügbar sind. Zugangsdaten liegen im iOS-Schlüsselbund bzw. im Android Keystore und sind von Geräte-Backups ausgenommen. Mit „Alle lokalen Daten löschen“ in den Einstellungen oder durch Deinstallation der App entfernen Sie alle diese Daten. Die optionale App-Sperre nutzt die Biometrie bzw. den Code Ihres Geräts; wir erhalten dabei keine Daten.
+Kennzahlen, Berichte, Transaktionen und Einstellungen speichert die App in einer Datenbank auf Ihrem Gerät, damit sie auch offline verfügbar sind. Dazu gehört ein Kundenbestand mit der Kunden-ID (`app_user_id`), den Abos und Abo-Ereignissen Ihrer zahlenden Kunden. Er verlässt das Gerät nicht; nur wenn Sie im Kundendetail „In RevenueCat öffnen“ wählen, öffnet Ihr Browser das RevenueCat-Dashboard mit der Kunden-ID in der Adresse. Der Kundenbestand wird beim Trennen der RevenueCat-Verbindung, mit „Alle lokalen Daten löschen“ oder durch Deinstallation gelöscht. Zugangsdaten liegen im iOS-Schlüsselbund bzw. im Android Keystore und sind von Geräte-Backups ausgenommen. Mit „Alle lokalen Daten löschen“ in den Einstellungen oder durch Deinstallation der App entfernen Sie alle diese Daten. Die optionale App-Sperre nutzt die Biometrie bzw. den Code Ihres Geräts; wir erhalten dabei keine Daten.
 
 Rechtsgrundlage für die Bereitstellung dieser Funktionen ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Da die Daten Ihr Gerät nur in Richtung des jeweiligen Anbieters verlassen, verarbeiten wir als SmartDeer GmbH dabei keine Ihrer Umsatz- oder Zugangsdaten.
 

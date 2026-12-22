@@ -25,7 +25,7 @@ La presente informativa sulla privacy si applica all'app RevenueWatch per iOS e 
 
 ### 3.1 Collegamento a RevenueCat
 
-Quando colleghi un progetto RevenueCat, inserisci una chiave segreta (sola lettura) e l'ID del progetto. L'app li usa per recuperare metriche e transazioni del tuo progetto direttamente tramite l'API di RevenueCat. I dati vengono trasferiti esclusivamente a RevenueCat, Inc. Per questo trattamento RevenueCat è la tua controparte contrattuale; si applicano le condizioni del tuo account RevenueCat.
+Quando colleghi un progetto RevenueCat, inserisci una chiave segreta (sola lettura) e l'ID del progetto. L'app li usa per recuperare metriche e transazioni del tuo progetto direttamente tramite l'API di RevenueCat. I dati vengono trasferiti esclusivamente a RevenueCat, Inc. Per questo trattamento RevenueCat è la tua controparte contrattuale; si applicano le condizioni del tuo account RevenueCat. Per la vista clienti, l'app recupera inoltre gli abbonamenti e gli eventi di abbonamento (ad es. disdetta, scadenza, problema di pagamento) dei tuoi clienti paganti. A tal fine tratta l'ID cliente (`app_user_id`) che la tua app assegna in RevenueCat; indirizzi e-mail e attributi degli abbonati non vengono salvati.
 
 ### 3.2 Collegamento ad AdMob
 
@@ -33,7 +33,7 @@ Quando colleghi un account AdMob, accedi con Google e concedi all'app un accesso
 
 ### 3.3 Memorizzazione locale
 
-L'app salva metriche, report, transazioni e impostazioni in un database sul tuo dispositivo, in modo che siano disponibili anche offline. Le credenziali sono conservate nel portachiavi iOS o nell'Android Keystore ed escluse dai backup del dispositivo. «Elimina tutti i dati locali» nelle impostazioni, oppure la disinstallazione dell'app, rimuove tutti questi dati. Il blocco facoltativo dell'app utilizza la biometria o il codice del tuo dispositivo; non riceviamo alcun dato al riguardo.
+L'app salva metriche, report, transazioni e impostazioni in un database sul tuo dispositivo, in modo che siano disponibili anche offline. Ne fa parte un elenco clienti con l'ID cliente (`app_user_id`), gli abbonamenti e gli eventi di abbonamento dei tuoi clienti paganti. Non lascia il dispositivo; solo se scegli «Apri in RevenueCat» nel dettaglio cliente, il browser apre la dashboard di RevenueCat con l'ID cliente nell'indirizzo. L'elenco clienti viene eliminato quando scolleghi RevenueCat, con «Elimina tutti i dati locali» o disinstallando l'app. Le credenziali sono conservate nel portachiavi iOS o nell'Android Keystore ed escluse dai backup del dispositivo. «Elimina tutti i dati locali» nelle impostazioni, oppure la disinstallazione dell'app, rimuove tutti questi dati. Il blocco facoltativo dell'app utilizza la biometria o il codice del tuo dispositivo; non riceviamo alcun dato al riguardo.
 
 La base giuridica per fornire queste funzioni è l'esecuzione del contratto d'uso (art. 6, par. 1, lett. b GDPR). Poiché i dati lasciano il tuo dispositivo solo in direzione del rispettivo fornitore, SmartDeer GmbH non tratta alcun tuo dato sui ricavi né alcuna tua credenziale.
 

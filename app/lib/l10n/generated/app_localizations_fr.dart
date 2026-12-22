@@ -1148,4 +1148,250 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsData => 'Données';
+
+  @override
+  String get customersOpen => 'Clients';
+
+  @override
+  String get customersTitle => 'Clients';
+
+  @override
+  String get customerStateActive => 'Actif';
+
+  @override
+  String get customerStateCancelled => 'Résilié – encore actif';
+
+  @override
+  String get customerStateBillingIssue => 'Problème de paiement';
+
+  @override
+  String get customerStatePaused => 'En pause';
+
+  @override
+  String get customerStateExpired => 'Expiré';
+
+  @override
+  String get customerStateOneTime => 'Achat unique uniquement';
+
+  @override
+  String get customerTrial => 'Essai';
+
+  @override
+  String get customerWithAccess => 'avec accès';
+
+  @override
+  String get customerWithoutAccess => 'sans accès';
+
+  @override
+  String get customerEndingSoon => 'Se termine sous 7 jours';
+
+  @override
+  String get customerReasonVoluntary => 'volontaire';
+
+  @override
+  String get customerReasonBillingError => 'échec de paiement';
+
+  @override
+  String get customerReasonUnknown => 'raison inconnue';
+
+  @override
+  String customerExpiredReason(String reason) {
+    return 'Expiré – $reason';
+  }
+
+  @override
+  String customerUntil(String date) {
+    return 'jusqu\'au $date';
+  }
+
+  @override
+  String customersLoading(String done, String total) {
+    return 'Chargement des clients : $done sur $total';
+  }
+
+  @override
+  String get customersLoadingHint => 'Les chiffres apparaissent dès que tous les clients payants ont été vérifiés.';
+
+  @override
+  String get customersEmpty => 'Aucun client ne correspond à ces filtres.';
+
+  @override
+  String get customerFilterState => 'Statut';
+
+  @override
+  String get customerFilterAllStates => 'Tous les statuts';
+
+  @override
+  String get customerSort => 'Tri';
+
+  @override
+  String get customerSortRevenue => 'Chiffre d\'affaires';
+
+  @override
+  String get customerSortActiveTime => 'Durée d\'activité';
+
+  @override
+  String get customerSortLastPurchase => 'Dernier achat';
+
+  @override
+  String get customerSortEndsAt => 'Prochaine échéance';
+
+  @override
+  String get customerSearchHint => 'Rechercher un ID client';
+
+  @override
+  String customersCount(String count) {
+    return '$count clients';
+  }
+
+  @override
+  String customerFilterReason(String reason) {
+    return 'Terminé : $reason';
+  }
+
+  @override
+  String customerFilterActive(String range) {
+    return 'Durée d\'activité : $range';
+  }
+
+  @override
+  String get customerFilterClear => 'Retirer le filtre';
+
+  @override
+  String customerDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count jours', one: '1 jour');
+    return '$_temp0';
+  }
+
+  @override
+  String customerMonths(int count) {
+    return '$count mois';
+  }
+
+  @override
+  String get customersReasonsTitle => 'Pourquoi les abonnements ont pris fin';
+
+  @override
+  String get customersActiveTitle => 'Durée d\'activité des clients';
+
+  @override
+  String get customerBucketUnder1 => '< 1 mois';
+
+  @override
+  String get customerBucket1to3 => '1–3 mois';
+
+  @override
+  String get customerBucket3to12 => '3–12 mois';
+
+  @override
+  String get customerBucketOver12 => '> 12 mois';
+
+  @override
+  String get customerWindow30 => '30 jours';
+
+  @override
+  String get customerWindow90 => '90 jours';
+
+  @override
+  String get customerWindow12m => '12 mois';
+
+  @override
+  String get customerDetailTitle => 'Client';
+
+  @override
+  String get customerIdLabel => 'ID client';
+
+  @override
+  String get customerCopyId => 'Copier l\'ID client';
+
+  @override
+  String get customerIdCopied => 'ID client copié';
+
+  @override
+  String get customerStatus => 'Statut';
+
+  @override
+  String get customerActiveTime => 'Durée d\'activité';
+
+  @override
+  String get customerRevenue => 'Chiffre d\'affaires';
+
+  @override
+  String get customerRenewals => 'Renouvellements';
+
+  @override
+  String get customerSince => 'Client depuis';
+
+  @override
+  String get customerEndsAt => 'Fin';
+
+  @override
+  String get customerCancelledAt => 'Résilié le';
+
+  @override
+  String get customerTimeline => 'Chronologie';
+
+  @override
+  String get customerTransactions => 'Transactions';
+
+  @override
+  String timelineStarted(String product) {
+    return '$product commencé';
+  }
+
+  @override
+  String timelineEnded(String product) {
+    return '$product terminé';
+  }
+
+  @override
+  String timelineCancelled(String reason) {
+    return 'Résilié ($reason)';
+  }
+
+  @override
+  String get timelineUncancelled => 'Résiliation annulée';
+
+  @override
+  String timelineExpired(String reason) {
+    return 'Expiré ($reason)';
+  }
+
+  @override
+  String get timelineBillingIssue => 'Problème de paiement';
+
+  @override
+  String timelineProductChange(String from, String to) {
+    return 'Passage de $from à $to';
+  }
+
+  @override
+  String get timelinePaused => 'Mis en pause';
+
+  @override
+  String get customerOpenDashboard => 'Ouvrir dans RevenueCat';
+
+  @override
+  String get customerDashboardDemo => 'Indisponible en mode démo';
+
+  @override
+  String get customerDashboardFailed => 'Impossible d\'ouvrir le navigateur';
+
+  @override
+  String get txShowCustomer => 'Afficher le client';
+
+  @override
+  String customerRowSemantics(String id, String state, String product, String store, String time, String revenue) {
+    return '$id, $state, $product, $store, actif depuis $time, chiffre d\'affaires $revenue';
+  }
+
+  @override
+  String customerTileSemantics(String label, String count) {
+    return '$label : $count clients';
+  }
+
+  @override
+  String customerTimelineSemantics(String date, String event) {
+    return '$date : $event';
+  }
 }

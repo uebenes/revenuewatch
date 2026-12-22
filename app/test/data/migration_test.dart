@@ -1,10 +1,14 @@
-// Schema-Migration v1 → v2 ohne Datenverlust (redesign-v2 Task 4.1).
+// Schema-Migration v1 → v2 ohne Datenverlust (redesign-v2 Task 4.1) und
+// v3 → v4 mit Kundenbestand (customer-lifecycle-view Task 3.1).
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
+import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/data/database.dart';
+
+import '../drift/app/generated/schema.dart';
 
 /// Datenbank im Schema v1 (Stand vor redesign-v2) mit Beispieldaten.
 NativeDatabase _v1() => NativeDatabase.memory(
@@ -106,5 +110,58 @@ void main() {
           ),
         );
     expect((await db.select(db.rcToday).get()).single.value, 1.5);
+  });
+
+  group('v3 → v4 (Kundenbestand)', () {
+    late SchemaVerifier verifier;
+    setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
+
+    test('Schema entspricht dem Dump', () async {
+      final schema = await verifier.schemaAt(3);
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 4);
+    });
+
+    test('Index bleibt erhalten, Zahler sind zur Prüfung fällig, Bestand leer', () async {
+      final schema = await verifier.schemaAt(3);
+      for (final sql in [
+        'INSERT INTO rc_transactions (project, store, transaction_id, public_id, customer_ref, product, purchased_at, '
+            "date, type, amount_report, report_currency, status, subscription_id, updated_at) VALUES ('p', 'app_store', "
+            "'t1', 'h1', 'c1', 'premium', '2026-12-01T10:00:00Z', '2026-12-01', 'RENEWAL', 4.99, 'EUR', 'paid', 's1', "
+            "'2026-12-01T10:00:00Z')",
+        'INSERT INTO rc_payers (project, customer_id, last_purchase_at, status, checked_at, is_payer) '
+            "VALUES ('p', 'a', 1700000000000, 'active', 1765000000000, 1)",
+        'INSERT INTO rc_payers (project, customer_id, last_purchase_at, status, checked_at, is_payer) '
+            "VALUES ('p', 'b', 0, 'expired', 1765000000000, 0)",
+      ]) {
+        schema.rawDatabase.execute(sql);
+      }
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+
+      final tx = (await db.select(db.rcTransactions).get()).single;
+      expect(tx.amountReport, 4.99);
+      expect(tx.customerRef, 'c1');
+      final payers = await db.select(db.rcPayers).get();
+      expect(payers, hasLength(2));
+      expect(payers.every((p) => p.checkedAt == null), isTrue);
+      expect(payers.firstWhere((p) => p.customerId == 'a').lastPurchaseAt, 1700000000000);
+      expect(await db.select(db.rcCustomers).get(), isEmpty);
+      expect(await db.select(db.rcSubscriptions).get(), isEmpty);
+      expect(await db.select(db.rcLifecycleEvents).get(), isEmpty);
+      final indexes = await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'index'").get();
+      expect(
+        indexes.map((r) => r.read<String>('name')),
+        containsAll(['rc_transactions_customer', 'rc_customers_state', 'rc_subscriptions_customer']),
+      );
+    });
+
+    test('v1 → v4 direkt', () async {
+      final schema = await verifier.schemaAt(1);
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 4);
+    });
   });
 }

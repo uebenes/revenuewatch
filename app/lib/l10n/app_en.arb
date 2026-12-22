@@ -770,5 +770,215 @@
   "settingsData": "Data",
   "@settingsData": {
     "description": "Settings group: local data (delete)"
+  },
+  "customersOpen": "Customers",
+  "customersTitle": "Customers",
+  "customerStateActive": "Active",
+  "customerStateCancelled": "Cancelled – still active",
+  "customerStateBillingIssue": "Billing issue",
+  "customerStatePaused": "Paused",
+  "customerStateExpired": "Expired",
+  "customerStateOneTime": "One-time purchase only",
+  "customerTrial": "Trial",
+  "customerWithAccess": "with access",
+  "customerWithoutAccess": "without access",
+  "customerEndingSoon": "Ending within 7 days",
+  "customerReasonVoluntary": "voluntary",
+  "customerReasonBillingError": "billing error",
+  "customerReasonUnknown": "reason unknown",
+  "customerExpiredReason": "Expired – {reason}",
+  "@customerExpiredReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "customerUntil": "until {date}",
+  "@customerUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "customersLoading": "Loading customers: {done} of {total}",
+  "@customersLoading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "customersLoadingHint": "The figures appear once every paying customer has been checked.",
+  "customersEmpty": "No customers match these filters.",
+  "customerFilterState": "Status",
+  "customerFilterAllStates": "All statuses",
+  "customerSort": "Sort",
+  "customerSortRevenue": "Revenue",
+  "customerSortActiveTime": "Active time",
+  "customerSortLastPurchase": "Last purchase",
+  "customerSortEndsAt": "Next expiry",
+  "customerSearchHint": "Search customer ID",
+  "customersCount": "{count} customers",
+  "@customersCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "customerFilterReason": "Ended: {reason}",
+  "@customerFilterReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "customerFilterActive": "Active time: {range}",
+  "@customerFilterActive": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "customerFilterClear": "Remove filter",
+  "customerDays": "{count, plural, one{1 day} other{{count} days}}",
+  "@customerDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customerMonths": "{count, plural, one{1 month} other{{count} months}}",
+  "@customerMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customersReasonsTitle": "Why subscriptions ended",
+  "customersActiveTitle": "Active time of customers",
+  "customerBucketUnder1": "< 1 month",
+  "customerBucket1to3": "1–3 months",
+  "customerBucket3to12": "3–12 months",
+  "customerBucketOver12": "> 12 months",
+  "customerWindow30": "30 days",
+  "customerWindow90": "90 days",
+  "customerWindow12m": "12 months",
+  "customerDetailTitle": "Customer",
+  "customerIdLabel": "Customer ID",
+  "customerCopyId": "Copy customer ID",
+  "customerIdCopied": "Customer ID copied",
+  "customerStatus": "Status",
+  "customerActiveTime": "Active time",
+  "customerRevenue": "Revenue",
+  "customerRenewals": "Renewals",
+  "customerSince": "Customer since",
+  "customerEndsAt": "Ends",
+  "customerCancelledAt": "Cancelled on",
+  "customerTimeline": "Timeline",
+  "customerTransactions": "Transactions",
+  "timelineStarted": "{product} started",
+  "@timelineStarted": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineEnded": "{product} ended",
+  "@timelineEnded": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineCancelled": "Cancelled ({reason})",
+  "@timelineCancelled": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineUncancelled": "Cancellation withdrawn",
+  "timelineExpired": "Expired ({reason})",
+  "@timelineExpired": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineBillingIssue": "Billing issue",
+  "timelineProductChange": "Switched from {from} to {to}",
+  "@timelineProductChange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "timelinePaused": "Paused",
+  "customerOpenDashboard": "Open in RevenueCat",
+  "customerDashboardDemo": "Not available in demo mode",
+  "customerDashboardFailed": "Could not open the browser",
+  "txShowCustomer": "Show customer",
+  "customerRowSemantics": "{id}, {state}, {product}, {store}, active for {time}, revenue {revenue}",
+  "@customerRowSemantics": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "store": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "revenue": {
+        "type": "String"
+      }
+    }
+  },
+  "customerTileSemantics": "{label}: {count} customers",
+  "@customerTileSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "customerTimelineSemantics": "{date}: {event}",
+  "@customerTimelineSemantics": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "event": {
+        "type": "String"
+      }
+    }
   }
 }

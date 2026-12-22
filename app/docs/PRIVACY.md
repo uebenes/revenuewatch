@@ -14,6 +14,7 @@ Grundlage für die „App Privacy“-Angaben im App Store Connect und das Formul
 | RevenueCat-Verbindung des Nutzers | Secret Key (nur lesend), Projekt-ID | RevenueCat-API direkt vom Gerät | Kennzahlen und Transaktionen des **eigenen** Projekts anzeigen |
 | AdMob-Verbindung des Nutzers | Google-Autorisierung `admob.readonly` | Google AdMob API direkt vom Gerät | Werbeeinnahmen des **eigenen** Kontos anzeigen |
 | Lokaler Cache | Kennzahlen, Berichte, Transaktionsindex, Einstellungen | nur SQLite auf dem Gerät | Offline-Anzeige |
+| Kundenbestand (Kundensicht) | `app_user_id` der zahlenden Kunden des **eigenen** Projekts, deren Production-Abos und Abo-Ereignisse (Typ, Zeitpunkt, Produkt, Kündigungs-/Ablaufgrund); keine E-Mail, keine Subscriber-Attribute | nur SQLite auf dem Gerät; abgerufen direkt von der RevenueCat-API. Verlässt das Gerät nur im Dashboard-Link, den der Nutzer selbst öffnet (`app.revenuecat.com/customers/<Projekt>/<app_user_id>` im externen Browser) | Kundenlebenszyklus anzeigen. Gelöscht beim Trennen bzw. Projektwechsel, mit „Alle lokalen Daten löschen“ oder durch Deinstallation |
 | Zugangsdaten | Secret Key, Anmeldezustände | Keychain / Android Keystore, nicht im Backup | Verbindung halten |
 | Premium-Kauf | anonyme App-User-ID, Kaufbelege | RevenueCat (eigenes Projekt von RevenueWatch), App Store / Google Play | Einmalkauf „Werbung entfernen“ verwalten |
 | Werbung (nur Free) | Werbe-ID (IDFA/GAID, nur mit Einwilligung), IP-Adresse, Geräte- und Interaktionsdaten | Google Mobile Ads SDK | Banner ausliefern, Betrug verhindern, Messung |
@@ -56,6 +57,15 @@ Nicht erhoben: Kontaktdaten, Finanzinformationen des Nutzers (die angezeigten Um
 | Kaufverlauf | ja | ja (RevenueCat) | ja (nur bei Kauf) | App-Funktionalität |
 
 Nicht erhoben: Name, E-Mail, Finanzdaten, Kontakte, Fotos, genauer Standort.
+
+## Bewertung Kundensicht (customer-lifecycle-view, 22.12.2026)
+
+**Ergebnis: Die Store-Angaben ändern sich nicht.**
+
+- **Apple App Privacy:** Als „erhoben“ gelten Daten, die das Gerät verlassen und für den Entwickler oder Dritte zugänglich sind. Der Kundenbestand wird ausschließlich vom Gerät des Nutzers bei *seinem* RevenueCat-Projekt abgerufen und nur lokal gespeichert; RevenueWatch und Dritte erhalten ihn nicht. Es entsteht keine neue Kategorie (insbesondere keine „Nutzer-ID“ oder „Kontaktdaten“ der Nutzer von RevenueWatch).
+- **Google Play Datensicherheit:** Daten, die nur auf dem Gerät verarbeitet und nicht an den Entwickler oder Dritte übertragen werden, gelten nicht als erhoben. Der Abruf erfolgt mit dem Schlüssel des Nutzers bei dem Dienst, mit dem er selbst verbunden ist (wie bisher Kennzahlen und Transaktionen).
+- **Dashboard-Link:** Öffnet der Nutzer „In RevenueCat öffnen“, ruft sein Browser die Seite bei RevenueCat auf. Das ist eine vom Nutzer ausgelöste Navigation zu seinem eigenen Konto, keine Übertragung durch die App an RevenueWatch oder Dritte.
+- **Verantwortung:** Für die `app_user_id` seiner Kunden ist der Nutzer (App-Entwickler) Verantwortlicher; die Datenschutzerklärung (Abschnitte 3.1 und 3.3) beschreibt Speicherung und Löschung.
 
 ## Offene Punkte vor dem Release
 

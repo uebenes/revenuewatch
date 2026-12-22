@@ -13,12 +13,19 @@ import '../../domain/transactions.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/common_widgets.dart';
 import '../common/labels.dart';
+import '../customers/customer_detail_page.dart';
 import '../settings/connection_pages.dart';
 import 'transactions_screen.dart';
 import '../common/glass.dart';
 import '../common/header.dart';
 import '../common/rw_icons.dart';
 import '../common/dock_padding.dart';
+
+/// app_user_id zum Kunden der Transaktion, wenn er im Kundenbestand ist.
+final _txCustomerProvider = FutureProvider.autoDispose.family<String?, String>((ref, hashedCustomer) async {
+  final repo = ref.watch(customersRepositoryProvider);
+  return repo?.appUserIdForRef(hashedCustomer);
+});
 
 final _txDetailProvider = FutureProvider.autoDispose.family<TxRow?, String>((ref, id) async {
   final repo = ref.watch(transactionsRepositoryProvider);
@@ -173,6 +180,8 @@ class _Detail extends ConsumerWidget {
             ],
           ),
         ),
+        // Kunde im Kundenbestand: Sprung ins Kundendetail (revenuecat-transactions).
+        ?_customerLink(context, ref),
         section(l.txIdentifiers, [
           (l.txId, row.transactionId),
           (l.txCustomer, row.customerRef),
@@ -217,6 +226,38 @@ class _Detail extends ConsumerWidget {
           child: Text(l.txIndexAsOf(f.dateTime(row.updatedAt)), style: TextStyle(fontSize: 12, color: rw.text3)),
         ),
       ],
+    );
+  }
+
+  Widget? _customerLink(BuildContext context, WidgetRef ref) {
+    final id = ref.watch(_txCustomerProvider(row.customerRef)).value;
+    if (id == null) return null;
+    final l = AppLocalizations.of(context);
+    final rw = context.rw;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassCard(
+        key: const ValueKey('tx-customer'),
+        padding: EdgeInsets.zero,
+        clip: true,
+        child: ListTile(
+          minTileHeight: 48,
+          leading: Icon(RwIcons.activeCustomers, color: rw.rcText),
+          title: Text(
+            l.txShowCustomer,
+            style: TextStyle(color: rw.text, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            id,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: rw.text3),
+          ),
+          trailing: Icon(RwIcons.chevronRight, color: rw.text3),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerDetailPage(appUserId: id))),
+        ),
+      ),
     );
   }
 }

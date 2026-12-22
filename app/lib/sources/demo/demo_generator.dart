@@ -10,6 +10,7 @@ import '../../domain/metrics.dart';
 import '../../domain/periods.dart';
 import '../../domain/rc_filters.dart';
 import '../../domain/rc_metrics.dart';
+import '../../domain/customers.dart';
 import '../../domain/transactions.dart';
 
 /// Kleiner deterministischer PRNG (mulberry32).
@@ -117,9 +118,14 @@ class DemoData {
     required this.adRows,
     required this.adCoveredDays,
     required this.adProvisionalDays,
+    this.customers = const [],
   });
 
   final DateTime today;
+
+  /// Demo-Kunden (customer-lifecycle-view D8), passend zu [transactions]
+  /// (gleiche `customerRef`).
+  final List<DemoCustomer> customers;
 
   /// Tägliche Rohreihen je Kennzahl (UTC-Tage, Lücken = fehlender Schlüssel).
   final Map<RcMetric, Map<DateTime, double>> rcDaily;
@@ -316,6 +322,7 @@ DemoData generateDemoData({required String appVersion, required DateTime now}) {
   }
 
   final transactions = _transactions(rand, today);
+  final customers = _customers(transactions, today);
   final last28 = gross.entries
       .where((e) => !e.key.isBefore(today.subtract(const Duration(days: 28))))
       .map((e) => e.value);
@@ -341,6 +348,7 @@ DemoData generateDemoData({required String appVersion, required DateTime now}) {
     adRows: adRows,
     adCoveredDays: covered,
     adProvisionalDays: provisional,
+    customers: customers,
   );
 }
 
@@ -380,7 +388,7 @@ List<TxRow> _transactions(DemoRandom rand, DateTime today) {
       TxRow(
         publicId: publicTxId(store, id),
         transactionId: id,
-        customerRef: 'customer_demo${(i % 97).toString().padLeft(3, '0')}',
+        customerRef: customerRef(demoCustomerId(i % demoCustomerCount)),
         product: product,
         purchasedAt: purchased,
         store: store,
@@ -391,7 +399,7 @@ List<TxRow> _transactions(DemoRandom rand, DateTime today) {
         amountReport: currency == 'EUR' ? price : null,
         reportCurrency: 'EUR',
         status: refunded ? TxStatus.refunded : TxStatus.paid,
-        subscriptionId: 'demo-sub-${i % 97}',
+        subscriptionId: product == 'demo.lifetime' ? 'demo-purchase-$i' : 'demo-sub-${i % demoCustomerCount}-$product',
         expirationAt: product == 'demo.lifetime'
             ? null
             : purchased.add(Duration(days: product == 'demo.annual' ? 365 : 30)),
@@ -412,4 +420,184 @@ List<TxRow> _transactions(DemoRandom rand, DateTime today) {
   }
   rows.sort((a, b) => b.purchasedAt.compareTo(a.purchasedAt));
   return rows;
+}
+
+/// Zahl der Demo-Kunden (D8).
+const demoCustomerCount = 300;
+
+/// Kennung des Demo-Kunden [k]; einige im Format anonymer RevenueCat-IDs.
+String demoCustomerId(int k) => k % 4 == 3
+    ? '\$RCAnonymousID:demo${(k * 7919 % 100000).toString().padLeft(5, '0')}'
+    : 'demo_user_${k.toString().padLeft(3, '0')}';
+
+/// Ein Demo-Kunde mit Abos und Lebenszyklus-Events.
+class DemoCustomer {
+  const DemoCustomer(this.appUserId, this.subscriptions, this.events);
+  final String appUserId;
+  final List<CustomerSubscription> subscriptions;
+  final List<LifecycleEvent> events;
+}
+
+/// Leitet aus den Demo-Transaktionen je Kunde Abos ab und weist ihnen
+/// deterministisch Zustände zu, sodass jeder Zustand vorkommt (Testphase,
+/// gekündigt, Grace Period, Billing Retry, Pause, Ablauf aus beiden Gründen,
+/// Produktwechsel, Wiederaufnahme, nur Einmalkauf).
+List<DemoCustomer> _customers(List<TxRow> transactions, DateTime today) {
+  final byRef = <String, List<TxRow>>{};
+  for (final t in transactions) {
+    (byRef[t.customerRef] ??= []).add(t);
+  }
+  final result = <DemoCustomer>[];
+  for (var k = 0; k < demoCustomerCount; k++) {
+    final id = demoCustomerId(k);
+    final rows = [...?byRef[customerRef(id)]]..sort((a, b) => a.purchasedAt.compareTo(b.purchasedAt));
+    if (rows.isEmpty) continue;
+    final subs = <CustomerSubscription>[];
+    final events = <LifecycleEvent>[];
+    // Abo-Zeiträume: je Produkt, neues Abo nach einer Lücke (Wiederaufnahme).
+    final spans = <(String product, String store, DateTime start, DateTime last, Duration period)>[];
+    for (final r in rows.where((r) => r.type != TxType.nonRenewing && r.product != 'demo.lifetime')) {
+      final period = Duration(days: r.product == 'demo.annual' ? 365 : 30);
+      final i = spans.lastIndexWhere((s) => s.$1 == r.product);
+      if (i >= 0 && r.purchasedAt.difference(spans[i].$4) <= period + const Duration(days: 15)) {
+        spans[i] = (spans[i].$1, spans[i].$2, spans[i].$3, r.purchasedAt, period);
+      } else {
+        spans.add((r.product, r.store, r.purchasedAt, r.purchasedAt, period));
+      }
+    }
+    spans.sort((a, b) => a.$3.compareTo(b.$3));
+    for (var j = 0; j < spans.length; j++) {
+      final (product, store, start, last, period) = spans[j];
+      final subId = 'demo-sub-$k-$product${j == 0 ? '' : '-$j'}';
+      final latest = j == spans.length - 1;
+      var end = last.add(period);
+      // Ein späteres Abo beendet das frühere: Produktwechsel.
+      if (!latest && spans[j + 1].$3.isBefore(end)) {
+        end = spans[j + 1].$3;
+        events.add(
+          LifecycleEvent(
+            type: LifecycleType.productChange,
+            at: end,
+            subscriptionId: subId,
+            productId: product,
+            newProductId: spans[j + 1].$1,
+          ),
+        );
+      }
+      var status = 'active';
+      var renew = 'will_renew';
+      var access = true;
+      if (!end.isAfter(today)) {
+        status = 'expired';
+        renew = 'will_not_renew';
+        access = false;
+        final reason = switch (k % 3) {
+          0 => 'UNSUBSCRIBE',
+          1 => 'BILLING_ERROR',
+          _ => null,
+        };
+        if (reason != null && !events.any((e) => e.subscriptionId == subId)) {
+          events
+            ..add(
+              LifecycleEvent(
+                type: LifecycleType.cancellation,
+                at: end.subtract(Duration(days: 3 + k % 9)),
+                subscriptionId: subId,
+                productId: product,
+                cancelReason: reason,
+              ),
+            )
+            ..add(
+              LifecycleEvent(
+                type: LifecycleType.expiration,
+                at: end,
+                subscriptionId: subId,
+                productId: product,
+                expirationReason: reason,
+              ),
+            );
+        }
+      } else if (latest) {
+        switch (k % 13) {
+          case 1 || 6:
+            renew = 'will_not_renew';
+            events.add(
+              LifecycleEvent(
+                type: LifecycleType.cancellation,
+                at: today.subtract(Duration(days: 1 + k % 5)),
+                subscriptionId: subId,
+                productId: product,
+                cancelReason: 'UNSUBSCRIBE',
+              ),
+            );
+          case 2:
+            status = 'in_grace_period';
+            events.add(
+              LifecycleEvent(
+                type: LifecycleType.billingIssue,
+                at: today.subtract(const Duration(days: 2)),
+                subscriptionId: subId,
+              ),
+            );
+          case 3:
+            status = 'in_billing_retry';
+            access = false;
+            events.add(
+              LifecycleEvent(
+                type: LifecycleType.billingIssue,
+                at: today.subtract(const Duration(days: 9)),
+                subscriptionId: subId,
+              ),
+            );
+          case 4:
+            status = 'paused';
+            access = false;
+            events.add(
+              LifecycleEvent(
+                type: LifecycleType.paused,
+                at: today.subtract(const Duration(days: 12)),
+                subscriptionId: subId,
+              ),
+            );
+          case 5:
+            status = 'trialing';
+          case 7:
+            // Kündigung zurückgenommen.
+            events
+              ..add(
+                LifecycleEvent(
+                  type: LifecycleType.cancellation,
+                  at: today.subtract(const Duration(days: 8)),
+                  subscriptionId: subId,
+                  cancelReason: 'UNSUBSCRIBE',
+                ),
+              )
+              ..add(
+                LifecycleEvent(
+                  type: LifecycleType.uncancellation,
+                  at: today.subtract(const Duration(days: 6)),
+                  subscriptionId: subId,
+                ),
+              );
+        }
+      }
+      subs.add(
+        CustomerSubscription(
+          id: subId,
+          storeSubscriptionId: subId,
+          productId: product,
+          store: store,
+          status: status,
+          autoRenewalStatus: renew,
+          givesAccess: access,
+          startsAt: start,
+          currentPeriodEndsAt: end,
+          endsAt: end,
+        ),
+      );
+    }
+    events.sort((a, b) => a.at.compareTo(b.at));
+    result.add(DemoCustomer(id, subs, events));
+  }
+  return result;
 }

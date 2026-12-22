@@ -1115,6 +1115,251 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsData => '数据';
+
+  @override
+  String get customersOpen => '客户';
+
+  @override
+  String get customersTitle => '客户';
+
+  @override
+  String get customerStateActive => '活跃';
+
+  @override
+  String get customerStateCancelled => '已取消 – 仍有效';
+
+  @override
+  String get customerStateBillingIssue => '付款问题';
+
+  @override
+  String get customerStatePaused => '已暂停';
+
+  @override
+  String get customerStateExpired => '已过期';
+
+  @override
+  String get customerStateOneTime => '仅一次性购买';
+
+  @override
+  String get customerTrial => '试用';
+
+  @override
+  String get customerWithAccess => '可访问';
+
+  @override
+  String get customerWithoutAccess => '无访问';
+
+  @override
+  String get customerEndingSoon => '7 天内结束';
+
+  @override
+  String get customerReasonVoluntary => '主动';
+
+  @override
+  String get customerReasonBillingError => '付款失败';
+
+  @override
+  String get customerReasonUnknown => '原因未知';
+
+  @override
+  String customerExpiredReason(String reason) {
+    return '已过期 – $reason';
+  }
+
+  @override
+  String customerUntil(String date) {
+    return '至 $date';
+  }
+
+  @override
+  String customersLoading(String done, String total) {
+    return '正在加载客户：$done / $total';
+  }
+
+  @override
+  String get customersLoadingHint => '检查完所有付费客户后将显示数字。';
+
+  @override
+  String get customersEmpty => '没有符合这些筛选条件的客户。';
+
+  @override
+  String get customerFilterState => '状态';
+
+  @override
+  String get customerFilterAllStates => '全部状态';
+
+  @override
+  String get customerSort => '排序';
+
+  @override
+  String get customerSortRevenue => '收入';
+
+  @override
+  String get customerSortActiveTime => '活跃时长';
+
+  @override
+  String get customerSortLastPurchase => '最近购买';
+
+  @override
+  String get customerSortEndsAt => '最近到期';
+
+  @override
+  String get customerSearchHint => '搜索客户 ID';
+
+  @override
+  String customersCount(String count) {
+    return '$count 位客户';
+  }
+
+  @override
+  String customerFilterReason(String reason) {
+    return '已结束：$reason';
+  }
+
+  @override
+  String customerFilterActive(String range) {
+    return '活跃时长：$range';
+  }
+
+  @override
+  String get customerFilterClear => '移除筛选';
+
+  @override
+  String customerDays(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String customerMonths(int count) {
+    return '$count 个月';
+  }
+
+  @override
+  String get customersReasonsTitle => '订阅结束原因';
+
+  @override
+  String get customersActiveTitle => '客户活跃时长';
+
+  @override
+  String get customerBucketUnder1 => '< 1 个月';
+
+  @override
+  String get customerBucket1to3 => '1–3 个月';
+
+  @override
+  String get customerBucket3to12 => '3–12 个月';
+
+  @override
+  String get customerBucketOver12 => '> 12 个月';
+
+  @override
+  String get customerWindow30 => '30 天';
+
+  @override
+  String get customerWindow90 => '90 天';
+
+  @override
+  String get customerWindow12m => '12 个月';
+
+  @override
+  String get customerDetailTitle => '客户';
+
+  @override
+  String get customerIdLabel => '客户 ID';
+
+  @override
+  String get customerCopyId => '复制客户 ID';
+
+  @override
+  String get customerIdCopied => '已复制客户 ID';
+
+  @override
+  String get customerStatus => '状态';
+
+  @override
+  String get customerActiveTime => '活跃时长';
+
+  @override
+  String get customerRevenue => '收入';
+
+  @override
+  String get customerRenewals => '续订次数';
+
+  @override
+  String get customerSince => '成为客户时间';
+
+  @override
+  String get customerEndsAt => '结束';
+
+  @override
+  String get customerCancelledAt => '取消日期';
+
+  @override
+  String get customerTimeline => '时间线';
+
+  @override
+  String get customerTransactions => '交易';
+
+  @override
+  String timelineStarted(String product) {
+    return '$product 开始';
+  }
+
+  @override
+  String timelineEnded(String product) {
+    return '$product 结束';
+  }
+
+  @override
+  String timelineCancelled(String reason) {
+    return '已取消（$reason）';
+  }
+
+  @override
+  String get timelineUncancelled => '已撤销取消';
+
+  @override
+  String timelineExpired(String reason) {
+    return '已过期（$reason）';
+  }
+
+  @override
+  String get timelineBillingIssue => '付款问题';
+
+  @override
+  String timelineProductChange(String from, String to) {
+    return '从 $from 切换到 $to';
+  }
+
+  @override
+  String get timelinePaused => '已暂停';
+
+  @override
+  String get customerOpenDashboard => '在 RevenueCat 中打开';
+
+  @override
+  String get customerDashboardDemo => '演示模式下不可用';
+
+  @override
+  String get customerDashboardFailed => '无法打开浏览器';
+
+  @override
+  String get txShowCustomer => '查看客户';
+
+  @override
+  String customerRowSemantics(String id, String state, String product, String store, String time, String revenue) {
+    return '$id，$state，$product，$store，活跃 $time，收入 $revenue';
+  }
+
+  @override
+  String customerTileSemantics(String label, String count) {
+    return '$label：$count 位客户';
+  }
+
+  @override
+  String customerTimelineSemantics(String date, String event) {
+    return '$date：$event';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -2227,4 +2472,249 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get settingsData => '数据';
+
+  @override
+  String get customersOpen => '客户';
+
+  @override
+  String get customersTitle => '客户';
+
+  @override
+  String get customerStateActive => '活跃';
+
+  @override
+  String get customerStateCancelled => '已取消 – 仍有效';
+
+  @override
+  String get customerStateBillingIssue => '付款问题';
+
+  @override
+  String get customerStatePaused => '已暂停';
+
+  @override
+  String get customerStateExpired => '已过期';
+
+  @override
+  String get customerStateOneTime => '仅一次性购买';
+
+  @override
+  String get customerTrial => '试用';
+
+  @override
+  String get customerWithAccess => '可访问';
+
+  @override
+  String get customerWithoutAccess => '无访问';
+
+  @override
+  String get customerEndingSoon => '7 天内结束';
+
+  @override
+  String get customerReasonVoluntary => '主动';
+
+  @override
+  String get customerReasonBillingError => '付款失败';
+
+  @override
+  String get customerReasonUnknown => '原因未知';
+
+  @override
+  String customerExpiredReason(String reason) {
+    return '已过期 – $reason';
+  }
+
+  @override
+  String customerUntil(String date) {
+    return '至 $date';
+  }
+
+  @override
+  String customersLoading(String done, String total) {
+    return '正在加载客户：$done / $total';
+  }
+
+  @override
+  String get customersLoadingHint => '检查完所有付费客户后将显示数字。';
+
+  @override
+  String get customersEmpty => '没有符合这些筛选条件的客户。';
+
+  @override
+  String get customerFilterState => '状态';
+
+  @override
+  String get customerFilterAllStates => '全部状态';
+
+  @override
+  String get customerSort => '排序';
+
+  @override
+  String get customerSortRevenue => '收入';
+
+  @override
+  String get customerSortActiveTime => '活跃时长';
+
+  @override
+  String get customerSortLastPurchase => '最近购买';
+
+  @override
+  String get customerSortEndsAt => '最近到期';
+
+  @override
+  String get customerSearchHint => '搜索客户 ID';
+
+  @override
+  String customersCount(String count) {
+    return '$count 位客户';
+  }
+
+  @override
+  String customerFilterReason(String reason) {
+    return '已结束：$reason';
+  }
+
+  @override
+  String customerFilterActive(String range) {
+    return '活跃时长：$range';
+  }
+
+  @override
+  String get customerFilterClear => '移除筛选';
+
+  @override
+  String customerDays(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String customerMonths(int count) {
+    return '$count 个月';
+  }
+
+  @override
+  String get customersReasonsTitle => '订阅结束原因';
+
+  @override
+  String get customersActiveTitle => '客户活跃时长';
+
+  @override
+  String get customerBucketUnder1 => '< 1 个月';
+
+  @override
+  String get customerBucket1to3 => '1–3 个月';
+
+  @override
+  String get customerBucket3to12 => '3–12 个月';
+
+  @override
+  String get customerBucketOver12 => '> 12 个月';
+
+  @override
+  String get customerWindow30 => '30 天';
+
+  @override
+  String get customerWindow90 => '90 天';
+
+  @override
+  String get customerWindow12m => '12 个月';
+
+  @override
+  String get customerDetailTitle => '客户';
+
+  @override
+  String get customerIdLabel => '客户 ID';
+
+  @override
+  String get customerCopyId => '复制客户 ID';
+
+  @override
+  String get customerIdCopied => '已复制客户 ID';
+
+  @override
+  String get customerStatus => '状态';
+
+  @override
+  String get customerActiveTime => '活跃时长';
+
+  @override
+  String get customerRevenue => '收入';
+
+  @override
+  String get customerRenewals => '续订次数';
+
+  @override
+  String get customerSince => '成为客户时间';
+
+  @override
+  String get customerEndsAt => '结束';
+
+  @override
+  String get customerCancelledAt => '取消日期';
+
+  @override
+  String get customerTimeline => '时间线';
+
+  @override
+  String get customerTransactions => '交易';
+
+  @override
+  String timelineStarted(String product) {
+    return '$product 开始';
+  }
+
+  @override
+  String timelineEnded(String product) {
+    return '$product 结束';
+  }
+
+  @override
+  String timelineCancelled(String reason) {
+    return '已取消（$reason）';
+  }
+
+  @override
+  String get timelineUncancelled => '已撤销取消';
+
+  @override
+  String timelineExpired(String reason) {
+    return '已过期（$reason）';
+  }
+
+  @override
+  String get timelineBillingIssue => '付款问题';
+
+  @override
+  String timelineProductChange(String from, String to) {
+    return '从 $from 切换到 $to';
+  }
+
+  @override
+  String get timelinePaused => '已暂停';
+
+  @override
+  String get customerOpenDashboard => '在 RevenueCat 中打开';
+
+  @override
+  String get customerDashboardDemo => '演示模式下不可用';
+
+  @override
+  String get customerDashboardFailed => '无法打开浏览器';
+
+  @override
+  String get txShowCustomer => '查看客户';
+
+  @override
+  String customerRowSemantics(String id, String state, String product, String store, String time, String revenue) {
+    return '$id，$state，$product，$store，活跃 $time，收入 $revenue';
+  }
+
+  @override
+  String customerTileSemantics(String label, String count) {
+    return '$label：$count 位客户';
+  }
+
+  @override
+  String customerTimelineSemantics(String date, String event) {
+    return '$date：$event';
+  }
 }

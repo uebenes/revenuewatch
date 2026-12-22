@@ -3,8 +3,11 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/core/errors.dart';
 import 'package:revenuewatch/core/rate_limiter.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:revenuewatch/data/customers_dao.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/data/tx_dao.dart';
+import 'package:revenuewatch/domain/customers.dart';
 import 'package:revenuewatch/domain/transactions.dart';
 import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
@@ -258,6 +261,99 @@ void main() {
     project.checked.clear();
     await sync().run(scan: false);
     expect(project.checked, unorderedEquals(['c0', 'c3']));
+  });
+
+  group('Kundenbestand (customer-lifecycle-view)', () {
+    CustomersDao customers() => CustomersDao(db, 'proj', reportCurrency: 'EUR');
+    Map<String, Object?> rcSub(String id, {String env = 'production', String status = 'active', int startDay = 1}) => {
+      'id': id,
+      'store': 'app_store',
+      'environment': env,
+      'ownership': 'purchased',
+      'product_id': 'prod-monthly',
+      'status': status,
+      'auto_renewal_status': status == 'active' ? 'will_renew' : 'will_not_renew',
+      'gives_access': status == 'active',
+      'starts_at': DateTime.utc(2026, 1, startDay).millisecondsSinceEpoch,
+      'current_period_ends_at': DateTime.utc(2027, 1, startDay).millisecondsSinceEpoch,
+      'ends_at': DateTime.utc(2027, 1, startDay).millisecondsSinceEpoch,
+    };
+
+    test('jeder Zahler bekommt einen Kundeneintrag mit Store-Produktkennung', () async {
+      project = FakeProject(4, payers: {0, 2}, oneTime: {3});
+      http.handler = project.handle;
+      await sync().run();
+      final rows = await db.select(db.rcCustomers).get();
+      expect({for (final r in rows) r.appUserId: r.state}, {'c0': 'active', 'c2': 'active', 'c3': 'oneTime'});
+      final c0 = rows.firstWhere((r) => r.appUserId == 'c0');
+      expect(c0.product, 'premium_monthly');
+      expect(c0.customerRef, customerRef('c0'));
+      expect(c0.revenueReport, closeTo(9.99, 1e-9));
+      expect((await db.select(db.rcSubscriptions).get()).map((s) => s.id), unorderedEquals(['sub-c0', 'sub-c2']));
+    });
+
+    test('Abo nach Prüfung entfernt', () async {
+      project = FakeProject(2, payers: {1});
+      project.subscriptionsFor[1] = [rcSub('sub-c1', status: 'expired'), rcSub('sub-c1-b', startDay: 20)];
+      project.eventsFor[1] = [
+        {
+          'type': 'PURCHASES_CANCELLATION',
+          'occurred_at': DateTime.utc(2026, 1, 5).millisecondsSinceEpoch,
+          'body': {'cancel_reason': 'UNSUBSCRIBE', 'environment': 'PRODUCTION', r'$email': 'x@example.com'},
+        },
+      ];
+      http.handler = project.handle;
+      await sync().run();
+      expect((await db.select(db.rcSubscriptions).get()), hasLength(2));
+      expect((await db.select(db.rcLifecycleEvents).get()).single.subscriptionId, 'sub-c1');
+      project.subscriptionsFor[1] = [rcSub('sub-c1-b', startDay: 20)];
+      project.eventsFor[1] = [];
+      await sync().run(scan: false);
+      expect((await db.select(db.rcSubscriptions).get()).map((s) => s.id), ['sub-c1-b']);
+      expect(await db.select(db.rcLifecycleEvents).get(), isEmpty);
+      expect((await customers().detail('c1'))!.state, CustomerState.active);
+    });
+
+    test('Sandbox-Abo: Kunde erscheint nicht in der Kundensicht', () async {
+      project = FakeProject(2, payers: {0});
+      project.subscriptionsFor[1] = [rcSub('sub-c1', env: 'sandbox')];
+      http.handler = project.handle;
+      await sync().run();
+      expect((await db.select(db.rcCustomers).get()).map((r) => r.appUserId), ['c0']);
+    });
+
+    test('abgebrochener Batch: Index und Kundenbestand haben denselben Stand', () async {
+      project = FakeProject(12)..failAfterCustomerCalls = 6;
+      http.handler = project.handle;
+      expect((await sync().run()).outcome, TxSyncOutcome.failed);
+      final refs = {for (final t in await db.select(db.rcTransactions).get()) t.customerRef};
+      final known = {for (final c in await db.select(db.rcCustomers).get()) c.customerRef};
+      expect(refs, isNotEmpty);
+      expect(known, refs);
+    });
+
+    test('Nachladen: Fortschritt 0 von 1.000, nach einem Teil-Lauf der Zwischenstand', () async {
+      project = FakeProject(1000);
+      http.handler = project.handle;
+      await db.batch((b) {
+        b.insertAll(db.rcPayers, [
+          for (var i = 0; i < 1000; i++)
+            RcPayersCompanion.insert(project: 'proj', customerId: 'c$i', lastPurchaseAt: const Value(0)),
+        ]);
+      });
+      var b = await customers().backfill();
+      expect((b.checked, b.total, b.loading), (0, 1000, true));
+      project.failAfterCustomerCalls = 100;
+      await sync().run(scan: false);
+      b = await customers().backfill();
+      expect(b.checked, (await db.select(db.rcCustomers).get()).length);
+      expect(b.checked, inInclusiveRange(90, 100));
+      expect(b.loading, isTrue);
+      project.failAfterCustomerCalls = -1;
+      await sync().run(scan: false);
+      b = await customers().backfill();
+      expect((b.checked, b.total, b.loading), (1000, 1000, false));
+    });
   });
 
   group('DAO: Filter, Gruppen und Summen', () {

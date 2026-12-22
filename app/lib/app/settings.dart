@@ -175,6 +175,7 @@ class NavState {
     this.adView = AdView.overview,
     this.rcDetail = const RcDetailSelection(),
     this.adAnalysis = const AdAnalysisSelection(),
+    this.customers = const {},
   });
 
   final AppArea area;
@@ -183,18 +184,24 @@ class NavState {
   final RcDetailSelection rcDetail;
   final AdAnalysisSelection adAnalysis;
 
+  /// Gespeicherte Filter der Kunden-Seite (`CustomerFilter.toJson`); die
+  /// Unterseite selbst wird beim Neustart nicht wiederhergestellt.
+  final Map<String, Object?> customers;
+
   NavState copyWith({
     AppArea? area,
     RcView? rcView,
     AdView? adView,
     RcDetailSelection? rcDetail,
     AdAnalysisSelection? adAnalysis,
+    Map<String, Object?>? customers,
   }) => NavState(
     area: area ?? this.area,
     rcView: rcView ?? this.rcView,
     adView: adView ?? this.adView,
     rcDetail: rcDetail ?? this.rcDetail,
     adAnalysis: adAnalysis ?? this.adAnalysis,
+    customers: customers ?? this.customers,
   );
 
   Map<String, Object?> toJson() => {
@@ -204,6 +211,7 @@ class NavState {
     'adView': adView.name,
     'rcDetail': rcDetail.toJson(),
     'adAnalysis': adAnalysis.toJson(),
+    if (customers.isNotEmpty) 'customers': customers,
   };
 
   /// Liest den gespeicherten Zustand, auch im Format vor redesign-v2
@@ -235,6 +243,7 @@ class NavState {
       adView: _byName(AdView.values, j['adView']) ?? AdView.overview,
       rcDetail: rcDetail,
       adAnalysis: adAnalysis,
+      customers: j['customers'] is Map ? (j['customers'] as Map).cast<String, Object?>() : const {},
     );
   }
 }

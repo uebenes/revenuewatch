@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/domain/customers.dart';
 import 'package:revenuewatch/domain/metrics.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
@@ -53,5 +54,48 @@ void main() {
     expect(d.rcDaily[RcMetric.activeCustomers], hasLength(28));
     final arpu = d.rcSeries(RcMetric.arpu, monthsRange(3, now), Resolution.month);
     expect(arpu.every((p) => p.date.add(const Duration(days: 31)).isBefore(DateTime.utc(2026, 8, 15))), isTrue);
+  });
+
+  group('Demo-Kunden (customer-lifecycle-view 6.1)', () {
+    final d = generateDemoData(appVersion: '1.0.0', now: now);
+    final derived = {
+      for (final c in d.customers)
+        c.appUserId: deriveCustomer(
+          subscriptions: c.subscriptions,
+          events: c.events,
+          hasPurchases: true,
+          now: d.today,
+        )!,
+    };
+
+    test('etwa 300 Kunden, jeder Zustand kommt vor', () {
+      expect(d.customers.length, inInclusiveRange(250, 300));
+      final states = derived.values.map((c) => c.state).toSet();
+      expect(states, containsAll(CustomerState.values));
+      // Testphase, Zahlungsproblem mit und ohne Zugang, Ablauf aus beiden Gründen.
+      expect(derived.values.where((c) => c.trial), isNotEmpty);
+      final billing = derived.values.where((c) => c.state == CustomerState.billingIssue);
+      expect(billing.map((c) => c.billingWithAccess).toSet(), {true, false});
+      final reasons = derived.values.where((c) => c.state == CustomerState.expired).map((c) => c.expiryReason).toSet();
+      expect(reasons, containsAll([ExpiryReason.voluntary, ExpiryReason.billingError]));
+      expect(d.customers.expand((c) => c.events).map((e) => e.type).toSet(), containsAll(LifecycleType.values));
+    });
+
+    test('identisch am selben Tag', () {
+      final e = generateDemoData(appVersion: '1.0.0', now: now.add(const Duration(hours: 10)));
+      String dump(DemoData x) => [
+        for (final c in x.customers)
+          '${c.appUserId}:${[for (final s in c.subscriptions) '${s.id}/${s.status}/${s.startsAt}/${s.endsAt}']}'
+              ':${[for (final ev in c.events) '${ev.type}/${ev.at}']}',
+      ].join('\n');
+      expect(dump(e), dump(d));
+    });
+
+    test('jede Demo-Transaktion gehört zu einem Demo-Kunden', () {
+      final refs = {for (final c in d.customers) customerRef(c.appUserId)};
+      for (final t in d.transactions) {
+        expect(refs, contains(t.customerRef), reason: t.transactionId);
+      }
+    });
   });
 }
