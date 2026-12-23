@@ -9,6 +9,7 @@
 | `./do test test/domain` | Nur einen Ordner/eine Datei testen (weitere Argumente gehen an `flutter test`) |
 | `./do install` | Release-APK für die Architektur des Emulators bauen und installieren, signiert mit dem Debug-Schlüssel wie bei `./do run`; App-Daten bleiben erhalten |
 | `./do run` | App im Emulator starten (Debug, Hot Reload); `./do run --release` für einen Release-Lauf |
+| `./do emulator reset` | Emulator schließen und kalt starten, ohne den gespeicherten Schnellstart-Zustand; hilft, wenn die App dort nur schwarz erscheint. App-Daten bleiben erhalten |
 | `./do build` | Universelle Release-APK bauen → `app/build/app/outputs/flutter-apk/app-release.apk` |
 | `./do bundle` | App Bundle für den Play Store bauen, signiert mit dem Upload-Schlüssel → `app/build/app/outputs/bundle/release/app-release.aab` (siehe „Play Store: Upload-Schlüssel“) |
 | `./do release ios\|android\|all` | Signierte Release-Builds in Codemagic für den gepushten Stand von `main` starten → TestFlight bzw. Play „Interner Test“; zeigt die Build-Links und verfolgt den Status bis zum Ende (Exit-Code 0 nur, wenn alle Builds erfolgreich waren). Siehe „Release über Codemagic“ |

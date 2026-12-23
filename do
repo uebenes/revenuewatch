@@ -8,6 +8,9 @@
 #   ./do install      Release-APK für den Emulator bauen und installieren
 #   ./do run [--release] [Flutter-Run-Argumente …]
 #                     App im Android-Emulator starten (Debug mit Hot Reload)
+#   ./do emulator reset
+#                     Emulator schließen und kalt starten, ohne den gespeicherten
+#                     Schnellstart-Zustand (hilft bei schwarzem Bildschirm; App-Daten bleiben)
 #   ./do build        Release-APK bauen (alle ABIs)
 #   ./do bundle       App Bundle (.aab) für den Play Store bauen, signiert mit dem
 #                     Upload-Schlüssel aus app/.secrets/upload.properties
@@ -106,14 +109,26 @@ for d in devices:
 '
 }
 
+# Erster verfügbarer Emulator bzw. RW_EMULATOR.
+default_emulator() {
+  if [[ -n "${RW_EMULATOR:-}" ]]; then echo "$RW_EMULATOR"; return; fi
+  flutter_cmd emulators 2>/dev/null | awk -F' • ' '/ • .*android/ {gsub(/ +$/, "", $1); print $1; exit}'
+}
+
+# Gibt "<adb-id> <Emulator-Name>" je laufendem Emulator aus (keine echten Geräte).
+running_emulators() {
+  local id
+  for id in $(adb_cmd devices 2>/dev/null | tr -d '\r' | awk '/^emulator-/ {print $1}'); do
+    echo "$id $(adb_cmd -s "$id" emu avd name </dev/null 2>/dev/null | tr -d '\r' | head -n 1 || true)"
+  done
+}
+
 ensure_device() {
   local dev
   dev="$(android_device)"
   if [[ -n "$dev" ]]; then echo "$dev"; return; fi
-  local emu="${RW_EMULATOR:-}"
-  if [[ -z "$emu" ]]; then
-    emu="$(flutter_cmd emulators 2>/dev/null | awk -F' • ' '/ • .*android/ {gsub(/ +$/, "", $1); print $1; exit}')"
-  fi
+  local emu
+  emu="$(default_emulator)"
   [[ -n "$emu" ]] || fail "Kein Android-Gerät und kein Emulator gefunden"
   info "Starte Emulator $emu …" >&2
   flutter_cmd emulators --launch "$emu" >&2
@@ -196,6 +211,49 @@ cmd_run() {
   info "Starte App auf $id"
   # shellcheck disable=SC2046
   flutter_cmd run -d "$id" $(config_args) "$@"
+}
+
+cmd_emulator() {
+  case "${1:-}" in
+    reset) emulator_reset ;;
+    *) usage; fail "Unbekannter Emulator-Befehl: ${1:-(keiner)} (./do emulator reset)" ;;
+  esac
+}
+
+# Startet den Emulator ohne den gespeicherten Schnellstart-Zustand. Ist dessen
+# Grafikzustand defekt, bleibt die App sonst bei jedem Start schwarz. Beim
+# nächsten normalen Schließen überschreibt der Emulator den alten Zustand.
+emulator_reset() {
+  local emu id
+  # Ohne RW_EMULATOR ist der laufende Emulator gemeint, sonst der erste verfügbare.
+  emu="${RW_EMULATOR:-$(running_emulators | awk 'NR == 1 {print $2}')}"
+  [[ -n "$emu" ]] || emu="$(default_emulator)"
+  [[ -n "$emu" ]] || fail "Kein Emulator gefunden"
+
+  id="$(running_emulators | awk -v e="$emu" '$2 == e {print $1; exit}')"
+  if [[ -n "$id" ]]; then
+    info "Schließe Emulator $emu ($id)"
+    adb_cmd -s "$id" emu kill >/dev/null
+    for _ in $(seq 1 30); do
+      [[ -n "$(running_emulators | awk -v i="$id" '$1 == i')" ]] || break
+      sleep 1
+    done
+    [[ -z "$(running_emulators | awk -v i="$id" '$1 == i')" ]] || fail "Emulator $emu lässt sich nicht schließen"
+    sleep 5 # Der Prozess gibt seine Dateien erst kurz nach der adb-Abmeldung frei.
+  fi
+
+  info "Starte Emulator $emu kalt …"
+  flutter_cmd emulators --launch "$emu" --cold
+  id=""
+  for _ in $(seq 1 60); do
+    id="$(running_emulators | awk -v e="$emu" '$2 == e {print $1; exit}')"
+    [[ -z "$id" ]] || break
+    sleep 2
+  done
+  [[ -n "$id" ]] || fail "Emulator $emu ist nicht rechtzeitig gestartet"
+  wait_ready "$id"
+  info "Emulator $emu ist bereit ($id)"
+  echo "  App starten mit: ./do run"
 }
 
 cmd_build() {
@@ -584,13 +642,14 @@ cmd_web() {
   esac
 }
 
-usage() { sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,39p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 cmd="${1:-}"; shift || true
 case "$cmd" in
   test) cmd_test "$@" ;;
   install) cmd_install "$@" ;;
   run) cmd_run "$@" ;;
+  emulator) cmd_emulator "$@" ;;
   build) cmd_build "$@" ;;
   bundle) cmd_bundle "$@" ;;
   release) cmd_release "$@" ;;
