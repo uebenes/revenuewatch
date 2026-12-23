@@ -2638,6 +2638,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Store, country and product can only be filtered for a single project.'**
   String get filterNeedsProject;
+
+  /// Approximate change of the today total, e.g. approx. ▲ €12.30 (18%)
+  ///
+  /// In en, this message translates to:
+  /// **'approx. {value}'**
+  String approxValue(String value);
+
+  /// Today total and comparison value are both 0
+  ///
+  /// In en, this message translates to:
+  /// **'unchanged'**
+  String get deltaUnchanged;
+
+  /// Comparison of the today card
+  ///
+  /// In en, this message translates to:
+  /// **'vs. last week, same time'**
+  String get cmpSameTime;
+
+  /// Screen reader text for the approximate change
+  ///
+  /// In en, this message translates to:
+  /// **'{change}, approximate, {comparison}'**
+  String deltaApproxSemantics(String change, String comparison);
+
+  /// Info sheet
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison for today is an approximation: it covers the same weekday last week up to the time of the value shown.'**
+  String get todayApproxHint;
+
+  /// Info sheet, only with AdMob connected
+  ///
+  /// In en, this message translates to:
+  /// **'The AdMob comparison value is calculated pro rata by time of day, because AdMob does not provide hourly values.'**
+  String get todayApproxAdHint;
+
+  /// Setting: gross or net revenue in the overview
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue in the overview'**
+  String get overviewBasis;
+
+  /// Info sheet: selected revenue basis
+  ///
+  /// In en, this message translates to:
+  /// **'RevenueCat share: {basis}'**
+  String overviewBasisInfo(String basis);
+
+  /// Detail sheet of the today card: comparison up to the same time
+  ///
+  /// In en, this message translates to:
+  /// **'Last week until {time}'**
+  String lastWeekUntil(String time);
+
+  /// No description provided for @lastWeekFullDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week, full day'**
+  String get lastWeekFullDay;
+
+  /// No description provided for @comparisonValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison value'**
+  String get comparisonValue;
+
+  /// No description provided for @sectionFromIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'From the transaction index'**
+  String get sectionFromIndex;
+
+  /// Marks counts and products in the detail sheet
+  ///
+  /// In en, this message translates to:
+  /// **'incomplete – the transaction history has not been fully checked yet'**
+  String get indexIncompleteHint;
+
+  /// No description provided for @countNewPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'New purchases'**
+  String get countNewPurchases;
+
+  /// No description provided for @countRenewals.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewals'**
+  String get countRenewals;
+
+  /// No description provided for @countOneTime.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchases'**
+  String get countOneTime;
+
+  /// Paid purchases of unknown type or product changes
+  ///
+  /// In en, this message translates to:
+  /// **'Other purchases'**
+  String get countOther;
+
+  /// No description provided for @countRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get countRefunded;
+
+  /// No description provided for @sectionTopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Top products by revenue'**
+  String get sectionTopProducts;
+
+  /// No description provided for @sectionByProject.
+  ///
+  /// In en, this message translates to:
+  /// **'By project'**
+  String get sectionByProject;
+
+  /// No description provided for @sectionLatestPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest purchases today'**
+  String get sectionLatestPurchases;
+
+  /// No description provided for @noPurchasesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases yet today'**
+  String get noPurchasesToday;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

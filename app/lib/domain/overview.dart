@@ -9,12 +9,15 @@
 ///   („Nur vergleichbare Perioden summieren“).
 /// - Delta nur bei vollständigem aktuellem und Vergleichszeitraum; fehlende
 ///   Werte einzelner Projekte verhindern es nicht (Teilsumme).
+/// - Vergleich für heute: Vorwoche bis zur Stand-Uhrzeit des angezeigten Werts,
+///   nur wenn jede verbundene Quelle beide Werte hat.
 library;
 
 import 'delta.dart';
 import 'load_plan.dart';
 import 'period_cards.dart';
 import 'periods.dart';
+import 'zone_day.dart';
 
 class OverviewInput {
   const OverviewInput({
@@ -28,6 +31,10 @@ class OverviewInput {
     this.adProvisional = const {},
     this.rcCurrency = 'EUR',
     this.adCurrency = 'EUR',
+    this.rcTodayValue,
+    this.rcTodayPrevious,
+    this.rcTodayPreviousDay,
+    this.adTodayPrevious,
   });
 
   final bool rcConnected;
@@ -39,7 +46,7 @@ class OverviewInput {
   /// Laufender Tag in der AdMob-Reporting-Zeitzone.
   final DateTime adToday;
 
-  /// Brutto-Tageswerte; fehlender Schlüssel = unbekannt (nie 0).
+  /// Tageswerte in der gewählten Umsatzbasis; fehlender Schlüssel = unbekannt (nie 0).
   final Map<DateTime, double> rcDays;
 
   /// Tage, deren RevenueCat-Wert eine Teilsumme ist: IDs der fehlenden Projekte.
@@ -50,6 +57,15 @@ class OverviewInput {
   final Set<DateTime> adProvisional;
   final String rcCurrency;
   final String adCurrency;
+
+  /// RevenueCat heute bis jetzt sowie am Vorwochentag bis zur gleichen Uhrzeit
+  /// (Näherung) und am ganzen Vorwochentag; null = unbekannt.
+  final double? rcTodayValue;
+  final double? rcTodayPrevious;
+  final double? rcTodayPreviousDay;
+
+  /// AdMob am Vorwochentag bis zur gleichen Uhrzeit (Näherung).
+  final double? adTodayPrevious;
 
   bool get both => rcConnected && adConnected;
   bool get sameCurrency => !both || rcCurrency.toUpperCase() == adCurrency.toUpperCase();
@@ -83,7 +99,15 @@ SourceSum sumDays(Map<DateTime, double> days, DateRange? range) {
 
 /// Gesamtwert aus den Anteilen der verbundenen Quellen.
 class SplitValue {
-  const SplitValue({this.rc, this.ad, this.total, required this.complete, this.missing = const []});
+  const SplitValue({
+    this.rc,
+    this.ad,
+    this.total,
+    required this.complete,
+    this.rcComplete = false,
+    this.adComplete = false,
+    this.missing = const [],
+  });
   final double? rc;
   final double? ad;
 
@@ -94,6 +118,10 @@ class SplitValue {
   /// Alle verbundenen Anteile vollständig. Fehlende Werte einzelner Projekte
   /// ([missing]) zählen hier nicht: Ihre Teilsumme wird trotzdem verglichen.
   final bool complete;
+
+  /// Jeder Tag des Anteils bekannt.
+  final bool rcComplete;
+  final bool adComplete;
 
   /// Projekte, die im RevenueCat-Anteil (teilweise) fehlen.
   final List<String> missing;
@@ -109,6 +137,8 @@ SplitValue _split(OverviewInput i, SourceSum? rc, SourceSum? ad, DateRange? rcRa
     ad: i.adConnected ? ad?.value : null,
     total: total,
     complete: complete,
+    rcComplete: i.rcConnected && (rc?.complete ?? false),
+    adComplete: i.adConnected && (ad?.complete ?? false),
     missing: !i.rcConnected || rcRange == null || i.rcMissing.isEmpty
         ? const []
         : {for (final d in daysIn(rcRange)) ...?i.rcMissing[d]}.toList(),
@@ -167,12 +197,42 @@ List<OverviewCard> overviewCards(OverviewInput i) {
 /// AdMob-Anteil der Heute-Karte: vorläufiger Wert des laufenden AdMob-Tages.
 double? adTodayValue(OverviewInput i) => i.adConnected ? i.adDays[i.adToday] : null;
 
-/// Summe der Heute-Karte (ohne Delta): vorhandene Anteile derselben Währung.
-double? todayTotal(OverviewInput i, double? rcToday) {
-  final parts = [if (i.rcConnected) rcToday, if (i.adConnected) adTodayValue(i)].whereType<double>().toList();
+/// Summe der Heute-Karte: vorhandene Anteile derselben Währung.
+double? todayTotal(OverviewInput i) {
+  final parts = [if (i.rcConnected) i.rcTodayValue, if (i.adConnected) adTodayValue(i)].whereType<double>().toList();
   if (!i.sameCurrency || parts.isEmpty) return null;
   return parts.fold<double>(0, (a, b) => a + b);
 }
+
+/// AdMob-Vergleichswert für heute: Einnahmen des Vorwochentags mal dem Anteil
+/// des laufenden Kontotags, der beim Stand [asOf] vergangen war (AdMob liefert
+/// keine Stundenwerte). null = Grundlage fehlt.
+double? adPreviousUntil(Map<DateTime, double> days, DateTime adToday, {required String? zone, DateTime? asOf}) {
+  final day = days[_weekBefore(adToday)];
+  return day == null || asOf == null ? null : day * elapsedDayShare(zone, adToday, asOf);
+}
+
+/// AdMob-Einnahmen des ganzen Vorwochentags; null = nicht abgedeckt.
+double? adPreviousDay(OverviewInput i) => i.adConnected ? i.adDays[_weekBefore(i.adToday)] : null;
+
+DateTime _weekBefore(DateTime day) => day.subtract(const Duration(days: 7));
+
+/// Summe über die verbundenen Quellen; null, wenn ein Anteil fehlt oder die
+/// Währungen abweichen.
+double? _sumConnected(OverviewInput i, double? rc, double? ad) {
+  final parts = [if (i.rcConnected) rc, if (i.adConnected) ad];
+  if (!i.sameCurrency || parts.isEmpty || parts.contains(null)) return null;
+  return parts.fold<double>(0, (a, b) => a + b!);
+}
+
+/// Vergleichswert der Heute-Summe bis zur gleichen Uhrzeit (Näherung); null,
+/// wenn einer verbundenen Quelle der heutige oder der Vergleichswert fehlt.
+double? todayPreviousTotal(OverviewInput i) => _sumConnected(i, i.rcTodayValue, adTodayValue(i)) == null
+    ? null
+    : _sumConnected(i, i.rcTodayPrevious, i.adTodayPrevious);
+
+/// Summe des ganzen Vorwochentags.
+double? todayPreviousDayTotal(OverviewInput i) => _sumConnected(i, i.rcTodayPreviousDay, adPreviousDay(i));
 
 class OverviewBar {
   const OverviewBar(this.date, {this.rc, this.ad, this.total, required this.incomplete, this.missing = const []});

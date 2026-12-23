@@ -55,7 +55,7 @@ void main() {
           chartLimiter: limiters.putIfAbsent(e.key, () => RateLimiter(clock: FakeClock())),
         ),
       ),
-  ], clock: clock);
+  ]);
   const both = {'a': SourceStatus.connected, 'b': SourceStatus.connected};
 
   Map<String, Object?> chart(double value, {String measure = 'Revenue', DateTime? day}) => chartFixture(
@@ -64,8 +64,7 @@ void main() {
       {'cohort': (day ?? DateTime.utc(2026, 7, 1)).millisecondsSinceEpoch ~/ 1000, 'measure': 0, 'value': value},
     ],
   );
-  void series(String project, double value) =>
-      http.path('/projects/$project/charts/', FakeReply(200, chart(value)));
+  void series(String project, double value) => http.path('/projects/$project/charts/', FakeReply(200, chart(value)));
 
   test('Detailseite über drei Projekte: je Projekt Zeitraum, dann Vorperiode', () async {
     for (final p in ['a', 'b', 'c']) {
@@ -248,6 +247,51 @@ void main() {
       final t = (await r.cachedToday())!;
       expect((t.value, t.missing.single), (12.5, 'b'));
       expect(http.requests.every((q) => q.uri.path.contains('/projects/a/')), isTrue);
+    });
+
+    test('Ein Projekt noch nicht geprüft: Summe ohne Vergleichswert, ganzer Vorwochentag bleibt', () async {
+      todayOf('a', 12.5);
+      todayOf('b', 7.5);
+      Future<void> state(String project, {required bool complete}) async {
+        for (final m in ['full', 'quick']) {
+          await db
+              .into(db.rcSyncState)
+              .insertOnConflictUpdate(
+                RcSyncStateCompanion.insert(
+                  project: project,
+                  mode: m,
+                  coverageComplete: Value(complete),
+                  lastOk: Value(now.millisecondsSinceEpoch),
+                ),
+              );
+        }
+      }
+
+      for (final p in ['a', 'b']) {
+        await db
+            .into(db.rcChartPoints)
+            .insert(
+              RcChartPointsCompanion.insert(
+                project: p,
+                chart: 'gross',
+                resolution: 'day',
+                currency: 'EUR',
+                date: '2026-08-08',
+                value: const Value(24),
+                fetchedAt: 0,
+              ),
+            );
+      }
+      await state('a', complete: true);
+      await state('b', complete: false);
+      final r = repo(both);
+      await r.fetchToday();
+      var t = (await r.cachedToday())!;
+      expect((t.value, t.previous, t.delta, t.previousDay), (20, null, null, 48));
+      await state('b', complete: true);
+      t = (await r.cachedToday())!;
+      expect(t.previous, isNotNull);
+      expect(t.delta, isNotNull);
     });
 
     test('Rückfall auf den Index nur für das Projekt ohne API-Wert', () async {

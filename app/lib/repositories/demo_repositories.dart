@@ -4,7 +4,6 @@ library;
 import 'package:dio/dio.dart';
 
 import '../data/tx_dao.dart';
-import '../domain/delta.dart';
 import '../domain/periods.dart';
 import '../domain/rc_filters.dart';
 import '../domain/ad_analysis.dart';
@@ -81,56 +80,53 @@ class DemoRevenueCatRepository implements RcProjectRepository {
       value: double.parse(today.value.toStringAsFixed(2)),
       source: RcTodaySource.api,
       fetchedAt: t,
-      delta: computeDelta(today.value, today.previous),
+      previous: today.previous,
+      previousDay: data.rcDaily[RcMetric.gross]![data.today.subtract(const Duration(days: 7))],
     );
   }
 
   @override
-  Future<RcTodayIndex> todayIndex() async {
-    final t = now();
-    final today = data.rcToday(t);
-    return RcTodayIndex(
-      current: PaidSum(sum: today.value, otherCurrency: 0),
-      previous: PaidSum(sum: today.previous, otherCurrency: 0),
-      complete: true,
-      lastPayers: t,
-    );
-  }
-
-  @override
-  Future<List<RcTodayCount>> fetchToday({String? project}) async => const [];
+  Future<List<RcTodayCount>> fetchToday({String? project, void Function()? onQueued}) async => const [];
 }
 
 class DemoAdMobRepository implements AdMobRepository {
-  DemoAdMobRepository(this.data) : _selected = {for (final a in data.adApps) a.appId};
+  DemoAdMobRepository(this.data, {DateTime Function()? now})
+    : now = now ?? DateTime.now,
+      _selected = {for (final a in data.adApps) a.appId};
   final DemoData data;
+  final DateTime Function() now;
   Set<String> _selected;
 
   @override
-  Future<AdMobSnapshot> snapshot() async => AdMobSnapshot(
-    days: data.adDays(_selected),
-    rows: [
-      for (final r in data.adRows)
-        if (_selected.contains(r.appId)) AdRow(r.date, r.appId, r.platform, r.counts),
-    ],
-    provisional: data.adProvisionalDays,
-    apps: [
-      for (final a in data.adApps)
-        AdMobApp(
-          appId: a.appId,
-          name: a.name,
-          platform: a.platform,
-          selected: _selected.contains(a.appId),
-          acknowledged: true,
-        ),
-    ],
-    currency: DemoData.currency,
-    currencyMismatch: false,
-    timeZone: DemoData.adTimeZone,
-    lastOk: data.today,
-    lastCompleteDay: data.today.subtract(const Duration(days: 1)),
-    backfillDone: true,
-  );
+  Future<AdMobSnapshot> snapshot() async {
+    final t = now();
+    final at = data.adAt(t);
+    return AdMobSnapshot(
+      days: at.days(_selected),
+      rows: [
+        for (final r in at.rows)
+          if (_selected.contains(r.appId)) AdRow(r.date, r.appId, r.platform, r.counts),
+      ],
+      provisional: at.provisional,
+      apps: [
+        for (final a in data.adApps)
+          AdMobApp(
+            appId: a.appId,
+            name: a.name,
+            platform: a.platform,
+            selected: _selected.contains(a.appId),
+            acknowledged: true,
+          ),
+      ],
+      currency: DemoData.currency,
+      currencyMismatch: false,
+      timeZone: DemoData.adTimeZone,
+      lastOk: data.today,
+      recentAt: t,
+      lastCompleteDay: at.today.subtract(const Duration(days: 1)),
+      backfillDone: true,
+    );
+  }
 
   @override
   Future<void> refresh() async {}
@@ -194,6 +190,22 @@ class DemoTransactionsRepository implements TransactionsRepository {
 
   @override
   Future<TxAggregate> total(TxFilter filter) async => _aggregate(_filter(filter));
+
+  @override
+  Future<TxPeriodSummary> summary(TxFilter filter, String currency) async {
+    final rows = _filter(filter).toList();
+    final byProduct = <String, double>{};
+    for (final r in rows) {
+      if (r.status != TxStatus.paid || r.amountReport == null || r.reportCurrency != currency) continue;
+      byProduct[r.product] = (byProduct[r.product] ?? 0) + r.amountReport!;
+    }
+    final products = [for (final e in byProduct.entries) TxProductSum(e.key, e.value)]
+      ..sort((a, b) {
+        final c = b.revenue.compareTo(a.revenue);
+        return c != 0 ? c : a.product.compareTo(b.product);
+      });
+    return TxPeriodSummary.of([for (final r in rows) (r.type, r.status, 1)], products.take(topProductCount).toList());
+  }
 
   @override
   Future<TxFacets> facets({String? project}) async {

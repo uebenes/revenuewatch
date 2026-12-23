@@ -92,6 +92,22 @@ void main() {
     expect(stored!.netModel.vatPercent, 7.7);
   });
 
+  testWidgets('Umsatz in der Übersicht: Standard Brutto, Umschalten wirkt sofort und bleibt gespeichert', (t) async {
+    final c = await pump(t);
+    expect(c.read(settingsProvider).overviewBasis, RcBasis.gross);
+    final tile = find.byKey(const ValueKey('settings-overview-basis'));
+    expect(find.descendant(of: tile, matching: find.text('Revenue in the overview')), findsOneWidget);
+    // Direkt über dem Netto-Modell.
+    expect(t.getBottomLeft(tile).dy, closeTo(t.getTopLeft(find.byKey(const ValueKey('settings-net-model'))).dy, 2));
+    await t.tap(find.byKey(const ValueKey('overview-basis')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Net (model)').last);
+    await settle(t);
+    expect(c.read(settingsProvider).overviewBasis, RcBasis.net);
+    final stored = await t.runAsync(() => SettingsStore(db).load());
+    expect(stored!.overviewBasis, RcBasis.net);
+  });
+
   testWidgets('Sprache manuell wählen, zurück auf Systemsprache', (t) async {
     final c = await pump(t);
     await t.tap(find.byKey(const ValueKey('settings-language')).last);
@@ -169,7 +185,7 @@ void main() {
   });
 
   testWidgets('Demo starten/beenden lässt echte Daten und Key unverändert', (t) async {
-    secrets.values[SecretKey.revenueCat('p')] = 'sk_realKey12345678';
+    secrets.values[const SecretKey.revenueCat('p')] = 'sk_realKey12345678';
     await t.runAsync(
       () => db
           .into(db.rcOverview)
@@ -200,11 +216,11 @@ void main() {
     final after = await rows();
     expect(after.map((r) => (r.project, r.mrr, r.fetchedAt)), before.map((r) => (r.project, r.mrr, r.fetchedAt)));
     expect(await t.runAsync(() => db.select(db.rcChartPoints).get()), isEmpty); // keine Demodaten im Cache
-    expect(secrets.values[SecretKey.revenueCat('p')], 'sk_realKey12345678');
+    expect(secrets.values[const SecretKey.revenueCat('p')], 'sk_realKey12345678');
   });
 
   testWidgets('Alle Daten löschen: Cache, Keys, Google abgemeldet; Premium bleibt', (t) async {
-    secrets.values[SecretKey.revenueCat('p')] = 'sk_realKey12345678';
+    secrets.values[const SecretKey.revenueCat('p')] = 'sk_realKey12345678';
     await t.runAsync(
       () => db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: 'p', currency: 'EUR', fetchedAt: 1)),
     );

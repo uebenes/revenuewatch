@@ -80,21 +80,42 @@ Future<List<RcFetchOutcome>> runRcPlan(
   ];
 }
 
+/// Muss mindestens eine Reihe des Plans für ein Projekt mit gültigem Key neu
+/// geladen werden?
+Future<bool> planIsStale(
+  RevenueCatRepository repo,
+  List<RcFetch> plan, {
+  required DateTime now,
+  bool force = false,
+}) async {
+  for (final f in plan) {
+    for (final p in fetchTargets(repo, f)) {
+      if (!p.usable) continue;
+      final snap = force
+          ? null
+          : await repo.cachedSeries(f.metric, f.range, f.resolution, filter: f.filter, project: p.id);
+      if (isStale(snap?.fetchedAt, now, rcFreshness, force: force)) return true;
+    }
+  }
+  return false;
+}
+
 int _usable(RevenueCatRepository repo, RcFetch f) => fetchTargets(repo, f).where((p) => p.usable).length;
 
 /// Ruft [fetch] für jedes Projekt mit gültigem Key auf, dessen Stand
-/// ([fetchedAt]) veraltet ist oder fehlt; ein neues Projekt lädt so auch dann,
-/// wenn die übrigen frisch sind. Liefert die Fehler je Projekt-ID.
+/// ([fetchedAt]) älter als [freshness] ist oder fehlt; ein neues Projekt lädt so
+/// auch dann, wenn die übrigen frisch sind. Liefert die Fehler je Projekt-ID.
 Future<({Set<String> fetched, Map<String, SourceException> errors})> refreshStaleProjects(
   RevenueCatRepository repo, {
   required DateTime now,
   required Future<DateTime?> Function(String project) fetchedAt,
   required Future<void> Function(String project) fetch,
+  Duration freshness = rcFreshness,
   bool force = false,
 }) async {
   final fetched = <String>{};
   final errors = await forEachUsableProject(repo, (id) async {
-    if (!isStale(await fetchedAt(id), now, rcFreshness, force: force)) return;
+    if (!isStale(await fetchedAt(id), now, freshness, force: force)) return;
     fetched.add(id);
     await fetch(id);
   });

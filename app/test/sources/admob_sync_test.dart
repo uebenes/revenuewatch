@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/core/errors.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/domain/periods.dart';
+import 'package:revenuewatch/repositories/real_repositories.dart';
 import 'package:revenuewatch/sources/admob/admob_client.dart';
 import 'package:revenuewatch/sources/admob/admob_sync.dart';
 
@@ -86,11 +89,11 @@ void main() {
 
   test('Wiederholter Abruf erzeugt keine Dubletten, Korrektur wird übernommen', () async {
     await sync.refreshRecent();
-    expect(await rows(), hasLength(7));
+    expect(await rows(), hasLength(8));
     account.override[DateTime.utc(2026, 8, 12)] = 4200000;
     await sync.refreshRecent();
     final all = await rows();
-    expect(all, hasLength(7));
+    expect(all, hasLength(8));
     expect(all.firstWhere((r) => r.date == '2026-08-12').earningsMicros, 4200000);
   });
 
@@ -108,14 +111,14 @@ void main() {
     await sync.refreshRecent();
     account.empty = true;
     await sync.refreshRecent();
-    expect(await rows(), hasLength(7));
+    expect(await rows(), hasLength(8));
   });
 
   test('429 behält Daten, speichert Fehlerklasse, kein Teilstand', () async {
     await sync.refreshRecent();
     account.status = 429;
     await expectLater(sync.refreshRecent(), throwsA(isA<SourceException>()));
-    expect(await rows(), hasLength(7));
+    expect(await rows(), hasLength(8));
     final s = (await sync.state())!;
     expect(s.lastError, 'rateLimit');
     expect(s.lastOk, isNotNull);
@@ -180,6 +183,199 @@ void main() {
     expect(todayInZone('America/Los_Angeles', DateTime.utc(2026, 8, 15, 3)), DateTime.utc(2026, 8, 14));
     expect(todayInZone('Europe/Berlin', DateTime.utc(2026, 8, 14, 23)), DateTime.utc(2026, 8, 15));
     expect(todayInZone('Invalid/Zone', DateTime.utc(2026, 8, 14, 23)), DateTime.utc(2026, 8, 14));
+  });
+
+  List<RequestOptions> reports() => http.requests.where((r) => r.uri.path.contains('networkReport')).toList();
+  DateRange rangeOf(RequestOptions o) {
+    final r = ((o.data as Map)['reportSpec'] as Map)['dateRange'] as Map;
+    DateTime d(Object? m) => DateTime.utc((m! as Map)['year'] as int, (m as Map)['month'] as int, m['day'] as int);
+    return DateRange(d(r['startDate']), d(r['endDate']));
+  }
+
+  RealAdMobRepository repository() =>
+      RealAdMobRepository(db: db, publisherId: 'pub-1', sync: () async => sync, clock: clock);
+  Future<Set<String>> covered() async => {for (final c in await db.select(db.admobCoverage).get()) c.date};
+  Future<int?> earnings(String date) async => (await rows()).where((r) => r.date == date).firstOrNull?.earningsMicros;
+
+  group('Heute und Vergleichstag', () {
+    test('AdMob gerade verbunden: Vergleichstag liegt nach dem ersten Abruf vor, ist aber nicht vorläufig', () async {
+      await sync.refreshRecent();
+      final s = await repository().snapshot();
+      expect(s.days[DateTime.utc(2026, 8, 8)]!.earnings, 1);
+      expect(s.provisional, isNot(contains(DateTime.utc(2026, 8, 8))));
+      expect(s.provisional, hasLength(7));
+      expect(rangeOf(reports().single), DateRange(DateTime.utc(2026, 8, 8), DateTime.utc(2026, 8, 15)));
+    });
+
+    test('App-Liste und Bericht werden parallel abgerufen, Apps zuerst gespeichert', () async {
+      final gates = {'/apps': Completer<void>(), 'networkReport': Completer<void>()};
+      http.hold = (o) => gates.entries.firstWhere((e) => o.uri.path.contains(e.key)).value.future;
+      final run = sync.refreshRecent();
+      await pumpEventQueue();
+      expect(http.requests, hasLength(2));
+      gates['networkReport']!.complete();
+      await pumpEventQueue();
+      expect(await rows(), isEmpty, reason: 'Bericht wartet auf die Apps');
+      gates['/apps']!.complete();
+      await run;
+      expect(await rows(), hasLength(8));
+    });
+
+    test('Zwei gleichzeitige Aufrufe teilen einen Abruf, danach folgt ein neuer', () async {
+      final repo = repository();
+      await Future.wait([repo.refresh(), repo.refresh()]);
+      expect(reports(), hasLength(1));
+      await repo.refresh();
+      expect(reports(), hasLength(2));
+    });
+
+    test('Ein gescheiterter Abruf blockiert den nächsten nicht', () async {
+      final repo = repository();
+      account.status = 429;
+      await expectLater(repo.refresh(), throwsA(isA<SourceException>()));
+      account.status = 200;
+      await repo.refresh();
+      expect(await rows(), hasLength(8));
+    });
+
+    test('recentAt bleibt nach einem Backfill-Schritt der Stand der letzten Tage', () async {
+      final at = clock.now();
+      await sync.refreshRecent();
+      clock.advance(const Duration(minutes: 20));
+      await sync.backfillStep();
+      final s = await repository().snapshot();
+      expect(s.recentAt!.isAtSameMomentAs(at), isTrue);
+      expect(s.lastOk!.isAfter(at), isTrue);
+    });
+
+    test('recentAt ohne Zeilen: ersatzweise lastOk', () async {
+      account.empty = true;
+      await sync.refreshRecent();
+      final s = await repository().snapshot();
+      expect(s.recentAt, isNotNull);
+      expect(s.recentAt, s.lastOk);
+    });
+  });
+
+  group('Lücken nach längerer Pause', () {
+    Future<void> finishHistory() async {
+      while (await sync.backfillStep()) {}
+    }
+
+    Future<int> closeGaps() async {
+      final before = reports().length;
+      while (await sync.backfillStep()) {}
+      return reports().length - before;
+    }
+
+    /// Historie fertig, letzter Abruf am 15.8. um 10:00, dann [days] Tage Pause.
+    Future<void> pause(int days, {bool history = true}) async {
+      clock = FakeClock(DateTime.utc(2026, 8, 15, 10));
+      sync = AdMobSync(
+        db: db,
+        client: AdMobClient(token: () async => 't', dio: fakeDio(http), clock: clock),
+        publisherId: 'pub-1',
+        currency: 'EUR',
+        clock: clock,
+      );
+      account.override[DateTime.utc(2026, 8, 15)] = 400000; // Teilwert bis 10:00
+      await sync.refreshRecent();
+      if (history) await finishHistory();
+      account.override.remove(DateTime.utc(2026, 8, 15));
+      clock.advance(Duration(days: days));
+    }
+
+    test('App zwei Wochen nicht geöffnet: fehlende Tage werden nachgeladen', () async {
+      await pause(14);
+      await sync.refreshRecent();
+      expect((await repository().snapshot()).hasGaps, isTrue);
+      expect(await covered(), isNot(contains('2026-08-18')));
+      expect(await closeGaps(), 1);
+      // 29.8. − 7 = 22.8.: Lücke 16.–21.8., dazu die sieben Tage davor.
+      expect(rangeOf(reports().last), DateRange(DateTime.utc(2026, 8, 9), DateTime.utc(2026, 8, 21)));
+      final s = await repository().snapshot();
+      expect(s.hasGaps, isFalse);
+      for (final d in daysIn(DateRange(DateTime.utc(2026, 8, 1), DateTime.utc(2026, 8, 29)))) {
+        expect(s.days[d]?.earnings, 1, reason: isoDate(d));
+      }
+    });
+
+    test('Letzter Tag vor der Pause: Teilwert wird durch den ganzen Tag ersetzt', () async {
+      await pause(14);
+      expect(await earnings('2026-08-15'), 400000);
+      await sync.refreshRecent();
+      await closeGaps();
+      expect(await earnings('2026-08-15'), 1000000);
+    });
+
+    test('Bereits vorhandene Lücke trotz abgeschlossener Historie', () async {
+      await pause(0);
+      await (db.delete(db.admobCoverage)..where((t) => t.date.isBetweenValues('2026-05-10', '2026-05-12'))).go();
+      expect((await sync.state())!.backfillDone, isTrue);
+      await sync.refreshRecent();
+      expect(await closeGaps(), 1);
+      expect(rangeOf(reports().last), DateRange(DateTime.utc(2026, 5, 3), DateTime.utc(2026, 5, 12)));
+      expect((await repository().snapshot()).hasGaps, isFalse);
+    });
+
+    test('Mehrere Monate: neueste zuerst in Monatsblöcken; unterbrochen geht es weiter', () async {
+      await pause(80); // 3.11.2026
+      await sync.refreshRecent();
+      final before = reports().length;
+      expect(await sync.backfillStep(), isTrue);
+      // Unterbrochen: neue Instanz, nächster Tag.
+      sync = AdMobSync(
+        db: db,
+        client: AdMobClient(token: () async => 't', dio: fakeDio(http), clock: clock),
+        publisherId: 'pub-1',
+        currency: 'EUR',
+        clock: clock,
+      );
+      await sync.refreshRecent();
+      while (await sync.backfillStep()) {}
+      final ranges = [for (final r in reports().skip(before)) rangeOf(r)];
+      expect(ranges, [
+        DateRange(DateTime.utc(2026, 10, 1), DateTime.utc(2026, 10, 26)),
+        DateRange(DateTime.utc(2026, 10, 27), DateTime.utc(2026, 11, 3)),
+        DateRange(DateTime.utc(2026, 9, 1), DateTime.utc(2026, 9, 30)),
+        DateRange(DateTime.utc(2026, 8, 9), DateTime.utc(2026, 8, 31)),
+      ]);
+      expect((await repository().snapshot()).hasGaps, isFalse);
+      expect(await earnings('2026-08-15'), 1000000);
+    });
+
+    test('Keine Lücke: keine Berichtsanfrage', () async {
+      await pause(0);
+      await sync.refreshRecent();
+      expect((await repository().snapshot()).hasGaps, isFalse);
+      expect(await closeGaps(), 0);
+    });
+
+    test('Unfertige Historie: erst die Lücke, dann weiter am Cursor', () async {
+      await pause(14, history: false);
+      await sync.refreshRecent();
+      final cursor = (await sync.state())!.backfillCursor;
+      expect(cursor, '2026-08-08');
+      expect(await sync.backfillStep(), isTrue);
+      expect(rangeOf(reports().last).end, DateTime.utc(2026, 8, 21));
+      expect((await sync.state())!.backfillCursor, cursor);
+      expect(await sync.backfillStep(), isTrue);
+      expect(rangeOf(reports().last).end, DateTime.utc(2026, 8, 7));
+      while (await sync.backfillStep()) {}
+      expect((await sync.state())!.backfillDone, isTrue);
+      expect((await repository().snapshot()).hasGaps, isFalse);
+    });
+
+    test('Lücke bezieht neue Apps nicht automatisch ein', () async {
+      await pause(14);
+      await sync.refreshRecent();
+      http.handler = (o) => o.uri.path.contains('networkReport')
+          ? FakeReply(200, reportJson([reportRow('20260818', iosApp, 'iOS', name: 'Neu')]))
+          : null;
+      await sync.backfillStep();
+      final neu = await (db.select(db.admobApps)..where((t) => t.appId.equals(iosApp))).getSingle();
+      expect((neu.selected, neu.acknowledged), (false, false));
+    });
   });
 
   group('App-Liste (accounts.apps.list)', () {

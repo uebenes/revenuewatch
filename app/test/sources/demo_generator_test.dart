@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/domain/customers.dart';
+import 'package:revenuewatch/domain/overview.dart';
+import 'package:revenuewatch/domain/zone_day.dart';
+import 'package:revenuewatch/repositories/demo_repositories.dart';
 import 'package:revenuewatch/domain/metrics.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
@@ -20,6 +23,61 @@ void main() {
     expect(a.adRows.map((r) => r.counts), b.adRows.map((r) => r.counts));
     final c = generateDemoData(appVersion: '1.0.0', now: now.add(const Duration(days: 1)));
     expect(c.rcDaily[RcMetric.gross], isNot(a.rcDaily[RcMetric.gross]));
+  });
+
+  group('AdMob heute wächst mit der Kontozeit', () {
+    // Vormittag in der Demo-Kontozeitzone am selben UTC-Tag.
+    final d = generateDemoData(appVersion: '1.0.0', now: now);
+    final all = {for (final a in d.adApps) a.appId};
+    double value(DateTime at) {
+      final s = d.adAt(at);
+      return s.days(all)[s.today]!.earnings;
+    }
+
+    test('Wachstum über den Tag, deterministisch je Uhrzeit', () {
+      final hours = [for (var h = 8; h < 24; h += 3) value(DateTime.utc(2026, 8, 15, h))];
+      for (var i = 1; i < hours.length; i++) {
+        expect(hours[i], greaterThan(hours[i - 1]));
+      }
+      final again = generateDemoData(appVersion: '1.0.0', now: DateTime.utc(2026, 8, 15, 20));
+      final at = DateTime.utc(2026, 8, 15, 17);
+      expect(again.adAt(at).days(all), d.adAt(at).days(all));
+    });
+
+    test('abgeschlossene Tage bleiben unverändert, spätere gibt es nicht', () {
+      final s = d.adAt(DateTime.utc(2026, 8, 15, 18));
+      final full = d.adDays(all);
+      final y = s.today.subtract(const Duration(days: 1));
+      expect(s.days(all)[y], full[y]);
+      expect(s.days(all).keys.any((x) => x.isAfter(s.today)), isFalse);
+      expect(s.provisional, contains(s.today));
+      expect(s.provisional.length, 7);
+    });
+
+    test('plausibler Vergleich der Summe zu mehreren Uhrzeiten', () async {
+      for (final h in [9, 12, 16, 21]) {
+        final at = DateTime.utc(2026, 8, 15, h);
+        final rc = (await DemoRevenueCatRepository(d, now: () => at).cachedToday())!;
+        final ads = await DemoAdMobRepository(d, now: () => at).snapshot();
+        expect(ads.recentAt, at);
+        final adToday = todayInZone(ads.timeZone, at);
+        final days = {for (final e in ads.days.entries) e.key: e.value.earnings};
+        final i = OverviewInput(
+          rcConnected: true,
+          adConnected: true,
+          rcToday: DateTime.utc(2026, 8, 15),
+          adToday: adToday,
+          adDays: days,
+          rcTodayValue: rc.value,
+          rcTodayPrevious: rc.previous,
+          rcTodayPreviousDay: rc.previousDay,
+          adTodayPrevious: adPreviousUntil(days, adToday, zone: ads.timeZone, asOf: ads.recentAt),
+        );
+        final ratio = todayTotal(i)! / todayPreviousTotal(i)!;
+        expect(ratio, inInclusiveRange(0.4, 2.5), reason: '$h Uhr');
+        expect(todayPreviousTotal(i)!, lessThan(todayPreviousDayTotal(i)!));
+      }
+    });
   });
 
   test('24 Monate, Lücken, vorläufige Tage', () {

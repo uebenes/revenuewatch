@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/app/sync_policy.dart';
+import 'package:revenuewatch/repositories/rc_loader.dart';
+
+import '../helpers/fake_repos.dart';
 
 void main() {
   final now = DateTime.utc(2026, 8, 15, 12);
@@ -13,6 +16,29 @@ void main() {
     test('AdMob: 60 Minuten', () {
       expect(isStale(now.subtract(const Duration(minutes: 59)), now, adMobFreshness), isFalse);
       expect(isStale(now.subtract(const Duration(minutes: 61)), now, adMobFreshness), isTrue);
+    });
+
+    test('Heute-Werte: RevenueCat 2 Minuten, AdMob 15 Minuten', () {
+      expect(isStale(now.subtract(const Duration(minutes: 2)), now, rcTodayFreshness), isFalse);
+      expect(isStale(now.subtract(const Duration(minutes: 2, seconds: 1)), now, rcTodayFreshness), isTrue);
+      expect(isStale(now.subtract(const Duration(minutes: 15)), now, adMobTodayFreshness), isFalse);
+      expect(isStale(now.subtract(const Duration(minutes: 15, seconds: 1)), now, adMobTodayFreshness), isTrue);
+    });
+
+    test('refreshStaleProjects lädt nach der übergebenen Grenze', () async {
+      final repo = FakeRcRepo(now);
+      Future<Set<String>> run(Duration age, [Duration? freshness]) async {
+        Future<DateTime?> at(String _) async => now.subtract(age);
+        Future<void> fetch(String _) async {}
+        final r = freshness == null
+            ? await refreshStaleProjects(repo, now: now, fetchedAt: at, fetch: fetch)
+            : await refreshStaleProjects(repo, now: now, fetchedAt: at, fetch: fetch, freshness: freshness);
+        return r.fetched;
+      }
+
+      expect(await run(const Duration(minutes: 5), rcTodayFreshness), {'p'});
+      expect(await run(const Duration(minutes: 5)), isEmpty);
+      expect(await run(const Duration(minutes: 1), rcTodayFreshness), isEmpty);
     });
 
     test('ohne Stand oder erzwungen immer laden', () {

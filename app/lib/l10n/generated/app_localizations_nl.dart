@@ -1451,4 +1451,80 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get filterNeedsProject => 'Store, land en product kun je alleen voor één project filteren.';
+
+  @override
+  String approxValue(String value) {
+    return 'ca. $value';
+  }
+
+  @override
+  String get deltaUnchanged => 'ongewijzigd';
+
+  @override
+  String get cmpSameTime => 'vs. vorige week, zelfde tijd';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change, bij benadering, $comparison';
+  }
+
+  @override
+  String get todayApproxHint =>
+      'De vergelijking voor vandaag is een benadering: ze betreft dezelfde weekdag van vorige week tot het tijdstip van de getoonde waarde.';
+
+  @override
+  String get todayApproxAdHint =>
+      'De AdMob-vergelijkingswaarde is naar rato van het tijdstip berekend, omdat AdMob geen uurwaarden levert.';
+
+  @override
+  String get overviewBasis => 'Omzet in het overzicht';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'RevenueCat-aandeel: $basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return 'Vorige week tot $time';
+  }
+
+  @override
+  String get lastWeekFullDay => 'Vorige week, hele dag';
+
+  @override
+  String get comparisonValue => 'Vergelijkingswaarde';
+
+  @override
+  String get sectionFromIndex => 'Volgens de transactie-index';
+
+  @override
+  String get indexIncompleteHint => 'onvolledig – de transactiegeschiedenis is nog niet volledig gecontroleerd';
+
+  @override
+  String get countNewPurchases => 'Nieuwe aankopen';
+
+  @override
+  String get countRenewals => 'Verlengingen';
+
+  @override
+  String get countOneTime => 'Eenmalige aankopen';
+
+  @override
+  String get countOther => 'Overige aankopen';
+
+  @override
+  String get countRefunded => 'Terugbetaald';
+
+  @override
+  String get sectionTopProducts => 'Producten met de meeste omzet';
+
+  @override
+  String get sectionByProject => 'Per project';
+
+  @override
+  String get sectionLatestPurchases => 'Laatste aankopen vandaag';
+
+  @override
+  String get noPurchasesToday => 'Vandaag nog geen aankopen';
 }

@@ -89,7 +89,7 @@ void main() {
       await tapAndWait(t, find.byKey(const ValueKey('rc-project-p2')));
       await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
       expect(c.read(settingsProvider).rcProjects.single.id, 'p2');
-      expect(secrets.values[SecretKey.revenueCat('p2')], 'sk_abcdefghijklmnop');
+      expect(secrets.values[const SecretKey.revenueCat('p2')], 'sk_abcdefghijklmnop');
       expect(find.text('Connected to Zwei'), findsOneWidget);
       await tapAndWait(t, find.byKey(const ValueKey('rc-done')));
       expect(find.textContaining('Connected · Zwei'), findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
       expect(dialog, findsOneWidget);
       expect(find.descendant(of: dialog, matching: find.text('Connected to Eins')), findsOneWidget);
       expect(find.descendant(of: dialog, matching: find.textContaining('read access to Audiences')), findsOneWidget);
-      expect(secrets.values[SecretKey.revenueCat('p1')], 'sk_abcdefghijklmnop');
+      expect(secrets.values[const SecretKey.revenueCat('p1')], 'sk_abcdefghijklmnop');
       expect(c.read(settingsProvider).rcProjects.single.id, 'p1');
       await tapAndWait(t, find.descendant(of: dialog, matching: find.byType(FilledButton)));
       expect(dialog, findsNothing);
@@ -152,7 +152,7 @@ void main() {
     });
 
     testWidgets('Trennen mit „Daten behalten“ → historischer Stand', (t) async {
-      secrets.values[SecretKey.revenueCat('p')] = 'sk_abcdefghijklmnop';
+      secrets.values[const SecretKey.revenueCat('p')] = 'sk_abcdefghijklmnop';
       final c = await pump(
         t,
         const AppSettings(

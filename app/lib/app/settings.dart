@@ -21,7 +21,7 @@ enum RcView { overview, transactions }
 
 enum AdView { overview, analysis }
 
-/// Basis der RevenueCat-Detailseite Umsatz.
+/// Umsatzbasis der RevenueCat-Detailseite Umsatz bzw. der Übersicht.
 enum RcBasis { gross, net }
 
 /// Plattformfilter der AdMob-Analyse.
@@ -273,6 +273,7 @@ class AdMobConnection {
 class AppSettings {
   const AppSettings({
     this.netModel = NetModel.defaults,
+    this.overviewBasis = RcBasis.gross,
     this.localeTag,
     this.reportCurrency = 'EUR',
     this.backgroundSync = true,
@@ -289,6 +290,9 @@ class AppSettings {
 
   final NetModel netModel;
 
+  /// Umsatzbasis des RevenueCat-Anteils in der Übersicht.
+  final RcBasis overviewBasis;
+
   /// null = Systemsprache.
   final String? localeTag;
   final String reportCurrency;
@@ -301,6 +305,9 @@ class AppSettings {
 
   /// Transaktionsliste sichtbar (RevenueCat-Bereich, Unteransicht Transaktionen).
   bool get transactionsVisible => nav.area == AppArea.revenueCat && nav.rcView == RcView.transactions;
+
+  /// Kennzahlkarten sichtbar (RevenueCat-Bereich, Unteransicht Übersicht).
+  bool get rcOverviewVisible => nav.area == AppArea.revenueCat && nav.rcView == RcView.overview;
 
   /// Einbezogene RevenueCat-Projekte in Anzeigereihenfolge (ohne Demo).
   /// Gespeichert über `SettingsController.updateProjects`, nicht über [SettingsStore.save].
@@ -325,6 +332,7 @@ class AppSettings {
 
   AppSettings copyWith({
     NetModel? netModel,
+    RcBasis? overviewBasis,
     String? Function()? localeTag,
     String? reportCurrency,
     bool? backgroundSync,
@@ -340,6 +348,7 @@ class AppSettings {
     ThemeMode? themeMode,
   }) => AppSettings(
     netModel: netModel ?? this.netModel,
+    overviewBasis: overviewBasis ?? this.overviewBasis,
     localeTag: localeTag == null ? this.localeTag : localeTag(),
     reportCurrency: reportCurrency ?? this.reportCurrency,
     backgroundSync: backgroundSync ?? this.backgroundSync,
@@ -383,6 +392,7 @@ class SettingsStore {
     SourceStatus status(String k) => SourceStatus.values.asNameMap()[rows[k]] ?? SourceStatus.none;
     return AppSettings(
       netModel: net,
+      overviewBasis: _byName(RcBasis.values, rows['overview_basis']) ?? RcBasis.gross,
       localeTag: rows['locale'],
       reportCurrency: rows['report_currency'] ?? 'EUR',
       backgroundSync: rows['background_sync'] != 'false',
@@ -401,6 +411,7 @@ class SettingsStore {
   Future<void> save(AppSettings s) => db.transaction(() async {
     Future<void> put(String k, String? v) => v == null ? db.deleteSetting(k) : db.setSetting(k, v);
     await put('net_model', jsonEncode({'vat': s.netModel.vatPercent, 'fee': s.netModel.storeFeePercent}));
+    await put('overview_basis', s.overviewBasis.name);
     await put('locale', s.localeTag);
     await put('report_currency', s.reportCurrency);
     await put('background_sync', '${s.backgroundSync}');

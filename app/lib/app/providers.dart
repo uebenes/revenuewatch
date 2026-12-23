@@ -205,7 +205,7 @@ final revenueCatRepositoryProvider = Provider<RevenueCatRepository?>((ref) {
     return MultiProjectRevenueCatRepository.of([
       for (final p in ref.watch(demoDataProvider).projects)
         DemoRevenueCatRepository(p, now: clock.now, included: p.included),
-    ], clock: clock);
+    ]);
   }
   final projects = ref.watch(settingsProvider.select((s) => s.rcProjects));
   final currency = ref.watch(settingsProvider.select((s) => s.reportCurrency));
@@ -220,7 +220,7 @@ final revenueCatRepositoryProvider = Provider<RevenueCatRepository?>((ref) {
         client: () => _rcClient(ref, p.id),
         clock: clock,
       ),
-  ], clock: clock);
+  ]);
 });
 
 final transactionsRepositoryProvider = Provider<TransactionsRepository?>((ref) {
@@ -269,14 +269,21 @@ final urlLauncherProvider = Provider<Future<bool> Function(Uri)>(
 );
 
 final adMobRepositoryProvider = Provider<AdMobRepository?>((ref) {
-  if (ref.watch(demoModeProvider)) return DemoAdMobRepository(ref.watch(demoDataProvider));
-  final s = ref.watch(settingsProvider);
-  if (s.adMob == null || s.adMobStatus == SourceStatus.none) return null;
+  final clock = ref.read(clockProvider);
+  if (ref.watch(demoModeProvider)) return DemoAdMobRepository(ref.watch(demoDataProvider), now: clock.now);
+  // Nur die benötigten Einstellungen: Ein neues Repository (z. B. bei jedem
+  // Bereichswechsel) würde einen laufenden Abruf nicht mehr teilen.
+  final (publisher, currency) = ref.watch(
+    settingsProvider.select(
+      (s) => (s.adMobStatus == SourceStatus.none ? null : s.adMob?.publisherId, s.reportCurrency),
+    ),
+  );
+  if (publisher == null) return null;
   final db = ref.watch(databaseProvider);
-  final publisher = s.adMob!.publisherId;
   return RealAdMobRepository(
     db: db,
     publisherId: publisher,
+    clock: clock,
     sync: () async => AdMobSync(
       db: db,
       client: ref
@@ -286,8 +293,8 @@ final adMobRepositoryProvider = Provider<AdMobRepository?>((ref) {
             onTokenRejected: adMobTokenRejected(ref.read(adMobAuthProvider)),
           ),
       publisherId: publisher,
-      currency: s.reportCurrency,
-      clock: ref.read(clockProvider),
+      currency: currency,
+      clock: clock,
     ),
   );
 });

@@ -116,7 +116,7 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             AppSettings(
               nav: NavState(area: area),
-              rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
+              rcProjects: [const IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
             ),
           ),
         ],

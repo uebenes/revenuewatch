@@ -1447,4 +1447,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterNeedsProject => 'Store, country and product can only be filtered for a single project.';
+
+  @override
+  String approxValue(String value) {
+    return 'approx. $value';
+  }
+
+  @override
+  String get deltaUnchanged => 'unchanged';
+
+  @override
+  String get cmpSameTime => 'vs. last week, same time';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change, approximate, $comparison';
+  }
+
+  @override
+  String get todayApproxHint =>
+      'The comparison for today is an approximation: it covers the same weekday last week up to the time of the value shown.';
+
+  @override
+  String get todayApproxAdHint =>
+      'The AdMob comparison value is calculated pro rata by time of day, because AdMob does not provide hourly values.';
+
+  @override
+  String get overviewBasis => 'Revenue in the overview';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'RevenueCat share: $basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return 'Last week until $time';
+  }
+
+  @override
+  String get lastWeekFullDay => 'Last week, full day';
+
+  @override
+  String get comparisonValue => 'Comparison value';
+
+  @override
+  String get sectionFromIndex => 'From the transaction index';
+
+  @override
+  String get indexIncompleteHint => 'incomplete – the transaction history has not been fully checked yet';
+
+  @override
+  String get countNewPurchases => 'New purchases';
+
+  @override
+  String get countRenewals => 'Renewals';
+
+  @override
+  String get countOneTime => 'One-time purchases';
+
+  @override
+  String get countOther => 'Other purchases';
+
+  @override
+  String get countRefunded => 'Refunded';
+
+  @override
+  String get sectionTopProducts => 'Top products by revenue';
+
+  @override
+  String get sectionByProject => 'By project';
+
+  @override
+  String get sectionLatestPurchases => 'Latest purchases today';
+
+  @override
+  String get noPurchasesToday => 'No purchases yet today';
 }

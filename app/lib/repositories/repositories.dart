@@ -94,12 +94,14 @@ abstract class RevenueCatRepository {
   /// Für mehrere Projekte ohne [project] leer (Werte sind je Projekt verschieden).
   Future<RcChartFilterOptions> filterOptions(RcMetric metric, {String? project});
 
-  /// Heute-Wert (vorläufig) mit Delta; null = für heute noch nicht abgerufen.
+  /// Heute-Wert (vorläufig) mit Vergleichswerten der Vorwoche; null = für heute noch nicht abgerufen.
   Future<RcTodaySnapshot?> cachedToday({String? project});
 
   /// Ruft den Echtzeit-Punkt für heute ab (nie in die Kurven-Tabellen) und
   /// liefert je Projekt die Zahl heutiger Transaktionen laut API und im Index.
-  Future<List<RcTodayCount>> fetchToday({String? project});
+  /// [onQueued] meldet je Projekt, dass die Anfrage eingereiht ist; spätere
+  /// Abrufe desselben Projekts kommen dann erst danach an die Reihe.
+  Future<List<RcTodayCount>> fetchToday({String? project, void Function()? onQueued});
 }
 
 /// Transaktionen eines Projekts am UTC-Tag [day]: laut Echtzeit-Chart ([api],
@@ -144,7 +146,9 @@ class AdMobSnapshot {
     this.backfillCursor,
     this.oldestData,
     this.rows = const [],
-  });
+    this.hasGaps = false,
+    DateTime? recentAt,
+  }) : recentAt = recentAt ?? lastOk;
 
   /// Tageswerte der ausgewählten Apps; fehlender Schlüssel = nicht abgedeckt.
   final Map<DateTime, AdCounts> days;
@@ -160,6 +164,13 @@ class AdMobSnapshot {
   final bool currencyMismatch;
   final String? timeZone;
   final DateTime? lastOk;
+
+  /// Stand der letzten Tage einschließlich heute, ersatzweise [lastOk] (den
+  /// auch das Nachladen der Historie setzt).
+  final DateTime? recentAt;
+
+  /// Zwischen dem ältesten abgedeckten Tag und heute fehlen Tage.
+  final bool hasGaps;
   final DateTime? lastCompleteDay;
   final String? lastError;
   final DateTime? lastErrorAt;
@@ -176,7 +187,7 @@ abstract class AdMobRepository {
   Future<AdMobSnapshot> snapshot();
   Future<void> refresh();
 
-  /// Ein Backfill-Schritt; false, wenn abgeschlossen.
+  /// Ein Schritt des Nachladens (Lücken, dann Historie); false, wenn abgeschlossen.
   Future<bool> backfillStep();
   Future<void> setSelection(Set<String> appIds);
 }
@@ -185,6 +196,9 @@ abstract class TransactionsRepository {
   Future<List<TxRow>> page(TxFilter filter, {int offset = 0, int limit = 50});
   Future<List<TxDayGroup>> dayGroups(TxFilter filter);
   Future<TxAggregate> total(TxFilter filter);
+
+  /// Zusammensetzung (Käufe nach Art, Top-Produkte) mit Umsatz in [currency].
+  Future<TxPeriodSummary> summary(TxFilter filter, String currency);
 
   /// Filterwerte, optional nur eines Projekts.
   Future<TxFacets> facets({String? project});

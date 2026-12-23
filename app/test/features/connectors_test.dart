@@ -144,7 +144,7 @@ void main() {
       final r = await rc.check('  sk_abcdefghijklmnop  ');
       expect(r.projects.map((p) => p.name), ['Eins', 'Zwei']);
       await rc.save('  sk_abcdefghijklmnop  ', r.projects[1]);
-      expect(secrets.values[SecretKey.revenueCat('proj2')], 'sk_abcdefghijklmnop');
+      expect(secrets.values[const SecretKey.revenueCat('proj2')], 'sk_abcdefghijklmnop');
       final s = c.read(settingsProvider);
       expect(s.rcProjects.single.id, 'proj2');
       expect(s.rcProjects.single.maskedKey, 'sk_…mnop');
@@ -172,7 +172,7 @@ void main() {
         final rc = c.read(rcConnectorProvider);
         final r = await rc.check('sk_abcdefghijklmnop');
         expect(await rc.save('sk_abcdefghijklmnop', r.projects.single), isTrue);
-        expect(secrets.values[SecretKey.revenueCat('proj1')], 'sk_abcdefghijklmnop');
+        expect(secrets.values[const SecretKey.revenueCat('proj1')], 'sk_abcdefghijklmnop');
         expect(c.read(settingsProvider).rcStatus, SourceStatus.connected);
         final state = (await db.select(db.rcAudienceState).get()).single;
         expect(state.project, 'proj1');
@@ -240,8 +240,8 @@ void main() {
         await seed('b');
         await c.read(rcConnectorProvider).save('sk_abcdefghijklmnop', const RcProject('a', 'alpha'));
         expect(ids(c), ['a', 'b']);
-        expect(secrets.values[SecretKey.revenueCat('a')], 'sk_abcdefghijklmnop');
-        expect(secrets.values[SecretKey.revenueCat('b')], 'sk_key_of_b');
+        expect(secrets.values[const SecretKey.revenueCat('a')], 'sk_abcdefghijklmnop');
+        expect(secrets.values[const SecretKey.revenueCat('b')], 'sk_key_of_b');
         expect(await dataOf(), {'b'});
         expect((await SettingsStore(db).load()).rcProjects.map((p) => p.id), ['a', 'b']);
       });
@@ -252,7 +252,7 @@ void main() {
         await c.read(rcConnectorProvider).save('sk_abcdefghijklmnop', const RcProject('a', 'Alpha'));
         expect(ids(c), ['a', 'b']);
         expect(c.read(settingsProvider).rcProjects.first.maskedKey, 'sk_…mnop');
-        expect(secrets.values[SecretKey.revenueCat('a')], 'sk_abcdefghijklmnop');
+        expect(secrets.values[const SecretKey.revenueCat('a')], 'sk_abcdefghijklmnop');
         expect(await dataOf(), {'a'});
       });
 
@@ -270,7 +270,7 @@ void main() {
         await seed('a');
         final r = await c.read(rcConnectorProvider).check('sk_abcdefghijklmnop', replaceFor: 'a');
         expect(r.error, RcCheckError.otherProject);
-        expect(secrets.values, {SecretKey.revenueCat('a'): 'sk_key_of_a'});
+        expect(secrets.values, {const SecretKey.revenueCat('a'): 'sk_key_of_a'});
         expect(ids(c), ['a']);
       });
 
@@ -324,7 +324,7 @@ void main() {
         expect(await icons.cached('b', url), isNull);
         await c.read(rcConnectorProvider).removeProject('b');
         expect(ids(c), ['a', 'c']);
-        expect(secrets.values.keys, {SecretKey.revenueCat('a'), SecretKey.revenueCat('c')});
+        expect(secrets.values.keys, {const SecretKey.revenueCat('a'), const SecretKey.revenueCat('c')});
         expect(await dataOf(), {'a', 'c'});
         expect((file.existsSync(), other.existsSync()), (false, true));
         expect((await SettingsStore(db).load()).rcProjects.map((p) => p.id), ['a', 'c']);
@@ -402,7 +402,7 @@ void main() {
           rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1111', status: SourceStatus.connected)],
         ),
       );
-      secrets.values[SecretKey.revenueCat('p')] = 'sk_abcdefghijklmnop';
+      secrets.values[const SecretKey.revenueCat('p')] = 'sk_abcdefghijklmnop';
       await db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: 'p', currency: 'EUR', fetchedAt: 1));
       await _seedCustomer(db, 'p');
       final rc = c.read(rcConnectorProvider);

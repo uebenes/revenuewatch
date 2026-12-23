@@ -71,6 +71,55 @@ class TxAggregate {
   final Map<String, double> otherCurrencies;
 }
 
+/// Umsatz eines Produkts in Berichtswährung.
+class TxProductSum {
+  const TxProductSum(this.product, this.revenue);
+  final String product;
+  final double revenue;
+}
+
+/// Zusammensetzung eines Zeitraums laut Index: bezahlte Käufe nach Art,
+/// erstattete Käufe und die umsatzstärksten Produkte.
+class TxPeriodSummary {
+  const TxPeriodSummary({
+    this.newPurchases = 0,
+    this.renewals = 0,
+    this.oneTime = 0,
+    this.other = 0,
+    this.refunded = 0,
+    this.products = const [],
+  });
+
+  /// Aus Gruppen (Art, Status, Anzahl); jede Transaktion zählt genau einmal.
+  factory TxPeriodSummary.of(Iterable<(TxType, TxStatus, int)> groups, List<TxProductSum> products) {
+    int paid(bool Function(TxType) match) =>
+        groups.where((g) => g.$2 == TxStatus.paid && match(g.$1)).fold(0, (a, g) => a + g.$3);
+    const named = {TxType.initialPurchase, TxType.renewal, TxType.nonRenewing};
+    return TxPeriodSummary(
+      newPurchases: paid((t) => t == TxType.initialPurchase),
+      renewals: paid((t) => t == TxType.renewal),
+      oneTime: paid((t) => t == TxType.nonRenewing),
+      other: paid((t) => !named.contains(t)),
+      refunded: groups.where((g) => g.$2 == TxStatus.refunded).fold(0, (a, g) => a + g.$3),
+      products: products,
+    );
+  }
+
+  final int newPurchases;
+  final int renewals;
+  final int oneTime;
+
+  /// Bezahlt, aber Produktwechsel oder Art unbekannt.
+  final int other;
+  final int refunded;
+
+  /// Höchster Umsatz zuerst; ohne Erstattungen und andere Währungen.
+  final List<TxProductSum> products;
+}
+
+/// Zahl der Produkte in [TxPeriodSummary.products].
+const topProductCount = 5;
+
 class TxDayGroup {
   const TxDayGroup(this.date, this.aggregate);
   final String date;
@@ -334,6 +383,38 @@ class TxDao {
     final r = await q.getSingle();
     final others = await _otherCurrencies(f, byDay: false);
     return TxAggregate(count: r.read(count) ?? 0, reportSum: r.read(report), otherCurrencies: others[''] ?? const {});
+  }
+
+  /// Zusammensetzung der gefilterten Käufe; Produktumsatz in [currency].
+  Future<TxPeriodSummary> summary(TxFilter f, String currency) async {
+    final t = db.rcTransactions;
+    final count = t.publicId.count();
+    final groups =
+        await (db.selectOnly(t)
+              ..addColumns([t.type, t.status, count])
+              ..where(_where(t, f))
+              ..groupBy([t.type, t.status]))
+            .map(
+              (r) => (
+                txTypeFromCode(r.read(t.type)!),
+                TxStatus.values.asNameMap()[r.read(t.status)] ?? TxStatus.unknown,
+                r.read(count) ?? 0,
+              ),
+            )
+            .get();
+    final sum = t.amountReport.sum();
+    final products =
+        await (db.selectOnly(t)
+              ..addColumns([t.product, sum])
+              ..where(
+                _where(t, f) & t.status.equals('paid') & t.amountReport.isNotNull() & t.reportCurrency.equals(currency),
+              )
+              ..groupBy([t.product])
+              ..orderBy([OrderingTerm.desc(sum), OrderingTerm.asc(t.product)])
+              ..limit(topProductCount))
+            .map((r) => TxProductSum(r.read(t.product) ?? '', r.read(sum) ?? 0))
+            .get();
+    return TxPeriodSummary.of(groups, products);
   }
 
   Future<Map<String, Map<String, double>>> _otherCurrencies(TxFilter f, {required bool byDay}) async {

@@ -4,7 +4,6 @@ library;
 
 import 'dart:math' as math;
 
-import '../core/rate_limiter.dart';
 import '../domain/periods.dart';
 import '../domain/rc_filters.dart';
 import '../domain/rc_metrics.dart';
@@ -16,21 +15,16 @@ import 'repositories.dart';
 /// Repository genau eines Projekts.
 abstract class RcProjectRepository implements RevenueCatRepository {
   IncludedProject get included;
-
-  /// Index-Stand für das gemeinsame Heute-Delta.
-  Future<RcTodayIndex> todayIndex();
 }
 
 class MultiProjectRevenueCatRepository implements RevenueCatRepository {
-  MultiProjectRevenueCatRepository(List<RcProjectRepository> parts, {this.clock = const SystemClock()})
-    : parts = {for (final p in parts) p.included.id: p};
+  MultiProjectRevenueCatRepository(List<RcProjectRepository> parts) : parts = {for (final p in parts) p.included.id: p};
 
   /// Ein einzelnes Projekt braucht keine Summe.
-  static RevenueCatRepository of(List<RcProjectRepository> parts, {Clock clock = const SystemClock()}) =>
-      parts.length == 1 ? parts.single : MultiProjectRevenueCatRepository(parts, clock: clock);
+  static RevenueCatRepository of(List<RcProjectRepository> parts) =>
+      parts.length == 1 ? parts.single : MultiProjectRevenueCatRepository(parts);
 
   final Map<String, RcProjectRepository> parts;
-  final Clock clock;
 
   @override
   List<IncludedProject> get projects => [for (final p in parts.values) p.included];
@@ -111,16 +105,14 @@ class MultiProjectRevenueCatRepository implements RevenueCatRepository {
   @override
   Future<RcTodaySnapshot?> cachedToday({String? project}) async {
     if (project != null) return _part(project).cachedToday();
-    return sumToday({
-      for (final e in parts.entries) e.key: await e.value.cachedToday(),
-    }, delta: todayDeltaOf([for (final p in parts.values) await p.todayIndex()], clock.now().toUtc()));
+    return sumToday({for (final e in parts.entries) e.key: await e.value.cachedToday()});
   }
 
   @override
-  Future<List<RcTodayCount>> fetchToday({String? project}) async {
-    if (project != null) return _part(project).fetchToday();
+  Future<List<RcTodayCount>> fetchToday({String? project, void Function()? onQueued}) async {
+    if (project != null) return _part(project).fetchToday(onQueued: onQueued);
     final counts = <RcTodayCount>[];
-    await _all((p) async => counts.addAll(await p.fetchToday()));
+    await _all((p) async => counts.addAll(await p.fetchToday(onQueued: onQueued)));
     return counts;
   }
 }

@@ -1417,4 +1417,78 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get filterNeedsProject => 'ストア、国、商品は単一のプロジェクトを選択した場合のみ絞り込めます。';
+
+  @override
+  String approxValue(String value) {
+    return '約 $value';
+  }
+
+  @override
+  String get deltaUnchanged => '変化なし';
+
+  @override
+  String get cmpSameTime => '先週の同時刻比';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change、概算、$comparison';
+  }
+
+  @override
+  String get todayApproxHint => '今日の比較は概算です。先週の同じ曜日の、表示中の値の時刻までを対象としています。';
+
+  @override
+  String get todayApproxAdHint => 'AdMob は時間別の値を提供しないため、AdMob の比較値は時刻に応じた按分で計算しています。';
+
+  @override
+  String get overviewBasis => '概要の収益';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'RevenueCat 分: $basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return '先週 $time まで';
+  }
+
+  @override
+  String get lastWeekFullDay => '先週、終日';
+
+  @override
+  String get comparisonValue => '比較値';
+
+  @override
+  String get sectionFromIndex => '取引インデックスより';
+
+  @override
+  String get indexIncompleteHint => '不完全 – 取引履歴の確認がまだ完了していません';
+
+  @override
+  String get countNewPurchases => '新規購入';
+
+  @override
+  String get countRenewals => '更新';
+
+  @override
+  String get countOneTime => '買い切り購入';
+
+  @override
+  String get countOther => 'その他の購入';
+
+  @override
+  String get countRefunded => '返金済み';
+
+  @override
+  String get sectionTopProducts => '収益上位の商品';
+
+  @override
+  String get sectionByProject => 'プロジェクト別';
+
+  @override
+  String get sectionLatestPurchases => '今日の最新の購入';
+
+  @override
+  String get noPurchasesToday => '今日はまだ購入がありません';
 }

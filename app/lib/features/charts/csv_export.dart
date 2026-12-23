@@ -68,7 +68,8 @@ class OverviewCsvRow {
 }
 
 /// CSV der Übersicht (combined-overview): je Tag drei Zeilen mit Kennzahl
-/// revenuecat | admob | total, Basis brutto + geschätzte AdMob-Einnahmen.
+/// revenuecat | admob | total; Basis [rcBasis] (brutto bzw. Netto-Modell mit
+/// Prozentsätzen) + geschätzte AdMob-Einnahmen.
 /// Unvollständige Summen sind als vorläufig markiert; Werte fehlender
 /// Quellen bleiben leer.
 String buildOverviewCsv({
@@ -77,6 +78,7 @@ String buildOverviewCsv({
   required bool includeRc,
   required bool includeAd,
   required bool demo,
+  String rcBasis = 'gross',
 }) {
   final b = StringBuffer('\uFEFF');
   if (demo) b.writeln('# DEMO – synthetic data');
@@ -93,9 +95,9 @@ String buildOverviewCsv({
     ].join(','),
   );
   for (final r in rows) {
-    if (includeRc) line(r.date, 'revenuecat', r.rc, 'gross', false);
+    if (includeRc) line(r.date, 'revenuecat', r.rc, rcBasis, false);
     if (includeAd) line(r.date, 'admob', r.ad, 'admob_estimated', false);
-    line(r.date, 'total', r.total, 'gross+admob_estimated', r.incomplete);
+    line(r.date, 'total', r.total, '$rcBasis+admob_estimated', r.incomplete);
   }
   return b.toString();
 }

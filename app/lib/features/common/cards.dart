@@ -195,7 +195,7 @@ class PeriodCard extends StatelessWidget {
         onTap: onTap,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Semantics(
-          container: true,
+          // Kein eigener Knoten: Rolle und Tipp-Aktion der Karte gehören zusammen.
           button: onTap != null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

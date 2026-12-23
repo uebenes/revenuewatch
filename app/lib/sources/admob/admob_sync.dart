@@ -1,41 +1,73 @@
 /// AdMob-Synchronisierung (admob-reporting, design.md D8).
 ///
 /// - Upsert je (Publisher, App, Plattform, Tag): Wiederholung ersetzt, addiert nie
-/// - bei jedem Abruf die letzten 7 Tage neu (Korrekturen)
+/// - bei jedem Abruf die letzten 7 Tage neu (Korrekturen), dazu der gleiche
+///   Wochentag der Vorwoche als Vergleichstag für heute
+/// - Lücken nach längerer Pause vor dem Fortsetzen der Historie schließen
 /// - Backfill rückwärts in Monatsblöcken bis 24 Monate, Cursor in der DB
 /// - leere Berichte löschen nie gespeicherte Werte
 /// - Fehler: letzter Stand bleibt, Fehlerklasse und Zeitpunkt werden gespeichert
 library;
 
 import 'package:drift/drift.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
-import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/errors.dart';
 import '../../core/rate_limiter.dart';
 import '../../data/database.dart';
 import '../../domain/periods.dart';
+import '../../domain/zone_day.dart';
 import 'admob_client.dart';
+
+export '../../domain/zone_day.dart' show todayInZone;
 
 const correctionDays = 7;
 const backfillMonths = 24;
 
-bool _tzReady = false;
+/// Ältester Tag, den Historie und Lückenschluss abrufen.
+DateTime oldestReportDay(DateTime today) => addMonths(DateTime.utc(today.year, today.month, 1), -backfillMonths);
 
-/// Heutiges Datum in der Reporting-Zeitzone des Kontos.
-DateTime todayInZone(String? zone, DateTime nowUtc) {
-  if (!_tzReady) {
-    tzdata.initializeTimeZones();
-    _tzReady = true;
+/// Nicht abgedeckte Tage zwischen dem ältesten abgedeckten Tag und [today],
+/// höchstens [backfillMonths] Monate zurück, aufsteigend.
+List<DateTime> coverageGaps(Set<DateTime> covered, DateTime today) {
+  if (covered.isEmpty) return const [];
+  final oldest = covered.reduce((a, b) => a.isBefore(b) ? a : b);
+  final limit = oldestReportDay(today);
+  final start = oldest.isBefore(limit) ? limit : oldest;
+  return [
+    for (final d in daysIn(DateRange(start, today)))
+      if (!covered.contains(d)) d,
+  ];
+}
+
+/// Nächster Abruf zum Schließen von Lücken: die neueste Lücke in Monatsblöcken
+/// rückwärts. Der letzte Block einer Lücke beginnt [correctionDays] Tage
+/// früher, weil deren Werte beim letzten Abruf noch vorläufig waren; reicht er
+/// damit in eine ältere Lücke, wird diese mit geschlossen. null = keine Lücke.
+DateRange? nextGapRange(Set<DateTime> covered, DateTime today) {
+  final gaps = coverageGaps(covered, today).toSet();
+  if (gaps.isEmpty) return null;
+  final oldest = covered.reduce((a, b) => a.isBefore(b) ? a : b);
+  final limit = oldestReportDay(today);
+  final floor = oldest.isBefore(limit) ? limit : oldest;
+  const day = Duration(days: 1);
+  DateTime gapStart(DateTime d) {
+    while (gaps.contains(d.subtract(day))) {
+      d = d.subtract(day);
+    }
+    return d;
   }
-  tz.Location loc;
-  try {
-    loc = tz.getLocation(zone ?? 'UTC');
-  } catch (_) {
-    loc = tz.UTC;
+
+  final end = gaps.last;
+  var start = gapStart(end);
+  final month = DateTime.utc(end.year, end.month, 1);
+  if (start.isBefore(month)) return DateRange(month, end);
+  while (true) {
+    var from = start.subtract(const Duration(days: correctionDays));
+    if (from.isBefore(floor)) from = floor;
+    final older = daysIn(DateRange(from, start.subtract(day))).where(gaps.contains).firstOrNull;
+    if (older == null) return DateRange(from, end);
+    start = gapStart(older);
   }
-  final local = tz.TZDateTime.from(nowUtc.toUtc(), loc);
-  return DateTime.utc(local.year, local.month, local.day);
 }
 
 class AdMobSyncResult {
@@ -61,13 +93,18 @@ class AdMobSync {
 
   Future<DateTime> _today() async => todayInZone((await state())?.timezone, clock.now());
 
-  /// Lädt die letzten [correctionDays] Tage inklusive heute neu.
+  /// Lädt die letzten [correctionDays] Tage inklusive heute und den
+  /// Vergleichstag der Vorwoche neu; App-Liste und Bericht parallel.
   Future<AdMobSyncResult> refreshRecent() async {
     final today = await _today();
-    final range = DateRange(today.subtract(const Duration(days: correctionDays - 1)), today);
+    final range = DateRange(today.subtract(const Duration(days: correctionDays)), today);
     return _guard(() async {
-      await _syncApps();
-      final r = await _fetchAndStore(range, today: today);
+      final apps = client.listApps(publisherId);
+      final report = _fetch(range);
+      await Future.wait<void>([apps, report]);
+      // Erst die Apps: So gilt für neue Apps weiter die Regel der Auswahl.
+      await _storeApps(await apps);
+      final r = await _store(range, await report, today: today);
       final s = await state();
       await _updateState(
         AdmobSyncStateCompanion(
@@ -82,13 +119,35 @@ class AdMobSync {
     });
   }
 
-  /// Ein Backfill-Schritt (ein Monatsblock rückwärts). Gibt false zurück,
-  /// wenn der Backfill abgeschlossen ist.
+  Future<Set<DateTime>> _covered() async {
+    final rows = await (db.select(db.admobCoverage)..where((t) => t.publisher.equals(publisherId))).get();
+    return {for (final r in rows) parseIsoDate(r.date)};
+  }
+
+  /// Ein Schritt des Nachladens: zuerst Lücken nach einer längeren Pause, dann
+  /// die Historie (je ein Monatsblock rückwärts). Gibt false zurück, wenn
+  /// nichts mehr nachzuladen ist.
   Future<bool> backfillStep() async {
     final s = await state();
-    if (s == null || s.backfillDone) return false;
+    if (s == null) return false;
     final today = await _today();
-    final limit = addMonths(DateTime.utc(today.year, today.month, 1), -backfillMonths);
+    final gap = nextGapRange(await _covered(), today);
+    if (gap != null) {
+      return _guard(() async {
+        // Regel des laufenden Kontos: neue Apps nicht automatisch einbeziehen.
+        await _store(gap, await _fetch(gap), today: today);
+        await _updateState(
+          AdmobSyncStateCompanion(
+            lastOk: Value(clock.now().millisecondsSinceEpoch),
+            lastError: const Value(null),
+            lastErrorAt: const Value(null),
+          ),
+        );
+        return !s.backfillDone || nextGapRange(await _covered(), today) != null;
+      });
+    }
+    if (s.backfillDone) return false;
+    final limit = oldestReportDay(today);
     final cursor = s.backfillCursor == null ? today : parseIsoDate(s.backfillCursor!);
     if (!cursor.isAfter(limit)) {
       await _finishBackfill();
@@ -99,7 +158,7 @@ class AdMobSync {
     if (start.isBefore(limit)) start = limit;
     final range = DateRange(start, end);
     return _guard(() async {
-      final r = await _fetchAndStore(range, today: today, backfill: true);
+      final r = await _store(range, await _fetch(range), today: today, backfill: true);
       final reachedLimit = !start.isAfter(limit);
       await _updateState(
         AdmobSyncStateCompanion(
@@ -173,12 +232,10 @@ class AdMobSync {
     }
   }
 
-  /// Ruft den Bericht ab und schreibt ihn in einer Transaktion.
   /// Gleicht die App-Liste mit `accounts.apps.list` ab. Erstauswahl: alle
   /// Apps; später neu hinzugekommene Apps sind nicht ausgewählt und werden
   /// als Hinweis angezeigt (acknowledged = false).
-  Future<void> _syncApps() async {
-    final apps = await client.listApps(publisherId);
+  Future<void> _storeApps(List<AdMobAppInfo> apps) async {
     await db.transaction(() async {
       final existing = {
         for (final a in await (db.select(db.admobApps)..where((t) => t.publisher.equals(publisherId))).get())
@@ -209,8 +266,16 @@ class AdMobSync {
     });
   }
 
-  Future<AdMobSyncResult> _fetchAndStore(DateRange range, {required DateTime today, bool backfill = false}) async {
-    final report = await client.networkReport(publisherId: publisherId, range: range, currency: currency);
+  Future<NetworkReport> _fetch(DateRange range) =>
+      client.networkReport(publisherId: publisherId, range: range, currency: currency);
+
+  /// Schreibt den Bericht über [range] in einer Transaktion.
+  Future<AdMobSyncResult> _store(
+    DateRange range,
+    NetworkReport report, {
+    required DateTime today,
+    bool backfill = false,
+  }) async {
     final now = clock.now().millisecondsSinceEpoch;
     final provisionalFrom = today.subtract(const Duration(days: correctionDays - 1));
     var newRows = 0;

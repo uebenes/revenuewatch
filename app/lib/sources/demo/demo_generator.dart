@@ -13,6 +13,7 @@ import '../../domain/rc_metrics.dart';
 import '../../domain/rc_projects.dart';
 import '../../domain/customers.dart';
 import '../../domain/transactions.dart';
+import '../../domain/zone_day.dart';
 
 /// Kleiner deterministischer PRNG (mulberry32).
 class DemoRandom {
@@ -284,6 +285,8 @@ class DemoData with DemoRcData {
   final DemoOverview overview;
   final List<TxRow> transactions;
   final List<DemoAdApp> adApps;
+
+  /// Werte ganzer Tage, auch für heute; den Stand zu einer Uhrzeit liefert [adAt].
   final List<DemoAdRow> adRows;
   final Set<DateTime> adCoveredDays;
   final Set<DateTime> adProvisionalDays;
@@ -292,10 +295,49 @@ class DemoData with DemoRcData {
   static const publisherId = 'pub-0000000000000000';
   static const adTimeZone = 'America/Los_Angeles';
 
-  /// Tageswerte der gewählten Apps, summiert über Apps und Plattformen.
-  Map<DateTime, AdCounts> adDays(Set<String> selectedApps) {
-    final result = <DateTime, AdCounts>{for (final d in adCoveredDays) d: AdCounts.zero};
-    for (final r in adRows) {
+  /// AdMob-Stand zur Uhrzeit [now]: Der laufende Kontotag ([adTimeZone])
+  /// wächst mit dem vergangenen Anteil des Tages, spätere Tage gibt es noch nicht.
+  DemoAdState adAt(DateTime now) {
+    final day = todayInZone(adTimeZone, now);
+    final share = elapsedDayShare(adTimeZone, day, now);
+    int part(int v) => (v * share).round();
+    return DemoAdState(
+      today: day,
+      covered: {
+        for (final d in adCoveredDays)
+          if (!d.isAfter(day)) d,
+      },
+      provisional: {
+        for (final d in adCoveredDays)
+          if (!d.isAfter(day) && !d.isBefore(day.subtract(const Duration(days: 6)))) d,
+      },
+      rows: [
+        for (final r in adRows)
+          if (r.date.isBefore(day))
+            r
+          else if (r.date == day)
+            DemoAdRow(
+              r.date,
+              r.appId,
+              r.platform,
+              AdCounts(
+                earningsMicros: part(r.counts.earningsMicros),
+                impressions: part(r.counts.impressions),
+                requests: part(r.counts.requests),
+                matched: part(r.counts.matched),
+                clicks: part(r.counts.clicks),
+              ),
+            ),
+      ],
+    );
+  }
+
+  /// Tageswerte der gewählten Apps (ganze Tage), summiert über Apps und Plattformen.
+  Map<DateTime, AdCounts> adDays(Set<String> selectedApps) => _sumAdDays(adRows, adCoveredDays, selectedApps);
+
+  static Map<DateTime, AdCounts> _sumAdDays(List<DemoAdRow> rows, Set<DateTime> covered, Set<String> selectedApps) {
+    final result = <DateTime, AdCounts>{for (final d in covered) d: AdCounts.zero};
+    for (final r in rows) {
       if (!selectedApps.contains(r.appId)) continue;
       final c = r.counts;
       final platformCounts = AdCounts(
@@ -311,6 +353,20 @@ class DemoData with DemoRcData {
     }
     return result;
   }
+}
+
+/// AdMob-Demodaten zu einer Uhrzeit.
+class DemoAdState {
+  const DemoAdState({required this.today, required this.rows, required this.covered, required this.provisional});
+
+  /// Laufender Tag in der Kontozeitzone.
+  final DateTime today;
+  final List<DemoAdRow> rows;
+  final Set<DateTime> covered;
+  final Set<DateTime> provisional;
+
+  /// Tageswerte der gewählten Apps, summiert über Apps und Plattformen.
+  Map<DateTime, AdCounts> days(Set<String> selectedApps) => DemoData._sumAdDays(rows, covered, selectedApps);
 }
 
 DemoData generateDemoData({required String appVersion, required DateTime now}) {
@@ -361,9 +417,8 @@ DemoData generateDemoData({required String appVersion, required DateTime now}) {
     if (adGap.contains(d)) continue;
     covered.add(d);
     if (!d.isBefore(today.subtract(const Duration(days: 6)))) provisional.add(d);
-    final partial = d == today ? 0.45 : 1.0;
     for (final (idx, app) in apps.indexed) {
-      final scale = [1.0, 0.7, 0.25][idx] * (1 + i / adDaysAll.length * 0.9) * season(d) * partial;
+      final scale = [1.0, 0.7, 0.25][idx] * (1 + i / adDaysAll.length * 0.9) * season(d);
       final requests = math.max(0, (5200 * scale * (1 + rand.gaussian() * 0.08)).round());
       final matched = (requests * (0.86 + rand.next() * 0.08)).round();
       final impressions = (matched * (0.62 + rand.next() * 0.12)).round();

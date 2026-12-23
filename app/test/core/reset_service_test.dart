@@ -15,7 +15,7 @@ void main() {
   test('Alle lokalen Daten löschen: DB leer, Secrets weg, Onboarding zurückgesetzt, Premium bleibt', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    final secrets = InMemorySecretStore()..values[SecretKey.revenueCat('p')] = 'sk_test1234567890';
+    final secrets = InMemorySecretStore()..values[const SecretKey.revenueCat('p')] = 'sk_test1234567890';
     var signedOut = false;
 
     await db.setSetting(onboardingDoneKey, '1');

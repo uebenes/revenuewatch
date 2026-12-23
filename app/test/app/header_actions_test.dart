@@ -36,7 +36,7 @@ void main() {
             AppSettings(
               demoMode: demo,
               nav: NavState(area: area),
-              rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
+              rcProjects: [const IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
               adMob: const AdMobConnection(publisherId: 'pub-1', currency: 'EUR', timeZone: 'UTC'),
               adMobStatus: SourceStatus.connected,
             ),

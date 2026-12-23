@@ -1452,4 +1452,80 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get filterNeedsProject => 'Tienda, país y producto solo se pueden filtrar para un único proyecto.';
+
+  @override
+  String approxValue(String value) {
+    return 'aprox. $value';
+  }
+
+  @override
+  String get deltaUnchanged => 'sin cambios';
+
+  @override
+  String get cmpSameTime => 'vs. semana pasada, misma hora';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change, aproximado, $comparison';
+  }
+
+  @override
+  String get todayApproxHint =>
+      'La comparación de hoy es una aproximación: se refiere al mismo día de la semana pasada hasta la hora del valor mostrado.';
+
+  @override
+  String get todayApproxAdHint =>
+      'El valor de comparación de AdMob se calcula de forma proporcional a la hora, porque AdMob no ofrece valores por hora.';
+
+  @override
+  String get overviewBasis => 'Ingresos en el resumen';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'Parte de RevenueCat: $basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return 'Semana pasada hasta las $time';
+  }
+
+  @override
+  String get lastWeekFullDay => 'Semana pasada, día completo';
+
+  @override
+  String get comparisonValue => 'Valor de comparación';
+
+  @override
+  String get sectionFromIndex => 'Según el índice de transacciones';
+
+  @override
+  String get indexIncompleteHint => 'incompleto: el historial de transacciones aún no se ha comprobado por completo';
+
+  @override
+  String get countNewPurchases => 'Compras nuevas';
+
+  @override
+  String get countRenewals => 'Renovaciones';
+
+  @override
+  String get countOneTime => 'Compras únicas';
+
+  @override
+  String get countOther => 'Otras compras';
+
+  @override
+  String get countRefunded => 'Reembolsadas';
+
+  @override
+  String get sectionTopProducts => 'Productos con más ingresos';
+
+  @override
+  String get sectionByProject => 'Por proyecto';
+
+  @override
+  String get sectionLatestPurchases => 'Últimas compras de hoy';
+
+  @override
+  String get noPurchasesToday => 'Aún no hay compras hoy';
 }

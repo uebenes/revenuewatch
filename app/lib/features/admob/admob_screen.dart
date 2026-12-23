@@ -26,8 +26,6 @@ import 'admob_analysis.dart';
 import 'admob_overview.dart';
 import '../common/dock_padding.dart';
 
-/// Frische-Grenze für AdMob (data-sync).
-
 /// Fortschritt des Backfills in Prozent (24 Monate rückwärts ab heute).
 int backfillPercent(AdMobSnapshot s, DateTime today) {
   if (s.backfillDone) return 100;
@@ -61,6 +59,11 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
       (_, _) => reloadAfterChange(this, _load),
     );
     _dataSub = ref.listenManual(dataVersionProvider, (_, _) => _read());
+    // Auch nach einer Aktualisierung durch die Übersicht: neu lesen und fehlende
+    // Tage nachladen. Der beim Start wiederhergestellte Stand zählt nicht.
+    ref.listenManual(syncStatusProvider.select((s) => s[DataSource.adMob]), (prev, next) {
+      if (next != null && next.isRunning && next.lastOk != null && next.lastOk != prev?.lastOk) _afterSync();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -78,6 +81,12 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
     if (mounted) setState(() => _snap = s);
   }
 
+  Future<void> _afterSync() async {
+    if (_backfilling) return;
+    await _read();
+    if (mounted) await _backfill(refreshed: true);
+  }
+
   Future<void> _load({bool force = false}) async {
     final repo = ref.read(adMobRepositoryProvider);
     if (repo == null || !mounted) return;
@@ -87,10 +96,12 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
     if (!ref.isOnline) return; // offline: Cache zeigen, später nachholen
     final last = _snap?.lastOk;
     final now = ref.read(clockProvider).now();
+    var refreshed = false;
     if (isStale(last, now, adMobFreshness, force: force)) {
       final rating = ref.read(ratingServiceProvider);
       try {
         await ref.read(syncStatusProvider.notifier).track(DataSource.adMob, repo.refresh);
+        refreshed = true;
         await rating.realFetchSucceeded();
         if (force) await rating.positiveMoment();
       } on SourceException catch (e) {
@@ -102,14 +113,17 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
       if (!mounted) return;
       await _read();
     }
-    await _backfill();
+    await _backfill(refreshed: refreshed);
   }
 
-  /// Lädt die Historie schrittweise nach (neueste Monate zuerst); setzt bei
-  /// erneutem Öffnen am gespeicherten Cursor fort.
-  Future<void> _backfill() async {
+  /// Lädt fehlende Tage und die Historie schrittweise nach (neueste zuerst);
+  /// setzt bei erneutem Öffnen am gespeicherten Cursor fort. Lücken einer
+  /// fertigen Historie nur nach einer Aktualisierung ([refreshed]).
+  Future<void> _backfill({bool refreshed = false}) async {
     final repo = ref.read(adMobRepositoryProvider);
-    if (_backfilling || repo == null || _snap == null || _snap!.backfillDone) return;
+    final snap = _snap;
+    if (_backfilling || repo == null || snap == null) return;
+    if (snap.backfillDone && !(refreshed && snap.hasGaps)) return;
     _backfilling = true;
     try {
       while (mounted &&
@@ -117,8 +131,11 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
           !ref.read(settingsProvider).demoMode &&
           ref.isOnline) {
         _publishProgress();
+        final gap = _snap?.hasGaps ?? false;
         final more = await ref.read(syncStatusProvider.notifier).track(DataSource.adMob, repo.backfillStep);
         await _read();
+        // Ohne Fortschrittsbalken erfährt die Übersicht nur so von den Tagen.
+        if (gap && mounted) ref.read(dataVersionProvider.notifier).bump();
         if (!more) break;
       }
     } on SourceException catch (e) {
@@ -134,7 +151,7 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
 
   void _publishProgress() {
     final snap = _snap;
-    if (snap == null) return;
+    if (snap == null || snap.backfillDone || snap.hasGaps) return; // Balken nur für die Historie
     final today = todayInZone(
       snap.timeZone ?? ref.read(settingsProvider).adMob?.timeZone,
       ref.read(clockProvider).now(),

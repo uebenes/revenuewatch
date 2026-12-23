@@ -130,8 +130,14 @@ TokenRejected adMobTokenRejected(AdMobAuth auth) => (token) async {
 
 /// Token-Quelle für den AdMob-Client: ohne stilles Token ist ein erneutes
 /// Verbinden nötig ([ErrorKind.auth]).
-TokenProvider adMobTokenProvider(AdMobAuth auth) => () async {
-  final t = await auth.silentToken();
-  if (t == null) throw const SourceException(ErrorKind.auth, source: DataSource.adMob);
-  return t;
-};
+/// Parallele Abrufe teilen sich eine laufende Anfrage an das System-SDK.
+TokenProvider adMobTokenProvider(AdMobAuth auth) {
+  Future<String>? running;
+  Future<String> fetch() async {
+    final t = await auth.silentToken();
+    if (t == null) throw const SourceException(ErrorKind.auth, source: DataSource.adMob);
+    return t;
+  }
+
+  return () => running ??= fetch().whenComplete(() => running = null);
+}

@@ -125,4 +125,15 @@ void main() {
     expect(again.nav.rcView, RcView.transactions);
     expect(again.nav.rcDetail.resolution, Resolution.week);
   });
+
+  test('Umsatzbasis der Übersicht: Standard Brutto, gespeichert, unbekannter Wert → Brutto', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = SettingsStore(db);
+    expect((await store.load()).overviewBasis, RcBasis.gross);
+    await store.save(const AppSettings(overviewBasis: RcBasis.net));
+    expect((await store.load()).overviewBasis, RcBasis.net);
+    await db.setSetting('overview_basis', 'irgendwas');
+    expect((await store.load()).overviewBasis, RcBasis.gross);
+  });
 }

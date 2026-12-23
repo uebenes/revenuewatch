@@ -267,7 +267,7 @@ class RealRevenueCatRepository implements RcProjectRepository {
   // ---- Heute ----
 
   @override
-  Future<List<RcTodayCount>> fetchToday({String? project}) async {
+  Future<List<RcTodayCount>> fetchToday({String? project, void Function()? onQueued}) async {
     final today = dateOnly(clock.now());
     final def = rcMetricDefs[RcMetric.gross]!;
     final json = await (await client()).chart(
@@ -276,6 +276,7 @@ class RealRevenueCatRepository implements RcProjectRepository {
       end: isoDate(today),
       resolution: rcResolutionCode(Resolution.day),
       currency: currency,
+      onQueued: onQueued,
     );
     await db
         .into(db.rcToday)
@@ -308,8 +309,9 @@ class RealRevenueCatRepository implements RcProjectRepository {
             ))
             .getSingleOrNull();
     if (row == null) return null;
-    final delta = todayDeltaOf([await todayIndex()], now);
     final fetchedAt = DateTime.fromMillisecondsSinceEpoch(row.fetchedAt, isUtc: true);
+    final basis = await _todayBasis(today, fetchedAt);
+    final previous = rcTodayPrevious(basis, fetchedAt);
     final apiValue = row.value;
     if (apiValue != null) {
       return RcTodaySnapshot(
@@ -317,7 +319,8 @@ class RealRevenueCatRepository implements RcProjectRepository {
         value: apiValue,
         source: RcTodaySource.api,
         fetchedAt: fetchedAt,
-        delta: delta,
+        previous: previous,
+        previousDay: basis.dayRevenue,
       );
     }
     // Ohne gültigen Key ist auch der Index nicht mehr aktuell: Wert fehlt.
@@ -330,43 +333,61 @@ class RealRevenueCatRepository implements RcProjectRepository {
       source: RcTodaySource.transactionIndex,
       fetchedAt: fetchedAt,
       otherCurrencyPurchases: day.otherCurrency,
-      delta: delta,
+      previous: previous,
+      previousDay: basis.dayRevenue,
     );
   }
 
-  @override
-  Future<RcTodayIndex> todayIndex() async {
-    final now = clock.now().toUtc();
-    final today = dateOnly(now);
+  /// Grundlage des Vergleichswerts, wenn der Heute-Wert den Stand [asOf] hat.
+  /// Der Tagesumsatz kommt direkt aus den gespeicherten Punkten, unabhängig vom
+  /// abgerufenen Zeitraum: Er liegt so auch beim ersten Start eines Tages vor.
+  Future<RcTodayBasis> _todayBasis(DateTime today, DateTime asOf) async {
+    const week = Duration(days: 7);
+    final day = today.subtract(week);
     final dao = TxDao(db, project);
-    final coverage = await _indexCoverage();
-    return RcTodayIndex(
-      current: await dao.paidSum(today, now, currency),
-      previous: await dao.paidSum(
-        today.subtract(const Duration(days: 7)),
-        now.subtract(const Duration(days: 7)),
-        currency,
-      ),
-      complete: coverage.complete,
-      lastPayers: coverage.lastPayers,
-    );
-  }
-
-  Future<({bool complete, DateTime? lastPayers})> _indexCoverage() async {
-    final rows = await (db.select(db.rcSyncState)..where((t) => t.project.equals(project))).get();
-    bool complete = false;
+    final point =
+        await (db.select(db.rcChartPoints)..where(
+              (t) =>
+                  t.project.equals(project) &
+                  t.chart.equals(_chartKey(RcMetric.gross)) &
+                  t.resolution.equals(Resolution.day.name) &
+                  t.currency.equals(currency) &
+                  t.filterKey.equals('') &
+                  t.date.equals(isoDate(day)),
+            ))
+            .getSingleOrNull();
     DateTime? payers;
-    for (final r in rows) {
-      if (r.mode == 'full') complete = r.coverageComplete;
-      if (r.mode == 'quick' && r.lastOk != null) payers = DateTime.fromMillisecondsSinceEpoch(r.lastOk!, isUtc: true);
+    DateTime? scan;
+    var complete = false;
+    DateTime? at(int? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    for (final r in await (db.select(db.rcSyncState)..where((t) => t.project.equals(project))).get()) {
+      if (r.mode == 'full') {
+        complete = r.coverageComplete;
+        scan = at(r.lastOk); // Beginn des letzten fehlerfreien Durchlaufs
+      }
+      if (r.mode == 'quick') payers = at(payersStartedAt(r));
     }
-    return (complete: complete, lastPayers: payers);
+    return RcTodayBasis(
+      day: day,
+      dayRevenue: point == null || point.incomplete ? null : point.value,
+      indexUntil: (await dao.paidSum(day, asOf.subtract(week), currency)).sum,
+      indexDay: (await dao.paidSum(day, day.add(const Duration(days: 1)), currency)).sum,
+      indexComplete: complete,
+      payersSince: payers,
+      scanSince: scan,
+    );
   }
 }
 
 class RealAdMobRepository implements AdMobRepository {
-  RealAdMobRepository({required this.db, required this.publisherId, required this.sync});
+  RealAdMobRepository({
+    required this.db,
+    required this.publisherId,
+    required this.sync,
+    this.clock = const SystemClock(),
+  });
   final AppDatabase db;
+  final Clock clock;
   final String publisherId;
 
   /// Erzeugt die Synchronisierung erst beim ersten Abruf.
@@ -386,6 +407,17 @@ class RealAdMobRepository implements AdMobRepository {
       for (final c in coverage)
         if (c.provisional) parseIsoDate(c.date),
     };
+    final today = todayInZone(state?.timezone, clock.now());
+    final recentFrom = isoDate(today.subtract(const Duration(days: correctionDays - 1)));
+    final fetchedAt = db.admobDaily.fetchedAt.max();
+    final recent =
+        await (db.selectOnly(db.admobDaily)
+              ..addColumns([fetchedAt])
+              ..where(
+                db.admobDaily.publisher.equals(publisherId) & db.admobDaily.date.isBiggerOrEqualValue(recentFrom),
+              ))
+            .map((r) => r.read(fetchedAt))
+            .getSingle();
     final currencies = <String>{};
     final adRows = <AdRow>[];
     if (selected.isNotEmpty) {
@@ -431,6 +463,8 @@ class RealAdMobRepository implements AdMobRepository {
       currencyMismatch: currencies.length > 1,
       timeZone: state?.timezone,
       lastOk: ms(state?.lastOk),
+      recentAt: ms(recent),
+      hasGaps: coverageGaps(days.keys.toSet(), today).isNotEmpty,
       lastCompleteDay: d(state?.lastCompleteDay),
       lastError: state?.lastError,
       lastErrorAt: ms(state?.lastErrorAt),
@@ -440,8 +474,13 @@ class RealAdMobRepository implements AdMobRepository {
     );
   }
 
+  Future<void>? _refreshing;
+
+  /// Gleichzeitige Aufrufer (Übersicht, Bereich AdMob) teilen einen Abruf.
   @override
-  Future<void> refresh() async => (await sync()).refreshRecent();
+  Future<void> refresh() => _refreshing ??= () async {
+    await (await sync()).refreshRecent();
+  }().whenComplete(() => _refreshing = null);
 
   @override
   Future<bool> backfillStep() async => (await sync()).backfillStep();
@@ -480,6 +519,9 @@ class RealTransactionsRepository implements TransactionsRepository {
 
   @override
   Future<TxAggregate> total(TxFilter filter) => dao.total(filter);
+
+  @override
+  Future<TxPeriodSummary> summary(TxFilter filter, String currency) => dao.summary(filter, currency);
 
   @override
   Future<TxFacets> facets({String? project}) => dao.facets(project: project);

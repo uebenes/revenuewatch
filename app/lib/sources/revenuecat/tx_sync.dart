@@ -240,6 +240,15 @@ class _AudienceUnavailable implements Exception {
   final String result;
 }
 
+/// Beginn (ms) der letzten erfolgreichen Zahler-Aktualisierung aus der Zeile
+/// `quick`; ohne gespeicherten Beginn (ältere App-Version) deren Ende.
+int? payersStartedAt(RcSyncStateData quick) {
+  final raw = quick.checkpointJson;
+  if (raw == null) return quick.lastOk;
+  final started = (jsonDecode(raw) as Map)['started_at'];
+  return started is int ? started : quick.lastOk;
+}
+
 /// Setting-Schlüssel des internen Feature-Flags (ohne UI): `true` schaltet die
 /// Audience-Abfrage ab und erzwingt den Rückfall auf die Kundenliste.
 const audienceDisabledSetting = 'rc_audience_disabled';
@@ -494,6 +503,7 @@ class TxSync {
   }) async {
     if (!await tryLock()) return const TxSyncResult(TxSyncOutcome.locked);
     var newRows = 0;
+    final startedAt = _now;
     var phase = payers ? 'quick' : 'full';
     void checkStop() {
       if (cancel?.isCancelled ?? false) {
@@ -507,7 +517,14 @@ class TxSync {
       final recent = _recentPayers(known);
       if (payers) {
         newRows += await _refreshPayers(recent, known, checkStop, onProgress);
-        await _put('quick', RcSyncStateCompanion(lastOk: Value(_now), lastError: const Value(null)));
+        await _put(
+          'quick',
+          RcSyncStateCompanion(
+            lastOk: Value(_now),
+            lastError: const Value(null),
+            checkpointJson: Value(jsonEncode({'started_at': startedAt})),
+          ),
+        );
       }
       if (scan && (forceScan || await scanDue())) {
         phase = 'full';

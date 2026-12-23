@@ -30,7 +30,12 @@ void main() {
       if (!skip.contains(d)) d: const AdCounts(earningsMicros: 1000000),
   };
 
-  Future<ProviderContainer> pump(WidgetTester t, {RevenueCatRepository? rc, FakeAdRepo? ad, String adCurrency = 'EUR'}) async {
+  Future<ProviderContainer> pump(
+    WidgetTester t, {
+    RevenueCatRepository? rc,
+    FakeAdRepo? ad,
+    String adCurrency = 'EUR',
+  }) async {
     await t.binding.setSurfaceSize(const Size(420, 2600));
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(
@@ -66,7 +71,7 @@ void main() {
   String value(WidgetTester t, String period) =>
       t.widget<Text>(inKey('period-$period', find.byKey(const ValueKey('period-value')))).data!;
 
-  testWidgets('Beide Quellen: Heute mit Split, Stand, vorläufig, RC-Delta; Karten mit Split und Delta', (t) async {
+  testWidgets('Beide Quellen: Heute mit Split, Stand, vorläufig; Karten mit Split und Delta', (t) async {
     await pump(
       t,
       rc: FakeRcRepo(now),
@@ -80,7 +85,9 @@ void main() {
     expect(find.byKey(const ValueKey('today-asof')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-provisional')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-tz')), findsNothing);
-    // Delta nur am RevenueCat-Anteil, keine Summen-/AdMob-Deltas in der Karte.
+    expect(find.byKey(const ValueKey('today-ad-asof')), findsOneWidget);
+    // Ohne Vergleichswert von RevenueCat weder Delta am Anteil noch an der Summe.
+    expect(find.byKey(const ValueKey('today-delta')), findsNothing);
     expect(inKey('today-card', find.byKey(const ValueKey('today-rc-delta'))), findsNothing);
     expect(inKey('today-card', find.byKey(const ValueKey('delta'))), findsNothing);
     expect(inKey('today-card', find.byKey(const ValueKey('split-bar'))), findsOneWidget);
@@ -98,6 +105,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('Mixed basis'), findsWidgets);
     expect(find.textContaining('AdMob days in'), findsNothing);
+    expect(find.text('RevenueCat share: Gross'), findsOneWidget);
   });
 
   testWidgets('RC-Delta in % am RevenueCat-Anteil, wenn verfügbar', (t) async {
@@ -281,7 +289,7 @@ void main() {
     });
     Future<void> both(WidgetTester t) async => pump(
       t,
-      rc: MultiProjectRevenueCatRepository.of([a, b], clock: FakeClock(now)),
+      rc: MultiProjectRevenueCatRepository.of([a, b]),
       ad: FakeAdRepo(days: adDays(), lastOk: now),
     );
 

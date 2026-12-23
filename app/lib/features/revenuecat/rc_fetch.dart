@@ -30,7 +30,7 @@ Future<List<RcFetchOutcome>> loadRcPlan(
   final now = ref.read(clockProvider).now();
   final cached = await runRcPlan(repo, plan, now: now, allowFetch: false);
   onCached?.call(cached);
-  if (!s.rcUsable || !ref.isOnline) return cached;
+  if (!s.rcUsable || !ref.isOnline || !await planIsStale(repo, plan, now: now, force: force)) return cached;
   final tracker = ref.read(syncStatusProvider.notifier);
   Future<List<RcFetchOutcome>> run() => runRcPlan(repo, plan, now: now, force: force);
   // Ein Plan = ein protokollierter Abruf; Fehler einzelner Reihen bleiben je

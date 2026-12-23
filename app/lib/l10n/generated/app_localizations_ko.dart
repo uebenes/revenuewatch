@@ -1417,4 +1417,78 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get filterNeedsProject => '스토어, 국가, 상품은 단일 프로젝트에서만 필터링할 수 있습니다.';
+
+  @override
+  String approxValue(String value) {
+    return '약 $value';
+  }
+
+  @override
+  String get deltaUnchanged => '변동 없음';
+
+  @override
+  String get cmpSameTime => '지난주 같은 시각 대비';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change, 근사치, $comparison';
+  }
+
+  @override
+  String get todayApproxHint => '오늘의 비교는 근사치입니다. 지난주 같은 요일의, 표시된 값의 시각까지를 기준으로 합니다.';
+
+  @override
+  String get todayApproxAdHint => 'AdMob은 시간별 값을 제공하지 않으므로 AdMob 비교값은 시각에 비례해 계산됩니다.';
+
+  @override
+  String get overviewBasis => '개요의 수익';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'RevenueCat 부분: $basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return '지난주 $time까지';
+  }
+
+  @override
+  String get lastWeekFullDay => '지난주, 하루 전체';
+
+  @override
+  String get comparisonValue => '비교값';
+
+  @override
+  String get sectionFromIndex => '거래 인덱스 기준';
+
+  @override
+  String get indexIncompleteHint => '불완전 – 거래 내역이 아직 모두 확인되지 않았습니다';
+
+  @override
+  String get countNewPurchases => '신규 구매';
+
+  @override
+  String get countRenewals => '갱신';
+
+  @override
+  String get countOneTime => '일회성 구매';
+
+  @override
+  String get countOther => '기타 구매';
+
+  @override
+  String get countRefunded => '환불됨';
+
+  @override
+  String get sectionTopProducts => '수익 상위 제품';
+
+  @override
+  String get sectionByProject => '프로젝트별';
+
+  @override
+  String get sectionLatestPurchases => '오늘의 최근 구매';
+
+  @override
+  String get noPurchasesToday => '오늘은 아직 구매가 없습니다';
 }

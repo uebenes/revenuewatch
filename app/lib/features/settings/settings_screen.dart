@@ -160,6 +160,22 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             ListTile(
+              key: const ValueKey('settings-overview-basis'),
+              leading: const Icon(Icons.donut_large_outlined),
+              title: Text(l.overviewBasis),
+              subtitle: DropdownButton<RcBasis>(
+                key: const ValueKey('overview-basis'),
+                isExpanded: true,
+                value: s.overviewBasis,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(value: RcBasis.gross, child: Text(l.basisGross)),
+                  DropdownMenuItem(value: RcBasis.net, child: Text(l.metricNet)),
+                ],
+                onChanged: (b) => ref.read(settingsProvider.notifier).update((x) => x.copyWith(overviewBasis: b)),
+              ),
+            ),
+            ListTile(
               key: const ValueKey('settings-net-model'),
               leading: const Icon(Icons.calculate_outlined),
               title: Text(l.netModelTitle),

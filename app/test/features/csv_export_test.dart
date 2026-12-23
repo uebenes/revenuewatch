@@ -40,6 +40,22 @@ void main() {
     );
   });
 
+  test('Export der Übersicht mit Netto: Basis nennt beide Prozentsätze, AdMob bleibt', () {
+    final csv = buildOverviewCsv(
+      rows: [OverviewCsvRow(DateTime.utc(2026, 8, 13), rc: 85, ad: 5, total: 90)],
+      currency: 'EUR',
+      includeRc: true,
+      includeAd: true,
+      demo: false,
+      rcBasis: rcCsvBasis(net: true, model: NetModel.defaults, filter: RcFilterSelection.none),
+    );
+    expect(csv.replaceFirst('\uFEFF', '').trim().split('\n').skip(1), [
+      '2026-08-13,revenuecat,85,EUR,day,net_model vat=19% store_fee=15%,',
+      '2026-08-13,admob,5,EUR,day,admob_estimated,',
+      '2026-08-13,total,90,EUR,day,net_model vat=19% store_fee=15%+admob_estimated,',
+    ]);
+  });
+
   test('Demo-Export: Dateiname und Inhalt mit DEMO', () {
     final range = DateRange(DateTime.utc(2026, 7, 1), DateTime.utc(2026, 7, 31));
     final name = csvFileName(area: 'admob', metricId: 'ecpm', range: range, demo: true);

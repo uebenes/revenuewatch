@@ -218,6 +218,27 @@ class AppShareList extends StatelessWidget {
             final amount = f.currency(s.earnings, currency);
             final pct = s.share == null ? l.unknownValue : f.percent(s.share! * 100, fractionDigits: 0);
             final ios = a.platform.toUpperCase() == 'IOS';
+            // Große Schrift: Betrag und Anteil unter dem Namen statt daneben.
+            final stacked = largeText(context);
+            final amounts = Column(
+              crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+              children: [
+                Text(
+                  amount,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: rw.text,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  pct,
+                  key: const ValueKey('ad-share-pct'),
+                  style: TextStyle(fontSize: 11.5, color: rw.text3),
+                ),
+              ],
+            );
             return Semantics(
               label: l.appShareSemantics(a.name, amount, pct),
               excludeSemantics: true,
@@ -256,29 +277,11 @@ class AppShareList extends StatelessWidget {
                               backgroundColor: rw.chip,
                             ),
                           ),
+                          if (stacked) ...[const SizedBox(height: 5), amounts],
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          amount,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: rw.text,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        Text(
-                          pct,
-                          key: const ValueKey('ad-share-pct'),
-                          style: TextStyle(fontSize: 11.5, color: rw.text3),
-                        ),
-                      ],
-                    ),
+                    if (!stacked) ...[const SizedBox(width: 12), amounts],
                   ],
                 ),
               ),

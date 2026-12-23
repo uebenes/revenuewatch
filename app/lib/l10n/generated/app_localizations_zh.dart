@@ -1416,6 +1416,80 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get filterNeedsProject => '商店、国家/地区和产品只能针对单个项目筛选。';
+
+  @override
+  String approxValue(String value) {
+    return '约 $value';
+  }
+
+  @override
+  String get deltaUnchanged => '无变化';
+
+  @override
+  String get cmpSameTime => '较上周同一时间';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change，近似值，$comparison';
+  }
+
+  @override
+  String get todayApproxHint => '今日的对比为近似值：对比对象是上周同一天截至所示数值时间的数据。';
+
+  @override
+  String get todayApproxAdHint => '由于 AdMob 不提供每小时数据，AdMob 对比值按当天已过时间的比例计算。';
+
+  @override
+  String get overviewBasis => '概览中的收入';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'RevenueCat 部分：$basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return '上周截至 $time';
+  }
+
+  @override
+  String get lastWeekFullDay => '上周全天';
+
+  @override
+  String get comparisonValue => '对比值';
+
+  @override
+  String get sectionFromIndex => '来自交易索引';
+
+  @override
+  String get indexIncompleteHint => '不完整 – 交易历史尚未完全检查';
+
+  @override
+  String get countNewPurchases => '新购买';
+
+  @override
+  String get countRenewals => '续订';
+
+  @override
+  String get countOneTime => '一次性购买';
+
+  @override
+  String get countOther => '其他购买';
+
+  @override
+  String get countRefunded => '已退款';
+
+  @override
+  String get sectionTopProducts => '收入最高的产品';
+
+  @override
+  String get sectionByProject => '按项目';
+
+  @override
+  String get sectionLatestPurchases => '今日最新购买';
+
+  @override
+  String get noPurchasesToday => '今天还没有购买';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -2829,4 +2903,78 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get filterNeedsProject => '商店、国家/地区和产品只能针对单个项目筛选。';
+
+  @override
+  String approxValue(String value) {
+    return '约 $value';
+  }
+
+  @override
+  String get deltaUnchanged => '无变化';
+
+  @override
+  String get cmpSameTime => '较上周同一时间';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change，近似值，$comparison';
+  }
+
+  @override
+  String get todayApproxHint => '今日的对比为近似值：对比对象是上周同一天截至所示数值时间的数据。';
+
+  @override
+  String get todayApproxAdHint => '由于 AdMob 不提供每小时数据，AdMob 对比值按当天已过时间的比例计算。';
+
+  @override
+  String get overviewBasis => '概览中的收入';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'RevenueCat 部分：$basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return '上周截至 $time';
+  }
+
+  @override
+  String get lastWeekFullDay => '上周全天';
+
+  @override
+  String get comparisonValue => '对比值';
+
+  @override
+  String get sectionFromIndex => '来自交易索引';
+
+  @override
+  String get indexIncompleteHint => '不完整 – 交易历史尚未完全检查';
+
+  @override
+  String get countNewPurchases => '新购买';
+
+  @override
+  String get countRenewals => '续订';
+
+  @override
+  String get countOneTime => '一次性购买';
+
+  @override
+  String get countOther => '其他购买';
+
+  @override
+  String get countRefunded => '已退款';
+
+  @override
+  String get sectionTopProducts => '收入最高的产品';
+
+  @override
+  String get sectionByProject => '按项目';
+
+  @override
+  String get sectionLatestPurchases => '今日最新购买';
+
+  @override
+  String get noPurchasesToday => '今天还没有购买';
 }

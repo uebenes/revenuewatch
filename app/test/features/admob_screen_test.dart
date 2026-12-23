@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
+import 'package:revenuewatch/app/sync_status.dart';
+import 'package:revenuewatch/core/errors.dart';
 import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/domain/ad_analysis.dart';
@@ -255,6 +260,94 @@ void main() {
     await pump(t);
     expect(find.textContaining('No data available before'), findsOneWidget);
     expect(find.byKey(const ValueKey('backfill-progress')), findsNothing);
+  });
+
+  group('Lücken nach einer Pause', () {
+    String rangeText(RequestOptions o) {
+      final r = ((o.data as Map)['reportSpec'] as Map)['dateRange'] as Map;
+      String d(Object? m) => '${(m! as Map)['month']}/${(m as Map)['day']}';
+      return '${d(r['startDate'])}-${d(r['endDate'])}';
+    }
+
+    List<String> reports() => [
+      for (final r in http.requests)
+        if (r.uri.path.contains('networkReport')) rangeText(r),
+    ];
+
+    /// Liefert je angefragtem Tag 3 €.
+    void account() => http.handler = (o) {
+      if (o.uri.path.endsWith('/apps')) return const FakeReply(200, {'apps': <Object>[]});
+      if (!o.uri.path.contains('networkReport')) return null;
+      final r = ((o.data as Map)['reportSpec'] as Map)['dateRange'] as Map;
+      DateTime d(Object? m) => DateTime.utc((m! as Map)['year'] as int, (m as Map)['month'] as int, m['day'] as int);
+      return FakeReply(
+        200,
+        reportJson([
+          for (final day in daysIn(DateRange(d(r['startDate']), d(r['endDate']))))
+            reportRow(isoDate(day).replaceAll('-', ''), androidApp, 'ANDROID', micros: 3000000),
+        ]),
+      );
+    };
+
+    testWidgets('Übersicht aktualisiert: Heute zuerst, dann die Lücke, ohne Fortschrittsbalken', (t) async {
+      await seed(t); // Historie fertig, Juli abgedeckt; seit 1.8. nichts
+      account();
+      final gap = Completer<void>();
+      http.hold = (o) => o.uri.path.contains('networkReport') && reports().length > 1 ? gap.future : null;
+      // Der Stand ist fünf Minuten alt: weder Bereich noch Übersicht laden von selbst.
+      final c = await pump(t, view: AdView.overview);
+      expect(http.requests, isEmpty);
+      // Aktualisierung von außerhalb des Bereichs.
+      await t.runAsync(
+        () => c.read(syncStatusProvider.notifier).track(DataSource.adMob, c.read(adMobRepositoryProvider)!.refresh),
+      );
+      Future<void> frames() async {
+        for (var i = 0; i < 6; i++) {
+          await t.pump(const Duration(milliseconds: 50));
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+        await t.pump();
+      }
+
+      await frames();
+      expect(reports(), ['8/8-8/15', '7/25-8/7']);
+      // Die Lücke lädt noch, der Wert für heute steht schon da.
+      expect(textOf(t, 'ad-today-value'), '€3.00');
+      expect(find.byKey(const ValueKey('backfill-progress')), findsNothing);
+      expect(c.read(backfillProgressProvider), isNull);
+      final month = find.byKey(const ValueKey('ad-period-thisMonth'));
+      expect(textOf(t, 'period-note', within: month), 'incomplete');
+      gap.complete();
+      await frames();
+      await settle(t);
+      expect(textOf(t, 'period-value', within: month), '€42.00'); // 14 Tage × 3 €
+      expect(find.descendant(of: month, matching: find.byKey(const ValueKey('period-note'))), findsNothing);
+      expect(reports(), hasLength(2)); // kein zweiter Lauf, keine weitere Anfrage
+    });
+
+    testWidgets('Zwei Aktualisierungen nacheinander: kein paralleler zweiter Lauf', (t) async {
+      await seed(t);
+      account();
+      final gap = Completer<void>();
+      http.hold = (o) => o.uri.path.contains('networkReport') && rangeText(o) == '7/25-8/7' ? gap.future : null;
+      final c = await pump(t, view: AdView.overview);
+      final clock = c.read(clockProvider) as FakeClock;
+      for (var i = 0; i < 2; i++) {
+        await t.runAsync(
+          () => c.read(syncStatusProvider.notifier).track(DataSource.adMob, c.read(adMobRepositoryProvider)!.refresh),
+        );
+        clock.advance(const Duration(seconds: 1));
+        for (var k = 0; k < 4; k++) {
+          await t.pump(const Duration(milliseconds: 50));
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+      }
+      expect(reports().where((r) => r == '7/25-8/7'), hasLength(1));
+      gap.complete();
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settle(t);
+      expect(reports().where((r) => r == '7/25-8/7'), hasLength(1));
+    });
   });
 
   test('Backfill-Prozent', () {

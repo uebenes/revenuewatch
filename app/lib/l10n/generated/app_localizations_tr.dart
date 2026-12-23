@@ -1448,4 +1448,80 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get filterNeedsProject => 'Mağaza, ülke ve ürün yalnızca tek bir proje için filtrelenebilir.';
+
+  @override
+  String approxValue(String value) {
+    return 'yakl. $value';
+  }
+
+  @override
+  String get deltaUnchanged => 'değişmedi';
+
+  @override
+  String get cmpSameTime => 'geçen haftanın aynı saatine göre';
+
+  @override
+  String deltaApproxSemantics(String change, String comparison) {
+    return '$change, yaklaşık, $comparison';
+  }
+
+  @override
+  String get todayApproxHint =>
+      'Bugünün karşılaştırması yaklaşıktır: geçen haftanın aynı gününü, gösterilen değerin saatine kadar kapsar.';
+
+  @override
+  String get todayApproxAdHint =>
+      'AdMob saatlik değer sunmadığından AdMob karşılaştırma değeri günün geçen kısmıyla orantılı hesaplanır.';
+
+  @override
+  String get overviewBasis => 'Genel bakıştaki gelir';
+
+  @override
+  String overviewBasisInfo(String basis) {
+    return 'RevenueCat payı: $basis';
+  }
+
+  @override
+  String lastWeekUntil(String time) {
+    return 'Geçen hafta, saat $time itibarıyla';
+  }
+
+  @override
+  String get lastWeekFullDay => 'Geçen hafta, tüm gün';
+
+  @override
+  String get comparisonValue => 'Karşılaştırma değeri';
+
+  @override
+  String get sectionFromIndex => 'İşlem dizinine göre';
+
+  @override
+  String get indexIncompleteHint => 'eksik – işlem geçmişi henüz tamamen kontrol edilmedi';
+
+  @override
+  String get countNewPurchases => 'Yeni satın almalar';
+
+  @override
+  String get countRenewals => 'Yenilemeler';
+
+  @override
+  String get countOneTime => 'Tek seferlik satın almalar';
+
+  @override
+  String get countOther => 'Diğer satın almalar';
+
+  @override
+  String get countRefunded => 'İade edilenler';
+
+  @override
+  String get sectionTopProducts => 'En çok gelir getiren ürünler';
+
+  @override
+  String get sectionByProject => 'Projeye göre';
+
+  @override
+  String get sectionLatestPurchases => 'Bugünkü son satın almalar';
+
+  @override
+  String get noPurchasesToday => 'Bugün henüz satın alma yok';
 }

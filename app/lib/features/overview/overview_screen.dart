@@ -1,7 +1,8 @@
 /// Bereich Übersicht (combined-overview, period-comparison): Heute-Karte mit
 /// Aufteilung nach Quelle, feste Zeitraumkarten und 30-Tage-Verlauf als
 /// gestapelte Balken. Keine Auswahl von Zeitraum, Auflösung oder Kennzahl;
-/// RevenueCat-Anteil immer brutto.
+/// die Umsatzbasis des RevenueCat-Anteils (brutto oder Netto-Modell) kommt aus
+/// den Einstellungen. Karten öffnen ein Detail-Sheet.
 library;
 
 import 'dart:async';
@@ -12,6 +13,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/connectivity.dart';
 import '../../app/providers.dart';
+import '../../app/settings.dart';
 import '../../app/sync_policy.dart';
 import '../../app/sync_status.dart';
 import '../../core/errors.dart';
@@ -19,14 +21,17 @@ import '../../core/theme.dart';
 import '../../domain/delta.dart';
 import '../../domain/load_plan.dart';
 import '../../domain/overview.dart';
-import '../../domain/period_cards.dart';
+import '../../domain/net_model.dart' show compactPercent;
+import '../../domain/periods.dart' show dateOnly;
+import '../../domain/rc_filters.dart';
 import '../../domain/rc_metrics.dart';
-import '../../domain/rc_projects.dart';
+import '../../domain/rc_projects.dart' show projectsSignature;
 import '../../domain/rc_today.dart';
+import '../../domain/zone_day.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/rc_loader.dart';
 import '../../repositories/repositories.dart';
-import '../../sources/admob/admob_sync.dart' show todayInZone;
+import '../admob/admob_overview.dart' show cardPeriodCompare, cardPeriodTitle;
 import '../charts/csv_export.dart';
 import '../charts/stacked_bars.dart';
 import '../common/cards.dart';
@@ -34,14 +39,17 @@ import '../common/delta_text.dart';
 import '../common/glass.dart';
 import '../common/header.dart';
 import '../common/info_sheet.dart';
+import '../common/labels.dart';
 import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import '../common/status_meta.dart';
 import '../connections/connectors.dart';
 import '../rating/rating_service.dart';
+import '../revenuecat/rc_detail_page.dart' show rcCsvBasis;
 import '../settings/connection_pages.dart';
 import '../transactions/tx_sync_controller.dart';
 import '../common/dock_padding.dart';
+import 'overview_sheet.dart';
 
 bool _utcZone(String? tz) => tz == null || tz == 'UTC' || tz == 'Etc/UTC' || tz == 'GMT';
 
@@ -52,38 +60,96 @@ class OverviewScreen extends ConsumerStatefulWidget {
   ConsumerState<OverviewScreen> createState() => _OverviewScreenState();
 }
 
+/// Unabhängige Abrufe der Übersicht (data-sync „Heute zuerst laden“).
+enum _Job {
+  rcToday(DataSource.revenueCat),
+  rcSeries(DataSource.revenueCat),
+  adMob(DataSource.adMob);
+
+  const _Job(this.source);
+  final DataSource source;
+}
+
 class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   RcSeriesSnapshot? _rc;
   RcTodaySnapshot? _today;
   AdMobSnapshot? _ads;
-  final _loading = <DataSource>{};
+  final _loading = <_Job>{};
+
+  /// Projekte, deren Heute-Wert gerade abgerufen wird.
+  final _todayPending = <String>{};
   final _errors = <DataSource, ErrorKind>{};
   final _latest = LatestOnly();
 
+  /// Ticket des laufenden Abrufs und Wunsch nach einem weiteren danach.
+  int? _running;
+  bool _again = false;
+
+  /// Reihenfolge der Lesevorgänge: Ein älterer überschreibt keinen neueren.
+  int _reads = 0;
+  int _shown = 0;
+
   /// Fehler des letzten Abrufs je RevenueCat-Projekt.
   Map<String, SourceException> _projectErrors = const {};
-  ProviderSubscription<Object?>? _dataSub;
+  late final AppLifecycleListener _life;
+  Timer? _rereadTimer;
 
   @override
   void initState() {
     super.initState();
     // Neue Daten (Hintergrund-Sync, Verbindung, Demo) → neu lesen.
-    _dataSub = ref.listenManual(
+    ref.listenManual(
       settingsProvider.select((s) => (projectsSignature(s.rcProjects), s.adMobHasData, s.demoMode, s.reportCurrency)),
       (_, _) => reloadAfterChange(this, _load),
     );
+    // Rückkehr in die App oder den Bereich, wieder online: wie beim Öffnen.
+    _life = AppLifecycleListener(onResume: _refresh);
+    ref.listenManual(settingsProvider.select((s) => s.area == AppArea.overview), (_, visible) {
+      if (visible) _refresh();
+    });
+    ref.listenManual(onlineProvider, (prev, next) {
+      if (prev?.value == false && next.value == true) _refresh();
+    });
+    // Der Sync erhöht die Revision je Fortschrittsschritt: gebündelt neu lesen.
+    ref.listenManual(txSyncControllerProvider.select((s) => s.revision), (_, _) {
+      if (_rereadTimer?.isActive ?? false) return;
+      _rereadTimer = Timer(const Duration(seconds: 1), _reread);
+    });
+    ref.listenManual(dataVersionProvider, (_, _) => _reread());
+    ref.listenManual(backfillProgressProvider, (_, _) => _reread());
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
   void dispose() {
-    _dataSub?.close();
+    _life.dispose();
+    _rereadTimer?.cancel();
     super.dispose();
   }
 
   DateTime get _now => ref.read(clockProvider).now().toUtc();
+  bool get _visible => ref.read(settingsProvider).area == AppArea.overview;
 
-  Future<void> _read(int gen) async {
+  /// Nur den Cache neu lesen; beim Öffnen des Bereichs geschieht das ohnehin.
+  void _reread() {
+    if (mounted && _visible) unawaited(_read(_latest.current));
+  }
+
+  /// Aktualisieren wie beim Öffnen. Läuft schon ein Abruf, folgt der nächste
+  /// erst danach, damit nichts doppelt angefordert wird.
+  void _refresh() {
+    if (!mounted || !_visible) return;
+    if (_running != null) {
+      _again = true;
+      _reread();
+      return;
+    }
+    unawaited(_load());
+  }
+
+  /// Liest den Cache; [apply] ändert im selben Schritt den Ladezustand.
+  Future<void> _read(int gen, [void Function()? apply]) async {
+    final read = ++_reads;
     final rcRepo = ref.read(revenueCatRepositoryProvider);
     final adRepo = ref.read(adMobRepositoryProvider);
     final s = ref.read(settingsProvider);
@@ -93,107 +159,163 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final ads = s.adMobHasData ? await adRepo?.snapshot() : null;
     if (!mounted || !_latest.isCurrent(gen)) return;
     setState(() {
-      _rc = rc;
-      _today = today;
-      _ads = ads;
+      if (read > _shown) {
+        _shown = read;
+        _rc = rc;
+        _today = today;
+        _ads = ads;
+      }
+      apply?.call();
     });
   }
 
   Future<void> _load({bool force = false}) async {
-    final gen = _latest.begin();
+    final gen = _running = _latest.begin();
+    _again = false;
+    try {
+      await _run(gen, force: force);
+    } finally {
+      if (_running == gen) {
+        _running = null;
+        if (_again) _refresh();
+      }
+    }
+  }
+
+  Future<void> _run(int gen, {required bool force}) async {
     await _read(gen);
     if (!mounted || !_latest.isCurrent(gen)) return;
     final s = ref.read(settingsProvider);
     final now = _now;
+    final plan = overviewPlan(now);
     final rcRepo = ref.read(revenueCatRepositoryProvider);
     final adRepo = ref.read(adMobRepositoryProvider);
     final tracker = ref.read(syncStatusProvider.notifier);
-    Future<void> track(DataSource src, Future<void> Function() f) => s.demoMode ? f() : tracker.track(src, f);
-    final rcErrors = <String, SourceException>{};
-    final jobs = <(DataSource, Future<void> Function())>[
-      if (rcRepo != null && s.rcUsable)
-        (
-          DataSource.revenueCat,
-          () async {
-            final out = await runRcPlan(rcRepo, overviewPlan(now), now: now, force: force);
-            for (final o in out) {
-              rcErrors.addAll(o.errors);
-            }
-            final err = out.map((o) => o.error).whereType<SourceException>().firstOrNull;
-            if (err != null) throw err;
-          },
-        ),
-      if (rcRepo != null && s.rcUsable && await _todayStale(rcRepo, now, force))
-        (
-          DataSource.revenueCat,
-          () async {
-            final counts = <RcTodayCount>[];
-            final r = await refreshStaleProjects(
-              rcRepo,
-              now: now,
-              force: force,
-              fetchedAt: (id) async => (await rcRepo.cachedToday(project: id))?.fetchedAt,
-              fetch: (id) async => counts.addAll(await rcRepo.fetchToday(project: id)),
-            );
-            rcErrors.addAll(r.errors);
-            // Fehlt ein heutiger Kauf im Index (z. B. neuer Käufer), gleich nachsehen.
-            if (counts.isNotEmpty && !s.demoMode && mounted) {
-              unawaited(ref.read(txSyncControllerProvider.notifier).reconcileToday(counts));
-            }
-            if (r.errors.isNotEmpty && r.errors.length == r.fetched.length) throw r.errors.values.first;
-          },
-        ),
-      if (adRepo != null && s.adMobUsable && !s.demoMode && isStale(_ads?.lastOk, now, adMobFreshness, force: force))
-        (DataSource.adMob, adRepo.refresh),
-    ];
-    if (!mounted || !_latest.isCurrent(gen) || jobs.isEmpty || !ref.isOnline) return; // offline: Cache zeigen
-    setState(() {
-      _loading.addAll(jobs.map((j) => j.$1));
-      _errors.clear();
-    });
-    final errors = <DataSource, ErrorKind>{};
-    for (final (src, job) in jobs) {
-      try {
-        await track(src, job);
-      } on SourceException catch (e) {
-        errors[src] = e.kind;
-        if (e.isAuthorization && !s.demoMode) {
-          if (src == DataSource.adMob) await ref.read(adMobConnectorProvider).markReauthRequired();
-        }
-      } catch (_) {
-        errors[src] = ErrorKind.unknown;
-      }
-    }
-    if (!mounted) return;
-    if (!s.demoMode) {
-      final connector = ref.read(rcConnectorProvider);
-      await connector.markRejected(rcErrors);
-      if (s.rcUsable) unawaited(connector.refreshListings());
-      if (!mounted) return;
-      final rating = ref.read(ratingServiceProvider);
-      if (errors.isNotEmpty || rcErrors.isNotEmpty) {
-        rating.sessionError();
-      } else {
-        await rating.realFetchSucceeded();
-        if (force) await rating.positiveMoment();
-      }
-    }
-    await _read(gen);
+    final fetchAllowed = _visible && ref.isOnline; // offline: Cache zeigen
+    final useRc = fetchAllowed && rcRepo != null && s.rcUsable;
+    final todayDue = <String>{
+      if (useRc)
+        for (final p in rcRepo.projects)
+          if (p.usable &&
+              isStale((await rcRepo.cachedToday(project: p.id))?.fetchedAt, now, rcTodayFreshness, force: force))
+            p.id,
+    };
+    final seriesDue = useRc && await planIsStale(rcRepo, plan, now: now, force: force);
+    final adDue =
+        fetchAllowed &&
+        adRepo != null &&
+        s.adMobUsable &&
+        !s.demoMode &&
+        isStale(_ads?.recentAt, now, adMobTodayFreshness, force: force);
     if (!mounted || !_latest.isCurrent(gen)) return;
     setState(() {
-      _loading.clear();
-      _projectErrors = rcErrors;
-      _errors.addAll(errors);
+      _loading
+        ..clear()
+        ..addAll([if (todayDue.isNotEmpty) _Job.rcToday, if (seriesDue) _Job.rcSeries, if (adDue) _Job.adMob]);
+      _todayPending
+        ..clear()
+        ..addAll(todayDue);
+      if (_loading.isNotEmpty) _errors.clear();
     });
-  }
+    if (_loading.isEmpty) return;
 
-  /// Fehlt für ein Projekt mit gültigem Key der Heute-Wert oder ist er zu alt?
-  Future<bool> _todayStale(RevenueCatRepository repo, DateTime now, bool force) async {
-    for (final p in repo.projects) {
-      if (!p.usable) continue;
-      if (isStale((await repo.cachedToday(project: p.id))?.fetchedAt, now, rcFreshness, force: force)) return true;
+    final errors = <DataSource, SourceException?>{};
+    final rcErrors = <String, SourceException>{};
+
+    /// Führt einen Abruf aus und zeigt sein Ergebnis sofort an.
+    Future<void> run(_Job job, Future<void> Function() fetch) async {
+      final src = job.source;
+      var failed = false;
+      try {
+        await (s.demoMode ? fetch() : tracker.track(src, fetch));
+      } on SourceException catch (e) {
+        failed = true;
+        errors[src] ??= e;
+      } catch (_) {
+        failed = true;
+        errors[src] ??= SourceException(ErrorKind.unknown, source: src);
+      }
+      if (!mounted) return;
+      await _read(gen, () {
+        _loading.remove(job);
+        if (job == _Job.rcToday) _todayPending.clear();
+        if (failed) _errors[src] = errors[src]!.kind;
+        _projectErrors = {...rcErrors};
+      });
     }
-    return false;
+
+    // Die Tagesreihe folgt, sobald alle Heute-Abrufe im Limiter stehen; auf
+    // deren Antwort wartet sie nicht.
+    final queued = Completer<void>();
+    var open = todayDue.length;
+    if (open == 0) queued.complete();
+    void todayQueued() {
+      if (--open == 0) queued.complete();
+    }
+
+    await Future.wait([
+      if (todayDue.isNotEmpty)
+        run(_Job.rcToday, () async {
+          final counts = <RcTodayCount>[];
+          final r = await refreshStaleProjects(
+            rcRepo!,
+            now: now,
+            freshness: rcTodayFreshness,
+            force: force,
+            fetchedAt: (id) async => todayDue.contains(id) ? null : now,
+            fetch: (id) async {
+              var reported = false;
+              void report() {
+                if (reported) return;
+                reported = true;
+                todayQueued();
+              }
+
+              try {
+                counts.addAll(await rcRepo.fetchToday(project: id, onQueued: report));
+              } finally {
+                report();
+                if (mounted) await _read(gen, () => _todayPending.remove(id));
+              }
+            },
+          );
+          rcErrors.addAll(r.errors);
+          // Fehlt ein heutiger Kauf im Index (z. B. neuer Käufer), gleich nachsehen.
+          if (counts.isNotEmpty && !s.demoMode && mounted) {
+            unawaited(ref.read(txSyncControllerProvider.notifier).reconcileToday(counts));
+          }
+          if (r.errors.isNotEmpty && r.errors.length == r.fetched.length) throw r.errors.values.first;
+        }),
+      if (seriesDue)
+        run(_Job.rcSeries, () async {
+          await queued.future;
+          final out = await runRcPlan(rcRepo, plan, now: now, force: force);
+          for (final o in out) {
+            for (final e in o.errors.entries) {
+              rcErrors.putIfAbsent(e.key, () => e.value);
+            }
+          }
+          final err = out.map((o) => o.error).whereType<SourceException>().firstOrNull;
+          if (err != null) throw err;
+        }),
+      if (adDue) run(_Job.adMob, adRepo.refresh),
+    ]);
+    if (!mounted || s.demoMode) return;
+    if (errors[DataSource.adMob]?.isAuthorization ?? false) {
+      await ref.read(adMobConnectorProvider).markReauthRequired();
+      if (!mounted) return;
+    }
+    final connector = ref.read(rcConnectorProvider);
+    await connector.markRejected(rcErrors);
+    if (s.rcUsable) unawaited(connector.refreshListings());
+    if (!mounted) return;
+    final rating = ref.read(ratingServiceProvider);
+    if (errors.isNotEmpty || rcErrors.isNotEmpty) {
+      rating.sessionError();
+    } else {
+      await rating.realFetchSucceeded();
+      if (force) await rating.positiveMoment();
+    }
   }
 
   /// Stand der Quelle RevenueCat: ältester Abruf der Projekte mit gültigem
@@ -207,24 +329,46 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     return times.isEmpty ? _rc?.fetchedAt : times.reduce((a, b) => a.isBefore(b) ? a : b);
   }
 
+  /// Heute-Wert, sofern er vom laufenden UTC-Tag stammt.
+  RcTodaySnapshot? get _currentToday => _today?.date == dateOnly(_now) ? _today : null;
+
+  /// Fehlt dem Heute-Anteil noch ein Wert, der gerade geladen wird? Dann steht
+  /// ein Platzhalter statt einer kurzzeitigen Teilsumme.
+  bool get _rcTodayLoading {
+    final today = _currentToday;
+    if (_todayPending.isEmpty) return false;
+    if (today == null || today.byProject.isEmpty) return today?.value == null;
+    return _todayPending.any((id) => today.byProject[id]?.value == null);
+  }
+
   OverviewInput _input() {
     final s = ref.read(settingsProvider);
     final now = _now;
     final tz = _ads?.timeZone ?? s.adMob?.timeZone;
+    final adToday = todayInZone(tz, now);
+    final adDays = {for (final e in (_ads?.days ?? const {}).entries) e.key: e.value.earnings};
+    final today = _currentToday;
+    // Einzige Stelle der Umrechnung: Karten, Balken, Sheets und CSV rechnen mit
+    // dem Ergebnis weiter.
+    double? basis(double? gross) => s.overviewBasis == RcBasis.net ? s.netModel.apply(gross) : gross;
     return OverviewInput(
       rcConnected: s.rcHasData,
       adConnected: s.adMobHasData,
       rcToday: DateTime.utc(now.year, now.month, now.day),
-      adToday: todayInZone(tz, now),
+      adToday: adToday,
+      rcTodayValue: basis(today?.value),
+      rcTodayPrevious: basis(today?.previous),
+      rcTodayPreviousDay: basis(today?.previousDay),
+      adTodayPrevious: adPreviousUntil(adDays, adToday, zone: tz, asOf: _ads?.recentAt),
       rcDays: {
         for (final p in _rc?.points ?? const <SeriesPoint>[])
-          if (p.value != null) p.date: p.value!,
+          if (p.value != null) p.date: basis(p.value)!,
       },
       rcMissing: {
         for (final p in _rc?.points ?? const <SeriesPoint>[])
           if (p.missing.isNotEmpty) p.date: p.missing,
       },
-      adDays: {for (final e in (_ads?.days ?? const {}).entries) e.key: e.value.earnings},
+      adDays: adDays,
       adProvisional: _ads?.provisional ?? const {},
       rcCurrency: _rc?.currency ?? s.reportCurrency,
       adCurrency: _ads?.currency ?? s.reportCurrency,
@@ -235,7 +379,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final now = _now;
     // Demo-Daten sind immer aktuell (synthetisch, kein Abruf).
     if (ref.read(demoModeProvider)) return SourceMeta(state: MetaState.fresh, source: src, asOf: now);
-    final state = _loading.contains(src)
+    final state = _loading.any((j) => j.source == src)
         ? MetaState.loading
         : _errors.containsKey(src)
         ? MetaState.error
@@ -254,6 +398,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
 
   void _exportCsv(OverviewInput i, List<OverviewBar> bars) {
     final demo = ref.read(demoModeProvider);
+    final s = ref.read(settingsProvider);
     final range = overviewHistoryRange(i.rcConnected ? i.rcToday : i.adToday);
     shareCsv(
       context,
@@ -266,17 +411,45 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         includeRc: i.rcConnected,
         includeAd: i.adConnected,
         demo: demo,
+        rcBasis: s.overviewBasis == RcBasis.net
+            ? rcCsvBasis(net: true, model: s.netModel, filter: RcFilterSelection.none)
+            : 'gross',
       ),
+    );
+  }
+
+  void _openSheet(OverviewInput i, String? tz, {OverviewCard? card}) {
+    final s = ref.read(settingsProvider);
+    showOverviewSheet(
+      context,
+      data: OverviewSheetData(
+        input: i,
+        card: card,
+        today: _currentToday,
+        series: _rc,
+        ads: _ads,
+        projects: ref.read(includedProjectsProvider),
+        net: s.overviewBasis == RcBasis.net,
+        netModel: s.netModel,
+      ),
+      transactions: i.rcConnected ? ref.read(transactionsRepositoryProvider) : null,
     );
   }
 
   void _openInfo(OverviewInput i, String? tz) {
     final l = AppLocalizations.of(context);
+    final s = ref.read(settingsProvider);
+    final net = s.overviewBasis == RcBasis.net;
     showInfoSheet(
       context,
       title: l.overviewInfoTitle,
       paragraphs: [
         l.mixedBasisHint,
+        if (i.rcConnected) l.overviewBasisInfo(net ? l.metricNet : l.basisGross),
+        if (i.rcConnected && net)
+          '${l.netModel(vat: compactPercent(s.netModel.vatPercent), fee: compactPercent(s.netModel.storeFeePercent))}. '
+              '${l.netModelDisclaimer}',
+        [l.todayApproxHint, if (i.adConnected) l.todayApproxAdHint].join(' '),
         if (i.adConnected && !_utcZone(tz)) l.tzHint(tz!),
         if (!i.sameCurrency) l.currencyDiffers(i.adCurrency, i.rcCurrency),
       ],
@@ -288,7 +461,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final l = AppLocalizations.of(context);
     final f = formattersOf(context);
     final rw = context.rw;
-    ref.watch(settingsProvider);
+    final s = ref.watch(settingsProvider);
     ref.watch(syncStatusProvider);
     final i = _input();
     final tz = _ads?.timeZone ?? ref.read(settingsProvider).adMob?.timeZone;
@@ -320,26 +493,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               rcFreshness,
               note: stale.isEmpty ? null : l.staleProjects(projectNames(projects, stale)),
             ),
-          if (i.adConnected) _meta(DataSource.adMob, _ads?.lastOk, adMobFreshness),
+          if (i.adConnected) _meta(DataSource.adMob, _ads?.recentAt, adMobTodayFreshness),
         ],
       ),
     );
-
-    String title(CardPeriod p) => switch (p) {
-      CardPeriod.today => l.cardToday,
-      CardPeriod.yesterday => l.cardYesterday,
-      CardPeriod.days7 => l.periodDays7,
-      CardPeriod.thisMonth => l.cardThisMonth,
-      CardPeriod.lastMonth => l.periodLastMonth,
-      CardPeriod.thisYear => l.cardThisYear,
-    };
-    String compare(CardPeriod p) => switch (p) {
-      CardPeriod.today || CardPeriod.yesterday => l.cmpSameWeekday,
-      CardPeriod.days7 => l.cmpPrev7,
-      CardPeriod.thisMonth => l.cmpPrevMonthSame,
-      CardPeriod.lastMonth => l.cmpPrevMonth,
-      CardPeriod.thisYear => l.cmpPrevYearSame,
-    };
 
     Widget periodCard(OverviewCard c) {
       final v = c.current;
@@ -347,9 +504,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       final without = withoutProjectsText(l, projects, v.missing);
       return PeriodCard(
         key: ValueKey('period-${c.period.name}'),
-        title: title(c.period),
+        title: cardPeriodTitle(l, c.period),
+        onTap: () => _openSheet(i, tz, card: c),
         value: value,
-        compareText: compare(c.period),
+        compareText: cardPeriodCompare(l, c.period),
         delta: c.delta == null
             ? null
             : DeltaText(current: v.total!, previous: c.previous.total!, currency: cur, fontSize: 12.5),
@@ -375,7 +533,18 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         BackfillCard(percent: firstLoad ? null : backfill),
         const SizedBox(height: 12),
       ],
-      _TodayCard(input: i, today: _today, projects: projects, timeZone: tz, onInfo: () => _openInfo(i, tz)),
+      _TodayCard(
+        input: i,
+        today: _currentToday,
+        adAsOf: _ads?.recentAt,
+        rcLoading: _rcTodayLoading,
+        adLoading: _loading.contains(_Job.adMob),
+        net: i.rcConnected && s.overviewBasis == RcBasis.net,
+        projects: projects,
+        timeZone: tz,
+        onInfo: () => _openInfo(i, tz),
+        onTap: () => _openSheet(i, tz),
+      ),
       if (!i.rcConnected || !i.adConnected) ...[
         const SizedBox(height: 10),
         NotConnectedCard(
@@ -456,21 +625,38 @@ class _LegendItem extends StatelessWidget {
   );
 }
 
-/// Heute-Karte: Gesamtwert (ohne Delta), RevenueCat bis jetzt mit Stand-Uhrzeit
-/// und Delta in %, AdMob vorläufig ohne Delta, Aufteilungsbalken, Info-Symbol.
+/// Heute-Karte: Gesamtwert mit angenähertem Vergleich zur Vorwoche, RevenueCat
+/// bis jetzt mit Stand-Uhrzeit und Delta in %, AdMob vorläufig mit Stand-Uhrzeit
+/// ohne Delta, Aufteilungsbalken, Info-Symbol. Antippen öffnet das Detail-Sheet.
 class _TodayCard extends StatelessWidget {
   const _TodayCard({
     required this.input,
     required this.today,
+    required this.adAsOf,
+    required this.rcLoading,
+    required this.adLoading,
+    required this.net,
     required this.projects,
     required this.timeZone,
     required this.onInfo,
+    required this.onTap,
   });
   final OverviewInput input;
   final RcTodaySnapshot? today;
+
+  /// Stand der AdMob-Werte.
+  final DateTime? adAsOf;
+
+  /// Ein noch unbekannter Wert (auch eines Projekts) wird gerade geladen.
+  final bool rcLoading;
+  final bool adLoading;
+
+  /// Umsatzbasis Netto (Modell).
+  final bool net;
   final List<IncludedProject> projects;
   final String? timeZone;
   final VoidCallback onInfo;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -478,13 +664,17 @@ class _TodayCard extends StatelessWidget {
     final f = formattersOf(context);
     final rw = context.rw;
     final i = input;
-    final rcValue = today?.value;
     final adValue = adTodayValue(i);
-    final total = todayTotal(i, rcValue);
+    final adPending = i.adConnected && adLoading && adValue == null;
+    final pending = rcLoading || adPending;
+    final rcValue = rcLoading ? null : i.rcTodayValue;
+    final total = pending ? null : todayTotal(i);
+    final previous = pending ? null : todayPreviousTotal(i);
     final cur = i.rcConnected ? i.rcCurrency : i.adCurrency;
-    final time = today == null ? null : DateFormat.Hm(f.locale).format(today!.fetchedAt.toLocal());
-    final d = today?.delta;
-    final without = withoutProjectsText(l, projects, today?.missing ?? const []);
+    String clock(DateTime t) => DateFormat.Hm(f.locale).format(t.toLocal());
+    final time = today == null ? null : clock(today!.fetchedAt);
+    final d = rcLoading ? null : today?.delta;
+    final without = rcLoading ? null : withoutProjectsText(l, projects, today?.missing ?? const []);
     const tabular = [FontFeature.tabularFigures()];
 
     Widget source({
@@ -492,6 +682,7 @@ class _TodayCard extends StatelessWidget {
       required Color color,
       required Color textColor,
       required double? value,
+      required bool loading,
       required String currency,
       required List<Widget> extra,
       required Key key,
@@ -516,7 +707,11 @@ class _TodayCard extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              value == null ? l.notAvailable : f.currency(value, currency),
+              value != null
+                  ? f.currency(value, currency)
+                  : loading
+                  ? l.loading
+                  : l.notAvailable,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: rw.text, fontFeatures: tabular),
             ),
             ...extra,
@@ -532,6 +727,7 @@ class _TodayCard extends StatelessWidget {
       color: rw.rc,
       textColor: rw.rcText,
       value: rcValue,
+      loading: rcLoading,
       currency: i.rcCurrency,
       extra: [
         if (d != null) _PercentDelta(d),
@@ -551,9 +747,12 @@ class _TodayCard extends StatelessWidget {
       color: rw.ad,
       textColor: rw.adText,
       value: adValue,
+      loading: adPending,
       currency: i.adCurrency,
       extra: [
         Text(l.provisional, key: const ValueKey('today-provisional'), style: small),
+        if (adValue != null && adAsOf != null)
+          Text(l.todayAsOf(clock(adAsOf!)), key: const ValueKey('today-ad-asof'), style: small),
         if (!_utcZone(timeZone)) Text(l.todayTzShort(timeZone!), key: const ValueKey('today-tz'), style: small),
       ],
     );
@@ -562,60 +761,83 @@ class _TodayCard extends StatelessWidget {
 
     return GlassCard(
       key: const ValueKey('today-card'),
+      onTap: onTap,
       padding: const EdgeInsets.fromLTRB(18, 12, 8, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.cardToday,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: rw.text2),
+      child: Semantics(
+        button: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.cardToday,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: rw.text2),
+                  ),
                 ),
-              ),
-              IconButton(
-                key: const ValueKey('today-info'),
-                tooltip: l.overviewInfoTitle,
-                icon: Icon(RwIcons.info, size: 20, color: rw.text3),
-                onPressed: onInfo,
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: Text(
-              total == null ? l.notAvailable : f.currency(total, cur),
-              key: const ValueKey('today-total'),
-              style: TextStyle(
-                fontSize: 40,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1.2,
-                color: rw.text,
-                fontFeatures: tabular,
-              ),
+                IconButton(
+                  key: const ValueKey('today-info'),
+                  tooltip: l.overviewInfoTitle,
+                  icon: Icon(RwIcons.info, size: 20, color: rw.text3),
+                  onPressed: onInfo,
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: stacked
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final p in parts) Row(children: [p]),
-                    ].expand((w) => [w, const SizedBox(height: 10)]).toList(),
-                  )
-                : Row(crossAxisAlignment: CrossAxisAlignment.start, children: parts),
-          ),
-          if (i.both && i.sameCurrency) ...[
-            const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.only(right: 10),
-              child: SplitBar(rc: rcValue ?? 0, ad: adValue ?? 0),
+              child: Text(
+                total != null
+                    ? f.currency(total, cur)
+                    : pending
+                    ? l.loading
+                    : l.notAvailable,
+                key: const ValueKey('today-total'),
+                style: TextStyle(
+                  fontSize: 40,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.2,
+                  color: rw.text,
+                  fontFeatures: tabular,
+                ),
+              ),
             ),
+            if (total != null && previous != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 10, top: 2),
+                child: ApproxDeltaText(
+                  key: const ValueKey('today-delta'),
+                  current: total,
+                  previous: previous,
+                  currency: cur,
+                ),
+              ),
+            if (net)
+              Padding(
+                padding: const EdgeInsets.only(right: 10, top: 2),
+                child: Text(l.metricNet, key: const ValueKey('today-basis'), style: small),
+              ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: stacked
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final p in parts) Row(children: [p]),
+                      ].expand((w) => [w, const SizedBox(height: 10)]).toList(),
+                    )
+                  : Row(crossAxisAlignment: CrossAxisAlignment.start, children: parts),
+            ),
+            if (i.both && i.sameCurrency) ...[
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: SplitBar(rc: rcValue ?? 0, ad: adValue ?? 0),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -629,15 +851,8 @@ class _PercentDelta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final rw = context.rw;
     final text = deltaLabel(d, formattersOf(context), DeltaUnit.percentOnly);
-    final color = d.noBase
-        ? rw.text3
-        : switch (d.direction) {
-            DeltaDirection.up => rw.upText,
-            DeltaDirection.down => rw.downText,
-            DeltaDirection.flat => rw.text3,
-          };
+    final color = deltaColor(context.rw, d, neutral: d.noBase);
     final plain = text.length > 2 ? text.substring(2) : text;
     return Semantics(
       label: d.noBase

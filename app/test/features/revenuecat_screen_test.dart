@@ -10,6 +10,7 @@ import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/domain/load_plan.dart';
 import 'package:revenuewatch/domain/net_model.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_filters.dart';
@@ -33,6 +34,7 @@ void main() {
     RevenueCatRepository repo, {
     RcDetailSelection detail = const RcDetailSelection(),
     List<IncludedProject> projects = const [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1')],
+    NavState? nav,
   }) async {
     await t.binding.setSurfaceSize(const Size(420, 2400));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -46,7 +48,7 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             AppSettings(
               rcProjects: projects,
-              nav: NavState(area: AppArea.revenueCat, rcDetail: detail),
+              nav: nav ?? NavState(area: AppArea.revenueCat, rcDetail: detail),
             ),
           ),
         ],
@@ -64,6 +66,53 @@ void main() {
     await t.tap(find.byKey(ValueKey('kpi-$kpi')));
     await settle(t);
   }
+
+  group('Abruf erst bei sichtbarem Bereich', () {
+    testWidgets('App-Start mit der Übersicht: keine Kennzahl-Anfragen, Abruf beim Öffnen des Bereichs', (t) async {
+      final repo = FakeRcRepo(now);
+      final c = await pump(t, repo, nav: const NavState());
+      // Nur die Tagesreihe der Übersicht.
+      expect(repo.fetches.map((f) => f.$1), [RcMetric.gross]);
+      expect(await repo.cachedOverview(), isNull);
+      await c.read(settingsProvider.notifier).setArea(AppArea.revenueCat);
+      await settle(t);
+      expect(repo.fetches.map((f) => f.$1).toSet(), containsAll([RcMetric.mrr, RcMetric.churn, RcMetric.arpu]));
+      expect(text(t, inKey('kpi-mrr', find.byKey(const ValueKey('kpi-value')))), '€529.38');
+      // Frisch: erneutes Öffnen lädt nichts.
+      final n = repo.fetches.length;
+      await c.read(settingsProvider.notifier).setArea(AppArea.settings);
+      await settle(t);
+      await c.read(settingsProvider.notifier).setArea(AppArea.revenueCat);
+      await settle(t);
+      expect(repo.fetches, hasLength(n));
+    });
+
+    testWidgets('Unteransicht Transaktionen: kein Abruf, erst beim Wechsel zur Übersicht', (t) async {
+      final repo = FakeRcRepo(now);
+      final c = await pump(
+        t,
+        repo,
+        nav: const NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
+      );
+      expect(repo.log, isEmpty);
+      await c.read(settingsProvider.notifier).setNav((n) => n.copyWith(rcView: RcView.overview));
+      await settle(t);
+      expect(repo.fetches.map((f) => f.$1), contains(RcMetric.mrr));
+    });
+
+    testWidgets('Unsichtbar liest der Bereich den Cache: Werte stehen beim Öffnen sofort da', (t) async {
+      final repo = FakeRcRepo(now);
+      for (final f in kpiPlan(now)) {
+        await repo.fetchSeries(f.metric, f.range, f.resolution);
+      }
+      await repo.fetchOverview();
+      final c = await pump(t, repo, nav: const NavState());
+      await c.read(settingsProvider.notifier).setArea(AppArea.revenueCat);
+      await t.pump();
+      expect(text(t, inKey('kpi-mrr', find.byKey(const ValueKey('kpi-value')))), '€529.38');
+      await settle(t);
+    });
+  });
 
   group('7.1 Kennzahlkarten', () {
     testWidgets('sieben Karten mit Bezugsfenster; Umsatz 1.200 € ggü. 1.000 €', (t) async {
@@ -336,7 +385,9 @@ void main() {
     testWidgets('Projekt im Betrieb hinzugefügt: Zusammenfassung beider Projekte wird sofort geladen', (t) async {
       const a = IncludedProject(id: 'a', name: 'A', maskedKey: 'sk_…a');
       const b = IncludedProject(id: 'b', name: 'B', maskedKey: 'sk_…b');
-      final parts = {for (final p in [a, b]) p.id: FakeRcPart(now, p)};
+      final parts = {
+        for (final p in [a, b]) p.id: FakeRcPart(now, p),
+      };
       await t.binding.setSurfaceSize(const Size(420, 2400));
       addTearDown(() => t.binding.setSurfaceSize(null));
       await t.pumpWidget(
@@ -351,7 +402,10 @@ void main() {
             ),
             transactionsRepositoryProvider.overrideWithValue(IdleTxRepo()),
             initialSettingsProvider.overrideWithValue(
-              const AppSettings(rcProjects: [a], nav: NavState(area: AppArea.revenueCat)),
+              const AppSettings(
+                rcProjects: [a],
+                nav: NavState(area: AppArea.revenueCat),
+              ),
             ),
           ],
           child: const RevenueWatchApp(tabBuilder: buildTab),
@@ -376,7 +430,10 @@ void main() {
     });
 
     testWidgets('Churn-Karte mit mehreren Projekten: „je Projekt“, Antippen öffnet das erste', (t) async {
-      await pumpBoth(t, detail: const RcDetailSelection(period: PeriodId.months12, resolution: Resolution.month));
+      await pumpBoth(
+        t,
+        detail: const RcDetailSelection(period: PeriodId.months12, resolution: Resolution.month),
+      );
       for (final k in ['churn', 'arpu']) {
         expect(inKey('kpi-$k', find.text('per project')), findsOneWidget, reason: k);
         expect(inKey('kpi-$k', find.byKey(const ValueKey('kpi-value'))), findsNothing);
@@ -429,7 +486,10 @@ void main() {
     });
 
     testWidgets('Wechsel von Umsatz auf Churn: die Projektwahl gilt nur auf der Seite', (t) async {
-      await pumpBoth(t, detail: const RcDetailSelection(period: PeriodId.months12, resolution: Resolution.month));
+      await pumpBoth(
+        t,
+        detail: const RcDetailSelection(period: PeriodId.months12, resolution: Resolution.month),
+      );
       await open(t, 'gross');
       expect(inKey('detail-project', find.text('All projects')), findsOneWidget);
       await t.tap(find.byTooltip('Back'));

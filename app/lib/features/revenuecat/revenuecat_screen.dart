@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/connectivity.dart';
 import '../../app/providers.dart';
+import '../../app/sync_policy.dart';
 import '../../app/sync_status.dart';
 import '../../core/errors.dart';
 import '../../core/theme.dart';
@@ -55,6 +56,11 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
       settingsProvider.select((s) => (s.reportCurrency, projectsSignature(s.rcProjects), s.demoMode)),
       (_, _) => reloadAfterChange(this, _load),
     );
+    // Abrufe erst, wenn der Bereich sichtbar wird (IndexedStack baut alle Tabs);
+    // sonst belegen die Kennzahlen das Kontingent vor dem Heute-Wert.
+    ref.listenManual(settingsProvider.select((s) => s.rcOverviewVisible), (_, visible) {
+      if (visible) _load();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -78,14 +84,19 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
 
     final overview = await repo.cachedOverview();
     if (!mounted) return;
+    final s = ref.read(settingsProvider);
+    if (!s.rcOverviewVisible) {
+      apply(await runRcPlan(repo, plan, now: now, allowFetch: false));
+      if (mounted) setState(() => _overview = overview);
+      return;
+    }
     setState(() {
       _overview = overview;
       _loading.addAll(plan.map((f) => f.metric));
     });
-    final s = ref.read(settingsProvider);
     final out = await loadRcPlan(ref, plan, force: force, onCached: apply);
     // Werte der RevenueCat-Übersicht (MRR, Abos, Aktive Kunden aktuell).
-    if (only == null && s.rcUsable && ref.isOnline) {
+    if (only == null && s.rcUsable && ref.isOnline && await _overviewStale(repo, now, force)) {
       Future<({Set<String> fetched, Map<String, SourceException> errors})> refresh() => refreshStaleProjects(
         repo,
         now: now,
@@ -116,6 +127,15 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
       _overview = o2 ?? _overview;
       _loading.removeAll(plan.map((f) => f.metric));
     });
+  }
+
+  Future<bool> _overviewStale(RevenueCatRepository repo, DateTime now, bool force) async {
+    for (final p in repo.projects) {
+      if (p.usable && isStale((await repo.cachedOverview(project: p.id))?.fetchedAt, now, rcFreshness, force: force)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static RcOverviewValues? _values(RcOverviewSnapshot? o) => o == null

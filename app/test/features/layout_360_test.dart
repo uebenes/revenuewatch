@@ -68,6 +68,44 @@ void main() {
       }
 
       await go(const NavState());
+      // Übersicht in beiden Umsatzbasen: Detail-Sheets und Info-Sheet.
+      for (final basis in RcBasis.values) {
+        await c.read(settingsProvider.notifier).update((s) => s.copyWith(overviewBasis: basis));
+        await go(const NavState());
+        for (final (key, sheet) in [
+          ('today-card', 'overview-sheet'),
+          ('today-info', null),
+          ('period-yesterday', 'overview-sheet'),
+          ('period-thisYear', 'overview-sheet'),
+        ]) {
+          final list = find
+              .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
+              .hitTestable()
+              .first;
+          await t.scrollUntilVisible(find.byKey(ValueKey(key)), key.startsWith('today') ? -300 : 200, scrollable: list);
+          await Scrollable.ensureVisible(t.element(find.byKey(ValueKey(key))), alignment: 0);
+          await t.pumpAndSettle();
+          // Große Karte: Der obere Rand soll unter der Kopfzeile sichtbar sein.
+          await t.drag(list, const Offset(0, 200));
+          await t.pumpAndSettle();
+          await t.tapAt(
+            key == 'today-info'
+                ? t.getCenter(find.byKey(ValueKey(key)))
+                : t.getRect(find.byKey(ValueKey(key))).topCenter + const Offset(0, 24),
+          );
+          await _settle(t);
+          expect(
+            find.byKey(const ValueKey('overview-sheet')),
+            sheet == null ? findsNothing : findsOneWidget,
+            reason: '$key ${basis.name}',
+          );
+          expect(t.takeException(), isNull, reason: '$key ${basis.name}');
+          await _scrollThrough(t);
+          expect(t.takeException(), isNull, reason: '$key ${basis.name} (gescrollt)');
+          Navigator.of(t.element(find.byType(BottomSheet))).pop();
+          await _settle(t);
+        }
+      }
       await go(const NavState(area: AppArea.revenueCat));
       await go(const NavState(area: AppArea.revenueCat, rcView: RcView.transactions));
       await go(const NavState(area: AppArea.adMob));
@@ -223,13 +261,16 @@ void main() {
 
       // Detailseite einer Rate: Projekt im Kopf und als Filter.
       final c = await start(
-        AppSettings(localeTag: tag, demoMode: true, nav: const NavState(area: AppArea.revenueCat)),
+        AppSettings(
+          localeTag: tag,
+          demoMode: true,
+          nav: const NavState(area: AppArea.revenueCat),
+        ),
       );
       expect(c.read(includedProjectsProvider), hasLength(2));
       unawaited(
-        Navigator.of(
-          t.element(find.byKey(const ValueKey('rc-kpis'))),
-        ).push(MaterialPageRoute<void>(builder: (_) => const RcDetailPage(metric: RcMetric.churn))),
+        Navigator.of(t.element(find.byKey(const ValueKey('rc-kpis'))))
+            .push(MaterialPageRoute<void>(builder: (_) => const RcDetailPage(metric: RcMetric.churn))),
       );
       await _settle(t);
       await choose('filter-project', 'demo-tracker');
@@ -249,9 +290,8 @@ void main() {
         ),
       );
       unawaited(
-        Navigator.of(
-          t.element(find.byKey(const ValueKey('settings-rc'))),
-        ).push(MaterialPageRoute<void>(builder: (_) => const RcSettingsPage())),
+        Navigator.of(t.element(find.byKey(const ValueKey('settings-rc'))))
+            .push(MaterialPageRoute<void>(builder: (_) => const RcSettingsPage())),
       );
       await _settle(t);
       expect(find.byType(RcSettingsPage), findsOneWidget);

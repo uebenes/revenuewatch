@@ -98,8 +98,6 @@ void main() {
     expect(c.rcRange!.range.start, DateTime.utc(2026, 12, 8));
     expect(c.adRange!.range.start, DateTime.utc(2026, 12, 7));
     expect(adTodayValue(i), 2);
-    expect(todayTotal(i, 5), 7);
-    expect(todayTotal(input(adCurrency: 'USD'), 5), isNull);
   });
 
   test('30 Tage: fehlende Quelle → unvollständig, Summe nur vorhandener Anteil', () {

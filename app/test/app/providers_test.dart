@@ -33,7 +33,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final factory = CountingFactory();
-    final secrets = InMemorySecretStore()..values[SecretKey.revenueCat('p')] = 'sk_realKey12345678';
+    final secrets = InMemorySecretStore()..values[const SecretKey.revenueCat('p')] = 'sk_realKey12345678';
     final container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
@@ -64,7 +64,7 @@ void main() {
     expect(await tx.page(const TxFilter()), isNotEmpty);
     expect(factory.created, 0);
     // Echter Key unverändert.
-    expect(secrets.values[SecretKey.revenueCat('p')], 'sk_realKey12345678');
+    expect(secrets.values[const SecretKey.revenueCat('p')], 'sk_realKey12345678');
 
     // Nach Demo-Ende: echte Repositories.
     await container.read(settingsProvider.notifier).update((s) => s.copyWith(demoMode: false));

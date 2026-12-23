@@ -112,8 +112,9 @@ class RevenueCatClient {
   );
 
   /// GET auf einen geprüften Pfad; liefert das JSON-Objekt.
-  Future<Json> get(String pathOrUrl, {Map<String, Object?>? query, CancelToken? cancel}) =>
-      _send('GET', pathOrUrl, query: query, cancel: cancel);
+  /// [onQueued] meldet, sobald die Anfrage im Limiter eingereiht ist.
+  Future<Json> get(String pathOrUrl, {Map<String, Object?>? query, CancelToken? cancel, void Function()? onQueued}) =>
+      _send('GET', pathOrUrl, query: query, cancel: cancel, onQueued: onQueued);
 
   /// POST mit JSON-Body auf einen geprüften Pfad; liefert das JSON-Objekt.
   /// Nur für lesende Abfragen wie `/audiences/actions/preview`.
@@ -132,11 +133,14 @@ class RevenueCatClient {
     Map<String, Object?>? query,
     Json? body,
     CancelToken? cancel,
+    void Function()? onQueued,
   }) async {
     final path = safeRevenueCatPath(pathOrUrl, projectId: projectId);
     final limiter = _limiterFor(path);
     for (var attempt = 0; ; attempt++) {
-      await limiter?.acquire();
+      final slot = limiter?.acquire();
+      if (attempt == 0) onQueued?.call();
+      await slot;
       calls++;
       final Response<Object?> response;
       try {
@@ -253,6 +257,7 @@ class RevenueCatClient {
     Map<String, Object?>? selectors,
     List<Map<String, Object?>>? filters,
     bool realtime = true,
+    void Function()? onQueued,
   }) => get(
     projectPath('/charts/$name'),
     query: {
@@ -265,6 +270,7 @@ class RevenueCatClient {
       if (selectors != null) 'selectors': jsonEncode(selectors),
       if (filters != null && filters.isNotEmpty) 'filters': jsonEncode(filters),
     },
+    onQueued: onQueued,
   );
 
   /// Angebotene Filter und Auflösungen einer Chart (`/charts/{name}/options`).

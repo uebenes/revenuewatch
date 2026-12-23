@@ -162,3 +162,33 @@ startete danach; `./do release` verfolgte beide bis zum Ende, gesamt ca. 27 Minu
 - Android: Play hatte 3 → Version **1.0.0 (4)**, im Track „Interner Test“ veröffentlicht.
 - Exit-Code 0.
 
+
+## overview-today-and-details
+
+### 5.3 Ladezeit der Heute-Werte mit echten Konten
+
+Gemessen am 23.12.2026 auf dem Android-Emulator (x86_64, Profile-Build), echte RevenueCat- und
+AdMob-Konten. Zeit vom Start (`am start`) bis zum ersten Bild mit dem neu abgerufenen Wert, aus
+Zeitstempel-Logs in zwei Messkopien (Stand vor dem Change: `3d4d043`). In beiden Kopien galten alle
+Frische-Grenzen als 20 s, damit jeder Lauf dem Fall „alle Daten veraltet“ entspricht. Der erste Start
+nach jeder Installation zählt nicht.
+
+| Fall | Stand | RevenueCat heute | AdMob heute | Tagesreihe |
+| --- | --- | --- | --- | --- |
+| Kaltstart | vorher (4 Läufe) | 15,0 / 15,7 / 18,1 / 18,3 s | gleichzeitig | gleichzeitig |
+| Kaltstart | nachher (3 Läufe) | 3,8 / 2,8 / 3,9 s | 3,8 / 2,7 / 3,9 s | 10,7 / 10,8 / 12,6 s |
+| Rückkehr aus dem Hintergrund | vorher (2 Läufe) | kein Abruf in 30 s | kein Abruf in 30 s | kein Abruf in 30 s |
+| Rückkehr aus dem Hintergrund | nachher (3 Läufe) | 2,7 / 3,1 / 2,9 s | 2,7 / 1,6 / 2,9 s | 9,1 / > 30 / 9,7 s |
+
+Ergebnis: Beide Heute-Werte erscheinen in jedem Lauf vor der Tagesreihe.
+
+Einschränkungen:
+
+- Die Läufe „vorher“ stammen aus Starts im Abstand von rund 95 s. In drei weiteren Kaltstarts mit
+  dichterem Abstand (rund 60 s) zeigte der alte Stand innerhalb von 40 s keinen neuen Wert, obwohl der
+  Abruf gespeichert war. Die Ursache ist nicht geklärt; diese Läufe sind nicht in der Tabelle.
+- In einem Lauf „Rückkehr, nachher“ erschien die Tagesreihe nicht innerhalb des Messfensters von 30 s.
+  Auch hier ist die Ursache nicht geklärt; die Heute-Werte waren nicht betroffen.
+- Gemessen ist der Zeitpunkt, zu dem die App das Bild mit dem neuen Wert aufgebaut hat. Optisch ließ
+  sich das nicht prüfen: Bildschirmfotos des Emulators zeigten die App-Fläche mit altem wie neuem Stand
+  schwarz. Der Bedienungshilfen-Baum enthielt die Heute-Karte mit Werten und Vergleich.

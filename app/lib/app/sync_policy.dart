@@ -14,6 +14,10 @@ const rcFreshness = Duration(minutes: 15);
 /// AdMob-Berichte (Daten kommen ohnehin mit Stunden Verzögerung).
 const adMobFreshness = Duration(minutes: 60);
 
+/// Heute-Werte in der Übersicht: kürzere Grenzen, weil sie sich laufend ändern.
+const rcTodayFreshness = Duration(minutes: 2);
+const adMobTodayFreshness = Duration(minutes: 15);
+
 /// Toleranz für Uhren, die zurückgestellt wurden.
 const _clockSkew = Duration(minutes: 5);
 

@@ -65,16 +65,33 @@ void main() {
         ),
       );
 
-  Future<void> coverage({required bool complete, required DateTime? payersAt}) async {
+  Future<void> coverage({
+    required bool complete,
+    required DateTime? payersAt,
+    DateTime? scanAt,
+    DateTime? payersStarted,
+  }) async {
     await db
         .into(db.rcSyncState)
         .insertOnConflictUpdate(
-          RcSyncStateCompanion.insert(project: 'proj', mode: 'full', coverageComplete: Value(complete)),
+          RcSyncStateCompanion.insert(
+            project: 'proj',
+            mode: 'full',
+            coverageComplete: Value(complete),
+            lastOk: Value((scanAt ?? clock.now()).millisecondsSinceEpoch),
+          ),
         );
     await db
         .into(db.rcSyncState)
         .insertOnConflictUpdate(
-          RcSyncStateCompanion.insert(project: 'proj', mode: 'quick', lastOk: Value(payersAt?.millisecondsSinceEpoch)),
+          RcSyncStateCompanion.insert(
+            project: 'proj',
+            mode: 'quick',
+            lastOk: Value(payersAt?.millisecondsSinceEpoch),
+            checkpointJson: Value(
+              payersStarted == null ? null : jsonEncode({'started_at': payersStarted.millisecondsSinceEpoch}),
+            ),
+          ),
         );
   }
 
@@ -179,56 +196,122 @@ void main() {
     });
   });
 
-  group('4.4 Heute-Delta', () {
-    Future<RcTodaySnapshot> todayWith({required bool complete, required Duration payersAge}) async {
-      http.path('/charts/revenue', FakeReply(200, revenueTodayFixture(today, 50)));
-      await coverage(complete: complete, payersAt: clock.now().subtract(payersAge));
+  group('Vergleichswert der Vorwoche', () {
+    // Heute ist Mittwoch, 9.12., 14:30; Vergleichstag ist der 2.12.
+    Future<void> point(double? value, {String date = '2026-12-02', bool incomplete = false}) => db
+        .into(db.rcChartPoints)
+        .insertOnConflictUpdate(
+          RcChartPointsCompanion.insert(
+            project: 'proj',
+            chart: 'gross',
+            resolution: 'day',
+            currency: 'EUR',
+            date: date,
+            value: Value(value),
+            incomplete: Value(incomplete),
+            fetchedAt: 0,
+          ),
+        );
+
+    Future<RcTodaySnapshot> todayWith(double value) async {
+      http.path(
+        '/charts/revenue',
+        FakeReply(
+          200,
+          chartFixture(
+            ['Revenue'],
+            [
+              {'cohort': ts(2026, 12, 9), 'measure': 0, 'value': value},
+            ],
+          ),
+        ),
+      );
       final r = repo();
       await r.fetchToday();
       return (await r.cachedToday())!;
     }
 
-    test('bis zur gleichen UTC-Uhrzeit, nur bezahlte mit Betrag in Berichtswährung', () async {
-      await tx(DateTime.utc(2026, 12, 9, 9), amountReport: 30);
-      await tx(DateTime.utc(2026, 12, 9, 15), amountReport: 999); // nach jetzt (14:30)
-      await tx(DateTime.utc(2026, 12, 2, 10), amountReport: 20);
-      await tx(DateTime.utc(2026, 12, 2, 14, 31), amountReport: 500); // Vorwoche nach gleicher Uhrzeit
-      await tx(DateTime.utc(2026, 12, 2, 11), amountReport: 7, status: 'refunded');
-      await tx(DateTime.utc(2026, 12, 2, 12), currency: 'USD');
-      final t = await todayWith(complete: true, payersAge: const Duration(minutes: 5));
-      expect(t.delta, computeDelta(30, 20));
+    /// Index am Vorwochentag: 30 € vor und 30 € nach 14:30.
+    Future<void> index() async {
+      await tx(DateTime.utc(2026, 12, 2, 9), amountReport: 30);
+      await tx(DateTime.utc(2026, 12, 2, 18), amountReport: 30);
+      await tx(DateTime.utc(2026, 12, 2, 10), amountReport: 99, status: 'refunded');
+    }
+
+    test('Index einige Stunden alt: Vergleich liegt sofort vor', () async {
+      await index();
+      await point(100);
+      await coverage(complete: true, payersAt: clock.now().subtract(const Duration(hours: 3)));
+      final t = await todayWith(60);
+      expect((t.previous, t.previousDay), (50, 100));
       expect(t.delta!.direction, DeltaDirection.up);
-      expect(t.delta!.percent, closeTo(50, 1e-9));
+      expect(t.delta!.percent, closeTo(20, 1e-9));
     });
 
-    test('Index nicht vollständig geprüft → kein Delta', () async {
-      await tx(DateTime.utc(2026, 12, 9, 9), amountReport: 30);
-      final t = await todayWith(complete: false, payersAge: const Duration(minutes: 1));
-      expect(t.delta, isNull);
+    test('Älterer Stand: Vergleich bis zum Abruf, nicht bis jetzt', () async {
+      await index();
+      await tx(DateTime.utc(2026, 12, 2, 15), amountReport: 40);
+      await point(100);
+      await coverage(complete: true, payersAt: clock.now());
+      await todayWith(60);
+      clock.advance(const Duration(hours: 2));
+      expect((await repo().cachedToday())!.previous, closeTo(30, 1e-9));
     });
 
-    test('Zahler älter als 15 Minuten → kein Delta', () async {
-      final t = await todayWith(complete: true, payersAge: const Duration(minutes: 16));
-      expect(t.delta, isNull);
+    test('Erster Start eines Tages: Tageswert ohne neue Tagesreihe', () async {
+      // Die gespeicherte Reihe endet vorgestern; für den aktuellen Zeitraum der
+      // Karten gibt es noch keinen Abruf.
+      await index();
+      await point(100);
+      await point(7, date: '2026-12-07');
+      await coverage(complete: true, payersAt: clock.now());
+      expect((await todayWith(60)).previous, 50);
+      expect(await db.select(db.rcChartFetches).get(), isEmpty);
     });
 
-    test('Nenner 0 → Delta ohne Prozent („–“)', () async {
-      await tx(DateTime.utc(2026, 12, 9, 9), amountReport: 30);
-      final t = await todayWith(complete: true, payersAge: const Duration(minutes: 15));
-      expect(t.delta!.noBase, isTrue);
+    test('Index nicht vollständig geprüft → kein Delta, ganzer Tag bleibt bekannt', () async {
+      await index();
+      await point(100);
+      await coverage(complete: false, payersAt: clock.now());
+      final t = await todayWith(60);
+      expect((t.previous, t.delta, t.previousDay), (null, null, 100));
     });
 
-    test('reine Funktion: ohne Zahler-Stand kein Delta', () {
-      expect(
-        todayDelta(
-          current: const PaidSum(sum: 1, otherCurrency: 0),
-          previous: const PaidSum(sum: 1, otherCurrency: 0),
-          indexComplete: true,
-          lastPayers: null,
-          now: DateTime.utc(2026),
-        ),
-        isNull,
+    test('Seit Ende des Vorwochentags nicht aktualisiert → kein Delta', () async {
+      await index();
+      await point(100);
+      await coverage(complete: true, payersAt: DateTime.utc(2026, 12, 2, 23));
+      expect((await todayWith(60)).previous, isNull);
+      await coverage(complete: true, payersAt: clock.now(), scanAt: DateTime.utc(2026, 12, 2, 23));
+      expect((await repo().cachedToday())!.previous, isNull);
+    });
+
+    test('Maßgeblich ist der Beginn der Zahler-Aktualisierung', () async {
+      await index();
+      await point(100);
+      await coverage(
+        complete: true,
+        payersAt: DateTime.utc(2026, 12, 3, 0, 5),
+        payersStarted: DateTime.utc(2026, 12, 2, 23, 58),
       );
+      expect((await todayWith(60)).previous, isNull);
+    });
+
+    test('Tageswert unbekannt oder unvollständig → kein Vergleich', () async {
+      await index();
+      await coverage(complete: true, payersAt: clock.now());
+      expect((await todayWith(60)).previous, isNull);
+      await point(80, incomplete: true);
+      final t = (await repo().cachedToday())!;
+      expect((t.previous, t.previousDay), (null, null));
+    });
+
+    test('Vorwoche ohne Umsatz → 0, Delta ohne Prozent', () async {
+      await point(0);
+      await coverage(complete: true, payersAt: clock.now());
+      final t = await todayWith(12);
+      expect(t.previous, 0);
+      expect(t.delta!.noBase, isTrue);
     });
   });
 

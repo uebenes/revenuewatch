@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/domain/period_cards.dart';
 import 'package:revenuewatch/domain/periods.dart';
-import 'package:revenuewatch/domain/rc_today.dart';
 
 DateRange r(int y1, int m1, int d1, int y2, int m2, int d2) =>
     DateRange(DateTime.utc(y1, m1, d1), DateTime.utc(y2, m2, d2));
@@ -71,28 +70,5 @@ void main() {
       expect(c[CardPeriod.days7]!.compare.days, 7);
       expect(c[CardPeriod.days7]!.compare.end.add(const Duration(days: 1)), c[CardPeriod.days7]!.range.start);
     }
-  });
-
-  group('Heute-Delta über Projekte', () {
-    final now = DateTime.utc(2026, 12, 9, 14);
-    RcTodayIndex index(double current, double previous, {bool complete = true, int minutes = 5}) => RcTodayIndex(
-      current: PaidSum(sum: current, otherCurrency: 0),
-      previous: PaidSum(sum: previous, otherCurrency: 0),
-      complete: complete,
-      lastPayers: now.subtract(Duration(minutes: minutes)),
-    );
-
-    test('Vergleich bis zur gleichen Uhrzeit: Summe beider Projekte', () {
-      final d = todayDeltaOf([index(30, 20), index(30, 30)], now)!;
-      expect(d.absolute, 10);
-      expect(d.percent, closeTo(20, 1e-9));
-    });
-
-    test('Ein Projekt noch nicht geprüft oder zu alt: kein Delta', () {
-      expect(todayDeltaOf([index(30, 20), index(30, 30, complete: false)], now), isNull);
-      expect(todayDeltaOf([index(30, 20), index(30, 30, minutes: 16)], now), isNull);
-      expect(todayDeltaOf([index(30, 20), index(30, 30, minutes: 15)], now), isNotNull);
-      expect(todayDeltaOf(const [], now), isNull);
-    });
   });
 }
