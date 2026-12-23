@@ -2,12 +2,15 @@
 /// erkennbar), z. B. „▲ 20,00 € (20 %)“ bzw. nur „▲ 20 %“.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../domain/delta.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'cards.dart' show largeText;
 import 'formatting.dart';
 
 enum DeltaUnit { currency, count, percentOnly }
@@ -45,12 +48,16 @@ class ApproxDeltaText extends StatelessWidget {
     required this.previous,
     required this.currency,
     this.fontSize = 14,
+    this.alignEnd = false,
   });
 
   final double current;
   final double previous;
   final String currency;
   final double fontSize;
+
+  /// Rechtsbündig (neben dem Wert einer Karte).
+  final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -73,15 +80,18 @@ class ApproxDeltaText extends StatelessWidget {
       }(),
     };
     final c = context.rw;
+    final align = alignEnd ? TextAlign.end : TextAlign.start;
     return Semantics(
       label: spoken,
       excludeSemantics: true,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Text(
             text,
             key: const ValueKey('approx-delta'),
+            textAlign: align,
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w600,
@@ -89,7 +99,69 @@ class ApproxDeltaText extends StatelessWidget {
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          Text(l.cmpSameTime, style: TextStyle(fontSize: 12, color: c.text3)),
+          if (alignEnd) const SizedBox(height: 4),
+          Text(
+            l.cmpSameTime,
+            textAlign: align,
+            style: TextStyle(fontSize: 12, color: c.text3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Wert einer Heute-Karte mit dem angenäherten Vergleich rechts daneben wie auf
+/// den Zeitraumkarten; bei großer Schrift darunter. Ohne [previous] nur der Wert.
+class TodayValueRow extends StatelessWidget {
+  const TodayValueRow({
+    super.key,
+    required this.value,
+    required this.current,
+    required this.previous,
+    required this.currency,
+    this.deltaKey,
+  });
+
+  final Widget value;
+  final double? current;
+  final double? previous;
+  final String currency;
+  final Key? deltaKey;
+
+  static const _gap = 12.0;
+
+  /// Mindestbreite des Vergleichs; ein sehr langer Wert wird dafür verkleinert.
+  static const _minDelta = 120.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = current;
+    final prev = previous;
+    if (cur == null || prev == null) return value;
+    final stacked = largeText(context);
+    final delta = ApproxDeltaText(
+      key: deltaKey,
+      current: cur,
+      previous: prev,
+      currency: currency,
+      fontSize: 12.5,
+      alignEnd: !stacked,
+    );
+    if (stacked) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [value, const SizedBox(height: 4), delta]);
+    }
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: math.max(0, box.maxWidth - _gap - _minDelta)),
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: value),
+          ),
+          const SizedBox(width: _gap),
+          Expanded(
+            child: Align(alignment: Alignment.centerRight, child: delta),
+          ),
         ],
       ),
     );

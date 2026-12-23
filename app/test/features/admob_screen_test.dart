@@ -100,6 +100,7 @@ void main() {
     WidgetTester t, {
     Resolution resolution = Resolution.day,
     AdView view = AdView.analysis,
+    DateTime? at,
   }) async {
     await t.binding.setSurfaceSize(const Size(420, 1600));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -107,7 +108,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          clockProvider.overrideWithValue(FakeClock(now)),
+          clockProvider.overrideWithValue(FakeClock(at ?? now)),
           networkClientFactoryProvider.overrideWithValue(FakeFactory(http)),
           adMobAuthProvider.overrideWithValue(FakeAuth()),
           initialSettingsProvider.overrideWithValue(
@@ -144,6 +145,48 @@ void main() {
     expect(textOf(t, 'period-value', within: find.byKey(const ValueKey('ad-period-lastMonth'))), '€62.00');
     expect(find.text('Report days in Europe/Berlin'), findsOneWidget);
     expect(http.requests, isEmpty); // frisch: kein Abruf
+  });
+
+  /// Tageswert der ausgewählten App mit Abrufzeit [at].
+  Future<void> addDay(WidgetTester t, DateTime day, int micros, DateTime at) => t.runAsync(() async {
+    await db
+        .into(db.admobDaily)
+        .insert(
+          AdmobDailyCompanion.insert(
+            publisher: 'pub-1',
+            appId: androidApp,
+            platform: 'ANDROID',
+            date: isoDate(day),
+            earningsMicros: Value(micros),
+            currency: 'EUR',
+            fetchedAt: at.millisecondsSinceEpoch,
+          ),
+        );
+    await db.into(db.admobCoverage).insert(AdmobCoverageCompanion.insert(publisher: 'pub-1', date: isoDate(day)));
+  });
+
+  testWidgets('AdMob-Heute mit Vergleich: 0,60 € gegen die Hälfte von 1,00 €, rechts neben dem Wert', (t) async {
+    final noon = DateTime.utc(2026, 8, 15, 10); // 12:00 in Berlin
+    await seed(t);
+    await addDay(t, DateTime.utc(2026, 8, 15), 600000, noon);
+    await addDay(t, DateTime.utc(2026, 8, 8), 1000000, noon);
+    await pump(t, view: AdView.overview, at: noon);
+    expect(textOf(t, 'ad-today-value'), '€0.60');
+    final delta = find.byKey(const ValueKey('ad-today-delta'));
+    expect(textOf(t, 'approx-delta', within: delta), 'approx. ▲ €0.10 (20%)');
+    expect(find.descendant(of: delta, matching: find.text('vs. last week, same time')), findsOneWidget);
+    final value = t.getRect(find.byKey(const ValueKey('ad-today-value')));
+    expect(t.getRect(delta).left, greaterThan(value.right));
+    expect(t.getRect(delta).center.dy, closeTo(value.center.dy, 1));
+  });
+
+  testWidgets('AdMob-Vorwochentag fehlt: Wert ohne Vergleich', (t) async {
+    final noon = DateTime.utc(2026, 8, 15, 10);
+    await seed(t);
+    await addDay(t, DateTime.utc(2026, 8, 15), 600000, noon);
+    await pump(t, view: AdView.overview, at: noon);
+    expect(textOf(t, 'ad-today-value'), '€0.60');
+    expect(find.byKey(const ValueKey('ad-today-delta')), findsNothing);
   });
 
   testWidgets('Detail-Sheet: alle Kennzahlen inkl. CPC und App-Aufteilung', (t) async {

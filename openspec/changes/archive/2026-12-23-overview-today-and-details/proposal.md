@@ -16,6 +16,8 @@ Der Blick auf „Heute“ ist der Grund, die App mehrmals am Tag zu öffnen. Er 
 - Die Summe der Heute-Karte zeigt eine als Näherung („ca.“) gekennzeichnete Veränderung gegenüber dem gleichen Wochentag der Vorwoche bis zur gleichen Uhrzeit.
 - RevenueCat: Tagesumsatz der Vorwoche mal Anteil, der laut Transaktions-Index bis zu dieser Uhrzeit angefallen war. Das Delta braucht damit keinen höchstens 15 Minuten alten Index mehr.
 - AdMob: Tageswert der Vorwoche anteilig nach Uhrzeit, weil die AdMob API keine Stundenwerte liefert.
+- Die Heute-Karte im Bereich AdMob zeigt denselben angenäherten Vergleich für die AdMob-Einnahmen.
+- Der Vergleich steht wie auf den Zeitraumkarten rechts neben dem Wert.
 - War der Vergleichswert 0, erscheint der Betrag ohne Prozentangabe.
 
 **Detail-Sheets**
@@ -27,7 +29,7 @@ Der Blick auf „Heute“ ist der Grund, die App mehrmals am Tag zu öffnen. Er 
 **AdMob-Lücken**
 - Nach mehr als einer Woche ohne AdMob-Abruf blieben die Tage dazwischen bisher leer, und Monats- und Jahreskarte verloren ihren Vergleich. Die App lädt solche Lücken künftig selbst nach, auch bereits entstandene.
 
-**Nicht enthalten:** eigene AdMob-Zwischenstände je Uhrzeit, ein Sheet für einzelne Tage des 30-Tage-Verlaufs, ein Heute-Delta im Bereich AdMob sowie Netto auf den Kennzahlkarten des Bereichs RevenueCat.
+**Nicht enthalten:** eigene AdMob-Zwischenstände je Uhrzeit, ein Sheet für einzelne Tage des 30-Tage-Verlaufs sowie Netto auf den Kennzahlkarten des Bereichs RevenueCat.
 
 ## Capabilities
 

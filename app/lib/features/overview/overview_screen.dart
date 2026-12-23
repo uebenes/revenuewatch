@@ -786,32 +786,28 @@ class _TodayCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(right: 10),
-              child: Text(
-                total != null
-                    ? f.currency(total, cur)
-                    : pending
-                    ? l.loading
-                    : l.notAvailable,
-                key: const ValueKey('today-total'),
-                style: TextStyle(
-                  fontSize: 40,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -1.2,
-                  color: rw.text,
-                  fontFeatures: tabular,
+              child: TodayValueRow(
+                current: total,
+                previous: previous,
+                currency: cur,
+                deltaKey: const ValueKey('today-delta'),
+                value: Text(
+                  total != null
+                      ? f.currency(total, cur)
+                      : pending
+                      ? l.loading
+                      : l.notAvailable,
+                  key: const ValueKey('today-total'),
+                  style: TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1.2,
+                    color: rw.text,
+                    fontFeatures: tabular,
+                  ),
                 ),
               ),
             ),
-            if (total != null && previous != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 10, top: 2),
-                child: ApproxDeltaText(
-                  key: const ValueKey('today-delta'),
-                  current: total,
-                  previous: previous,
-                  currency: cur,
-                ),
-              ),
             if (net)
               Padding(
                 padding: const EdgeInsets.only(right: 10, top: 2),

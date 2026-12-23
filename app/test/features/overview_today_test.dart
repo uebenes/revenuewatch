@@ -53,6 +53,11 @@ void main() {
       expect(textOf(t, 'today-total'), '€60.00');
       expect(delta(t), 'approx. ▲ €10.00 (20%)');
       expect(inKey('today-delta', find.text('vs. last week, same time')), findsOneWidget);
+      // Rechts neben der Summe, auf gleicher Höhe.
+      final total = t.getRect(find.byKey(const ValueKey('today-total')));
+      final cmp = t.getRect(find.byKey(const ValueKey('today-delta')));
+      expect(cmp.left, greaterThan(total.right));
+      expect(cmp.center.dy, closeTo(total.center.dy, 1));
       expect(
         find.bySemanticsLabel(RegExp(r'Up €10\.00 \(20%\), approximate, vs\. last week, same time')),
         findsOneWidget,

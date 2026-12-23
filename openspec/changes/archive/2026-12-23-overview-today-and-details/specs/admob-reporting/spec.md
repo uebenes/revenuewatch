@@ -27,3 +27,12 @@ Fehlen zwischen dem ältesten abgedeckten Berichtstag und heute Tage, MUST die A
 #### Scenario: Keine Lücke
 - **WHEN** alle Tage seit dem ältesten abgedeckten Tag vorliegen und die Historie vollständig geladen ist
 - **THEN** stellt die App nach der Aktualisierung keine weitere Berichtsanfrage
+
+## MODIFIED Requirements
+
+### Requirement: AdMob-Übersicht mit Zeiträumen
+Die Unteransicht Übersicht des Bereichs AdMob MUST die Heute-Karte und die Zeitraumkarten (siehe period-comparison) mit den Einnahmen der ausgewählten Apps zeigen. Die Heute-Karte MUST „vorläufig“ und die Reporting-Zeitzone nennen und den angenäherten Vergleich mit der Vorwoche zeigen (period-comparison „Heute-Vergleich in der AdMob-Übersicht“).
+
+#### Scenario: AdMob-Übersicht öffnen
+- **WHEN** der Nutzer den Bereich AdMob öffnet
+- **THEN** sieht er Heute mit „Vorläufig · Kontozeit America/Los_Angeles“ und angenähertem Vergleich mit der Vorwoche und darunter die Zeitraumkarten mit Delta

@@ -8,7 +8,7 @@ Die Summe der Heute-Karte in der Übersicht MUST die Veränderung gegenüber dem
 #### Scenario: Vergleich am Mittag
 - **GIVEN** heute sind bis 12:20 60,00 € angefallen, am gleichen Wochentag der Vorwoche bis 12:20 näherungsweise 50,00 €
 - **WHEN** der Nutzer die Übersicht öffnet
-- **THEN** zeigt die Heute-Karte unter der Summe „ca. ▲ 10,00 € (20 %)“ und nennt den Vergleich mit der Vorwoche zur gleichen Uhrzeit
+- **THEN** zeigt die Heute-Karte rechts neben der Summe „ca. ▲ 10,00 € (20 %)“ und nennt den Vergleich mit der Vorwoche zur gleichen Uhrzeit
 
 #### Scenario: Älterer Stand
 - **GIVEN** das Gerät ist offline, und der gespeicherte Heute-Wert hat den Stand 10:00
@@ -34,6 +34,30 @@ Die Summe der Heute-Karte in der Übersicht MUST die Veränderung gegenüber dem
 - **WHEN** beide Quellen verbunden sind und die Heute-Karte angezeigt wird
 - **THEN** zeigt die Summe keinen Vergleich
 
+### Requirement: Anordnung des Heute-Vergleichs
+Auf den Heute-Karten der Übersicht und der AdMob-Übersicht MUST der Vergleich wie auf den Zeitraumkarten rechts neben dem Wert stehen. Bei stark vergrößerter Schrift MUST er unter dem Wert stehen.
+
+#### Scenario: Normale Schrift
+- **WHEN** eine Heute-Karte mit Vergleich bei normaler Schriftgröße angezeigt wird
+- **THEN** steht der Vergleich rechtsbündig neben dem Wert
+
+#### Scenario: Große Schrift
+- **WHEN** der Nutzer die Übersicht mit 200 % Schriftgröße auf einem 360 Pixel breiten Gerät öffnet
+- **THEN** steht der Vergleich unter der Summe, und kein Text ist abgeschnitten
+
+### Requirement: Heute-Vergleich in der AdMob-Übersicht
+Die Heute-Karte der AdMob-Übersicht MUST die Veränderung gegenüber dem gleichen Wochentag der Vorwoche bis zur gleichen Uhrzeit als Betrag und Prozentwert zeigen, gekennzeichnet als Näherung („ca.“). Vergleichswert ist der „AdMob-Vergleichswert für heute“ der ausgewählten Apps; das Verhalten beim Vergleichswert 0 entspricht „Vergleich der Heute-Summe“. Fehlt der heutige Wert oder der Vergleichswert, MUST der Vergleich entfallen.
+
+#### Scenario: AdMob-Heute mit Vergleich
+- **GIVEN** die ausgewählten Apps haben heute bis 12:00 Kontozeit 0,60 € eingenommen, am gleichen Wochentag der Vorwoche insgesamt 1,00 €
+- **WHEN** der Nutzer die AdMob-Übersicht öffnet
+- **THEN** zeigt die Heute-Karte rechts neben dem Wert „ca. ▲ 0,10 € (20 %)“ und nennt den Vergleich mit der Vorwoche zur gleichen Uhrzeit
+
+#### Scenario: AdMob-Vorwochentag fehlt
+- **GIVEN** für den gleichen Tag der Vorwoche liegt kein AdMob-Wert vor
+- **WHEN** der Nutzer die AdMob-Übersicht öffnet
+- **THEN** zeigt die Heute-Karte den Wert ohne Vergleich
+
 ### Requirement: AdMob-Vergleichswert für heute
 Der AdMob-Vergleichswert für heute MUST die Tageseinnahmen des gleichen Wochentags der Vorwoche sein, multipliziert mit dem Anteil des laufenden AdMob-Tages, der bis zum Stand des heutigen Werts vergangen ist. Der Anteil MUST in der Reporting-Zeitzone des Kontos berechnet werden.
 
@@ -53,7 +77,7 @@ Liegt für den Vorwochentag Bruttoumsatz vor, aber laut Transaktions-Index kein 
 ## MODIFIED Requirements
 
 ### Requirement: Delta-Darstellung
-Ein Vergleich MUST als absolute Veränderung und Prozentveränderung gezeigt werden, mit Richtungssymbol und Farbe; die Richtung MUST auch ohne Farbe erkennbar sein. Veränderungen unter 0,5 % gelten als unverändert. Für die Summe der Heute-Karte gilt beim Vergleichswert 0 abweichend „Vergleich der Heute-Summe“.
+Ein Vergleich MUST als absolute Veränderung und Prozentveränderung gezeigt werden, mit Richtungssymbol und Farbe; die Richtung MUST auch ohne Farbe erkennbar sein. Veränderungen unter 0,5 % gelten als unverändert. Für die Summe der Heute-Karte und die Heute-Karte der AdMob-Übersicht gilt beim Vergleichswert 0 abweichend „Vergleich der Heute-Summe“.
 
 #### Scenario: Anstieg
 - **WHEN** der Wert 120 € und der Vergleichswert 100 € beträgt
@@ -64,7 +88,7 @@ Ein Vergleich MUST als absolute Veränderung und Prozentveränderung gezeigt wer
 - **THEN** zeigt die Karte statt einer Prozentangabe „–“
 
 ### Requirement: Heute-Karte
-Die Heute-Karte MUST den RevenueCat-Umsatz des laufenden UTC-Tages bis jetzt und die vorläufigen AdMob-Einnahmen des laufenden AdMob-Tages zeigen, jeweils mit Stand-Uhrzeit. Der AdMob-Anteil MUST als vorläufig gekennzeichnet sein und hat auf der Karte kein eigenes Delta. Die Summe zeigt den Vergleich nach „Vergleich der Heute-Summe“. In der AdMob-Übersicht zeigt die Heute-Karte nur den AdMob-Anteil ohne Delta.
+Die Heute-Karte MUST den RevenueCat-Umsatz des laufenden UTC-Tages bis jetzt und die vorläufigen AdMob-Einnahmen des laufenden AdMob-Tages zeigen, jeweils mit Stand-Uhrzeit. Der AdMob-Anteil MUST als vorläufig gekennzeichnet sein und hat auf der Karte der Übersicht kein eigenes Delta. Die Summe zeigt den Vergleich nach „Vergleich der Heute-Summe“. In der AdMob-Übersicht zeigt die Heute-Karte nur den AdMob-Anteil mit dem Vergleich nach „Heute-Vergleich in der AdMob-Übersicht“.
 
 #### Scenario: Heute am Nachmittag
 - **WHEN** der Nutzer um 14:00 die Übersicht öffnet

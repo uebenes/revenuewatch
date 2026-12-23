@@ -75,22 +75,28 @@ List<Widget> adOverviewChildren(
       padding: const EdgeInsets.all(16),
       onTap: () => open(l.cardToday, DateRange(today, today)),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             l.cardToday,
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: rw.text),
           ),
           const SizedBox(height: 2),
-          Text(
-            money(todayValue),
-            key: const ValueKey('ad-today-value'),
-            style: TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.8,
-              color: rw.text,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          TodayValueRow(
+            current: todayValue,
+            previous: adPreviousUntil(input.adDays, today, zone: tz, asOf: snap.recentAt),
+            currency: currency,
+            deltaKey: const ValueKey('ad-today-delta'),
+            value: Text(
+              money(todayValue),
+              key: const ValueKey('ad-today-value'),
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.8,
+                color: rw.text,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           const SizedBox(height: 4),

@@ -209,12 +209,17 @@ Der Bereich MUST den Stand der letzten Aktualisierung zeigen, den Fortschritt ei
 - **THEN** zeigt der Bereich neben dem Fortschritt einen Hinweis, dass die Vervollständigung mit Audiences-Leserechten deutlich schneller wäre
 
 ### Requirement: Zahler-Aktualisierung für die Heute-Karte
-Beim Öffnen der Übersicht oder der RevenueCat-Übersicht MUST die App die bekannten zahlenden Kunden wie beim Öffnen der Transaktionen aktualisieren, wenn die letzte Aktualisierung älter als 15 Minuten ist, damit das Heute-Delta (siehe period-comparison) aktuell ist. Es gilt „Gegenseitiger Ausschluss“.
+Beim Öffnen der Übersicht oder der RevenueCat-Übersicht MUST die App die bekannten zahlenden Kunden wie beim Öffnen der Transaktionen aktualisieren, wenn die letzte Aktualisierung älter als 15 Minuten ist, damit die heutigen Käufe im Detail-Sheet (siehe combined-overview) aktuell sind. Neue Transaktionen MUST in der geöffneten Übersicht ohne erneutes Öffnen wirken. Es gilt „Gegenseitiger Ausschluss“.
 
 #### Scenario: Übersicht mit altem Index
 - **GIVEN** die letzte Aktualisierung der Zahler ist eine Stunde her
 - **WHEN** der Nutzer die Übersicht öffnet
-- **THEN** aktualisiert die App die Zahler im Hintergrund und zeigt danach das Heute-Delta
+- **THEN** aktualisiert die App die Zahler im Hintergrund, und das danach geöffnete Heute-Sheet enthält die neuen Käufe
+
+#### Scenario: Historie wird vollständig
+- **GIVEN** die Übersicht ist geöffnet und zeigt mangels vollständig geprüfter Historie keinen Vergleich für heute
+- **WHEN** die Vervollständigung abschließt
+- **THEN** erscheint der Vergleich, ohne dass der Nutzer die Übersicht neu öffnet
 
 ### Requirement: Zahler über die Audience-Abfrage aufzählen
 Die App MUST zahlende Kunden über die Audience-Abfrage von RevenueCat aufzählen, indem sie die Zeitachse in Fenster nach Erstkaufzeitpunkt aufteilt. Ein Fenster, dessen Gesamtzahl die gelieferten Kunden übersteigt, MUST weiter geteilt werden, bis jedes Fenster vollständig geliefert wird. Neuere Fenster MUST zuerst bearbeitet werden.

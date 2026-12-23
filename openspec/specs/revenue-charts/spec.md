@@ -74,6 +74,11 @@ Jede Detail- und Analyseseite sowie der 30-Tage-Verlauf der Übersicht MUST eine
 - **WHEN** der Nutzer in der Übersicht den Teilen-Button antippt
 - **THEN** enthält die CSV je Tag der letzten 30 Tage je eine Zeile für RevenueCat, AdMob und Gesamt
 
+#### Scenario: Export der Übersicht mit Netto
+- **GIVEN** die Umsatzbasis der Übersicht ist Netto
+- **WHEN** der Nutzer in der Übersicht den Teilen-Button antippt
+- **THEN** enthalten die Zeilen RevenueCat und Gesamt Netto-Werte und nennen in der Berechnungsbasis das Netto-Modell mit beiden Prozentsätzen
+
 #### Scenario: Export im Demo-Modus
 - **WHEN** der Nutzer im Demo-Modus exportiert
 - **THEN** enthalten Dateiname und Inhalt den Hinweis „DEMO“

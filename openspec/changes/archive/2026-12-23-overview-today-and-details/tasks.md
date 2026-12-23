@@ -39,3 +39,8 @@ Alle Pfade relativ zu `app/`; Tests laufen aus dem Repo-Stamm mit `./do test <Pf
 - [x] 5.1 Demo-Modus durchgängig prüfen: Heute-Vergleich, Sheets, beide Umsatzbasen. Verifikation: Tests für „Heute im Demo-Modus“ und „Detail-Sheet im Demo-Modus“ sind grün.
 - [x] 5.2 Gesamtlauf: `flutter analyze` ohne Befund, alle Tests grün, Goldens der Übersicht aktualisiert und visuell geprüft.
 - [x] 5.3 Ladezeit mit echten Konten auf Gerät oder Emulator messen (Kaltstart und Rückkehr aus dem Hintergrund): Zeit bis zum neuen RevenueCat- und AdMob-Wert vor und nach dem Change in `docs/VERIFICATION.md` eintragen. Nicht per `flutter test integration_test` messen: Das deinstalliert die App samt Verbindungen. Verifikation: Beide Heute-Werte erscheinen, bevor die Tagesreihe geladen ist.
+
+## 6. Nachtrag: Vergleich rechts und im Bereich AdMob
+
+- [x] 6.1 Übersicht: Vergleich der Heute-Summe rechts neben der Summe, bei großer Schrift darunter. Verifikation: Widget-Test für „Vergleich am Mittag“ prüft die Lage, `test/features/layout_360_test.dart` ist grün, Goldens aktualisiert und visuell geprüft.
+- [x] 6.2 AdMob-Übersicht: angenäherter Vergleich rechts auf der Heute-Karte. Verifikation: Widget-Tests für „AdMob-Heute mit Vergleich“ und „AdMob-Vorwochentag fehlt“ sind grün.
