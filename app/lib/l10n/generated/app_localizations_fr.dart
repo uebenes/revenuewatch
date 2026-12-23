@@ -530,7 +530,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'Dans RevenueCat, ouvrez Project settings → API keys et créez une nouvelle clé secrète (API v2) en lecture seule pour Charts & metrics, Customer information, Audiences et Project configuration. La clé est stockée uniquement dans le stockage sécurisé de votre appareil et n\'est envoyée qu\'à api.revenuecat.com.';
+      'Dans RevenueCat, ouvrez Project settings → API keys et créez une nouvelle clé secrète (API v2) en lecture seule pour Charts & metrics, Customer information, Audiences et Project configuration. La clé est stockée uniquement dans le stockage sécurisé de votre appareil et n\'est envoyée qu\'à api.revenuecat.com. Une clé appartient à un seul projet : créez une clé distincte pour chaque projet supplémentaire.';
 
   @override
   String get rcKeyEmpty => 'Veuillez saisir une clé.';
@@ -551,9 +551,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rcChooseProject => 'Choisir le projet';
 
   @override
-  String get rcProjectSwitchWarn => 'Changer de projet supprime toutes les données du projet précédent.';
-
-  @override
   String get rcAudienceHint =>
       'Cette clé n\'a pas l\'accès en lecture à Audiences. Les transactions sont tout de même complétées, mais bien plus vite avec l\'accès en lecture à Audiences.';
 
@@ -569,7 +566,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rcDisconnectBody =>
-      'La clé sera supprimée. Conserver les données RevenueCat en cache et l\'index des transactions comme données historiques ?';
+      'Les clés de tous les projets seront supprimées. Conserver les données RevenueCat en cache et l\'index des transactions de tous les projets comme données historiques ?';
 
   @override
   String get disconnectKeep => 'Conserver les données';
@@ -1394,4 +1391,65 @@ class AppLocalizationsFr extends AppLocalizations {
   String customerTimelineSemantics(String date, String event) {
     return '$date : $event';
   }
+
+  @override
+  String get rcAddProject => 'Ajouter un projet';
+
+  @override
+  String get rcAddAnotherProject => 'Ajouter un autre projet';
+
+  @override
+  String get rcReplaceKey => 'Remplacer la clé';
+
+  @override
+  String get rcEnterKey => 'Saisir la clé';
+
+  @override
+  String get rcKeyDeveloper =>
+      'C\'est une clé développeur. RevenueWatch a besoin d\'une clé API secrète (v2) par projet.';
+
+  @override
+  String get rcKeyOtherProject => 'Cette clé appartient à un autre projet. Rien n\'a été enregistré.';
+
+  @override
+  String get rcRemoveProject => 'Retirer';
+
+  @override
+  String rcRemoveProjectTitle(String project) {
+    return 'Retirer $project ?';
+  }
+
+  @override
+  String get rcRemoveProjectBody =>
+      'La clé, l\'icône, les indicateurs, les transactions et les clients de ce projet seront supprimés de cet appareil. Les autres projets restent inchangés.';
+
+  @override
+  String rcProjectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count projets', one: '1 projet');
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAllProjects => 'Tous les projets';
+
+  @override
+  String get perProject => 'par projet';
+
+  @override
+  String withoutProjects(String projects) {
+    return 'sans le projet $projects';
+  }
+
+  @override
+  String staleProjects(String projects) {
+    return 'Obsolète : $projects';
+  }
+
+  @override
+  String txProjectsPending(String projects) {
+    return 'Vérification en cours : $projects';
+  }
+
+  @override
+  String get filterNeedsProject => 'Store, pays et produit ne peuvent être filtrés que pour un seul projet.';
 }

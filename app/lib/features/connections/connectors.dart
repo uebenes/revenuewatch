@@ -2,29 +2,35 @@
 /// admob-connection). Reine Logik ohne UI; die Dialoge rufen diese Klassen.
 library;
 
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../app/rc_migration.dart' show rcKeyMigrationSetting;
 import '../../app/sync_status.dart';
 import '../../app/settings.dart';
 import '../../core/errors.dart';
 import '../../core/log.dart';
+import '../../core/project_icons.dart';
 import '../../core/secret_store.dart';
 import '../../data/customers_dao.dart';
 import '../../data/database.dart';
+import '../../data/projects_dao.dart';
 import '../../domain/connection_state.dart';
 import '../../sources/admob/admob_auth.dart';
 import '../../sources/admob/admob_client.dart';
 import '../../sources/admob/admob_sync.dart';
 import '../../sources/revenuecat/audience.dart';
 import '../../sources/revenuecat/rc_client.dart';
+import '../transactions/tx_sync_controller.dart';
 
 // ---------------------------------------------------------------------------
 // RevenueCat
 // ---------------------------------------------------------------------------
 
-enum RcCheckError { empty, publicSdkKey, format, invalid, noProjects, network }
+enum RcCheckError { empty, publicSdkKey, developerKey, format, invalid, noProjects, otherProject, network }
 
 class RcCheckResult {
   const RcCheckResult.ok(this.projects) : error = null;
@@ -33,6 +39,9 @@ class RcCheckResult {
   final RcCheckError? error;
 }
 
+/// Name und Icon-Adresse eines Projekts höchstens so oft abrufen.
+const rcListingMaxAge = Duration(hours: 24);
+
 class RcConnector {
   RcConnector(this.ref);
   final Ref ref;
@@ -40,15 +49,23 @@ class RcConnector {
   AppDatabase get _db => ref.read(databaseProvider);
   SecretStore get _secrets => ref.read(secretStoreProvider);
   SettingsController get _settings => ref.read(settingsProvider.notifier);
+  ProjectIconStore get _icons => ref.read(projectIconStoreProvider);
+  List<IncludedProject> get _projects => ref.read(settingsProvider).rcProjects;
+
+  bool isIncluded(String projectId) => _projects.any((p) => p.id == projectId);
 
   /// Formatprüfung, danach lesender Abruf der zugänglichen Projekte.
-  Future<RcCheckResult> check(String rawKey) async {
+  /// [replaceFor]: Der Key soll den Key dieses Projekts ersetzen und muss
+  /// daher zu ihm gehören.
+  Future<RcCheckResult> check(String rawKey, {String? replaceFor}) async {
     final key = rawKey.trim();
     switch (checkRevenueCatKeyFormat(key)) {
       case KeyFormatProblem.empty:
         return const RcCheckResult.error(RcCheckError.empty);
       case KeyFormatProblem.publicSdkKey:
         return const RcCheckResult.error(RcCheckError.publicSdkKey);
+      case KeyFormatProblem.developerKey:
+        return const RcCheckResult.error(RcCheckError.developerKey);
       case KeyFormatProblem.notSecret:
         return const RcCheckResult.error(RcCheckError.format);
       case null:
@@ -56,6 +73,10 @@ class RcConnector {
     try {
       final projects = await ref.read(networkClientFactoryProvider).revenueCat(apiKey: key).listProjects();
       if (projects.isEmpty) return const RcCheckResult.error(RcCheckError.noProjects);
+      if (replaceFor != null) {
+        final own = projects.where((p) => p.id == replaceFor).toList();
+        return own.isEmpty ? const RcCheckResult.error(RcCheckError.otherProject) : RcCheckResult.ok(own);
+      }
       return RcCheckResult.ok(projects);
     } on SourceException catch (e) {
       AppLog.error('RevenueCat-Key prüfen', e);
@@ -63,33 +84,34 @@ class RcConnector {
     }
   }
 
-  /// true, wenn das Speichern Daten eines anderen Projekts verwirft.
-  bool switchesProject(RcProject project) {
-    final current = ref.read(settingsProvider).rc;
-    return current != null &&
-        current.projectId != project.id &&
-        ref.read(settingsProvider).rcStatus != SourceStatus.none;
-  }
-
-  /// Speichert den (bereits geprüften) Key sicher und verbindet das Projekt.
-  /// Prüft danach lesend die Audience-Abfrage (revenuecat-connection) und
-  /// liefert true, wenn dem Key die Audiences-Berechtigung fehlt; der Key ist
-  /// dann trotzdem gespeichert.
+  /// Speichert den (bereits geprüften) Key sicher und bezieht [project] ein.
+  /// Ist es schon einbezogen, wird nur sein Key ersetzt; Daten bleiben, auch
+  /// die der anderen Projekte. Prüft danach lesend die Audience-Abfrage
+  /// (revenuecat-connection) und liefert true, wenn dem Key die
+  /// Audiences-Berechtigung fehlt; der Key ist dann trotzdem gespeichert.
   Future<bool> save(String rawKey, RcProject project) async {
     final key = rawKey.trim();
-    final current = ref.read(settingsProvider).rc;
-    if (current != null && current.projectId != project.id) {
-      // Projektwechsel: Daten nie vermischen.
-      await _db.clearRevenueCat();
-    }
-    await _secrets.write(SecretKey.revenueCatKey, key);
-    await _settings.update(
-      (s) => s.copyWith(
-        demoMode: false,
-        rc: () => RcConnection(projectId: project.id, projectName: project.name, maskedKey: maskKey(key)),
-        rcStatus: SourceStatus.connected,
-      ),
+    await _secrets.write(SecretKey.revenueCat(project.id), key);
+    if (ref.read(settingsProvider).demoMode) await _settings.update((s) => s.copyWith(demoMode: false));
+    final included = IncludedProject(
+      id: project.id,
+      name: project.name,
+      maskedKey: maskKey(key),
+      status: SourceStatus.connected,
+      iconUrl: project.iconUrl,
+      iconUrlLarge: project.iconUrlLarge,
+      lastListedAt: ref.read(clockProvider).now().toUtc(),
     );
+    await _settings.updateProjects(
+      (list) => [
+        for (final p in list)
+          if (p.id != project.id) p,
+        included,
+      ],
+    );
+    // Auch bei gleicher Maskierung den neuen Key verwenden.
+    ref.invalidate(rcClientProvider(project.id));
+    unawaited(loadIcon(included));
     return (await _probeAudience(key, project.id)) == 'forbidden';
   }
 
@@ -119,21 +141,160 @@ class RcConnector {
     return result;
   }
 
-  /// Trennen: Key löschen; Daten behalten (historisch) oder löschen.
-  Future<void> disconnect({required bool keepData}) async {
-    await _secrets.delete(SecretKey.revenueCatKey);
-    if (keepData) {
-      await _settings.update((s) => s.copyWith(rcStatus: SourceStatus.historical));
-    } else {
-      await _db.clearRevenueCat();
-      await ref.read(syncStatusProvider.notifier).clear(DataSource.revenueCat);
-      await _settings.update((s) => s.copyWith(rc: () => null, rcStatus: SourceStatus.none));
+  // ---- Name und Icon ----
+
+  /// Lädt fehlende Icons eines Projekts; Fehler führen zum Platzhalter.
+  Future<void> loadIcon(IncludedProject p) async {
+    final urls = [p.iconUrl, p.iconUrlLarge];
+    if (!await _icons.ensure(p.id, urls) || !ref.mounted) return;
+    for (final url in urls.whereType<String>()) {
+      ref.invalidate(projectIconProvider((id: p.id, url: url)));
     }
   }
 
-  /// Key abgelehnt (401/403 bei einem Abruf): keine automatischen Abrufe mehr.
-  Future<void> markReauthRequired() =>
-      _settings.update((s) => s.copyWith(rcStatus: nextStatus(s.rcStatus, ConnectionEvent.authRevoked)));
+  static IncludedProject previewOf(RcProject p) =>
+      IncludedProject(id: p.id, name: p.name, iconUrl: p.iconUrl, iconUrlLarge: p.iconUrlLarge);
+
+  /// Icons der Projekte eines geprüften, noch nicht gespeicherten Keys.
+  void previewIcons(List<RcProject> projects) {
+    for (final p in projects) {
+      unawaited(loadIcon(previewOf(p)));
+    }
+  }
+
+  /// Verwirft Vorschau-Icons von Projekten, die nicht hinzugefügt wurden.
+  Future<void> discardPreview(List<RcProject> projects) async {
+    for (final p in projects) {
+      if (!isIncluded(p.id)) await _icons.delete(p.id);
+    }
+  }
+
+  final Set<String> _iconsTried = {};
+  Future<void>? _listing;
+
+  /// Übernimmt Name und Icon-Adresse jedes Projekts höchstens einmal täglich,
+  /// je Projekt mit dessen Key. Fehlt das Projekt in der Liste, ist der Key
+  /// nicht mehr gültig dafür. Fehler bleiben folgenlos (nächster Abruf).
+  Future<void> refreshListings() => _listing ??= _refreshListings()
+      .catchError((Object e) => AppLog.error('Projektdaten abrufen', e))
+      .whenComplete(() => _listing = null);
+
+  Future<void> _refreshListings() async {
+    final now = ref.read(clockProvider).now().toUtc();
+    await Future.wait([
+      for (final p in _projects)
+        if (p.usable) _refreshListing(p, now),
+    ]);
+    if (!ref.mounted) return;
+    for (final p in _projects) {
+      // Je Start ein Versuch pro Adresse, z. B. nach einem Abruf im Hintergrund.
+      final missing = [p.iconUrl, p.iconUrlLarge].whereType<String>().any((u) => _iconsTried.add('${p.id} $u'));
+      if (missing) unawaited(loadIcon(p));
+    }
+  }
+
+  Future<void> _refreshListing(IncludedProject p, DateTime now) async {
+    final last = p.lastListedAt;
+    if (last != null && now.difference(last) < rcListingMaxAge) return;
+    try {
+      if (ref.read(rcClientProvider(p.id)).hasError) ref.invalidate(rcClientProvider(p.id));
+      final list = await (await ref.read(rcClientProvider(p.id).future)).listProjects();
+      if (!ref.mounted) return;
+      final own = list.where((x) => x.id == p.id).firstOrNull;
+      if (own == null) {
+        await markReauthRequired(p.id);
+        return;
+      }
+      await _settings.updateProject(
+        p.id,
+        (x) => x.copyWith(
+          name: own.name,
+          iconUrl: () => own.iconUrl,
+          iconUrlLarge: () => own.iconUrlLarge,
+          lastListedAt: now,
+        ),
+      );
+    } on SourceException catch (e) {
+      AppLog.error('Projektdaten abrufen', e);
+      if (e.isAuthorization) await markReauthRequired(p.id);
+    }
+  }
+
+  // ---- Entfernen und Trennen ----
+
+  /// Key eines noch nicht umgezogenen Projekts (Update) mitlöschen.
+  Future<void> _dropLegacyKey(String? project) async {
+    final pending = await _db.getSetting(rcKeyMigrationSetting);
+    if (pending == null || project != null && pending != project) return;
+    await _secrets.delete(SecretKey.legacyRevenueCatKey);
+    await _db.deleteSetting(rcKeyMigrationSetting);
+  }
+
+  /// Entfernt ein Projekt mit Key, Icon und allen Daten; die übrigen Projekte
+  /// bleiben unverändert.
+  Future<void> removeProject(String id) async {
+    await _secrets.delete(SecretKey.revenueCat(id));
+    await _dropLegacyKey(id);
+    // Zuerst aus der Liste: beendet laufende Abrufe und blendet Daten aus.
+    await _settings.updateProjects(
+      (list) => [
+        for (final p in list)
+          if (p.id != id) p,
+      ],
+    );
+    ref.invalidate(rcClientProvider(id));
+    await ProjectsDao(_db).remove(id);
+    await _icons.delete(id);
+    await _afterSync(() async {
+      if (!isIncluded(id)) await _db.clearRevenueCat(project: id);
+    });
+  }
+
+  /// Ein gerade auslaufender Sync kann noch einen Block schreiben: danach
+  /// erneut löschen.
+  Future<void> _afterSync(Future<void> Function() job) async {
+    final active = ref.read(txSyncControllerProvider.notifier).active;
+    if (active == null) return;
+    await active;
+    await job();
+  }
+
+  /// Trennen: Keys aller Projekte löschen; Daten behalten (historisch) oder löschen.
+  Future<void> disconnect({required bool keepData}) async {
+    final ids = [for (final p in _projects) p.id];
+    for (final id in ids) {
+      await _secrets.delete(SecretKey.revenueCat(id));
+    }
+    await _dropLegacyKey(null);
+    if (keepData) {
+      await _settings.updateProjects((list) => [for (final p in list) p.copyWith(status: SourceStatus.historical)]);
+    } else {
+      await _settings.updateProjects((_) => const []);
+      await _db.clearRevenueCat();
+      for (final id in ids) {
+        await _icons.delete(id);
+      }
+      await ref.read(syncStatusProvider.notifier).clear(DataSource.revenueCat);
+      await _afterSync(() async {
+        if (_projects.isEmpty) await _db.clearRevenueCat();
+      });
+    }
+    for (final id in ids) {
+      ref.invalidate(rcClientProvider(id));
+    }
+  }
+
+  /// Key eines Projekts abgelehnt (401/403 bei einem Abruf): keine
+  /// automatischen Abrufe mehr für dieses Projekt.
+  Future<void> markReauthRequired(String project) =>
+      _settings.updateProject(project, (p) => p.copyWith(status: nextStatus(p.status, ConnectionEvent.authRevoked)));
+
+  /// Kennzeichnet alle Projekte mit Autorisierungsfehler.
+  Future<void> markRejected(Map<String, SourceException> errors) async {
+    for (final e in errors.entries) {
+      if (e.value.isAuthorization) await markReauthRequired(e.key);
+    }
+  }
 
   /// Berichtswährung ändern: gecachte Kennzahlen verwerfen (sie würden sonst
   /// in der falschen Währung angezeigt).
@@ -142,8 +303,8 @@ class RcConnector {
     if (c == ref.read(settingsProvider).reportCurrency) return;
     await _db.clearRevenueCatCharts();
     await _settings.update((s) => s.copyWith(reportCurrency: c));
-    final project = ref.read(settingsProvider).rc?.projectId;
-    if (project != null) await CustomersDao(_db, project, reportCurrency: c).refreshRevenue();
+    final ids = [for (final p in _projects) p.id];
+    if (ids.isNotEmpty) await CustomersDao.forProjects(_db, ids, reportCurrency: c).refreshRevenue();
   }
 }
 

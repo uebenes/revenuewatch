@@ -27,6 +27,10 @@ Bu gizlilik politikası, iOS ve Android için RevenueWatch uygulaması ("uygulam
 
 Bir RevenueCat projesi bağladığınızda gizli bir anahtar (salt okunur) ve proje kimliğini girersiniz. Uygulama bunları, projenizin metriklerini ve işlemlerini doğrudan RevenueCat API'si üzerinden almak için kullanır. Veriler yalnızca RevenueCat, Inc.'e aktarılır. Bu işleme için sözleşme tarafınız RevenueCat'tir; RevenueCat hesabınızın koşulları geçerlidir. Müşteri görünümü için uygulama ayrıca ücretli müşterilerinizin aboneliklerini ve abonelik olaylarını (ör. iptal, sona erme, ödeme sorunu) alır. Bu sırada uygulamanızın RevenueCat'te atadığı müşteri kimliğini (`app_user_id`) işler; e-posta adresleri ve abone öznitelikleri saklanmaz.
 
+Her biri kendi gizli anahtarıyla olmak üzere birden fazla RevenueCat projesi bağlayabilirsiniz. Her anahtar yalnızca kendi projesinin sorguları için kullanılır. Bir projeyi kaldırdığınızda uygulama, projenin anahtarını, simgesini ve verilerini cihazınızdan siler.
+
+Uygulama, bir projenin simgesini RevenueCat'in bildirdiği internet adresinden, olası yönlendirmeler dahil (ör. Apple'a ait bir sunucuya), yükler ve cihazınızda saklar. Teknik nedenlerle bu sunucuların işletmecileri IP adresinizi alır. Bu sırada gizli anahtarlar, gelir verileri veya müşteri verileri aktarılmaz.
+
 ### 3.2 AdMob bağlantısı
 
 Bir AdMob hesabı bağladığınızda Google ile oturum açar ve uygulamaya salt okunur erişim (`admob.readonly`) verirsiniz. Uygulama bunu, AdMob hesabınızın raporlarını doğrudan AdMob API'si üzerinden almak için kullanır. Oturum açma ve tüm istekler yalnızca cihazınız ile Google arasında gerçekleşir. Hesabı istediğiniz zaman uygulamada ayırabilir veya Google hesabınızda erişimi iptal edebilirsiniz.

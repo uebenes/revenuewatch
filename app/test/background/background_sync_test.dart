@@ -15,6 +15,7 @@ import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 import '../helpers/fake_http.dart';
 import '../helpers/fake_rc_project.dart';
 import '../helpers/fake_repos.dart';
+import '../helpers/settings_store.dart';
 
 /// Merkt sich die angeforderten Phasen und Fristen; alles andere wird nicht gebraucht.
 class FakeTxRepo implements TransactionsRepository {
@@ -27,6 +28,7 @@ class FakeTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    String? project,
   }) async {
     calls.add((payers, scan, deadline));
     return const TxSyncResult(TxSyncOutcome.completed);
@@ -39,7 +41,7 @@ class FakeTxRepo implements TransactionsRepository {
 class _AuthFailRcRepo extends FakeRcRepo {
   _AuthFailRcRepo(super.now);
   @override
-  Future<void> fetchOverview() async =>
+  Future<void> fetchOverview({String? project}) async =>
       throw const SourceException(ErrorKind.auth, source: DataSource.revenueCat, status: 401);
 }
 
@@ -50,14 +52,13 @@ void main() {
   tearDown(() => db.close());
 
   const connected = AppSettings(
-    rc: RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…1'),
-    rcStatus: SourceStatus.connected,
+    rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
     adMob: AdMobConnection(publisherId: 'pub-1', currency: 'EUR', timeZone: 'UTC'),
     adMobStatus: SourceStatus.connected,
   );
 
   test('Lauf: RC-Übersicht, neue AdMob-Tage, Zahler und Vervollständigung mit Frist', () async {
-    await SettingsStore(db).save(connected);
+    await saveWithProjects(db, connected);
     final rc = FakeRcRepo(now);
     final tx = FakeTxRepo();
     final ad = FakeAdRepo(days: const {});
@@ -82,7 +83,7 @@ void main() {
   });
 
   test('Kurzer Hintergrundlauf unter iOS: Fenster bleiben erledigt, der nächste Lauf setzt fort', () async {
-    await SettingsStore(db).save(connected);
+    await saveWithProjects(db, connected);
     // 600 Zahler: rund 25 Preview-Abfragen bei 60 pro Minute (1 s Abstand),
     // mehr als in ein Budget von 25 s passt.
     final project = FakeProject(600, payers: {for (var i = 0; i < 600; i++) i})..audienceFromPayers(perDay: 2);
@@ -90,8 +91,8 @@ void main() {
     final clock = FakeClock(now);
     final repo = RealTransactionsRepository(
       db: db,
-      project: 'proj',
-      syncFactory: () async => TxSync(
+      projects: const [IncludedProject(id: 'proj', name: 'P')],
+      syncFactory: (_) async => TxSync(
         db: db,
         client: RevenueCatClient(
           apiKey: 'sk_x1234567890',
@@ -117,7 +118,7 @@ void main() {
       ],
       budget: const Duration(seconds: 25),
     );
-    final sync = await repo.syncFactory();
+    final sync = await repo.syncFactory('proj');
 
     final start = clock.now();
     final first = await background();
@@ -146,18 +147,18 @@ void main() {
   });
 
   test('abgeschaltet oder Demo: keine Abrufe', () async {
-    await SettingsStore(db).save(connected.copyWith(backgroundSync: false));
+    await saveWithProjects(db, connected.copyWith(backgroundSync: false));
     final rc = FakeRcRepo(now);
     final r = await runBackgroundSync(db: db, overrides: [revenueCatRepositoryProvider.overrideWithValue(rc)]);
     expect(r.skipped, ['disabled']);
     expect(await rc.cachedOverview(), isNull);
 
-    await SettingsStore(db).save(connected.copyWith(demoMode: true));
+    await saveWithProjects(db, connected.copyWith(demoMode: true));
     expect((await runBackgroundSync(db: db)).skipped, ['demo']);
   });
 
   test('Autorisierungsfehler im Hintergrund: Lauf ausgelassen, Status unverändert', () async {
-    await SettingsStore(db).save(connected);
+    await saveWithProjects(db, connected);
     final tx = FakeTxRepo();
     final r = await runBackgroundSync(
       db: db,
@@ -173,7 +174,7 @@ void main() {
   });
 
   test('Zeitbudget: hängender Abruf wird abgebrochen', () async {
-    await SettingsStore(db).save(connected);
+    await saveWithProjects(db, connected);
     final r = await runBackgroundSync(
       db: db,
       budget: const Duration(milliseconds: 50),
@@ -185,10 +186,91 @@ void main() {
     );
     expect(r.timedOut, isTrue);
   });
+
+  group('Mehrere Projekte', () {
+    late FakeAdapter http;
+    late FakeClock clock;
+    late Map<String, FakeProject> fakes;
+    late AppSettings settings;
+
+    setUp(() async {
+      clock = FakeClock(now);
+      fakes = {for (final id in ['a', 'b']) id: FakeProject(200, id: id)..audienceFromPayers(perDay: 2)};
+      http = FakeAdapter()..handler = (o) => fakes[o.uri.pathSegments[2]]!.handle(o);
+      settings = AppSettings(rcProjects: [for (final id in ['a', 'b']) IncludedProject(id: id, name: id)]);
+      await saveWithProjects(db, settings);
+    });
+
+    RealTransactionsRepository repo() => RealTransactionsRepository(
+      db: db,
+      projects: settings.rcProjects,
+      syncFactory: (id) async => TxSync(
+        db: db,
+        client: RevenueCatClient(
+          apiKey: 'sk_$id',
+          projectId: id,
+          dio: fakeDio(http),
+          clock: clock,
+          chartLimiter: RateLimiter(clock: clock),
+          audienceLimiter: RateLimiter(maxPerWindow: 60, minGap: const Duration(seconds: 1), clock: clock),
+        ),
+        project: id,
+        reportCurrency: 'EUR',
+        owner: 'bg',
+        clock: clock,
+      ),
+    );
+
+    Future<BackgroundRunReport> background() => runBackgroundSync(
+      db: db,
+      overrides: [
+        clockProvider.overrideWithValue(clock),
+        revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
+        transactionsRepositoryProvider.overrideWithValue(repo()),
+      ],
+      budget: const Duration(seconds: 25),
+    );
+
+    Future<TxCoverage> coverage(String id) => offlineTxSync(db, id, 'EUR').coverage();
+
+    test('Budget reicht nicht für alle Projekte: der nächste Lauf beginnt beim ältesten Stand', () async {
+      // Projekt a ist fertig, b war noch nie dran.
+      await repo().sync(project: 'a');
+      expect((await coverage('a')).complete, isTrue);
+      clock.advance(const Duration(hours: 7));
+      http.requests.clear();
+      await background();
+      final scans = [for (final q in http.requests) if (q.uri.path.contains('/audiences/')) q.uri.pathSegments[2]];
+      expect(scans.first, 'b');
+      var runs = 1;
+      while (!(await coverage('b')).complete && runs++ < 15) {
+        clock.advance(const Duration(hours: 1));
+        await background();
+      }
+      expect((await coverage('b')).complete, isTrue);
+    });
+
+    test('Zahler mehrerer Projekte: gemeinsam höchstens die Hälfte des Budgets', () async {
+      final tx = FakeTxRepo();
+      final start = clock.now();
+      await runBackgroundSync(
+        db: db,
+        overrides: [
+          clockProvider.overrideWithValue(clock),
+          revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
+          transactionsRepositoryProvider.overrideWithValue(tx),
+        ],
+        budget: const Duration(seconds: 25),
+      );
+      // Ein Aufruf mit einer Frist für alle Projekte, nicht eine Frist je Projekt.
+      expect(tx.calls.where((c) => c.$1), hasLength(1));
+      expect(tx.calls.first.$3!.difference(start), lessThanOrEqualTo(const Duration(milliseconds: 12500)));
+    });
+  });
 }
 
 class _SlowRcRepo extends FakeRcRepo {
   _SlowRcRepo(super.now);
   @override
-  Future<void> fetchOverview() => Future<void>.delayed(const Duration(seconds: 2));
+  Future<void> fetchOverview({String? project}) => Future<void>.delayed(const Duration(seconds: 2));
 }

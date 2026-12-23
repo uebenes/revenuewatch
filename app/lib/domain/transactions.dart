@@ -68,8 +68,11 @@ class TxRow {
     required this.subscription,
     required this.event,
     required this.updatedAt,
+    this.project = '',
   });
 
+  /// RevenueCat-Projekt (ID); beim Lesen aus dem Index gesetzt.
+  final String project;
   final String publicId;
   final String transactionId;
   final String customerRef;
@@ -100,11 +103,12 @@ class TxRow {
 
   String get date => purchasedAt.toIso8601String().substring(0, 10);
 
-  TxRow copyWith({TxStatus? status}) => TxRow(
+  TxRow copyWith({TxStatus? status, String? project, String? product}) => TxRow(
+    project: project ?? this.project,
     publicId: publicId,
     transactionId: transactionId,
     customerRef: customerRef,
-    product: product,
+    product: product ?? this.product,
     purchasedAt: purchasedAt,
     store: store,
     type: type,

@@ -68,4 +68,41 @@ void main() {
     expect(rcMetricDefs, hasLength(8));
     expect(Resolution.values.map(rcResolutionCode), [0, 1, 2]);
   });
+
+  group('Summe über Projekte', () {
+    final d1 = DateTime.utc(2026, 7, 1);
+    final d2 = DateTime.utc(2026, 7, 2);
+
+    test('Summierbar sind genau Umsatz, Kunden, MRR und Abos', () {
+      expect(
+        {for (final e in rcMetricDefs.entries) if (e.value.summable) e.key},
+        {
+          RcMetric.gross,
+          RcMetric.net,
+          RcMetric.newCustomers,
+          RcMetric.activeCustomers,
+          RcMetric.mrr,
+          RcMetric.subscriptions,
+        },
+      );
+    });
+
+    test('MRR zweier Projekte', () {
+      expect(sumProjectSeries({'a': [SeriesPoint(d1, 100)], 'b': [SeriesPoint(d1, 50)]}), [SeriesPoint(d1, 150)]);
+    });
+
+    test('Unvollständiger Punkt eines Projekts: Teilsumme mit fehlendem Projekt', () {
+      final s = sumProjectSeries({
+        'a': [SeriesPoint(d1, 100), SeriesPoint(d2, 100)],
+        'b': [SeriesPoint(d1, 50), SeriesPoint(d2, 7, incomplete: true)],
+      });
+      expect(s, [SeriesPoint(d1, 150), SeriesPoint(d2, 100, missing: const ['b'])]);
+      expect(missingProjects(s), ['b']);
+    });
+
+    test('Kein Projekt liefert einen Wert: Lücke; 0 ist ein Wert', () {
+      expect(sumProjectSeries({'a': [SeriesPoint(d1, null)], 'b': null}), isEmpty);
+      expect(sumProjectSeries({'a': [SeriesPoint(d1, 0)], 'b': [SeriesPoint(d1, 0)]}), [SeriesPoint(d1, 0)]);
+    });
+  });
 }

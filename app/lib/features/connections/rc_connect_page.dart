@@ -1,29 +1,41 @@
-/// „RevenueCat verbinden“: Anleitung, Key-Eingabe, Prüfung, Projektauswahl.
+/// „RevenueCat verbinden“: Anleitung, Key-Eingabe, Prüfung, Projektauswahl;
+/// danach Projekt mit Icon und „Weiteres Projekt hinzufügen“. Mit
+/// [RcConnectPage.replace] wird nur der Key dieses Projekts ersetzt.
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../core/theme.dart';
+import '../../domain/rc_projects.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../sources/revenuecat/rc_client.dart';
 import '../common/common_widgets.dart';
 import 'connectors.dart';
 import '../common/glass.dart';
 import '../common/dock_padding.dart';
+import '../common/projects.dart';
 
 String rcCheckErrorText(AppLocalizations l, RcCheckError e) => switch (e) {
   RcCheckError.empty => l.rcKeyEmpty,
   RcCheckError.publicSdkKey => l.rcKeyPublic,
+  RcCheckError.developerKey => l.rcKeyDeveloper,
   RcCheckError.format => l.rcKeyFormat,
   RcCheckError.invalid => l.rcKeyInvalid,
   RcCheckError.noProjects => l.rcNoProjects,
+  RcCheckError.otherProject => l.rcKeyOtherProject,
   RcCheckError.network => l.networkError,
 };
 
 class RcConnectPage extends ConsumerStatefulWidget {
-  const RcConnectPage({super.key});
+  const RcConnectPage({super.key, this.replace});
+
+  /// Projekt, dessen Key ersetzt wird; null = Projekt hinzufügen.
+  final IncludedProject? replace;
 
   @override
   ConsumerState<RcConnectPage> createState() => _RcConnectPageState();
@@ -37,8 +49,20 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
   List<RcProject>? _projects;
   RcProject? _chosen;
 
+  /// Gerade gespeichertes Projekt (Abschluss mit „Weiteres Projekt hinzufügen“).
+  String? _savedId;
+  final _previewed = <String, RcProject>{};
+  late final RcConnector _connector = ref.read(rcConnectorProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _connector; // vor dispose() auflösen
+  }
+
   @override
   void dispose() {
+    unawaited(_connector.discardPreview(_previewed.values.toList()));
     _key.dispose();
     super.dispose();
   }
@@ -50,8 +74,10 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
       _projects = null;
       _chosen = null;
     });
-    final r = await ref.read(rcConnectorProvider).check(_key.text);
+    final r = await _connector.check(_key.text, replaceFor: widget.replace?.id);
     if (!mounted) return;
+    _previewed.addAll({for (final p in r.projects) p.id: p});
+    _connector.previewIcons(r.projects);
     setState(() {
       _busy = false;
       _error = r.error;
@@ -66,25 +92,10 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
     final project = _chosen;
     if (project == null) return;
     final l = AppLocalizations.of(context);
-    final connector = ref.read(rcConnectorProvider);
-    if (connector.switchesProject(project)) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          content: Text(l.rcProjectSwitchWarn),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.confirm)),
-          ],
-        ),
-      );
-      if (ok != true || !mounted) return;
-    }
     setState(() => _busy = true);
-    final audienceMissing = await connector.save(_key.text, project);
+    final audienceMissing = await _connector.save(_key.text, project);
     if (!mounted) return;
     if (audienceMissing) {
-      setState(() => _busy = false);
       // Key ist gespeichert; Hinweis auf die fehlende Audiences-Berechtigung.
       await showDialog<void>(
         context: context,
@@ -97,7 +108,17 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
       );
       if (!mounted) return;
     }
-    Navigator.of(context).pop(true);
+    if (widget.replace != null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    _key.clear();
+    setState(() {
+      _busy = false;
+      _projects = null;
+      _chosen = null;
+      _savedId = project.id;
+    });
   }
 
   Future<void> _paste() async {
@@ -116,11 +137,15 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final projects = _projects;
+    final replace = widget.replace;
+    final saved = ref.watch(settingsProvider.select((s) => s.rcProjects)).where((p) => p.id == _savedId).firstOrNull;
+    if (saved != null) return _savedView(l, t, saved);
     return Scaffold(
-      appBar: RwAppBar(title: l.rcConnectTitle),
+      appBar: RwAppBar(title: replace == null ? l.rcConnectTitle : l.rcReplaceKey),
       body: ListView(
         padding: dockListPadding(context, top: 16),
         children: [
+          if (replace != null) ...[ProjectLabel(replace, size: 40, style: t.titleMedium), const SizedBox(height: 16)],
           GlassCard(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,6 +215,7 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
                       RadioListTile<String>(
                         key: ValueKey('rc-project-${p.id}'),
                         value: p.id,
+                        secondary: ProjectAvatar(RcConnector.previewOf(p), size: 36, large: true),
                         title: Text(p.name),
                         subtitle: Text(p.id),
                       ),
@@ -197,10 +223,11 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
                 ),
               ),
             ] else
-              StatusLine(
-                icon: Icons.check_circle,
-                color: context.rw.upText,
-                text: l.rcConnectedTo(projects.single.name),
+              ProjectLabel(
+                RcConnector.previewOf(projects.single),
+                key: ValueKey('rc-project-${projects.single.id}'),
+                size: 40,
+                style: t.titleMedium,
               ),
             const SizedBox(height: 16),
             FilledButton(
@@ -213,4 +240,30 @@ class _RcConnectPageState extends ConsumerState<RcConnectPage> {
       ),
     );
   }
+
+  Widget _savedView(AppLocalizations l, TextTheme t, IncludedProject p) => Scaffold(
+    appBar: RwAppBar(title: l.rcConnectTitle),
+    body: ListView(
+      key: const ValueKey('rc-saved'),
+      padding: dockListPadding(context, top: 24),
+      children: [
+        Center(child: ExcludeSemantics(child: ProjectAvatar(p, size: 72, large: true))),
+        const SizedBox(height: 16),
+        Text(l.rcConnectedTo(p.name), style: t.titleMedium, textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        FilledButton(
+          key: const ValueKey('rc-done'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l.done),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('rc-add-another'),
+          onPressed: () => setState(() => _savedId = null),
+          icon: const Icon(Icons.add),
+          label: Text(l.rcAddAnotherProject),
+        ),
+      ],
+    ),
+  );
 }

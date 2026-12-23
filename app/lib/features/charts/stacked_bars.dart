@@ -12,7 +12,7 @@ import '../../core/theme.dart';
 import 'chart_scrubber.dart';
 
 class StackedBar {
-  const StackedBar(this.date, {this.rc, this.ad, this.total, this.incomplete = false});
+  const StackedBar(this.date, {this.rc, this.ad, this.total, this.incomplete = false, this.note});
   final DateTime date;
   final double? rc;
   final double? ad;
@@ -20,6 +20,9 @@ class StackedBar {
   /// Summe (nur vergleichbare Anteile); null = keine Summe bildbar.
   final double? total;
   final bool incomplete;
+
+  /// Zusatz beim Ablesen („ohne Projekt B“).
+  final String? note;
 
   bool get hasValue => rc != null || ad != null;
   double get stackTop => (rc ?? 0) + (ad ?? 0);
@@ -102,6 +105,7 @@ class StackedBarChartState extends State<StackedBarChart> {
       if (widget.showRc) '${l.rcName} ${v(b.rc)}',
       if (widget.showAd) '${l.adName} ${v(b.ad)}',
       if (b.incomplete) l.incomplete,
+      ?b.note,
     ].join(' · ');
   }
 

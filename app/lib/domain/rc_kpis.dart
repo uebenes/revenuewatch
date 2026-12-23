@@ -33,14 +33,52 @@ KpiWindow kpiWindow(RcKpi k) => switch (k) {
 
 /// Aktuelle Werte aus der RevenueCat-Übersicht (Overview-Endpunkt).
 class RcOverviewValues {
-  const RcOverviewValues({this.mrr, this.activeSubscriptions, this.activeCustomers28d});
+  const RcOverviewValues({this.mrr, this.activeSubscriptions, this.activeCustomers28d, this.missing = const {}});
   final double? mrr;
   final double? activeSubscriptions;
   final double? activeCustomers28d;
+
+  /// Projekte ohne Wert je Kennzahl (Teilsummen über mehrere Projekte).
+  final Map<RcMetric, List<String>> missing;
+}
+
+/// Aktuelle Werte über mehrere Projekte: je Projekt der Wert der
+/// RevenueCat-Übersicht, sonst der jüngste Kurvenwert (MRR und Abos: gestern),
+/// danach die Summe. [overview] und [series] je Projekt-ID.
+RcOverviewValues sumOverviewValues({
+  required Iterable<String> projects,
+  required RcOverviewValues? Function(String project) overview,
+  required List<SeriesPoint>? Function(String project, RcMetric metric) series,
+  required DateTime today,
+}) {
+  final yesterday = dateOnly(today).subtract(const Duration(days: 1));
+  final missing = <RcMetric, List<String>>{};
+  double? total(RcMetric m, double? Function(RcOverviewValues) current) {
+    double? sum;
+    for (final id in projects) {
+      final o = overview(id);
+      final days = _byDate(series(id, m));
+      final v =
+          (o == null ? null : current(o)) ?? (m == RcMetric.activeCustomers ? days.values.lastOrNull : days[yesterday]);
+      if (v == null) {
+        (missing[m] ??= []).add(id);
+      } else {
+        sum = (sum ?? 0) + v;
+      }
+    }
+    return sum;
+  }
+
+  return RcOverviewValues(
+    mrr: total(RcMetric.mrr, (o) => o.mrr),
+    activeSubscriptions: total(RcMetric.subscriptions, (o) => o.activeSubscriptions),
+    activeCustomers28d: total(RcMetric.activeCustomers, (o) => o.activeCustomers28d),
+    missing: missing,
+  );
 }
 
 class KpiFigure {
-  const KpiFigure({this.value, this.previous, this.delta, this.spark = const []});
+  const KpiFigure({this.value, this.previous, this.delta, this.spark = const [], this.missing = const []});
   final double? value;
 
   /// Vergleichswert des Deltas.
@@ -52,6 +90,9 @@ class KpiFigure {
 
   /// Sparkline-Werte; null = Lücke.
   final List<double?> spark;
+
+  /// Projekte, deren Wert im Kartenwert (teilweise) fehlt: Teilsumme.
+  final List<String> missing;
 }
 
 Map<DateTime, double> _byDate(List<SeriesPoint>? s) => {
@@ -86,7 +127,8 @@ KpiFigure kpiFigure(
   final y = t.subtract(const Duration(days: 1));
   final d28 = DateRange(y.subtract(const Duration(days: 27)), y);
   final prev28 = DateRange(y.subtract(const Duration(days: 55)), y.subtract(const Duration(days: 28)));
-  final m = _byDate(series[kpiMetric(k)]);
+  final points = series[kpiMetric(k)] ?? const <SeriesPoint>[];
+  final m = _byDate(points);
   switch (k) {
     case RcKpi.mrr || RcKpi.subscriptions:
       final current = (k == RcKpi.mrr ? overview.mrr : overview.activeSubscriptions) ?? m[y];
@@ -96,6 +138,7 @@ KpiFigure kpiFigure(
         previous: before,
         delta: current == null || before == null ? null : computeDelta(current, before),
         spark: _over(m, kpiDayWindow(t), Resolution.day),
+        missing: overview.missing[kpiMetric(k)] ?? const [],
       );
     case RcKpi.gross || RcKpi.newCustomers:
       final cur = _sum(m, d28);
@@ -105,11 +148,16 @@ KpiFigure kpiFigure(
         previous: prev.sum,
         delta: cur.complete && prev.complete ? computeDelta(cur.sum!, prev.sum!) : null,
         spark: _over(m, d28, Resolution.day),
+        missing: missingProjects(points.where((p) => !p.date.isBefore(d28.start) && !p.date.isAfter(d28.end))),
       );
     case RcKpi.activeCustomers:
       final r = last28Days(t);
       final spark = _over(m, r, Resolution.day);
-      return KpiFigure(value: overview.activeCustomers28d ?? spark.whereType<double>().lastOrNull, spark: spark);
+      return KpiFigure(
+        value: overview.activeCustomers28d ?? spark.whereType<double>().lastOrNull,
+        spark: spark,
+        missing: overview.missing[RcMetric.activeCustomers] ?? const [],
+      );
     case RcKpi.churn:
       final last = periodRange(PeriodId.lastMonth, t).start;
       return KpiFigure(value: m[last], spark: _over(m, kpiMonthWindow(t), Resolution.month));
@@ -173,7 +221,7 @@ DetailSummary summarizeDetail(RcMetric metric, List<double?> current, List<doubl
 
 /// Werte je Bucket des Zeitraums (fehlend = Lücke) und die nach Position
 /// ausgerichtete, auf gleiche Länge gekürzte Vorperiode.
-({List<DateTime> buckets, List<double?> current, List<double?> previous}) alignDetail(
+({List<DateTime> buckets, List<double?> current, List<double?> previous, List<List<String>> missing}) alignDetail(
   List<SeriesPoint> current,
   List<SeriesPoint> previous,
   DateRange range,
@@ -187,11 +235,13 @@ DetailSummary summarizeDetail(RcMetric metric, List<double?> current, List<doubl
   };
   double? tf(double? v) => transform == null ? v : transform(v);
   final cur = by(current);
+  final missing = {for (final p in current) bucketStart(p.date, res): p.missing};
   final prev = by(previous);
   final buckets = bucketsIn(range, res).toList();
   final prevBuckets = bucketsIn(previousRange, res).take(buckets.length).toList();
   return (
     buckets: buckets,
+    missing: [for (final b in buckets) missing[b] ?? const []],
     current: [for (final b in buckets) tf(cur[b])],
     previous: [for (var i = 0; i < buckets.length; i++) i < prevBuckets.length ? tf(prev[prevBuckets[i]]) : null],
   );

@@ -122,7 +122,7 @@ void main() {
       await tx(DateTime.utc(2026, 12, 9, 8), amountReport: 4.99);
       await tx(DateTime.utc(2026, 12, 9, 12), amountReport: 9.99, status: 'refunded');
       await tx(DateTime.utc(2026, 12, 8, 23, 59), amountReport: 100); // gestern
-      final c = (await repo().fetchToday())!;
+      final c = (await repo().fetchToday()).single;
       expect(c.day, today);
       expect(c.api, 3);
       expect(c.index, 2);
@@ -142,7 +142,7 @@ void main() {
           ),
         ),
       );
-      final c = (await repo().fetchToday())!;
+      final c = (await repo().fetchToday()).single;
       expect(c.api, isNull);
       expect(c.index, 0);
     });

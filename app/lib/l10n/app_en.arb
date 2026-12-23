@@ -184,19 +184,18 @@
   "settingsAbout": "About",
   "rcConnectTitle": "Connect RevenueCat",
   "rcKeyLabel": "Secret API key (v2)",
-  "rcGuide": "In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information, Audiences and Project configuration. The key is stored only in your device's secure storage and is sent only to api.revenuecat.com.",
+  "rcGuide": "In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information, Audiences and Project configuration. The key is stored only in your device's secure storage and is sent only to api.revenuecat.com. A key belongs to exactly one project: create a separate key for each additional project.",
   "rcKeyEmpty": "Please enter a key.",
   "rcKeyPublic": "This is a public SDK key. RevenueWatch needs a secret API key (v2).",
   "rcKeyFormat": "This does not look like a secret API key (v2).",
   "rcKeyInvalid": "Key invalid or without permission",
   "rcNoProjects": "This key cannot access any project.",
   "rcChooseProject": "Choose project",
-  "rcProjectSwitchWarn": "Switching to another project deletes all data of the previous project.",
   "rcAudienceHint": "This key lacks read access to Audiences. Transactions are still completed, but much faster with Audiences read access.",
   "txAudienceHint": "With Audiences read access for the RevenueCat key, completing the history would be much faster.",
   "rcCheck": "Check key",
   "rcDisconnect": "Disconnect RevenueCat",
-  "rcDisconnectBody": "The key will be removed. Keep the cached RevenueCat data and transaction index as historical data?",
+  "rcDisconnectBody": "The keys of all projects will be removed. Keep the cached RevenueCat data and transaction index of all projects as historical data?",
   "disconnectKeep": "Keep data",
   "disconnectDelete": "Delete data",
   "historicalBadge": "Disconnected – historical data",
@@ -980,5 +979,56 @@
         "type": "String"
       }
     }
-  }
+  },
+  "rcAddProject": "Add project",
+  "rcAddAnotherProject": "Add another project",
+  "rcReplaceKey": "Replace key",
+  "rcEnterKey": "Enter key",
+  "rcKeyDeveloper": "This is a developer key. RevenueWatch needs a secret API key (v2) for each project.",
+  "rcKeyOtherProject": "This key belongs to a different project. Nothing was saved.",
+  "rcRemoveProject": "Remove",
+  "rcRemoveProjectTitle": "Remove {project}?",
+  "@rcRemoveProjectTitle": {
+    "placeholders": {
+      "project": {
+        "type": "String"
+      }
+    }
+  },
+  "rcRemoveProjectBody": "This project's key, icon, metrics, transactions and customers will be deleted from this device. Other projects stay unchanged.",
+  "rcProjectCount": "{count, plural, =1{1 project} other{{count} projects}}",
+  "@rcProjectCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterAllProjects": "All projects",
+  "perProject": "per project",
+  "withoutProjects": "without project {projects}",
+  "@withoutProjects": {
+    "placeholders": {
+      "projects": {
+        "type": "String"
+      }
+    }
+  },
+  "staleProjects": "Outdated: {projects}",
+  "@staleProjects": {
+    "placeholders": {
+      "projects": {
+        "type": "String"
+      }
+    }
+  },
+  "txProjectsPending": "Still being checked: {projects}",
+  "@txProjectsPending": {
+    "placeholders": {
+      "projects": {
+        "type": "String"
+      }
+    }
+  },
+  "filterNeedsProject": "Store, country and product can only be filtered for a single project."
 }

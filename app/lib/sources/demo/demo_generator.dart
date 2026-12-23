@@ -10,6 +10,7 @@ import '../../domain/metrics.dart';
 import '../../domain/periods.dart';
 import '../../domain/rc_filters.dart';
 import '../../domain/rc_metrics.dart';
+import '../../domain/rc_projects.dart';
 import '../../domain/customers.dart';
 import '../../domain/transactions.dart';
 
@@ -108,37 +109,26 @@ class DemoOverview {
   final double revenue28d;
 }
 
-class DemoData {
-  DemoData({
-    required this.today,
-    required this.rcDaily,
-    required this.overview,
-    required this.transactions,
-    required this.adApps,
-    required this.adRows,
-    required this.adCoveredDays,
-    required this.adProvisionalDays,
-    this.customers = const [],
-  });
+/// Produktkennung [product] (`demo.…`) mit dem Präfix eines Demo-Projekts.
+String demoProduct(String product, String prefix) =>
+    product.startsWith('demo.') ? '$prefix.${product.substring(5)}' : product;
 
-  final DateTime today;
-
-  /// Demo-Kunden (customer-lifecycle-view D8), passend zu [transactions]
-  /// (gleiche `customerRef`).
-  final List<DemoCustomer> customers;
+/// Demo-Kennzahlen: der Gesamtstand ([DemoData]) oder ein Projekt ([DemoProject]).
+mixin DemoRcData {
+  DateTime get today;
 
   /// Tägliche Rohreihen je Kennzahl (UTC-Tage, Lücken = fehlender Schlüssel).
-  final Map<RcMetric, Map<DateTime, double>> rcDaily;
-  final DemoOverview overview;
-  final List<TxRow> transactions;
-  final List<DemoAdApp> adApps;
-  final List<DemoAdRow> adRows;
-  final Set<DateTime> adCoveredDays;
-  final Set<DateTime> adProvisionalDays;
+  Map<RcMetric, Map<DateTime, double>> get rcDaily;
+  DemoOverview get overview;
 
-  static const currency = 'EUR';
-  static const publisherId = 'pub-0000000000000000';
-  static const adTimeZone = 'America/Los_Angeles';
+  /// Präfix der Produktkennungen.
+  String get productPrefix => 'demo';
+
+  /// Verhältnis der Churn-Rate zur Grundrate.
+  double get churnFactor => 1;
+
+  String _generic(String value) =>
+      value.startsWith('$productPrefix.') ? 'demo.${value.substring(productPrefix.length + 1)}' : value;
 
   /// RevenueCat-Reihe in nativer Auflösung (wie die API: Summen für
   /// Flussgrößen, Periodenende für Bestände, Rate je Periode).
@@ -158,7 +148,7 @@ class DemoData {
     final rate = metric == RcMetric.churn || metric == RcMetric.arpu;
     for (final e in filter.values.entries) {
       if (!options.supports(e.key) || rate) continue;
-      share *= demoFilterWeights[e.key]![e.value] ?? 0;
+      share *= demoFilterWeights[e.key]![_generic(e.value)] ?? 0;
     }
     final source = rcDaily[metric == RcMetric.net ? RcMetric.gross : metric]!;
     final yesterday = today.subtract(const Duration(days: 1));
@@ -182,7 +172,7 @@ class DemoData {
             Resolution.week => 1.1,
             Resolution.month => 4.3,
           };
-          value = double.parse((base * (0.85 + rand.next() * 0.3)).toStringAsFixed(2));
+          value = double.parse((base * churnFactor * (0.85 + rand.next() * 0.3)).toStringAsFixed(2));
         case RcMetric.arpu:
           if (!start.add(const Duration(days: 31)).isBefore(today)) continue;
           value = days.map((d) => source[d]!).reduce((a, b) => a + b) / days.length;
@@ -202,7 +192,10 @@ class DemoData {
   RcChartFilterOptions filterOptions(RcMetric metric) {
     final chart = rcMetricDefs[metric == RcMetric.net ? RcMetric.gross : metric]!.chart;
     List<RcFilterValue> values(RcFilterDimension d) => [
-      for (final k in demoFilterWeights[d]!.keys) RcFilterValue(k, demoFilterNames[k] ?? k),
+      for (final k in demoFilterWeights[d]!.keys)
+        d == RcFilterDimension.product
+            ? RcFilterValue(demoProduct(k, productPrefix), demoProduct(k, productPrefix))
+            : RcFilterValue(k, demoFilterNames[k] ?? k),
     ];
     final countryOnly = chart == 'customers_new' || chart == 'customers_active';
     return RcChartFilterOptions({
@@ -225,6 +218,79 @@ class DemoData {
     final previous = (rcDaily[RcMetric.gross]![t.subtract(const Duration(days: 7))] ?? 0) * frac;
     return (value: previous * (0.85 + rnd.next() * 0.4), previous: previous);
   }
+}
+
+/// Ein RevenueCat-Projekt im Demo-Modus. Die Projekte zusammen ergeben genau
+/// den Gesamtstand in [DemoData].
+class DemoProject with DemoRcData {
+  DemoProject({
+    required this.included,
+    required this.today,
+    required this.rcDaily,
+    required this.overview,
+    required this.transactions,
+    required this.customers,
+    required this.productPrefix,
+    required this.churnFactor,
+  });
+
+  final IncludedProject included;
+  String get id => included.id;
+  @override
+  final DateTime today;
+  @override
+  final Map<RcMetric, Map<DateTime, double>> rcDaily;
+  @override
+  final DemoOverview overview;
+  final List<TxRow> transactions;
+  final List<DemoCustomer> customers;
+  @override
+  final String productPrefix;
+  @override
+  final double churnFactor;
+}
+
+/// Kennzeichnet das mitgelieferte Demo-Icon (kein Abruf).
+const demoIconUrl = 'demo:icon';
+
+class DemoData with DemoRcData {
+  DemoData({
+    required this.today,
+    required this.rcDaily,
+    required this.overview,
+    required this.transactions,
+    required this.adApps,
+    required this.adRows,
+    required this.adCoveredDays,
+    required this.adProvisionalDays,
+    this.customers = const [],
+    this.projects = const [],
+  });
+
+  @override
+  final DateTime today;
+
+  /// RevenueCat-Projekte in Anzeigereihenfolge; [transactions], [customers]
+  /// und [rcDaily] enthalten den Stand aller Projekte.
+  final List<DemoProject> projects;
+
+  /// Demo-Kunden (customer-lifecycle-view D8), passend zu [transactions]
+  /// (gleiche `customerRef`).
+  final List<DemoCustomer> customers;
+
+  @override
+  final Map<RcMetric, Map<DateTime, double>> rcDaily;
+  @override
+  final DemoOverview overview;
+  final List<TxRow> transactions;
+  final List<DemoAdApp> adApps;
+  final List<DemoAdRow> adRows;
+  final Set<DateTime> adCoveredDays;
+  final Set<DateTime> adProvisionalDays;
+
+  static const currency = 'EUR';
+  static const publisherId = 'pub-0000000000000000';
+  static const adTimeZone = 'America/Los_Angeles';
 
   /// Tageswerte der gewählten Apps, summiert über Apps und Plattformen.
   Map<DateTime, AdCounts> adDays(Set<String> selectedApps) {
@@ -321,35 +387,154 @@ DemoData generateDemoData({required String appVersion, required DateTime now}) {
     }
   }
 
-  final transactions = _transactions(rand, today);
-  final customers = _customers(transactions, today);
+  final baseTransactions = _transactions(rand, today);
+  final baseCustomers = _customers(baseTransactions, today);
   final last28 = gross.entries
       .where((e) => !e.key.isBefore(today.subtract(const Duration(days: 28))))
       .map((e) => e.value);
+  final daily = {
+    RcMetric.gross: gross,
+    RcMetric.newCustomers: newCustomers,
+    RcMetric.activeCustomers: activeCustomers,
+    RcMetric.mrr: mrr,
+    RcMetric.subscriptions: subs,
+    RcMetric.churn: {for (final d in allDays) d: 0.0},
+    RcMetric.arpu: arpu,
+  };
+  final overview = DemoOverview(
+    mrr: mrr[allDays.last]!,
+    activeSubscriptions: subs[allDays.last]!,
+    activeCustomers28d: (activeCustomers.values.fold<double>(0, (a, b) => a + b) / 28 * 2.6).roundToDouble(),
+    revenue28d: double.parse(last28.fold<double>(0, (a, b) => a + b).toStringAsFixed(2)),
+  );
+  final projects = _projects(today, daily, overview, baseTransactions, baseCustomers);
   return DemoData(
     today: today,
-    rcDaily: {
-      RcMetric.gross: gross,
-      RcMetric.newCustomers: newCustomers,
-      RcMetric.activeCustomers: activeCustomers,
-      RcMetric.mrr: mrr,
-      RcMetric.subscriptions: subs,
-      RcMetric.churn: {for (final d in allDays) d: 0},
-      RcMetric.arpu: arpu,
-    },
-    overview: DemoOverview(
-      mrr: mrr[allDays.last]!,
-      activeSubscriptions: subs[allDays.last]!,
-      activeCustomers28d: (activeCustomers.values.fold<double>(0, (a, b) => a + b) / 28 * 2.6).roundToDouble(),
-      revenue28d: double.parse(last28.fold<double>(0, (a, b) => a + b).toStringAsFixed(2)),
-    ),
-    transactions: transactions,
+    rcDaily: daily,
+    overview: overview,
+    transactions: [for (final p in projects) ...p.transactions]
+      ..sort((a, b) {
+        final byTime = b.purchasedAt.compareTo(a.purchasedAt);
+        return byTime != 0 ? byTime : a.transactionId.compareTo(b.transactionId);
+      }),
     adApps: apps,
     adRows: adRows,
     adCoveredDays: covered,
     adProvisionalDays: provisional,
-    customers: customers,
+    customers: [for (final p in projects) ...p.customers],
+    projects: projects,
   );
+}
+
+/// Teilt den Gesamtstand auf zwei Projekte auf: „Demo Tracker“ mit Icon und
+/// „Demo Lite“ ohne. Der zweite Anteil ist jeweils der Rest, damit die Summe
+/// der Projekte den Gesamtstand ergibt. Kunden (und ihre Käufe) gehören fest
+/// zu einem Projekt. Raten sind je Projekt eigene Werte.
+List<DemoProject> _projects(
+  DateTime today,
+  Map<RcMetric, Map<DateTime, double>> total,
+  DemoOverview overview,
+  List<TxRow> transactions,
+  List<DemoCustomer> customers,
+) {
+  const main = IncludedProject(
+    id: 'demo-tracker',
+    name: 'Demo Tracker',
+    iconUrl: demoIconUrl,
+    iconUrlLarge: demoIconUrl,
+  );
+  const second = IncludedProject(id: 'demo-lite', name: 'Demo Lite');
+  double cents(double v) => double.parse(v.toStringAsFixed(2));
+  final mainDaily = <RcMetric, Map<DateTime, double>>{};
+  final secondDaily = <RcMetric, Map<DateTime, double>>{};
+  for (final e in total.entries) {
+    final a = mainDaily[e.key] = {};
+    final b = secondDaily[e.key] = {};
+    for (final d in e.value.entries) {
+      final v = d.value;
+      switch (e.key) {
+        case RcMetric.churn:
+          a[d.key] = b[d.key] = v;
+        case RcMetric.arpu:
+          a[d.key] = cents(v * 1.08);
+          b[d.key] = cents(v * 0.81);
+        case RcMetric.gross || RcMetric.net:
+          final share = 0.6 + 0.16 * DemoRandom((d.key.millisecondsSinceEpoch ~/ 86400000) ^ 0x2a11).next();
+          a[d.key] = cents(v * share);
+          b[d.key] = cents(v - a[d.key]!);
+        case RcMetric.mrr:
+          a[d.key] = cents(v * 0.69);
+          b[d.key] = cents(v - a[d.key]!);
+        case RcMetric.newCustomers || RcMetric.activeCustomers || RcMetric.subscriptions:
+          a[d.key] = (v * 0.64).roundToDouble();
+          b[d.key] = v - a[d.key]!;
+      }
+    }
+  }
+  final mainOverview = DemoOverview(
+    mrr: cents(overview.mrr * 0.69),
+    activeSubscriptions: (overview.activeSubscriptions * 0.64).roundToDouble(),
+    activeCustomers28d: (overview.activeCustomers28d * 0.64).roundToDouble(),
+    revenue28d: cents(overview.revenue28d * 0.68),
+  );
+  final secondRefs = {for (var k = 2; k < demoCustomerCount; k += 3) customerRef(demoCustomerId(k))};
+  const prefix = 'lite';
+  String rename(String product) => demoProduct(product, prefix);
+  return [
+    DemoProject(
+      included: second,
+      today: today,
+      rcDaily: secondDaily,
+      overview: DemoOverview(
+        mrr: cents(overview.mrr - mainOverview.mrr),
+        activeSubscriptions: overview.activeSubscriptions - mainOverview.activeSubscriptions,
+        activeCustomers28d: overview.activeCustomers28d - mainOverview.activeCustomers28d,
+        revenue28d: cents(overview.revenue28d - mainOverview.revenue28d),
+      ),
+      transactions: [
+        for (final t in transactions)
+          if (secondRefs.contains(t.customerRef)) t.copyWith(project: second.id, product: rename(t.product)),
+      ],
+      customers: [
+        for (final c in customers)
+          if (secondRefs.contains(customerRef(c.appUserId)))
+            DemoCustomer(
+              c.appUserId,
+              [for (final s in c.subscriptions) s.withProduct(rename(s.productId))],
+              [
+                for (final e in c.events)
+                  LifecycleEvent(
+                    type: e.type,
+                    at: e.at,
+                    subscriptionId: e.subscriptionId,
+                    productId: e.productId == null ? null : rename(e.productId!),
+                    newProductId: e.newProductId == null ? null : rename(e.newProductId!),
+                    cancelReason: e.cancelReason,
+                    expirationReason: e.expirationReason,
+                  ),
+              ],
+            ),
+      ],
+      productPrefix: prefix,
+      churnFactor: 1.3,
+    ),
+    DemoProject(
+      included: main,
+      today: today,
+      rcDaily: mainDaily,
+      overview: mainOverview,
+      transactions: [
+        for (final t in transactions)
+          if (!secondRefs.contains(t.customerRef)) t.copyWith(project: main.id),
+      ],
+      customers: [
+        for (final c in customers)
+          if (!secondRefs.contains(customerRef(c.appUserId))) c,
+      ],
+      productPrefix: 'demo',
+      churnFactor: 0.9,
+    ),
+  ];
 }
 
 List<TxRow> _transactions(DemoRandom rand, DateTime today) {

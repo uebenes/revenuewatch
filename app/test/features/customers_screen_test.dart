@@ -111,6 +111,7 @@ void main() {
     WidgetTester t, {
     Future<void> Function()? seed,
     SourceStatus status = SourceStatus.connected,
+    List<IncludedProject>? projects,
   }) async {
     if (seed != null) await t.runAsync(seed);
     await t.binding.setSurfaceSize(const Size(420, 3200));
@@ -126,8 +127,7 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             AppSettings(
               nav: const NavState(area: AppArea.revenueCat),
-              rc: const RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
-              rcStatus: status,
+              rcProjects: projects ?? [IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: status)],
             ),
           ),
         ],
@@ -350,5 +350,56 @@ void main() {
     final button = t.widget<ButtonStyleButton>(find.byKey(const ValueKey('cust-dashboard')));
     expect(button.onPressed, isNull);
     expect(find.text('Not available in demo mode'), findsOneWidget);
+  });
+
+  group('Mehrere Projekte', () {
+    const two = [IncludedProject(id: 'proj', name: 'Alpha'), IncludedProject(id: 'b', name: 'Beta')];
+    Future<void> seed() async {
+      await active('gleich');
+      await active('nur-a');
+      final other = CustomersDao(db, 'b', reportCurrency: 'EUR');
+      await putCustomer(
+        other,
+        TxDao(db, 'b'),
+        'gleich',
+        subs: [customerSub('s-b', start: ago(3), periodEnd: now.add(const Duration(days: 4)))],
+        rows: [customerTx('gleich', 't-b', at: ago(3), amount: 42, subscriptionId: 's-b')],
+        now: now,
+      );
+    }
+
+    testWidgets('Gleiche Kennung in zwei Projekten: zwei Kunden mit Projekt-Icon', (t) async {
+      final handle = t.ensureSemantics();
+      await pump(t, seed: seed, projects: two);
+      expect(listed(t).where((k) => k.contains('gleich')), hasLength(2));
+      expect(tileValue(t, 'active'), '3');
+      expect(find.byKey(const ValueKey('row-project')), findsNWidgets(3));
+      expect(find.bySemanticsLabel(RegExp('Project: Beta')), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('Filter Projekt: Liste und Kacheln; Detail zeigt den Kunden dieses Projekts', (t) async {
+      await pump(t, seed: seed, projects: two);
+      await t.tap(find.byKey(const ValueKey('cust-filter-project')));
+      await settle(t);
+      await t.tap(find.byKey(const ValueKey('project-option-b')));
+      await settle(t);
+      expect(listed(t), hasLength(1));
+      expect(tileValue(t, 'active'), '1');
+      await t.tap(find.byKey(const ValueKey('row-project')));
+      await settle(t);
+      expect(t.widget<CustomerDetailPage>(find.byType(CustomerDetailPage)).project, 'b');
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('cust-detail-project')), matching: find.text('Beta')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('€42.00'), findsWidgets);
+    });
+
+    testWidgets('Ein Projekt einbezogen: keine Projektkennzeichnung', (t) async {
+      await pump(t, seed: () => active('k'));
+      expect(find.byKey(const ValueKey('row-project')), findsNothing);
+      expect(find.byKey(const ValueKey('cust-filter-project')), findsNothing);
+    });
   });
 }

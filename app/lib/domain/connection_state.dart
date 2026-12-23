@@ -2,8 +2,8 @@
 /// data-sync): welche Ereignisse den Status wie ändern.
 library;
 
-import '../app/settings.dart';
 import '../core/errors.dart';
+import 'rc_projects.dart';
 
 /// Ereignisse aus Abrufen und Nutzeraktionen.
 enum ConnectionEvent {

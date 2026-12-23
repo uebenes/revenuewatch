@@ -10,6 +10,33 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 part 'database.g.dart';
 
+/// Vordergrund und Hintergrundlauf öffnen die Datei je mit eigener Verbindung,
+/// nach einem Update auch gleichzeitig zur Migration. Ohne Wartezeit bricht
+/// eine Seite sofort mit „database is locked“ ab, im Vordergrund vor `runApp`.
+const lockTimeoutPragma = 'PRAGMA busy_timeout = 10000';
+
+/// Einbezogene RevenueCat-Projekte (multi-project-revenuecat, Schema v5). Jede
+/// Zeile ist ein einbezogenes Projekt; der Key liegt nur im sicheren Speicher.
+@DataClassName('RcProjectRow')
+class RcProjects extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get iconUrl => text().nullable()();
+  TextColumn get iconUrlLarge => text().nullable()();
+
+  /// Maskierter Key für die Anzeige (`maskKey`), nie der Key selbst.
+  TextColumn get maskedKey => text()();
+
+  /// connected|reauthRequired|historical
+  TextColumn get status => text()();
+
+  /// Letzter erfolgreicher Abruf von Name und Icon-URL (ms).
+  IntColumn get lastListedAt => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 /// Kurvenpunkte einer RevenueCat-Kennzahl in nativer Auflösung.
 class RcChartPoints extends Table {
   TextColumn get project => text()();
@@ -349,6 +376,7 @@ class Settings extends Table {
 
 @DriftDatabase(
   tables: [
+    RcProjects,
     RcChartPoints,
     RcChartFetches,
     RcOverview,
@@ -373,10 +401,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// Standarddatei im App-Verzeichnis.
-  factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'revenuewatch'));
+  factory AppDatabase.open() => AppDatabase(
+    driftDatabase(
+      name: 'revenuewatch',
+      native: DriftNativeOptions(setup: (raw) => raw.execute(lockTimeoutPragma)),
+    ),
+  );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -416,6 +449,11 @@ class AppDatabase extends _$AppDatabase {
         }
         // D2: alle bekannten Zahler einmal neu prüfen, damit der Bestand entsteht.
         await customStatement('UPDATE rc_payers SET checked_at = NULL');
+      }
+      if (from < 5) {
+        // v5 (multi-project-revenuecat): Projektliste. Das bisher verbundene
+        // Projekt überträgt `migrateRcConnection` beim Start samt Key.
+        await m.createTable(rcProjects);
       }
     },
     beforeOpen: (details) async {
@@ -469,7 +507,9 @@ class AppDatabase extends _$AppDatabase {
 
   // ---- Löschen ----
 
-  Future<void> clearRevenueCat() => transaction(() async {
+  /// Löscht die RevenueCat-Daten aller Projekte oder nur von [project]. Die
+  /// Projektliste selbst bleibt (siehe `ProjectsDao`).
+  Future<void> clearRevenueCat({String? project}) => transaction(() async {
     for (final t in <TableInfo<Table, Object?>>[
       rcChartPoints,
       rcChartFetches,
@@ -485,7 +525,16 @@ class AppDatabase extends _$AppDatabase {
       rcSubscriptions,
       rcLifecycleEvents,
     ]) {
-      await delete(t).go();
+      if (project == null) {
+        await delete(t).go();
+      } else {
+        await customUpdate(
+          'DELETE FROM ${t.actualTableName} WHERE project = ?',
+          variables: [Variable.withString(project)],
+          updates: {t},
+          updateKind: UpdateKind.delete,
+        );
+      }
     }
   });
 

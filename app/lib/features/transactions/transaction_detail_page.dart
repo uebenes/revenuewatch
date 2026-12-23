@@ -18,28 +18,32 @@ import '../settings/connection_pages.dart';
 import 'transactions_screen.dart';
 import '../common/glass.dart';
 import '../common/header.dart';
+import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import '../common/dock_padding.dart';
 
 /// app_user_id zum Kunden der Transaktion, wenn er im Kundenbestand ist.
-final _txCustomerProvider = FutureProvider.autoDispose.family<String?, String>((ref, hashedCustomer) async {
+final _txCustomerProvider = FutureProvider.autoDispose.family<String?, (String, String)>((ref, key) async {
   final repo = ref.watch(customersRepositoryProvider);
-  return repo?.appUserIdForRef(hashedCustomer);
+  return repo?.appUserIdForRef(key.$1, key.$2);
 });
 
-final _txDetailProvider = FutureProvider.autoDispose.family<TxRow?, String>((ref, id) async {
+final _txDetailProvider = FutureProvider.autoDispose.family<TxRow?, (String, String)>((ref, key) async {
   final repo = ref.watch(transactionsRepositoryProvider);
-  return repo?.detail(id);
+  return repo?.detail(key.$2, project: key.$1.isEmpty ? null : key.$1);
 });
 
 class TransactionDetailPage extends ConsumerWidget {
-  const TransactionDetailPage({super.key, required this.publicId});
+  const TransactionDetailPage({super.key, required this.publicId, this.project = ''});
   final String publicId;
+
+  /// RevenueCat-Projekt der Transaktion (ID).
+  final String project;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final tx = ref.watch(_txDetailProvider(publicId));
+    final tx = ref.watch(_txDetailProvider((project, publicId)));
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -121,6 +125,8 @@ class _Detail extends ConsumerWidget {
     final oneTime = isOneTimePurchase(row);
     final netValue = row.amountReport == null ? null : net.apply(row.amountReport);
     final refunded = row.status == TxStatus.refunded;
+    final projects = ref.watch(includedProjectsProvider);
+    final project = projects.length < 2 ? null : projects.where((p) => p.id == row.project).firstOrNull;
     final countryFlag = flagEmoji(row.country);
     return ListView(
       padding: dockListPadding(context, top: 8),
@@ -150,6 +156,14 @@ class _Detail extends ConsumerWidget {
                   if (countryFlag.isNotEmpty) Text(countryFlag, style: const TextStyle(fontSize: 22)),
                 ],
               ),
+              if (project != null) ...[
+                const SizedBox(height: 10),
+                ProjectLabel(
+                  project,
+                  key: const ValueKey('tx-detail-project'),
+                  style: TextStyle(fontSize: 14, color: rw.text2),
+                ),
+              ],
               const SizedBox(height: 14),
               Text(
                 money(row.amount, row.currency),
@@ -230,7 +244,7 @@ class _Detail extends ConsumerWidget {
   }
 
   Widget? _customerLink(BuildContext context, WidgetRef ref) {
-    final id = ref.watch(_txCustomerProvider(row.customerRef)).value;
+    final id = ref.watch(_txCustomerProvider((row.project, row.customerRef))).value;
     if (id == null) return null;
     final l = AppLocalizations.of(context);
     final rw = context.rw;
@@ -254,8 +268,11 @@ class _Detail extends ConsumerWidget {
             style: TextStyle(color: rw.text3),
           ),
           trailing: Icon(RwIcons.chevronRight, color: rw.text3),
-          onTap: () =>
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CustomerDetailPage(appUserId: id))),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CustomerDetailPage(project: row.project, appUserId: id),
+            ),
+          ),
         ),
       ),
     );

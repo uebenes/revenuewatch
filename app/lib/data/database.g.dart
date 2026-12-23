@@ -3,6 +3,399 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
+class $RcProjectsTable extends RcProjects with TableInfo<$RcProjectsTable, RcProjectRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcProjectsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconUrlMeta = const VerificationMeta('iconUrl');
+  @override
+  late final GeneratedColumn<String> iconUrl = GeneratedColumn<String>(
+    'icon_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _iconUrlLargeMeta = const VerificationMeta('iconUrlLarge');
+  @override
+  late final GeneratedColumn<String> iconUrlLarge = GeneratedColumn<String>(
+    'icon_url_large',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maskedKeyMeta = const VerificationMeta('maskedKey');
+  @override
+  late final GeneratedColumn<String> maskedKey = GeneratedColumn<String>(
+    'masked_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastListedAtMeta = const VerificationMeta('lastListedAt');
+  @override
+  late final GeneratedColumn<int> lastListedAt = GeneratedColumn<int>(
+    'last_listed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, iconUrl, iconUrlLarge, maskedKey, status, lastListedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_projects';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcProjectRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('icon_url')) {
+      context.handle(_iconUrlMeta, iconUrl.isAcceptableOrUnknown(data['icon_url']!, _iconUrlMeta));
+    }
+    if (data.containsKey('icon_url_large')) {
+      context.handle(_iconUrlLargeMeta, iconUrlLarge.isAcceptableOrUnknown(data['icon_url_large']!, _iconUrlLargeMeta));
+    }
+    if (data.containsKey('masked_key')) {
+      context.handle(_maskedKeyMeta, maskedKey.isAcceptableOrUnknown(data['masked_key']!, _maskedKeyMeta));
+    } else if (isInserting) {
+      context.missing(_maskedKeyMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('last_listed_at')) {
+      context.handle(_lastListedAtMeta, lastListedAt.isAcceptableOrUnknown(data['last_listed_at']!, _lastListedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RcProjectRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcProjectRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      iconUrl: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}icon_url']),
+      iconUrlLarge: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}icon_url_large']),
+      maskedKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}masked_key'])!,
+      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      lastListedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_listed_at']),
+    );
+  }
+
+  @override
+  $RcProjectsTable createAlias(String alias) {
+    return $RcProjectsTable(attachedDatabase, alias);
+  }
+}
+
+class RcProjectRow extends DataClass implements Insertable<RcProjectRow> {
+  final String id;
+  final String name;
+  final String? iconUrl;
+  final String? iconUrlLarge;
+
+  /// Maskierter Key für die Anzeige (`maskKey`), nie der Key selbst.
+  final String maskedKey;
+
+  /// connected|reauthRequired|historical
+  final String status;
+
+  /// Letzter erfolgreicher Abruf von Name und Icon-URL (ms).
+  final int? lastListedAt;
+  const RcProjectRow({
+    required this.id,
+    required this.name,
+    this.iconUrl,
+    this.iconUrlLarge,
+    required this.maskedKey,
+    required this.status,
+    this.lastListedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || iconUrl != null) {
+      map['icon_url'] = Variable<String>(iconUrl);
+    }
+    if (!nullToAbsent || iconUrlLarge != null) {
+      map['icon_url_large'] = Variable<String>(iconUrlLarge);
+    }
+    map['masked_key'] = Variable<String>(maskedKey);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || lastListedAt != null) {
+      map['last_listed_at'] = Variable<int>(lastListedAt);
+    }
+    return map;
+  }
+
+  RcProjectsCompanion toCompanion(bool nullToAbsent) {
+    return RcProjectsCompanion(
+      id: Value(id),
+      name: Value(name),
+      iconUrl: iconUrl == null && nullToAbsent ? const Value.absent() : Value(iconUrl),
+      iconUrlLarge: iconUrlLarge == null && nullToAbsent ? const Value.absent() : Value(iconUrlLarge),
+      maskedKey: Value(maskedKey),
+      status: Value(status),
+      lastListedAt: lastListedAt == null && nullToAbsent ? const Value.absent() : Value(lastListedAt),
+    );
+  }
+
+  factory RcProjectRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcProjectRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      iconUrl: serializer.fromJson<String?>(json['iconUrl']),
+      iconUrlLarge: serializer.fromJson<String?>(json['iconUrlLarge']),
+      maskedKey: serializer.fromJson<String>(json['maskedKey']),
+      status: serializer.fromJson<String>(json['status']),
+      lastListedAt: serializer.fromJson<int?>(json['lastListedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'iconUrl': serializer.toJson<String?>(iconUrl),
+      'iconUrlLarge': serializer.toJson<String?>(iconUrlLarge),
+      'maskedKey': serializer.toJson<String>(maskedKey),
+      'status': serializer.toJson<String>(status),
+      'lastListedAt': serializer.toJson<int?>(lastListedAt),
+    };
+  }
+
+  RcProjectRow copyWith({
+    String? id,
+    String? name,
+    Value<String?> iconUrl = const Value.absent(),
+    Value<String?> iconUrlLarge = const Value.absent(),
+    String? maskedKey,
+    String? status,
+    Value<int?> lastListedAt = const Value.absent(),
+  }) => RcProjectRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    iconUrl: iconUrl.present ? iconUrl.value : this.iconUrl,
+    iconUrlLarge: iconUrlLarge.present ? iconUrlLarge.value : this.iconUrlLarge,
+    maskedKey: maskedKey ?? this.maskedKey,
+    status: status ?? this.status,
+    lastListedAt: lastListedAt.present ? lastListedAt.value : this.lastListedAt,
+  );
+  RcProjectRow copyWithCompanion(RcProjectsCompanion data) {
+    return RcProjectRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      iconUrl: data.iconUrl.present ? data.iconUrl.value : this.iconUrl,
+      iconUrlLarge: data.iconUrlLarge.present ? data.iconUrlLarge.value : this.iconUrlLarge,
+      maskedKey: data.maskedKey.present ? data.maskedKey.value : this.maskedKey,
+      status: data.status.present ? data.status.value : this.status,
+      lastListedAt: data.lastListedAt.present ? data.lastListedAt.value : this.lastListedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcProjectRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('iconUrl: $iconUrl, ')
+          ..write('iconUrlLarge: $iconUrlLarge, ')
+          ..write('maskedKey: $maskedKey, ')
+          ..write('status: $status, ')
+          ..write('lastListedAt: $lastListedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, iconUrl, iconUrlLarge, maskedKey, status, lastListedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcProjectRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.iconUrl == this.iconUrl &&
+          other.iconUrlLarge == this.iconUrlLarge &&
+          other.maskedKey == this.maskedKey &&
+          other.status == this.status &&
+          other.lastListedAt == this.lastListedAt);
+}
+
+class RcProjectsCompanion extends UpdateCompanion<RcProjectRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> iconUrl;
+  final Value<String?> iconUrlLarge;
+  final Value<String> maskedKey;
+  final Value<String> status;
+  final Value<int?> lastListedAt;
+  final Value<int> rowid;
+  const RcProjectsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.iconUrl = const Value.absent(),
+    this.iconUrlLarge = const Value.absent(),
+    this.maskedKey = const Value.absent(),
+    this.status = const Value.absent(),
+    this.lastListedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RcProjectsCompanion.insert({
+    required String id,
+    required String name,
+    this.iconUrl = const Value.absent(),
+    this.iconUrlLarge = const Value.absent(),
+    required String maskedKey,
+    required String status,
+    this.lastListedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       maskedKey = Value(maskedKey),
+       status = Value(status);
+  static Insertable<RcProjectRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? iconUrl,
+    Expression<String>? iconUrlLarge,
+    Expression<String>? maskedKey,
+    Expression<String>? status,
+    Expression<int>? lastListedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (iconUrl != null) 'icon_url': iconUrl,
+      if (iconUrlLarge != null) 'icon_url_large': iconUrlLarge,
+      if (maskedKey != null) 'masked_key': maskedKey,
+      if (status != null) 'status': status,
+      if (lastListedAt != null) 'last_listed_at': lastListedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RcProjectsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? iconUrl,
+    Value<String?>? iconUrlLarge,
+    Value<String>? maskedKey,
+    Value<String>? status,
+    Value<int?>? lastListedAt,
+    Value<int>? rowid,
+  }) {
+    return RcProjectsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      iconUrl: iconUrl ?? this.iconUrl,
+      iconUrlLarge: iconUrlLarge ?? this.iconUrlLarge,
+      maskedKey: maskedKey ?? this.maskedKey,
+      status: status ?? this.status,
+      lastListedAt: lastListedAt ?? this.lastListedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (iconUrl.present) {
+      map['icon_url'] = Variable<String>(iconUrl.value);
+    }
+    if (iconUrlLarge.present) {
+      map['icon_url_large'] = Variable<String>(iconUrlLarge.value);
+    }
+    if (maskedKey.present) {
+      map['masked_key'] = Variable<String>(maskedKey.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (lastListedAt.present) {
+      map['last_listed_at'] = Variable<int>(lastListedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcProjectsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('iconUrl: $iconUrl, ')
+          ..write('iconUrlLarge: $iconUrlLarge, ')
+          ..write('maskedKey: $maskedKey, ')
+          ..write('status: $status, ')
+          ..write('lastListedAt: $lastListedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RcChartPointsTable extends RcChartPoints with TableInfo<$RcChartPointsTable, RcChartPoint> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -8779,6 +9172,7 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $RcProjectsTable rcProjects = $RcProjectsTable(this);
   late final $RcChartPointsTable rcChartPoints = $RcChartPointsTable(this);
   late final $RcChartFetchesTable rcChartFetches = $RcChartFetchesTable(this);
   late final $RcOverviewTable rcOverview = $RcOverviewTable(this);
@@ -8837,6 +9231,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    rcProjects,
     rcChartPoints,
     rcChartFetches,
     rcOverview,
@@ -8867,6 +9262,198 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
+typedef $$RcProjectsTableCreateCompanionBuilder = RcProjectsCompanion Function({
+  required String id,
+  required String name,
+  Value<String?> iconUrl,
+  Value<String?> iconUrlLarge,
+  required String maskedKey,
+  required String status,
+  Value<int?> lastListedAt,
+  Value<int> rowid,
+});
+typedef $$RcProjectsTableUpdateCompanionBuilder = RcProjectsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String?> iconUrl,
+  Value<String?> iconUrlLarge,
+  Value<String> maskedKey,
+  Value<String> status,
+  Value<int?> lastListedAt,
+  Value<int> rowid,
+});
+
+class $$RcProjectsTableFilterComposer extends Composer<_$AppDatabase, $RcProjectsTable> {
+  $$RcProjectsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get iconUrl =>
+      $composableBuilder(column: $table.iconUrl, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get iconUrlLarge =>
+      $composableBuilder(column: $table.iconUrlLarge, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get maskedKey =>
+      $composableBuilder(column: $table.maskedKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get lastListedAt =>
+      $composableBuilder(column: $table.lastListedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcProjectsTableOrderingComposer extends Composer<_$AppDatabase, $RcProjectsTable> {
+  $$RcProjectsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get iconUrl =>
+      $composableBuilder(column: $table.iconUrl, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get iconUrlLarge =>
+      $composableBuilder(column: $table.iconUrlLarge, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get maskedKey =>
+      $composableBuilder(column: $table.maskedKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get lastListedAt =>
+      $composableBuilder(column: $table.lastListedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcProjectsTableAnnotationComposer extends Composer<_$AppDatabase, $RcProjectsTable> {
+  $$RcProjectsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name => $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get iconUrl => $composableBuilder(column: $table.iconUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get iconUrlLarge =>
+      $composableBuilder(column: $table.iconUrlLarge, builder: (column) => column);
+
+  GeneratedColumn<String> get maskedKey => $composableBuilder(column: $table.maskedKey, builder: (column) => column);
+
+  GeneratedColumn<String> get status => $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get lastListedAt => $composableBuilder(column: $table.lastListedAt, builder: (column) => column);
+}
+
+class $$RcProjectsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcProjectsTable,
+          RcProjectRow,
+          $$RcProjectsTableFilterComposer,
+          $$RcProjectsTableOrderingComposer,
+          $$RcProjectsTableAnnotationComposer,
+          $$RcProjectsTableCreateCompanionBuilder,
+          $$RcProjectsTableUpdateCompanionBuilder,
+          (RcProjectRow, BaseReferences<_$AppDatabase, $RcProjectsTable, RcProjectRow>),
+          RcProjectRow,
+          PrefetchHooks Function()
+        > {
+  $$RcProjectsTableTableManager(_$AppDatabase db, $RcProjectsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcProjectsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcProjectsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcProjectsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> iconUrl = const Value.absent(),
+                Value<String?> iconUrlLarge = const Value.absent(),
+                Value<String> maskedKey = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> lastListedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RcProjectsCompanion(
+                id: id,
+                name: name,
+                iconUrl: iconUrl,
+                iconUrlLarge: iconUrlLarge,
+                maskedKey: maskedKey,
+                status: status,
+                lastListedAt: lastListedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> iconUrl = const Value.absent(),
+                Value<String?> iconUrlLarge = const Value.absent(),
+                required String maskedKey,
+                required String status,
+                Value<int?> lastListedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RcProjectsCompanion.insert(
+                id: id,
+                name: name,
+                iconUrl: iconUrl,
+                iconUrlLarge: iconUrlLarge,
+                maskedKey: maskedKey,
+                status: status,
+                lastListedAt: lastListedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcProjectsTable, RcProjectRow>(table),
+                  BaseReferences<_$AppDatabase, $RcProjectsTable, RcProjectRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcProjectsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcProjectsTable,
+      RcProjectRow,
+      $$RcProjectsTableFilterComposer,
+      $$RcProjectsTableOrderingComposer,
+      $$RcProjectsTableAnnotationComposer,
+      $$RcProjectsTableCreateCompanionBuilder,
+      $$RcProjectsTableUpdateCompanionBuilder,
+      (RcProjectRow, BaseReferences<_$AppDatabase, $RcProjectsTable, RcProjectRow>),
+      RcProjectRow,
+      PrefetchHooks Function()
+    >;
 typedef $$RcChartPointsTableCreateCompanionBuilder = RcChartPointsCompanion Function({
   required String project,
   required String chart,
@@ -12893,6 +13480,7 @@ typedef $$SettingsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$RcProjectsTableTableManager get rcProjects => $$RcProjectsTableTableManager(_db, _db.rcProjects);
   $$RcChartPointsTableTableManager get rcChartPoints => $$RcChartPointsTableTableManager(_db, _db.rcChartPoints);
   $$RcChartFetchesTableTableManager get rcChartFetches => $$RcChartFetchesTableTableManager(_db, _db.rcChartFetches);
   $$RcOverviewTableTableManager get rcOverview => $$RcOverviewTableTableManager(_db, _db.rcOverview);

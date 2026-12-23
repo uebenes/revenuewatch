@@ -7,7 +7,8 @@
 /// - Summe nur aus Anteilen derselben Währung; fehlt ein Anteil für einen Tag,
 ///   ist der Wert unvollständig und zeigt nur den vorhandenen Anteil
 ///   („Nur vergleichbare Perioden summieren“).
-/// - Delta nur bei vollständigem aktuellem und Vergleichszeitraum.
+/// - Delta nur bei vollständigem aktuellem und Vergleichszeitraum; fehlende
+///   Werte einzelner Projekte verhindern es nicht (Teilsumme).
 library;
 
 import 'delta.dart';
@@ -22,6 +23,7 @@ class OverviewInput {
     required this.rcToday,
     required this.adToday,
     this.rcDays = const {},
+    this.rcMissing = const {},
     this.adDays = const {},
     this.adProvisional = const {},
     this.rcCurrency = 'EUR',
@@ -39,6 +41,9 @@ class OverviewInput {
 
   /// Brutto-Tageswerte; fehlender Schlüssel = unbekannt (nie 0).
   final Map<DateTime, double> rcDays;
+
+  /// Tage, deren RevenueCat-Wert eine Teilsumme ist: IDs der fehlenden Projekte.
+  final Map<DateTime, List<String>> rcMissing;
 
   /// AdMob-Einnahmen je Tag der ausgewählten Apps; fehlend = nicht abgedeckt.
   final Map<DateTime, double> adDays;
@@ -78,7 +83,7 @@ SourceSum sumDays(Map<DateTime, double> days, DateRange? range) {
 
 /// Gesamtwert aus den Anteilen der verbundenen Quellen.
 class SplitValue {
-  const SplitValue({this.rc, this.ad, this.total, required this.complete});
+  const SplitValue({this.rc, this.ad, this.total, required this.complete, this.missing = const []});
   final double? rc;
   final double? ad;
 
@@ -86,11 +91,15 @@ class SplitValue {
   /// Währung oder ohne bekannten Anteil.
   final double? total;
 
-  /// Alle verbundenen Anteile vollständig.
+  /// Alle verbundenen Anteile vollständig. Fehlende Werte einzelner Projekte
+  /// ([missing]) zählen hier nicht: Ihre Teilsumme wird trotzdem verglichen.
   final bool complete;
+
+  /// Projekte, die im RevenueCat-Anteil (teilweise) fehlen.
+  final List<String> missing;
 }
 
-SplitValue _split(OverviewInput i, SourceSum? rc, SourceSum? ad) {
+SplitValue _split(OverviewInput i, SourceSum? rc, SourceSum? ad, DateRange? rcRange) {
   final parts = [if (i.rcConnected) rc, if (i.adConnected) ad];
   final complete = parts.isNotEmpty && parts.every((p) => p != null && p.complete && p.value != null);
   final known = parts.map((p) => p?.value).whereType<double>().toList();
@@ -100,6 +109,9 @@ SplitValue _split(OverviewInput i, SourceSum? rc, SourceSum? ad) {
     ad: i.adConnected ? ad?.value : null,
     total: total,
     complete: complete,
+    missing: !i.rcConnected || rcRange == null || i.rcMissing.isEmpty
+        ? const []
+        : {for (final d in daysIn(rcRange)) ...?i.rcMissing[d]}.toList(),
   );
 }
 
@@ -122,8 +134,8 @@ class OverviewCard {
   /// Nur bei vollständigem aktuellem und Vergleichszeitraum.
   final Delta? delta;
 
-  /// Im aktuellen Zeitraum fehlen Tage.
-  bool get incomplete => !current.complete;
+  /// Im aktuellen Zeitraum fehlen Tage oder Werte einzelner Projekte.
+  bool get incomplete => !current.complete || current.missing.isNotEmpty;
 
   /// Vergleich nicht möglich (Vergleichszeitraum unvollständig oder Währung).
   bool get compareUnavailable => !incomplete && delta == null;
@@ -142,8 +154,8 @@ List<OverviewCard> overviewCards(OverviewInput i) {
       () {
         final rc = i.rcConnected ? rcCards[p] : null;
         final ad = i.adConnected ? adCards[p] : null;
-        final cur = _split(i, sumDays(i.rcDays, rc?.range), sumDays(i.adDays, ad?.range));
-        final prev = _split(i, sumDays(i.rcDays, rc?.compare), sumDays(i.adDays, ad?.compare));
+        final cur = _split(i, sumDays(i.rcDays, rc?.range), sumDays(i.adDays, ad?.range), rc?.range);
+        final prev = _split(i, sumDays(i.rcDays, rc?.compare), sumDays(i.adDays, ad?.compare), rc?.compare);
         final delta = cur.complete && prev.complete && cur.total != null && prev.total != null
             ? computeDelta(cur.total!, prev.total!)
             : null;
@@ -163,7 +175,7 @@ double? todayTotal(OverviewInput i, double? rcToday) {
 }
 
 class OverviewBar {
-  const OverviewBar(this.date, {this.rc, this.ad, this.total, required this.incomplete});
+  const OverviewBar(this.date, {this.rc, this.ad, this.total, required this.incomplete, this.missing = const []});
   final DateTime date;
   final double? rc;
   final double? ad;
@@ -171,6 +183,9 @@ class OverviewBar {
 
   /// Ein verbundener Anteil fehlt (Summe zeigt nur den vorhandenen Anteil).
   final bool incomplete;
+
+  /// Projekte ohne Wert an diesem Tag.
+  final List<String> missing;
 }
 
 /// 30 abgeschlossene Tage bis gestern (je Quelle deren Tag gleichen Datums).
@@ -179,7 +194,8 @@ List<OverviewBar> overviewBars(OverviewInput i) => [
     () {
       final rc = i.rcConnected ? i.rcDays[d] : null;
       final ad = i.adConnected ? i.adDays[d] : null;
-      final incomplete = (i.rcConnected && rc == null) || (i.adConnected && ad == null);
+      final missing = i.rcConnected ? i.rcMissing[d] ?? const <String>[] : const <String>[];
+      final incomplete = (i.rcConnected && rc == null) || (i.adConnected && ad == null) || missing.isNotEmpty;
       final known = [?rc, ?ad];
       return OverviewBar(
         d,
@@ -187,6 +203,7 @@ List<OverviewBar> overviewBars(OverviewInput i) => [
         ad: ad,
         total: !i.sameCurrency || known.isEmpty ? null : known.fold<double>(0, (a, b) => a + b),
         incomplete: incomplete,
+        missing: missing,
       );
     }(),
 ];

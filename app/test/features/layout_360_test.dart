@@ -1,6 +1,8 @@
 // Layoutprüfung (redesign-v2 Task 9.3): 360 dp Breite und größte
 // Systemschrift (in der App auf 200 % begrenzt) in Deutsch und
 // Niederländisch – Tabs, Karten, Chips, Sheets ohne Überlauf.
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,9 +12,11 @@ import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/domain/rc_metrics.dart';
 import 'package:revenuewatch/features/customers/customer_detail_page.dart';
 import 'package:revenuewatch/features/customers/customers_page.dart';
 import 'package:revenuewatch/features/revenuecat/rc_detail_page.dart';
+import 'package:revenuewatch/features/settings/connection_pages.dart';
 
 import '../helpers/fake_http.dart';
 
@@ -156,6 +160,103 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('ad-sheet')), findsOneWidget);
       expect(t.takeException(), isNull, reason: 'AdMob-Sheet');
+    });
+  }
+
+  for (final tag in ['de', 'nl']) {
+    testWidgets('360 dp, 200 % Text, $tag: Projekt-Chips, Projektauswahl und Projektliste ohne Überlauf', (t) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await t.binding.setSurfaceSize(const Size(360, 740));
+      t.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      Future<ProviderContainer> start(AppSettings settings) async {
+        await t.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              databaseProvider.overrideWithValue(db),
+              clockProvider.overrideWithValue(FakeClock(DateTime.utc(2026, 12, 9, 14))),
+              initialSettingsProvider.overrideWithValue(settings),
+            ],
+            child: const RevenueWatchApp(tabBuilder: buildTab),
+          ),
+        );
+        await _settle(t);
+        return ProviderScope.containerOf(t.element(find.byType(NavigationBar)));
+      }
+
+      Finder down() =>
+          find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
+      Future<void> choose(String chip, String option) async {
+        await t.scrollUntilVisible(find.byKey(ValueKey(chip)), 300, scrollable: down());
+        await t.ensureVisible(find.byKey(ValueKey(chip)));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(ValueKey(chip)));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull, reason: '$chip: Auswahl');
+        await t.tap(find.byKey(ValueKey('project-option-$option')));
+        await _settle(t);
+        expect(t.takeException(), isNull, reason: '$chip: gewählt');
+      }
+
+      await start(
+        AppSettings(
+          localeTag: tag,
+          demoMode: true,
+          nav: const NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
+        ),
+      );
+      await choose('tx-filter-project', 'demo-tracker');
+      final row = find.byKey(const ValueKey('row-project'));
+      for (var i = 0; i < 10 && row.evaluate().isEmpty; i++) {
+        await t.drag(down(), const Offset(0, -200));
+        await t.pumpAndSettle();
+      }
+      await Scrollable.ensureVisible(t.element(row.first), alignment: 0.4);
+      await t.pumpAndSettle();
+      await t.tap(row.first, warnIfMissed: false);
+      await _settle(t);
+      expect(find.byKey(const ValueKey('tx-detail-project')), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'Transaktionsdetail');
+
+      // Detailseite einer Rate: Projekt im Kopf und als Filter.
+      final c = await start(
+        AppSettings(localeTag: tag, demoMode: true, nav: const NavState(area: AppArea.revenueCat)),
+      );
+      expect(c.read(includedProjectsProvider), hasLength(2));
+      unawaited(
+        Navigator.of(
+          t.element(find.byKey(const ValueKey('rc-kpis'))),
+        ).push(MaterialPageRoute<void>(builder: (_) => const RcDetailPage(metric: RcMetric.churn))),
+      );
+      await _settle(t);
+      await choose('filter-project', 'demo-tracker');
+      await _scrollThrough(t);
+      expect(t.takeException(), isNull, reason: 'Detailseite');
+
+      // Verbindungsseite mit langen Namen und allen Zuständen.
+      await start(
+        AppSettings(
+          localeTag: tag,
+          rcProjects: const [
+            IncludedProject(id: 'a', name: 'Habit Tracker Professional Edition', maskedKey: 'sk_…aaaa'),
+            IncludedProject(id: 'b', name: 'Beta', maskedKey: 'sk_…b', status: SourceStatus.reauthRequired),
+            IncludedProject(id: 'c', name: 'Gamma', status: SourceStatus.historical),
+          ],
+          nav: const NavState(area: AppArea.settings),
+        ),
+      );
+      unawaited(
+        Navigator.of(
+          t.element(find.byKey(const ValueKey('settings-rc'))),
+        ).push(MaterialPageRoute<void>(builder: (_) => const RcSettingsPage())),
+      );
+      await _settle(t);
+      expect(find.byType(RcSettingsPage), findsOneWidget);
+      await _scrollThrough(t);
+      expect(t.takeException(), isNull, reason: 'Verbindungsseite');
     });
   }
 }

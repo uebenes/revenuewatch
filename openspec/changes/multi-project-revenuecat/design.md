@@ -66,7 +66,7 @@ Ein `RcFetch` bekommt ein Projektfeld. „Alle Projekte“ wird beim Laden in N 
 
 ### 6. Icons
 
-Icons werden mit dem vorhandenen `dio` geladen (ohne Auth-Header, nur `https`) und als Datei unter dem App-Support-Verzeichnis (`path_provider`) gespeichert, Dateiname aus der Projekt-ID. Neu geladen wird nur, wenn sich `icon_url` ändert. Weiterleitungen folgt die App selbst, höchstens fünf, und nur auf `https`: Laut Live-Probe antwortet `www.appatar.io` mit HTTP 303 auf ein CDN (`is1-ssl.mzstatic.com`, `image/jpeg`, klein rund 3 KB, groß rund 34 KB), ohne Anmeldung. In der Liste wird das kleine Icon verwendet, beim Verbinden und in Details das große. Der Platzhalter mit Initialen nutzt eine Farbe aus einer festen Palette, die per Hash aus der Projekt-ID gewählt wird, verschieden von den Quell- und Ereignisfarben.
+Icons werden mit dem vorhandenen `dio` geladen (ohne Auth-Header, nur `https`) und als Datei unter dem App-Support-Verzeichnis (`path_provider`) gespeichert, Dateiname aus der Projekt-ID. Neu geladen wird nur, wenn sich `icon_url` ändert. Weiterleitungen folgt die App selbst, höchstens fünf, und nur auf `https`: Laut Live-Probe antwortet `www.appatar.io` mit HTTP 303 auf ein CDN (`is1-ssl.mzstatic.com`, `image/jpeg`, klein rund 3 KB, groß rund 34 KB), ohne Anmeldung. In den Zeilen von Transaktionen und Kunden steht das Projekt-Icon groß, der Store als kleine Plakette oben links (bei nur einem Projekt weiterhin der Store groß). Dort, beim Verbinden und in Details wird die große Icon-Variante verwendet, in Filterchips die kleine. Der Platzhalter mit Initialen nutzt eine Farbe aus einer festen Palette, die per Hash aus der Projekt-ID gewählt wird, verschieden von den Quell- und Ereignisfarben.
 
 - *Warum:* Keine neue Abhängigkeit wie `cached_network_image`. Die Icons sind wenige kleine Dateien, die offline verfügbar sein müssen.
 - *Datenschutz:* Beim Laden werden nur die von RevenueCat gelieferte URL und ihre Weiterleitungsziele abgerufen, ohne Key und ohne Finanz- oder Kundendaten. Die Hosts sehen die IP-Adresse des Geräts, das gehört in die Datenschutzerklärung (vgl. local-cache „Daten bleiben auf dem Gerät“).
@@ -118,7 +118,4 @@ Beantwortet (Live-Probe `app/test/live/rc_projects_probe_test.dart` und RevenueC
 - *Liefert `GET /projects` mit einem `sk_`-Key alle Projekte des Kontos?* Nein. Der Test-Key sieht genau ein Projekt, und die Doku nennt Secret-Keys „project-wide“. Daher ein Key je Projekt.
 - *Sind Icons vorhanden und ohne Anmeldung abrufbar?* Ja. `icon_url` und `icon_url_large` sind gesetzt und ohne Anmeldung abrufbar, über eine Weiterleitung (Entscheidung 6). Laut Doku können beide `null` sein.
 - *Gilt das Charts-Limit pro Key oder pro Projekt?* Die Doku ist uneinheitlich. Mit einem Key je Projekt macht es keinen Unterschied.
-
-Offen:
-
-- Bestätigung mit zwei Keys: Jeder Key sieht nur sein eigenes Projekt, und Charts beider Projekte laden parallel. Braucht den zweiten Test-Key (Task 1.1).
+- *Sehen zwei Keys nur ihr eigenes Projekt, und laden ihre Charts parallel?* Ja. Die Probe mit zwei Keys lieferte je Key genau ein Projekt mit verschiedenen IDs, beide mit Icon, und die Umsatz-Charts beider Projekte luden parallel. Ein Projekt ohne Käufe liefert Umsatzpunkte wie jedes andere, keinen Fehler.

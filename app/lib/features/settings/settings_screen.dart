@@ -95,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
               name: 'RevenueCat',
               status: s.rcStatus,
               adMob: false,
-              detail: s.rc?.projectName,
+              detail: rcProjectsLabel(l, s.rcProjects),
             ),
             sourceTile(
               key: const ValueKey('settings-admob'),
@@ -323,6 +323,7 @@ class SettingsScreen extends ConsumerWidget {
     await ResetService(
       db: ref.read(databaseProvider),
       secrets: ref.read(secretStoreProvider),
+      icons: ref.read(projectIconStoreProvider),
       signOuts: [if (hadAdMob) auth.disconnect],
     ).resetAll();
     final premium = ref.read(settingsProvider).premiumCached;

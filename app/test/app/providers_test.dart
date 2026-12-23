@@ -8,7 +8,7 @@ import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/data/tx_dao.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
-import 'package:revenuewatch/repositories/demo_repositories.dart';
+import 'package:revenuewatch/repositories/multi_project_repository.dart';
 import 'package:revenuewatch/repositories/real_repositories.dart';
 import 'package:revenuewatch/sources/admob/admob_client.dart';
 import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
@@ -33,7 +33,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final factory = CountingFactory();
-    final secrets = InMemorySecretStore()..values[SecretKey.revenueCatKey] = 'sk_realKey12345678';
+    final secrets = InMemorySecretStore()..values[SecretKey.revenueCat('p')] = 'sk_realKey12345678';
     final container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
@@ -42,8 +42,7 @@ void main() {
         initialSettingsProvider.overrideWithValue(
           const AppSettings(
             demoMode: true,
-            rc: RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…5678'),
-            rcStatus: SourceStatus.connected,
+            rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…5678', status: SourceStatus.connected)],
             adMob: AdMobConnection(publisherId: 'pub-1', currency: 'EUR', timeZone: 'UTC'),
             adMobStatus: SourceStatus.connected,
           ),
@@ -55,7 +54,7 @@ void main() {
     final rc = container.read(revenueCatRepositoryProvider)!;
     final ads = container.read(adMobRepositoryProvider)!;
     final tx = container.read(transactionsRepositoryProvider)!;
-    expect(rc, isA<DemoRevenueCatRepository>());
+    expect(rc, isA<MultiProjectRevenueCatRepository>());
     final range = periodRange(PeriodId.days30, DateTime.now());
     await rc.fetchSeries(RcMetric.mrr, range, Resolution.day);
     await rc.fetchOverview();
@@ -65,7 +64,7 @@ void main() {
     expect(await tx.page(const TxFilter()), isNotEmpty);
     expect(factory.created, 0);
     // Echter Key unverändert.
-    expect(secrets.values[SecretKey.revenueCatKey], 'sk_realKey12345678');
+    expect(secrets.values[SecretKey.revenueCat('p')], 'sk_realKey12345678');
 
     // Nach Demo-Ende: echte Repositories.
     await container.read(settingsProvider.notifier).update((s) => s.copyWith(demoMode: false));

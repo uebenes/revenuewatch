@@ -98,4 +98,52 @@ void main() {
       }
     });
   });
+
+  group('Demo-Projekte', () {
+    final d = generateDemoData(appVersion: '1.0.0', now: now);
+
+    test('zwei Projekte, eines ohne Icon, deterministisch', () {
+      expect(d.projects.length, greaterThanOrEqualTo(2));
+      expect(d.projects.any((p) => p.included.iconUrl == null), isTrue);
+      expect(d.projects.any((p) => p.included.iconUrl != null), isTrue);
+      final again = generateDemoData(appVersion: '1.0.0', now: now);
+      for (final (i, p) in d.projects.indexed) {
+        expect(again.projects[i].included, p.included);
+        expect(again.projects[i].rcDaily[RcMetric.gross], p.rcDaily[RcMetric.gross]);
+        expect(
+          again.projects[i].transactions.map((t) => (t.transactionId, t.amount)),
+          p.transactions.map((t) => (t.transactionId, t.amount)),
+        );
+      }
+    });
+
+    test('Summe der Demo-Projekte ergibt die Gesamtreihen', () {
+      for (final m in RcMetric.values.where((m) => rcMetricDefs[m]!.summable && m != RcMetric.net)) {
+        final sum = <DateTime, double>{};
+        for (final p in d.projects) {
+          p.rcDaily[m]!.forEach((day, v) => sum[day] = (sum[day] ?? 0) + v);
+        }
+        final total = d.rcDaily[m]!;
+        expect(sum.keys.toSet(), total.keys.toSet(), reason: m.name);
+        for (final e in total.entries) {
+          expect(sum[e.key], closeTo(e.value, 0.011), reason: '${m.name} ${e.key}');
+        }
+      }
+    });
+
+    test('Transaktionen, Kunden und Produkte gehören je genau einem Projekt', () {
+      final tx = [for (final p in d.projects) ...p.transactions.map((t) => t.transactionId)];
+      final customers = [for (final p in d.projects) ...p.customers.map((c) => c.appUserId)];
+      expect(tx.length, d.transactions.length);
+      expect(tx.toSet().length, tx.length);
+      expect(customers.length, d.customers.length);
+      expect(customers.toSet().length, customers.length);
+      final products = [for (final p in d.projects) p.transactions.map((t) => t.product).toSet()];
+      expect(products[0].intersection(products[1]), isEmpty);
+      for (final p in d.projects) {
+        expect(p.transactions, isNotEmpty);
+        expect(p.customers, isNotEmpty);
+      }
+    });
+  });
 }

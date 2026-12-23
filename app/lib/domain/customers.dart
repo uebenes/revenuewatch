@@ -89,6 +89,19 @@ class CustomerSubscription {
 
   /// Ende des Zeitraums: `ends_at`, sonst Ende der laufenden Periode.
   DateTime? get end => endsAt ?? currentPeriodEndsAt;
+
+  CustomerSubscription withProduct(String product) => CustomerSubscription(
+    id: id,
+    storeSubscriptionId: storeSubscriptionId,
+    productId: product,
+    store: store,
+    status: status,
+    autoRenewalStatus: autoRenewalStatus,
+    givesAccess: givesAccess,
+    startsAt: startsAt,
+    currentPeriodEndsAt: currentPeriodEndsAt,
+    endsAt: endsAt,
+  );
 }
 
 /// Ein Lebenszyklus-Ereignis (nur die Felder aus D1).

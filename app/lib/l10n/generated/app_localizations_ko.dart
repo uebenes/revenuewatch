@@ -512,7 +512,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'RevenueCat에서 Project settings → API keys를 열고 Charts & metrics, Customer information, Audiences, Project configuration에 읽기 전용 액세스 권한이 있는 새 비밀 키(API v2)를 만드세요. 키는 기기의 보안 저장소에만 저장되며 api.revenuecat.com으로만 전송됩니다.';
+      'RevenueCat에서 Project settings → API keys를 열고 Charts & metrics, Customer information, Audiences, Project configuration에 읽기 전용 액세스 권한이 있는 새 비밀 키(API v2)를 만드세요. 키는 기기의 보안 저장소에만 저장되며 api.revenuecat.com으로만 전송됩니다. 키 하나는 프로젝트 하나에만 속합니다. 추가할 프로젝트마다 별도의 키를 만드세요.';
 
   @override
   String get rcKeyEmpty => '키를 입력하세요.';
@@ -533,9 +533,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rcChooseProject => '프로젝트 선택';
 
   @override
-  String get rcProjectSwitchWarn => '다른 프로젝트로 전환하면 이전 프로젝트의 모든 데이터가 삭제됩니다.';
-
-  @override
   String get rcAudienceHint => '이 키에는 Audiences 읽기 권한이 없습니다. 거래는 그래도 보완되지만 Audiences 읽기 권한이 있으면 훨씬 빠릅니다.';
 
   @override
@@ -548,7 +545,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rcDisconnect => 'RevenueCat 연결 해제';
 
   @override
-  String get rcDisconnectBody => '키가 삭제됩니다. 캐시된 RevenueCat 데이터와 거래 인덱스를 기록 데이터로 보관할까요?';
+  String get rcDisconnectBody => '모든 프로젝트의 키가 삭제됩니다. 모든 프로젝트의 캐시된 RevenueCat 데이터와 거래 인덱스를 기록 데이터로 보관할까요?';
 
   @override
   String get disconnectKeep => '데이터 보관';
@@ -1361,4 +1358,63 @@ class AppLocalizationsKo extends AppLocalizations {
   String customerTimelineSemantics(String date, String event) {
     return '$date: $event';
   }
+
+  @override
+  String get rcAddProject => '프로젝트 추가';
+
+  @override
+  String get rcAddAnotherProject => '다른 프로젝트 추가';
+
+  @override
+  String get rcReplaceKey => '키 교체';
+
+  @override
+  String get rcEnterKey => '키 입력';
+
+  @override
+  String get rcKeyDeveloper => '개발자 키입니다. RevenueWatch에는 프로젝트마다 비밀 API 키(v2)가 필요합니다.';
+
+  @override
+  String get rcKeyOtherProject => '이 키는 다른 프로젝트의 키입니다. 아무것도 저장되지 않았습니다.';
+
+  @override
+  String get rcRemoveProject => '제거';
+
+  @override
+  String rcRemoveProjectTitle(String project) {
+    return '$project을(를) 제거할까요?';
+  }
+
+  @override
+  String get rcRemoveProjectBody => '이 프로젝트의 키, 아이콘, 지표, 거래, 고객이 이 기기에서 삭제됩니다. 다른 프로젝트는 그대로 유지됩니다.';
+
+  @override
+  String rcProjectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '프로젝트 $count개');
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAllProjects => '모든 프로젝트';
+
+  @override
+  String get perProject => '프로젝트별';
+
+  @override
+  String withoutProjects(String projects) {
+    return '프로젝트 $projects 제외';
+  }
+
+  @override
+  String staleProjects(String projects) {
+    return '오래됨: $projects';
+  }
+
+  @override
+  String txProjectsPending(String projects) {
+    return '아직 확인 중: $projects';
+  }
+
+  @override
+  String get filterNeedsProject => '스토어, 국가, 상품은 단일 프로젝트에서만 필터링할 수 있습니다.';
 }

@@ -3,17 +3,26 @@
 /// nie erzeugt.
 library;
 
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/errors.dart';
+import '../core/project_icons.dart';
 import '../core/rate_limiter.dart';
 import '../core/secret_store.dart';
 import '../data/database.dart';
+import '../data/projects_dao.dart';
 import '../domain/net_model.dart';
+import '../domain/rc_projects.dart';
 import '../repositories/customers_repository.dart';
 import '../repositories/demo_repositories.dart';
+import '../repositories/multi_project_repository.dart';
 import '../repositories/real_repositories.dart';
 import '../repositories/repositories.dart';
 import '../sources/admob/admob_auth.dart';
@@ -61,6 +70,28 @@ class SettingsController extends Notifier<AppSettings> {
     await SettingsStore(ref.read(databaseProvider)).save(state);
   }
 
+  /// Ändert die einbezogenen Projekte und speichert die Unterschiede. Daten
+  /// entfernter Projekte löscht der Aufrufer (`ProjectsDao.remove`).
+  Future<void> updateProjects(List<IncludedProject> Function(List<IncludedProject>) change) async {
+    final before = {for (final p in state.rcProjects) p.id: p};
+    final next = sortedProjects(change(state.rcProjects));
+    state = state.copyWith(rcProjects: next);
+    final db = ref.read(databaseProvider);
+    final dao = ProjectsDao(db);
+    await db.transaction(() async {
+      for (final p in next) {
+        if (before.remove(p.id) != p) await dao.upsert(p);
+      }
+      for (final id in before.keys) {
+        await (db.delete(db.rcProjects)..where((t) => t.id.equals(id))).go();
+      }
+    });
+  }
+
+  /// Ändert ein einbezogenes Projekt; ohne Wirkung, wenn es entfernt wurde.
+  Future<void> updateProject(String id, IncludedProject Function(IncludedProject) change) =>
+      updateProjects((list) => [for (final p in list) p.id == id ? change(p) : p]);
+
   Future<void> setNetModel(NetModel m) => update((s) => s.copyWith(netModel: m));
 
   Future<void> setThemeMode(ThemeMode mode) => update((s) => s.copyWith(themeMode: mode));
@@ -98,15 +129,40 @@ final settingsProvider = NotifierProvider<SettingsController, AppSettings>(Setti
 
 final demoModeProvider = Provider<bool>((ref) => ref.watch(settingsProvider.select((s) => s.demoMode)));
 
-/// Dem RevenueCat-Key fehlt die Audiences-Berechtigung (zuletzt geprüft mit
+/// Einbezogene RevenueCat-Projekte der Anzeige (im Demo-Modus die
+/// Demo-Projekte), in fester Reihenfolge.
+final includedProjectsProvider = Provider<List<IncludedProject>>((ref) {
+  if (ref.watch(demoModeProvider)) return [for (final p in ref.watch(demoDataProvider).projects) p.included];
+  return ref.watch(settingsProvider.select((s) => s.rcProjects));
+});
+
+/// Projekte, deren Key die Audiences-Berechtigung fehlt (zuletzt geprüft mit
 /// HTTP 403); im Demo-Modus nie (audience-based-payer-sync 7.2/8.1).
-final rcAudienceForbiddenProvider = FutureProvider.autoDispose<bool>((ref) async {
-  final s = ref.watch(settingsProvider);
-  final rc = s.rc;
-  if (s.demoMode || rc == null || s.rcStatus == SourceStatus.none) return false;
+final rcAudienceForbiddenProvider = FutureProvider.autoDispose<List<IncludedProject>>((ref) async {
+  if (ref.watch(demoModeProvider)) return const [];
+  final projects = ref.watch(settingsProvider.select((s) => s.rcProjects));
+  if (projects.isEmpty) return const [];
   final db = ref.watch(databaseProvider);
-  final row = await (db.select(db.rcAudienceState)..where((t) => t.project.equals(rc.projectId))).getSingleOrNull();
-  return row?.result == 'forbidden';
+  final rows = await (db.select(db.rcAudienceState)..where((t) => t.result.equals('forbidden'))).get();
+  final ids = {for (final r in rows) r.project};
+  return [
+    for (final p in projects)
+      if (p.usable && ids.contains(p.id)) p,
+  ];
+});
+
+final projectIconStoreProvider = Provider<ProjectIconStore>(
+  (ref) =>
+      ProjectIconStore(directory: () async => Directory('${(await getApplicationSupportDirectory()).path}/rc_icons')),
+);
+
+/// Gespeichertes Icon eines Projekts; null → Platzhalter.
+final projectIconProvider = FutureProvider.autoDispose.family<File?, ({String id, String url})>((ref, key) async {
+  try {
+    return await ref.watch(projectIconStoreProvider).cached(key.id, key.url);
+  } catch (_) {
+    return null; // Verzeichnis nicht verfügbar: Platzhalter
+  }
 });
 
 /// Platz für den Werbebanner zwischen Inhalt und Navigation (in-app-advertising).
@@ -119,43 +175,68 @@ final demoDataProvider = Provider<DemoData>(
   (ref) => generateDemoData(appVersion: ref.watch(appVersionProvider), now: ref.read(clockProvider).now()),
 );
 
-/// Gemeinsamer RevenueCat-Client je Installation (Key aus dem sicheren Speicher).
-final _rcClientProvider = FutureProvider<RevenueCatClient>((ref) async {
-  final rc = ref.watch(settingsProvider.select((s) => s.rc));
-  final key = await ref.read(secretStoreProvider).read(SecretKey.revenueCatKey);
-  if (rc == null || key == null) throw StateError('RevenueCat nicht verbunden');
-  return ref.read(networkClientFactoryProvider).revenueCat(apiKey: key, projectId: rc.projectId);
-});
+/// RevenueCat-Client je Projekt mit dessen Key aus dem sicheren Speicher.
+/// Nach dem Ersetzen eines Keys neu erzeugt.
+final rcClientProvider = FutureProvider.family<RevenueCatClient, String>((ref, project) async {
+  ref.watch(
+    settingsProvider.select((s) => s.rcProjects.where((p) => p.id == project).map((p) => p.maskedKey).firstOrNull),
+  );
+  String? key;
+  try {
+    key = await ref.read(secretStoreProvider).read(SecretKey.revenueCat(project));
+  } catch (_) {
+    key = null; // z. B. Speicher noch gesperrt: Der Status ändert sich nicht.
+  }
+  if (key == null) throw const SourceException(ErrorKind.unknown, source: DataSource.revenueCat);
+  return ref.read(networkClientFactoryProvider).revenueCat(apiKey: key, projectId: project);
+  // Keine automatische Wiederholung: Der Aufrufer behandelt den Fehler.
+}, retry: (_, _) => null);
+
+/// Liest den Client frisch: Ein fehlgeschlagener Zugriff auf den Speicher
+/// darf nicht bis zum Neustart nachwirken.
+Future<RevenueCatClient> _rcClient(Ref ref, String project) {
+  if (ref.read(rcClientProvider(project)).hasError) ref.invalidate(rcClientProvider(project));
+  return ref.read(rcClientProvider(project).future);
+}
 
 final revenueCatRepositoryProvider = Provider<RevenueCatRepository?>((ref) {
+  final clock = ref.read(clockProvider);
   if (ref.watch(demoModeProvider)) {
-    final clock = ref.read(clockProvider);
-    return DemoRevenueCatRepository(ref.watch(demoDataProvider), now: clock.now);
+    return MultiProjectRevenueCatRepository.of([
+      for (final p in ref.watch(demoDataProvider).projects)
+        DemoRevenueCatRepository(p, now: clock.now, included: p.included),
+    ], clock: clock);
   }
-  final s = ref.watch(settingsProvider);
-  if (s.rc == null || s.rcStatus == SourceStatus.none) return null;
-  return RealRevenueCatRepository(
-    db: ref.watch(databaseProvider),
-    project: s.rc!.projectId,
-    currency: s.reportCurrency,
-    client: () => ref.read(_rcClientProvider.future),
-    clock: ref.read(clockProvider),
-  );
+  final projects = ref.watch(settingsProvider.select((s) => s.rcProjects));
+  final currency = ref.watch(settingsProvider.select((s) => s.reportCurrency));
+  if (projects.isEmpty) return null;
+  return MultiProjectRevenueCatRepository.of([
+    for (final p in projects)
+      RealRevenueCatRepository(
+        db: ref.watch(databaseProvider),
+        project: p.id,
+        included: p,
+        currency: currency,
+        client: () => _rcClient(ref, p.id),
+        clock: clock,
+      ),
+  ], clock: clock);
 });
 
 final transactionsRepositoryProvider = Provider<TransactionsRepository?>((ref) {
   if (ref.watch(demoModeProvider)) return DemoTransactionsRepository(ref.watch(demoDataProvider));
-  final s = ref.watch(settingsProvider);
-  if (s.rc == null || s.rcStatus == SourceStatus.none) return null;
+  final projects = ref.watch(settingsProvider.select((s) => s.rcProjects));
+  final currency = ref.watch(settingsProvider.select((s) => s.reportCurrency));
+  if (projects.isEmpty) return null;
   final db = ref.watch(databaseProvider);
   return RealTransactionsRepository(
     db: db,
-    project: s.rc!.projectId,
-    syncFactory: () async => TxSync(
+    projects: projects,
+    syncFactory: (project) async => TxSync(
       db: db,
-      client: await ref.read(_rcClientProvider.future),
-      project: s.rc!.projectId,
-      reportCurrency: s.reportCurrency,
+      client: await _rcClient(ref, project),
+      project: project,
+      reportCurrency: currency,
       owner: 'app-${identityHashCode(ref)}',
       clock: ref.read(clockProvider),
     ),
@@ -170,12 +251,13 @@ final customersRepositoryProvider = Provider<CustomersRepository?>((ref) {
     ref.onDispose(repo.dispose);
     return repo;
   }
-  final s = ref.watch(settingsProvider);
-  if (s.rc == null || s.rcStatus == SourceStatus.none) return null;
+  final projects = ref.watch(settingsProvider.select((s) => s.rcProjects));
+  final currency = ref.watch(settingsProvider.select((s) => s.reportCurrency));
+  if (projects.isEmpty) return null;
   return CustomersRepository.real(
     db: ref.watch(databaseProvider),
-    project: s.rc!.projectId,
-    reportCurrency: s.reportCurrency,
+    projects: projects,
+    reportCurrency: currency,
     now: clock.now,
   );
 });
@@ -208,4 +290,11 @@ final adMobRepositoryProvider = Provider<AdMobRepository?>((ref) {
       clock: ref.read(clockProvider),
     ),
   );
+});
+
+/// Führt [reload] nach einer Änderung der Einstellungen aus, sobald auch die
+/// davon abhängigen Provider neu sind: Während der Benachrichtigung selbst
+/// liefert `ref.read` noch das Repository mit den bisherigen Projekten.
+void reloadAfterChange(State state, void Function() reload) => scheduleMicrotask(() {
+  if (state.mounted) reload();
 });

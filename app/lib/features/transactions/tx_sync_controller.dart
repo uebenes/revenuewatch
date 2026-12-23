@@ -17,6 +17,8 @@ import '../../app/sync_policy.dart';
 import '../../app/sync_status.dart';
 import '../../core/errors.dart';
 import '../../core/log.dart';
+import '../../app/settings.dart' show SourceStatus;
+import '../../repositories/repositories.dart';
 import '../../sources/revenuecat/tx_sync.dart';
 import '../connections/connectors.dart';
 import '../rating/rating_service.dart';
@@ -44,14 +46,20 @@ class TxSyncController extends Notifier<TxSyncState> {
   Completer<void>? _payersDone;
   bool _payersRunning = false;
 
-  /// Angeforderter Durchlauf der Vervollständigung (Pull-to-Refresh,
-  /// fehlende Käufe von heute); gilt für den nächsten Vervollständigungs-Schritt.
+  /// Angeforderter Durchlauf der Vervollständigung für alle Projekte
+  /// (Pull-to-Refresh) bzw. für einzelne (fehlende Käufe von heute); gilt für
+  /// den nächsten Vervollständigungs-Schritt.
   bool _scanRequested = false;
+  final Set<String> _scanProjects = {};
 
   /// Höchste Zahl heutiger Transaktionen laut RevenueCat, für die schon ein
-  /// Durchlauf angestoßen wurde (je UTC-Tag), damit eine dauerhafte Differenz
-  /// (z. B. Web-Käufe, die der Index nicht führt) nicht ständig neu auslöst.
-  ({String day, int count})? _reconciled;
+  /// Durchlauf angestoßen wurde (je Projekt und UTC-Tag), damit eine dauerhafte
+  /// Differenz (z. B. Web-Käufe, die der Index nicht führt) nicht ständig neu
+  /// auslöst.
+  final Map<String, ({String day, int count})> _reconciled = {};
+
+  /// Laufender Sync, null im Leerlauf.
+  Future<void>? get active => _active;
 
   @override
   TxSyncState build() {
@@ -60,10 +68,18 @@ class TxSyncController extends Notifier<TxSyncState> {
       life.dispose();
       _cancel?.cancel();
     });
-    // Projekt, Key-Status oder Währung geändert: laufenden Sync beenden; der
-    // Bereich startet danach neu.
+    // Projekte, Keys oder Währung geändert: laufenden Sync beenden; der
+    // Bereich startet danach neu. Wird nur der Key eines Projekts ungültig,
+    // läuft der Sync der übrigen weiter.
     ref.listen(
-      settingsProvider.select((s) => (s.rcStatus, s.demoMode, s.rc?.projectId, s.reportCurrency)),
+      settingsProvider.select(
+        (s) => (
+          s.rcUsable,
+          s.demoMode,
+          [for (final p in s.rcProjects) '${p.id}|${p.maskedKey}|${p.status == SourceStatus.historical}'].join('\n'),
+          s.reportCurrency,
+        ),
+      ),
       (_, _) => pause(),
     );
     ref.listen(onlineProvider, (prev, next) {
@@ -86,9 +102,16 @@ class TxSyncController extends Notifier<TxSyncState> {
   /// unabhängig vom Intervall durchlaufen, damit neue Käufer erscheinen.
   /// Die Future endet, sobald die Zahler aktuell sind – nicht erst nach der
   /// Vervollständigung.
-  Future<void> refresh({bool force = false, bool scan = false}) async {
+  /// [projects] beschränkt Zahler und angeforderten Durchlauf auf diese Projekte.
+  Future<void> refresh({bool force = false, bool scan = false, Set<String>? projects}) async {
     if (!_allowed) return;
-    if (scan) _scanRequested = true;
+    if (scan) {
+      if (projects == null) {
+        _scanRequested = true;
+      } else {
+        _scanProjects.addAll(projects);
+      }
+    }
     final repo = ref.read(transactionsRepositoryProvider)!;
     final cov = await repo.coverage();
     final payersDue = force || isStale(cov.lastPayers, ref.read(clockProvider).now(), rcFreshness);
@@ -100,26 +123,80 @@ class TxSyncController extends Notifier<TxSyncState> {
       if (!_allowed) return;
     }
     final done = _payersDone = Completer<void>();
-    final run = _active = _run(payersDue);
+    final run = _active = _run(payersDue, projects);
     unawaited(run.whenComplete(() => _active = null));
     return done.future;
   }
 
-  /// Abgleich mit der Echtzeit-Chart: Meldet RevenueCat für heute mehr
-  /// Transaktionen ([apiCount]) als der Index führt ([indexCount]), fehlt ein
-  /// Kauf – meist von einem neuen Käufer, den nur die Vervollständigung findet.
-  /// Dann sofort aktualisieren, höchstens einmal je neuem Höchststand.
-  Future<void> reconcileToday({required DateTime day, required int? apiCount, required int indexCount}) async {
-    if (apiCount == null || apiCount <= indexCount) return;
-    final key = day.toIso8601String().substring(0, 10);
-    final last = _reconciled;
-    if (last != null && last.day == key && last.count >= apiCount) return;
-    _reconciled = (day: key, count: apiCount);
-    await refresh(force: true, scan: true);
+  /// Abgleich mit der Echtzeit-Chart: Meldet RevenueCat für ein Projekt heute
+  /// mehr Transaktionen als der Index führt, fehlt ein Kauf – meist von einem
+  /// neuen Käufer, den nur die Vervollständigung findet. Dann dieses Projekt
+  /// sofort aktualisieren, höchstens einmal je neuem Höchststand.
+  Future<void> reconcileToday(List<RcTodayCount> counts) async {
+    final due = <String>{};
+    for (final c in counts) {
+      final api = c.api;
+      if (api == null || api <= c.index) continue;
+      final key = c.day.toIso8601String().substring(0, 10);
+      final last = _reconciled[c.project];
+      if (last != null && last.day == key && last.count >= api) continue;
+      _reconciled[c.project] = (day: key, count: api);
+      due.add(c.project);
+    }
+    if (due.isEmpty) return;
+    final single = ref.read(settingsProvider).rcProjects.length <= 1;
+    await refresh(force: true, scan: true, projects: single ? null : due);
   }
 
-  Future<void> _run(bool payersDue) async {
-    final repo = ref.read(transactionsRepositoryProvider)!;
+  /// Eine Phase für alle ([projects] null) oder nacheinander für einzelne Projekte.
+  Future<TxSyncResult> _phase(
+    TransactionsRepository repo,
+    Set<String>? projects, {
+    required bool payers,
+    bool forceScan = false,
+    required CancelToken cancel,
+    required void Function(TxSyncProgress) onProgress,
+  }) async {
+    if (projects == null) {
+      return repo.sync(payers: payers, scan: !payers, forceScan: forceScan, cancel: cancel, onProgress: onProgress);
+    }
+    final errors = <String, SourceException>{};
+    var completed = false;
+    for (final id in projects) {
+      final r = await repo.sync(
+        payers: payers,
+        scan: !payers,
+        forceScan: forceScan,
+        cancel: cancel,
+        onProgress: onProgress,
+        project: id,
+      );
+      errors.addAll(r.errors);
+      if (r.outcome == TxSyncOutcome.completed) {
+        completed = true;
+      } else if (r.outcome != TxSyncOutcome.failed || r.error?.kind == ErrorKind.network) {
+        return r;
+      }
+    }
+    return TxSyncResult(
+      completed || errors.isEmpty ? TxSyncOutcome.completed : TxSyncOutcome.failed,
+      error: completed ? null : errors.values.firstOrNull,
+      errors: errors,
+    );
+  }
+
+  /// Autorisierungsfehler betreffen nur ihr Projekt.
+  Future<void> _markRejected(TxSyncResult r) async {
+    var errors = r.errors;
+    if (errors.isEmpty && r.error != null) {
+      final projects = ref.read(settingsProvider).rcProjects;
+      if (projects.length == 1) errors = {projects.single.id: r.error!};
+    }
+    await ref.read(rcConnectorProvider).markRejected(errors);
+  }
+
+  Future<void> _run(bool payersDue, Set<String>? projects) async {
+    var repo = ref.read(transactionsRepositoryProvider)!;
     final cancel = _cancel = CancelToken();
     final status = ref.read(syncStatusProvider.notifier);
     final rating = ref.read(ratingServiceProvider);
@@ -130,13 +207,15 @@ class TxSyncController extends Notifier<TxSyncState> {
         _payersRunning = true;
         final r = await status.trackResult(
           DataSource.revenueCat,
-          () => repo.sync(scan: false, cancel: cancel, onProgress: onProgress),
-          (r) => r.outcome == TxSyncOutcome.failed ? (r.error?.kind ?? ErrorKind.unknown) : null,
+          () => _phase(repo, projects, payers: true, cancel: cancel, onProgress: onProgress),
+          (r) => r.outcome == TxSyncOutcome.failed
+              ? (r.error?.kind ?? ErrorKind.unknown)
+              : r.errors.values.firstOrNull?.kind,
         );
         _payersRunning = false;
         _payersDone?.complete();
-        if (r.error?.isAuthorization ?? false) await ref.read(rcConnectorProvider).markReauthRequired();
-        if (r.outcome == TxSyncOutcome.completed) {
+        await _markRejected(r);
+        if (r.outcome == TxSyncOutcome.completed && r.errors.isEmpty) {
           await rating.realFetchSucceeded();
         } else if (r.outcome != TxSyncOutcome.locked) {
           rating.sessionError();
@@ -146,13 +225,27 @@ class TxSyncController extends Notifier<TxSyncState> {
         _payersDone?.complete();
       }
       if (cancel.isCancelled || !_allowed) return;
+      // Projekte mit gerade abgelehntem Key auslassen.
+      repo = ref.read(transactionsRepositoryProvider)!;
       final wasComplete = (await repo.coverage()).complete;
       final forceScan = _scanRequested;
+      final requested = forceScan ? <String>{} : {..._scanProjects};
       _scanRequested = false;
-      final r = await repo.sync(payers: false, forceScan: forceScan, cancel: cancel, onProgress: onProgress);
+      _scanProjects.clear();
+      var r = requested.isEmpty
+          ? null
+          : await _phase(repo, requested, payers: false, forceScan: true, cancel: cancel, onProgress: onProgress);
+      if (r != null) await _markRejected(r);
+      if (r == null || r.outcome == TxSyncOutcome.completed || r.outcome == TxSyncOutcome.failed) {
+        final done = r;
+        r = await repo.sync(payers: false, forceScan: forceScan, cancel: cancel, onProgress: onProgress);
+        await _markRejected(r);
+        // Angeforderte Projekte sind bereits durchlaufen.
+        if (done?.outcome != TxSyncOutcome.failed) requested.clear();
+      }
       // Unterbrochen: die Anforderung gilt für den nächsten Lauf weiter.
       if (forceScan && r.outcome != TxSyncOutcome.completed) _scanRequested = true;
-      if (r.error?.isAuthorization ?? false) await ref.read(rcConnectorProvider).markReauthRequired();
+      if (r.outcome != TxSyncOutcome.completed) _scanProjects.addAll(requested);
       if (r.outcome == TxSyncOutcome.failed) AppLog.error('Vervollständigung', r.error?.kind.name ?? 'unknown');
       // Die erste vollständig geprüfte Historie ist ein positiver Moment –
       // aber nur, wenn die Liste gerade sichtbar ist.

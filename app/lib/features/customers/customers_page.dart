@@ -14,6 +14,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../data/customers_dao.dart';
 import '../../domain/customers.dart';
+import '../../domain/rc_projects.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/customers_repository.dart';
 import '../common/cards.dart';
@@ -24,6 +25,7 @@ import '../common/formatting.dart';
 import '../common/glass.dart';
 import '../common/header.dart';
 import '../common/info_sheet.dart';
+import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import '../transactions/transactions_screen.dart' show storeIcon, storeLabel;
 import '../transactions/tx_sync_controller.dart';
@@ -73,8 +75,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     // Neue Daten während des Syncs: gedrosselt neu lesen.
     ref.listenManual(txSyncControllerProvider.select((s) => s.revision), (_, _) => _scheduleReload());
     ref.listenManual(
-      settingsProvider.select((s) => (s.rcStatus, s.demoMode, s.rc?.projectId, s.reportCurrency)),
-      (_, _) => _open(),
+      settingsProvider.select((s) => (projectsSignature(s.rcProjects), s.demoMode, s.reportCurrency)),
+      (_, _) => reloadAfterChange(this, _open),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
@@ -111,13 +113,19 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     final repo = _repo;
     if (repo == null) return;
     final gen = ++_gen;
+    // Ein entferntes Projekt filtert nicht mehr (auch aus dem gespeicherten Zustand).
+    final projects = ref.read(includedProjectsProvider);
+    if (_filter.project != null && (projects.length < 2 || !projects.any((p) => p.id == _filter.project))) {
+      _filter = _filter.copyWith(project: () => null);
+    }
+    final project = _filter.project;
     final items = await repo.page(_filter, sort: _sort, limit: _pageSize);
     final count = await repo.count(_filter);
     final counts = await repo.counts(_filter);
     final backfill = await repo.backfill();
-    final facets = await repo.facets();
-    final reasons = await repo.expiryReasons(_reasonWindow);
-    final active = await repo.activeDistribution();
+    final facets = await repo.facets(project: project);
+    final reasons = await repo.expiryReasons(_reasonWindow, project: project);
+    final active = await repo.activeDistribution(project: project);
     final asOf = repo.demo ? null : (await ref.read(transactionsRepositoryProvider)?.coverage())?.lastPayers;
     if (!mounted || gen != _gen) return;
     setState(() {
@@ -228,6 +236,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     final rw = context.rw;
     final s = ref.watch(settingsProvider);
     final repo = ref.watch(customersRepositoryProvider);
+    final projects = ref.watch(includedProjectsProvider);
     final sync = ref.watch(txSyncControllerProvider);
     final backfill = _backfill;
     final loading = backfill != null && backfill.loading;
@@ -323,7 +332,14 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                             GlassList(
                               children: [
                                 for (final c in _items)
-                                  _CustomerTile(item: c, reportCurrency: s.reportCurrency, sort: effectiveSort),
+                                  _CustomerTile(
+                                    item: c,
+                                    reportCurrency: s.reportCurrency,
+                                    sort: effectiveSort,
+                                    project: projects.length < 2
+                                        ? null
+                                        : projects.where((p) => p.id == c.project).firstOrNull,
+                                  ),
                               ],
                             ),
                           if (_hasMore)
@@ -417,6 +433,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 
   Widget _filterRow(AppLocalizations l, CustomerSort sort) {
     final facets = _facets;
+    final projects = ref.watch(includedProjectsProvider);
     return FilterChipRow(
       key: const ValueKey('cust-filters'),
       bleed: 0,
@@ -430,6 +447,13 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           semanticsLabel: l.customerSearchHint,
           onTap: () => setState(() => _searchOpen = !_searchOpen),
         ),
+        if (projects.length > 1)
+          ProjectFilterChip(
+            key: const ValueKey('cust-filter-project'),
+            projects: projects,
+            selected: _filter.project,
+            onChanged: (id) => _setFilter(_filter.copyWith(project: () => id, product: () => null)),
+          ),
         _chip<CustomerState>(
           key: 'cust-filter-state',
           name: l.customerFilterState,
@@ -735,10 +759,13 @@ class _Bar extends StatelessWidget {
 }
 
 class _CustomerTile extends StatelessWidget {
-  const _CustomerTile({required this.item, required this.reportCurrency, required this.sort});
+  const _CustomerTile({required this.item, required this.reportCurrency, required this.sort, this.project});
   final CustomerListItem item;
   final String reportCurrency;
   final CustomerSort sort;
+
+  /// Nur bei mehreren Projekten gesetzt.
+  final IncludedProject? project;
 
   @override
   Widget build(BuildContext context) {
@@ -775,23 +802,23 @@ class _CustomerTile extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: l.customerRowSemantics(r.appUserId, stateText, product, store, time, revenue),
+      label: [
+        l.customerRowSemantics(r.appUserId, stateText, product, store, time, revenue),
+        if (project != null) '${l.project}: ${project!.name}',
+      ].join(', '),
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey('cust-${r.appUserId}'),
-        onTap: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => CustomerDetailPage(appUserId: r.appUserId))),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CustomerDetailPage(project: item.project, appUserId: r.appUserId),
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           child: Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(color: rw.chip, borderRadius: BorderRadius.circular(10)),
-                child: Icon(storeIcon(r.store ?? ''), size: 21, color: rw.text),
-              ),
+              RowSymbol(store: storeIcon(r.store ?? ''), project: project),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

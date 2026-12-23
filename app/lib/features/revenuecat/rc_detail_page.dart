@@ -20,6 +20,7 @@ import '../../domain/periods.dart';
 import '../../domain/rc_filters.dart';
 import '../../domain/rc_kpis.dart';
 import '../../domain/rc_metrics.dart';
+import '../../domain/rc_projects.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/rc_loader.dart';
 import '../charts/csv_export.dart';
@@ -31,6 +32,7 @@ import '../common/glass.dart';
 import '../common/header.dart';
 import '../common/info_sheet.dart';
 import '../common/labels.dart';
+import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import 'rc_fetch.dart';
 import '../common/dock_padding.dart';
@@ -57,16 +59,18 @@ import '../common/dock_padding.dart';
   );
 }
 
-/// Berechnungsbasis für die CSV: Netto-Prozentsätze und aktive Filter.
-String rcCsvBasis({required bool net, required NetModel model, required RcFilterSelection filter}) {
+/// Berechnungsbasis für die CSV: Netto-Prozentsätze, Projekt (nur bei mehreren;
+/// `all` = Summe) und aktive Filter.
+String rcCsvBasis({required bool net, required NetModel model, required RcFilterSelection filter, String? project}) {
   final base = net
       ? 'net_model vat=${compactPercent(model.vatPercent)}% store_fee=${compactPercent(model.storeFeePercent)}%'
       : 'revenuecat';
-  if (filter.isEmpty) return base;
   final parts = [
+    if (project != null) 'project=$project',
     for (final d in RcFilterDimension.values)
       if (filter.values[d] != null) '${d.name}=${filter.values[d]}',
   ];
+  if (parts.isEmpty) return base;
   return '$base; filter ${parts.join(' ')}';
 }
 
@@ -82,6 +86,9 @@ class RcDetailPage extends ConsumerStatefulWidget {
 
 class _RcDetailPageState extends ConsumerState<RcDetailPage> {
   RcFilterSelection _filter = RcFilterSelection.none;
+
+  /// Gewähltes Projekt; null = Standard der Kennzahl. Gilt nur auf dieser Seite.
+  String? _project;
   RcChartFilterOptions _options = RcChartFilterOptions.empty;
   List<RcFetchOutcome> _out = const [];
   bool _loading = false;
@@ -89,21 +96,37 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
 
   RcMetric get _metric => widget.metric == RcMetric.net ? RcMetric.gross : widget.metric;
 
+  List<IncludedProject> get _projects => ref.read(includedProjectsProvider);
+  bool get _summable => rcMetricDefs[_metric]!.summable;
+
+  /// Wirksame Projektwahl: null = alle (bzw. das einzige). Raten gibt es nur
+  /// je Projekt, Standard ist das erste.
+  String? get _effectiveProject {
+    final projects = _projects;
+    if (projects.length < 2) return null;
+    if (projects.any((p) => p.id == _project)) return _project;
+    return _summable ? null : projects.first.id;
+  }
+
   @override
   void initState() {
     super.initState();
-    ref.listenManual(settingsProvider.select((s) => (s.nav.rcDetail, s.reportCurrency, s.demoMode)), (prev, next) {
-      // Basis-Wechsel braucht keinen Abruf (Netto wird lokal berechnet).
-      if (prev != null &&
-          prev.$1.period == next.$1.period &&
-          prev.$1.resolution == next.$1.resolution &&
-          prev.$1.compare == next.$1.compare &&
-          prev.$2 == next.$2 &&
-          prev.$3 == next.$3) {
-        return;
-      }
-      _load();
-    });
+    ref.listenManual(
+      settingsProvider.select((s) => (s.nav.rcDetail, s.reportCurrency, s.demoMode, projectsSignature(s.rcProjects))),
+      (prev, next) {
+        // Basis-Wechsel braucht keinen Abruf (Netto wird lokal berechnet).
+        if (prev != null &&
+            prev.$1.period == next.$1.period &&
+            prev.$1.resolution == next.$1.resolution &&
+            prev.$1.compare == next.$1.compare &&
+            prev.$2 == next.$2 &&
+            prev.$3 == next.$3 &&
+            prev.$4 == next.$4) {
+          return;
+        }
+        reloadAfterChange(this, _load);
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _load();
       _loadOptions();
@@ -113,9 +136,15 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
   Future<void> _loadOptions() async {
     final repo = ref.read(revenueCatRepositoryProvider);
     if (repo == null) return;
+    // Bei „Alle Projekte“ nur, um die unterstützten Filter (deaktiviert) zu zeigen.
+    final projects = _projects;
+    final wanted = _effectiveProject;
+    final project = projects.length < 2
+        ? null
+        : wanted ?? (projects.where((p) => p.usable).firstOrNull ?? projects.first).id;
     try {
-      final o = await repo.filterOptions(_metric);
-      if (mounted) setState(() => _options = o);
+      final o = await repo.filterOptions(_metric, project: project);
+      if (mounted && _effectiveProject == wanted) setState(() => _options = o);
     } catch (_) {
       // Ohne Options keine Filter (nicht unterstützt bzw. offline).
     }
@@ -126,8 +155,8 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
     final sel = ref.read(settingsProvider).nav.rcDetail;
     final eff = rcDetailEffective(_metric, sel, now);
     return [
-      RcFetch(_metric, eff.range, eff.resolution, filter: _filter),
-      if (sel.compare) RcFetch(_metric, eff.previous, eff.resolution, filter: _filter),
+      RcFetch(_metric, eff.range, eff.resolution, filter: _filter, project: _effectiveProject),
+      if (sel.compare) RcFetch(_metric, eff.previous, eff.resolution, filter: _filter, project: _effectiveProject),
     ];
   }
 
@@ -149,6 +178,24 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
       _out = out;
       _loading = false;
     });
+  }
+
+  void _setProject(String? id) {
+    // Filterwerte sind je Projekt verschieden.
+    setState(() {
+      _project = id;
+      _filter = RcFilterSelection.none;
+      _options = RcChartFilterOptions.empty;
+    });
+    _load();
+    _loadOptions();
+  }
+
+  Future<void> _pickProject(List<IncludedProject> projects) async {
+    final l = AppLocalizations.of(context);
+    final current = _effectiveProject;
+    final picked = await showProjectPicker(context, projects, current, all: _summable ? l.filterAllProjects : null);
+    if (picked != null && picked.id != current) _setProject(picked.id);
   }
 
   void _setFilter(RcFilterDimension d, String? value) {
@@ -210,11 +257,22 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
     final shownMetric = net ? RcMetric.net : _metric;
     final def = rcMetricDefs[shownMetric]!;
     final controller = ref.read(settingsProvider.notifier);
+    final projects = ref.watch(includedProjectsProvider);
+    final multi = projects.length > 1;
+    final projectId = _effectiveProject;
+    final project = projects.where((p) => p.id == projectId).firstOrNull;
+    final allProjects = multi && project == null;
     void update(RcDetailSelection n) => controller.setRcDetail(n);
 
     // Ergebnisse der aktuellen Auswahl (Zeitraum, Vorperiode).
     RcFetchOutcome? find(DateRange r) => _out
-        .where((o) => o.fetch.range == r && o.fetch.resolution == eff.resolution && o.fetch.filter == _filter)
+        .where(
+          (o) =>
+              o.fetch.range == r &&
+              o.fetch.resolution == eff.resolution &&
+              o.fetch.filter == _filter &&
+              o.fetch.project == projectId,
+        )
         .firstOrNull;
     final cur = find(eff.range);
     final prevOut = sel.compare ? find(eff.previous) : null;
@@ -231,7 +289,31 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
     String fmt(double? v) => f.metric(v, def.unit, currencyCode: currency, unknown: l.unknownValue);
     final points = cur?.snapshot == null
         ? null
-        : [for (var i = 0; i < aligned.buckets.length; i++) ChartPoint(aligned.buckets[i], aligned.current[i])];
+        : [
+            for (var i = 0; i < aligned.buckets.length; i++)
+              ChartPoint(
+                aligned.buckets[i],
+                aligned.current[i],
+                incomplete: allProjects && aligned.missing[i].isNotEmpty,
+                note: withoutProjectsText(l, projects, aligned.missing[i]),
+              ),
+          ];
+    // Teilsumme im Kopfwert: Summe über den Zeitraum bzw. letzter Wert.
+    final headMissing = summary.kind == DetailKind.flow
+        ? {for (final m in aligned.missing) ...m}
+        : {...?aligned.missing.elementAtOrNull(aligned.current.lastIndexWhere((v) => v != null).clamp(0, 1 << 30))};
+    final without = withoutProjectsText(l, projects, headMissing);
+    final staleIds = project != null && !project.usable && cur?.snapshot != null
+        ? {project.id}
+        : staleProjectIds(
+            projects,
+            withData: [
+              for (final e in (cur?.snapshot?.byProject ?? const {}).entries)
+                if (e.value != null) e.key,
+              if (project != null && cur?.snapshot != null) project.id,
+            ],
+            errors: cur?.errors ?? const {},
+          );
     final name = l.rcMetric(shownMetric);
     final st = points == null ? null : chartStats(points);
     final labels = ChartLabels(
@@ -273,7 +355,7 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
           metricId: shownMetric.name,
           unit: def.unit == MetricUnit.currency ? currency : def.unit.name,
           resolution: eff.resolution,
-          basis: rcCsvBasis(net: net, model: netModel, filter: _filter),
+          basis: rcCsvBasis(net: net, model: netModel, filter: _filter, project: multi ? project?.name ?? 'all' : null),
           demo: demo,
         ),
       );
@@ -337,12 +419,24 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
                 onChanged: (b) => update(sel.copyWith(basis: b)),
               ),
             ),
-          if (_options.dimensions.isNotEmpty)
+          if (multi || _options.dimensions.isNotEmpty)
             ControlRow(
               label: l.filterLabel,
               child: FilterChipRow(
                 bleed: 0,
                 children: [
+                  if (multi)
+                    RwChip(
+                      key: const ValueKey('filter-project'),
+                      label: project?.name ?? l.filterAllProjects,
+                      semanticsLabel: l.filterChipValue(l.project, project?.name ?? l.filterAllProjects),
+                      leading: project == null ? null : ProjectAvatar(project, size: 18),
+                      compact: true,
+                      dropdown: true,
+                      accent: ChipAccent.rc,
+                      selected: project != null,
+                      onTap: () => _pickProject(projects),
+                    ),
                   for (final e in _options.dimensions.entries)
                     () {
                       final v = _filter.values[e.key];
@@ -354,10 +448,20 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
                         dropdown: true,
                         accent: ChipAccent.rc,
                         selected: v != null,
-                        onTap: () => _pickFilter(e.key, e.value),
+                        semanticsLabel: allProjects ? '${_dimName(l, e.key)}. ${l.filterNeedsProject}' : null,
+                        onTap: allProjects ? null : () => _pickFilter(e.key, e.value),
                       );
                     }(),
                 ],
+              ),
+            ),
+          if (allProjects && _options.dimensions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
+              child: Text(
+                l.filterNeedsProject,
+                key: const ValueKey('filter-needs-project'),
+                style: TextStyle(fontSize: 12, color: rw.text3),
               ),
             ),
           ControlRow(
@@ -419,6 +523,14 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
                   ),
                 ],
               ),
+              if (multi)
+                Padding(
+                  key: const ValueKey('detail-project'),
+                  padding: const EdgeInsets.only(top: 4),
+                  child: project == null
+                      ? Text(l.filterAllProjects, style: TextStyle(fontSize: 13, color: rw.text2))
+                      : ProjectLabel(project, size: 18, style: TextStyle(fontSize: 13, color: rw.text2)),
+                ),
               Text(
                 fmt(summary.head),
                 key: const ValueKey('detail-head'),
@@ -454,6 +566,15 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
                     ),
                 ],
               ),
+              if (without != null || staleIds.isNotEmpty)
+                Text(
+                  [
+                    if (without != null) '${l.incomplete} · $without',
+                    if (staleIds.isNotEmpty) l.staleProjects(projectNames(projects, staleIds)),
+                  ].join('\n'),
+                  key: const ValueKey('detail-partial'),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: rw.text2),
+                ),
               const SizedBox(height: 14),
               GlassCard(
                 padding: const EdgeInsets.fromLTRB(12, 0, 8, 12),

@@ -27,6 +27,10 @@ Esta política de privacidad se aplica a la app RevenueWatch para iOS y Android 
 
 Cuando conectas un proyecto de RevenueCat, introduces una clave secreta (solo lectura) y el ID del proyecto. La app los utiliza para obtener las métricas y transacciones de tu proyecto directamente a través de la API de RevenueCat. Los datos se transfieren exclusivamente a RevenueCat, Inc. Para este tratamiento, RevenueCat es tu contraparte contractual; se aplican las condiciones de tu cuenta de RevenueCat. Para la vista de clientes, la app también obtiene las suscripciones y los eventos de suscripción (p. ej., cancelación, vencimiento, problema de pago) de tus clientes de pago. Para ello trata el ID de cliente (`app_user_id`) que tu app asigna en RevenueCat; no se guardan direcciones de correo electrónico ni atributos de suscriptor.
 
+Puedes conectar varios proyectos de RevenueCat, cada uno con su propia clave secreta. Cada clave se utiliza solo para las consultas de su proyecto. Si eliminas un proyecto, la app borra de tu dispositivo su clave, su icono y sus datos.
+
+La app carga el icono de un proyecto desde la dirección de internet que RevenueCat indica para él, incluidas las posibles redirecciones (p. ej., a un servidor de Apple), y lo guarda en tu dispositivo. Por motivos técnicos, los operadores de estos servidores reciben tu dirección IP. No se transmiten claves secretas, datos de ingresos ni datos de clientes.
+
 ### 3.2 Conexión con AdMob
 
 Cuando conectas una cuenta de AdMob, inicias sesión con Google y concedes a la app acceso de solo lectura (`admob.readonly`). La app lo utiliza para obtener los informes de tu cuenta de AdMob directamente a través de la API de AdMob. El inicio de sesión y todas las solicitudes se realizan exclusivamente entre tu dispositivo y Google. Puedes desconectar la cuenta en la app o revocar el acceso en tu cuenta de Google en cualquier momento.

@@ -90,7 +90,7 @@ void main() {
 
     testWidgets(
       'Golden Kundendetail ${b.name}',
-      (t) => customers(t, CustomerDetailPage(appUserId: demoCustomerId(6)), 'customer_detail'),
+      (t) => customers(t, CustomerDetailPage(project: 'demo-tracker', appUserId: demoCustomerId(6)), 'customer_detail'),
     );
   }
 }

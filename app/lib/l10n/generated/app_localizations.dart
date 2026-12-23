@@ -1020,7 +1020,7 @@ abstract class AppLocalizations {
   /// No description provided for @rcGuide.
   ///
   /// In en, this message translates to:
-  /// **'In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information, Audiences and Project configuration. The key is stored only in your device\'s secure storage and is sent only to api.revenuecat.com.'**
+  /// **'In RevenueCat open Project settings → API keys and create a new secret key (API v2) with read-only access to Charts & metrics, Customer information, Audiences and Project configuration. The key is stored only in your device\'s secure storage and is sent only to api.revenuecat.com. A key belongs to exactly one project: create a separate key for each additional project.'**
   String get rcGuide;
 
   /// No description provided for @rcKeyEmpty.
@@ -1059,12 +1059,6 @@ abstract class AppLocalizations {
   /// **'Choose project'**
   String get rcChooseProject;
 
-  /// No description provided for @rcProjectSwitchWarn.
-  ///
-  /// In en, this message translates to:
-  /// **'Switching to another project deletes all data of the previous project.'**
-  String get rcProjectSwitchWarn;
-
   /// No description provided for @rcAudienceHint.
   ///
   /// In en, this message translates to:
@@ -1092,7 +1086,7 @@ abstract class AppLocalizations {
   /// No description provided for @rcDisconnectBody.
   ///
   /// In en, this message translates to:
-  /// **'The key will be removed. Keep the cached RevenueCat data and transaction index as historical data?'**
+  /// **'The keys of all projects will be removed. Keep the cached RevenueCat data and transaction index of all projects as historical data?'**
   String get rcDisconnectBody;
 
   /// No description provided for @disconnectKeep.
@@ -2548,6 +2542,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{date}: {event}'**
   String customerTimelineSemantics(String date, String event);
+
+  /// No description provided for @rcAddProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Add project'**
+  String get rcAddProject;
+
+  /// No description provided for @rcAddAnotherProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another project'**
+  String get rcAddAnotherProject;
+
+  /// No description provided for @rcReplaceKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace key'**
+  String get rcReplaceKey;
+
+  /// No description provided for @rcEnterKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter key'**
+  String get rcEnterKey;
+
+  /// No description provided for @rcKeyDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a developer key. RevenueWatch needs a secret API key (v2) for each project.'**
+  String get rcKeyDeveloper;
+
+  /// No description provided for @rcKeyOtherProject.
+  ///
+  /// In en, this message translates to:
+  /// **'This key belongs to a different project. Nothing was saved.'**
+  String get rcKeyOtherProject;
+
+  /// No description provided for @rcRemoveProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get rcRemoveProject;
+
+  /// No description provided for @rcRemoveProjectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {project}?'**
+  String rcRemoveProjectTitle(String project);
+
+  /// No description provided for @rcRemoveProjectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This project\'s key, icon, metrics, transactions and customers will be deleted from this device. Other projects stay unchanged.'**
+  String get rcRemoveProjectBody;
+
+  /// No description provided for @rcProjectCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 project} other{{count} projects}}'**
+  String rcProjectCount(int count);
+
+  /// No description provided for @filterAllProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'All projects'**
+  String get filterAllProjects;
+
+  /// No description provided for @perProject.
+  ///
+  /// In en, this message translates to:
+  /// **'per project'**
+  String get perProject;
+
+  /// No description provided for @withoutProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'without project {projects}'**
+  String withoutProjects(String projects);
+
+  /// No description provided for @staleProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdated: {projects}'**
+  String staleProjects(String projects);
+
+  /// No description provided for @txProjectsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Still being checked: {projects}'**
+  String txProjectsPending(String projects);
+
+  /// No description provided for @filterNeedsProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Store, country and product can only be filtered for a single project.'**
+  String get filterNeedsProject;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

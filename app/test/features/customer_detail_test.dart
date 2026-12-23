@@ -88,7 +88,12 @@ void main() {
     now: now,
   );
 
-  Future<void> pumpApp(WidgetTester t, {Future<void> Function()? seed, NavState nav = const NavState()}) async {
+  Future<void> pumpApp(
+    WidgetTester t, {
+    Future<void> Function()? seed,
+    NavState nav = const NavState(),
+    List<IncludedProject> more = const [],
+  }) async {
     if (seed != null) await t.runAsync(seed);
     await t.binding.setSurfaceSize(const Size(420, 3200));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -105,9 +110,11 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             AppSettings(
               nav: nav,
-              rc: const RcConnection(projectId: 'proj1234ab', projectName: 'P', maskedKey: 'sk_…1'),
+              rcProjects: [
+                const IncludedProject(id: 'proj1234ab', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.historical),
+                ...more,
+              ],
               // Historisch: Index lesbar, kein automatischer Sync.
-              rcStatus: SourceStatus.historical,
             ),
           ),
         ],
@@ -197,6 +204,26 @@ void main() {
     await t.tap(find.byKey(const ValueKey('cust-dashboard')));
     await settle(t);
     expect(find.text('Could not open the browser'), findsOneWidget);
+  });
+
+  testWidgets('Kunde aus dem zweiten Projekt: Projektname im Detail, Dashboard-Link mit dessen Projekt-ID', (t) async {
+    await pumpApp(
+      t,
+      nav: const NavState(area: AppArea.revenueCat),
+      more: const [
+        IncludedProject(id: 'proj5678cd', name: 'Zweites', maskedKey: 'sk_…2', status: SourceStatus.historical),
+      ],
+      seed: () {
+        dao = CustomersDao(db, 'proj5678cd', reportCurrency: 'EUR');
+        tx = TxDao(db, 'proj5678cd');
+        return switcher('u2');
+      },
+    );
+    await openDetail(t, 'u2');
+    expect(find.descendant(of: find.byType(CustomerDetailPage), matching: find.text('Zweites')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('cust-dashboard')));
+    await settle(t);
+    expect(launched, [Uri.parse('https://app.revenuecat.com/customers/proj5678cd/u2')]);
   });
 
   testWidgets('Zurück aus dem Kundendetail: Filter und Scrollposition bleiben, Tab RevenueCat markiert', (t) async {

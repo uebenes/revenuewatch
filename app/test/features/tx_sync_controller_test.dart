@@ -41,9 +41,9 @@ class ScriptedTxRepo implements TransactionsRepository {
   @override
   Future<TxAggregate> total(TxFilter filter) => dao.total(filter);
   @override
-  Future<TxFacets> facets() => dao.facets();
+  Future<TxFacets> facets({String? project}) => dao.facets();
   @override
-  Future<TxRow?> detail(String publicId) => dao.byPublicId(publicId);
+  Future<TxRow?> detail(String publicId, {String? project}) => dao.byPublicId(publicId);
   @override
   Future<TxCoverage> coverage() async => TxCoverage(
     lastPayers: lastPayers,
@@ -63,6 +63,7 @@ class ScriptedTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    String? project,
   }) async {
     calls.add((payers, scan));
     if (payers) {
@@ -112,6 +113,7 @@ class AudienceTxRepo extends ScriptedTxRepo {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    String? project,
   }) async {
     calls.add((payers, scan));
     if (payers) {
@@ -158,8 +160,7 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             const AppSettings(
               nav: NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
-              rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
-              rcStatus: SourceStatus.connected,
+              rcProjects: [IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
             ),
           ),
         ],
@@ -216,8 +217,7 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             const AppSettings(
               nav: NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
-              rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
-              rcStatus: SourceStatus.connected,
+              rcProjects: [IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
             ),
           ),
         ],

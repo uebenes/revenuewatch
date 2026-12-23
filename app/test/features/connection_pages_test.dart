@@ -88,8 +88,10 @@ void main() {
       expect(t.widget<FilledButton>(find.byKey(const ValueKey('rc-save'))).onPressed, isNull);
       await tapAndWait(t, find.byKey(const ValueKey('rc-project-p2')));
       await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
-      expect(c.read(settingsProvider).rc!.projectId, 'p2');
-      expect(secrets.values[SecretKey.revenueCatKey], 'sk_abcdefghijklmnop');
+      expect(c.read(settingsProvider).rcProjects.single.id, 'p2');
+      expect(secrets.values[SecretKey.revenueCat('p2')], 'sk_abcdefghijklmnop');
+      expect(find.text('Connected to Zwei'), findsOneWidget);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-done')));
       expect(find.textContaining('Connected · Zwei'), findsOneWidget);
     });
 
@@ -112,10 +114,11 @@ void main() {
       expect(dialog, findsOneWidget);
       expect(find.descendant(of: dialog, matching: find.text('Connected to Eins')), findsOneWidget);
       expect(find.descendant(of: dialog, matching: find.textContaining('read access to Audiences')), findsOneWidget);
-      expect(secrets.values[SecretKey.revenueCatKey], 'sk_abcdefghijklmnop');
-      expect(c.read(settingsProvider).rc!.projectId, 'p1');
+      expect(secrets.values[SecretKey.revenueCat('p1')], 'sk_abcdefghijklmnop');
+      expect(c.read(settingsProvider).rcProjects.single.id, 'p1');
       await tapAndWait(t, find.descendant(of: dialog, matching: find.byType(FilledButton)));
       expect(dialog, findsNothing);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-done')));
       // Einstellungen → RevenueCat zeigt denselben Hinweis.
       await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
       expect(find.byKey(const ValueKey('rc-audience-hint')), findsOneWidget);
@@ -143,25 +146,152 @@ void main() {
       await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
       await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
       expect(find.byKey(const ValueKey('rc-audience-dialog')), findsNothing);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-done')));
       await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
       expect(find.byKey(const ValueKey('rc-audience-hint')), findsNothing);
     });
 
     testWidgets('Trennen mit „Daten behalten“ → historischer Stand', (t) async {
-      secrets.values[SecretKey.revenueCatKey] = 'sk_abcdefghijklmnop';
+      secrets.values[SecretKey.revenueCat('p')] = 'sk_abcdefghijklmnop';
       final c = await pump(
         t,
         const AppSettings(
-          rc: RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…mnop'),
-          rcStatus: SourceStatus.connected,
+          rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…mnop', status: SourceStatus.connected)],
         ),
       );
       await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
-      expect(find.text('sk_…mnop'), findsOneWidget);
+      expect(find.textContaining('sk_…mnop'), findsOneWidget);
       await tapAndWait(t, find.byKey(const ValueKey('rc-disconnect')));
       await tapAndWait(t, find.byKey(const ValueKey('disconnect-keep')));
       expect(c.read(settingsProvider).rcStatus, SourceStatus.historical);
       expect(secrets.values, isEmpty);
+    });
+  });
+
+  group('Mehrere Projekte', () {
+    const a = IncludedProject(id: 'a', name: 'Alpha', maskedKey: 'sk_…aaaa');
+    const b = IncludedProject(id: 'b', name: 'Beta', maskedKey: 'sk_…bbbb');
+    const g = IncludedProject(id: 'g', name: 'Gamma', maskedKey: 'sk_…gggg', status: SourceStatus.reauthRequired);
+    void listing(List<(String, String)> items) => http.path(
+      '/projects',
+      FakeReply(200, {
+        'items': [
+          for (final (id, name) in items) {'id': id, 'name': name},
+        ],
+      }),
+    );
+    Finder card(String id) => find.byKey(ValueKey('rc-project-card-$id'));
+    Finder inCard(String id, Finder f) => find.descendant(of: card(id), matching: f);
+    Future<void> openSettings(WidgetTester t, List<IncludedProject> projects) async {
+      await pump(t, AppSettings(rcProjects: projects));
+      await t.binding.setSurfaceSize(const Size(420, 1800));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
+    }
+
+    testWidgets('Drei Projekte verbunden: Anzahl, Liste mit Icon, Key, Status und Aktionen', (t) async {
+      await pump(t, const AppSettings(rcProjects: [a, b, g]));
+      expect(find.textContaining('3 projects'), findsOneWidget);
+      await t.binding.setSurfaceSize(const Size(420, 1800));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await tapAndWait(t, find.byKey(const ValueKey('settings-rc')));
+      for (final p in [a, b, g]) {
+        expect(inCard(p.id, find.text(p.name)), findsOneWidget);
+        expect(inCard(p.id, find.textContaining(p.maskedKey)), findsOneWidget);
+        expect(inCard(p.id, find.byKey(const ValueKey('project-initials'))), findsOneWidget);
+        expect(inCard(p.id, find.text('Replace key')), findsOneWidget);
+        expect(inCard(p.id, find.text('Remove')), findsOneWidget);
+      }
+      expect(inCard('g', find.text('Key invalid – reconnect')), findsOneWidget);
+      expect(inCard('a', find.text('Key invalid – reconnect')), findsNothing);
+      expect(find.text('Add project'), findsOneWidget);
+    });
+
+    testWidgets('Ein Projekt verbunden: Name statt Anzahl', (t) async {
+      await pump(t, const AppSettings(rcProjects: [a]));
+      expect(find.textContaining('Alpha'), findsOneWidget);
+      expect(find.textContaining('1 project'), findsNothing);
+    });
+
+    testWidgets('Zweites Projekt hinzufügen, danach „Weiteres Projekt hinzufügen“', (t) async {
+      listing([('b', 'Beta')]);
+      await openSettings(t, const [a]);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-add-project')));
+      await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_abcdefghijklmnop');
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      expect(find.byKey(const ValueKey('rc-project-b')), findsOneWidget);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
+      expect(find.text('Connected to Beta'), findsOneWidget);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-add-another')));
+      expect(t.widget<TextField>(find.byKey(const ValueKey('rc-key-field'))).controller!.text, isEmpty);
+      await tapAndWait(t, find.byType(BackButton));
+      expect(card('a'), findsOneWidget);
+      expect(card('b'), findsOneWidget);
+    });
+
+    testWidgets('Developer-Key: Erklärung ohne Anfrage', (t) async {
+      await openSettings(t, const [a]);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-add-project')));
+      await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'dk_abcdefghijklmnop');
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      expect(find.textContaining('This is a developer key'), findsOneWidget);
+      expect(http.requests, isEmpty);
+    });
+
+    testWidgets('Key ohne Projekte: Meldung, kein Speichern', (t) async {
+      listing([]);
+      await openSettings(t, const [a]);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-add-project')));
+      await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_abcdefghijklmnop');
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      expect(find.byKey(const ValueKey('rc-save')), findsNothing);
+      expect(secrets.values, isEmpty);
+    });
+
+    testWidgets('Key ersetzen: fremder Key abgelehnt, passender Key gespeichert', (t) async {
+      secrets.values[const SecretKey.revenueCat('a')] = 'sk_old';
+      listing([('x', 'Fremd')]);
+      await openSettings(t, const [a, b]);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-replace-a')));
+      await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_abcdefghijklmnop');
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      expect(find.textContaining('belongs to a different project'), findsOneWidget);
+      expect(secrets.values.values, ['sk_old']);
+      listing([('a', 'Alpha')]);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
+      expect(secrets.values.values, ['sk_abcdefghijklmnop']);
+      expect(inCard('a', find.textContaining('sk_…mnop')), findsOneWidget);
+    });
+
+    testWidgets('Entfernen mit Bestätigung; das letzte Projekt führt in den Trennen-Dialog', (t) async {
+      await openSettings(t, const [a, b]);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-remove-b')));
+      expect(find.text('Remove Beta?'), findsOneWidget);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-remove-confirm')));
+      expect(card('b'), findsNothing);
+      expect(card('a'), findsOneWidget);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-remove-a')));
+      expect(find.byKey(const ValueKey('disconnect-keep')), findsOneWidget);
+      expect(find.byKey(const ValueKey('disconnect-delete')), findsOneWidget);
+    });
+
+    testWidgets('Berechtigung fehlt nur in einem Projekt: Hinweis nennt es', (t) async {
+      listing([('b', 'Beta')]);
+      http.path('/audiences/actions/preview', const FakeReply(403));
+      await openSettings(t, const [a]);
+      await tapAndWait(t, find.byKey(const ValueKey('rc-add-project')));
+      await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_abcdefghijklmnop');
+      await tapAndWait(t, find.byKey(const ValueKey('rc-check')));
+      await tapAndWait(t, find.byKey(const ValueKey('rc-save')));
+      await tapAndWait(
+        t,
+        find.descendant(of: find.byKey(const ValueKey('rc-audience-dialog')), matching: find.byType(FilledButton)),
+      );
+      await tapAndWait(t, find.byKey(const ValueKey('rc-done')));
+      final hint = find.byKey(const ValueKey('rc-audience-hint'));
+      expect(find.descendant(of: hint, matching: find.textContaining('Beta: ')), findsOneWidget);
+      expect(find.descendant(of: hint, matching: find.textContaining('Alpha')), findsNothing);
     });
   });
 

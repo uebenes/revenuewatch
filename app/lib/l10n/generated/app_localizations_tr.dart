@@ -527,7 +527,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'RevenueCat\'te Project settings → API keys bölümünü açın ve Charts & metrics, Customer information, Audiences ve Project configuration için salt okunur erişime sahip yeni bir gizli anahtar (API v2) oluşturun. Anahtar yalnızca cihazınızın güvenli depolamasında saklanır ve yalnızca api.revenuecat.com adresine gönderilir.';
+      'RevenueCat\'te Project settings → API keys bölümünü açın ve Charts & metrics, Customer information, Audiences ve Project configuration için salt okunur erişime sahip yeni bir gizli anahtar (API v2) oluşturun. Anahtar yalnızca cihazınızın güvenli depolamasında saklanır ve yalnızca api.revenuecat.com adresine gönderilir. Bir anahtar tek bir projeye aittir: her ek proje için ayrı bir anahtar oluşturun.';
 
   @override
   String get rcKeyEmpty => 'Lütfen bir anahtar girin.';
@@ -549,9 +549,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rcChooseProject => 'Proje seçin';
 
   @override
-  String get rcProjectSwitchWarn => 'Başka bir projeye geçmek önceki projenin tüm verilerini siler.';
-
-  @override
   String get rcAudienceHint =>
       'Bu anahtarın Audiences okuma izni yok. İşlemler yine de tamamlanır, ancak Audiences okuma izniyle çok daha hızlı olur.';
 
@@ -567,7 +564,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rcDisconnectBody =>
-      'Anahtar kaldırılacak. Önbellekteki RevenueCat verileri ve işlem dizini geçmiş veri olarak saklansın mı?';
+      'Tüm projelerin anahtarları kaldırılacak. Tüm projelerin önbellekteki RevenueCat verileri ve işlem dizini geçmiş veri olarak saklansın mı?';
 
   @override
   String get disconnectKeep => 'Verileri sakla';
@@ -1390,4 +1387,65 @@ class AppLocalizationsTr extends AppLocalizations {
   String customerTimelineSemantics(String date, String event) {
     return '$date: $event';
   }
+
+  @override
+  String get rcAddProject => 'Proje ekle';
+
+  @override
+  String get rcAddAnotherProject => 'Başka bir proje ekle';
+
+  @override
+  String get rcReplaceKey => 'Anahtarı değiştir';
+
+  @override
+  String get rcEnterKey => 'Anahtar gir';
+
+  @override
+  String get rcKeyDeveloper =>
+      'Bu bir geliştirici anahtarı. RevenueWatch her proje için bir gizli API anahtarı (v2) gerektirir.';
+
+  @override
+  String get rcKeyOtherProject => 'Bu anahtar başka bir projeye ait. Hiçbir şey kaydedilmedi.';
+
+  @override
+  String get rcRemoveProject => 'Kaldır';
+
+  @override
+  String rcRemoveProjectTitle(String project) {
+    return '$project kaldırılsın mı?';
+  }
+
+  @override
+  String get rcRemoveProjectBody =>
+      'Bu projenin anahtarı, simgesi, metrikleri, işlemleri ve müşterileri bu cihazdan silinecek. Diğer projeler değişmez.';
+
+  @override
+  String rcProjectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count proje');
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAllProjects => 'Tüm projeler';
+
+  @override
+  String get perProject => 'proje bazında';
+
+  @override
+  String withoutProjects(String projects) {
+    return '$projects projesi hariç';
+  }
+
+  @override
+  String staleProjects(String projects) {
+    return 'Güncel değil: $projects';
+  }
+
+  @override
+  String txProjectsPending(String projects) {
+    return 'Hâlâ kontrol ediliyor: $projects';
+  }
+
+  @override
+  String get filterNeedsProject => 'Mağaza, ülke ve ürün yalnızca tek bir proje için filtrelenebilir.';
 }

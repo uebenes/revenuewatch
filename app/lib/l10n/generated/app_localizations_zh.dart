@@ -512,7 +512,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information、Audiences 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。';
+      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information、Audiences 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。每个密钥只属于一个项目：请为每个其他项目分别创建密钥。';
 
   @override
   String get rcKeyEmpty => '请输入密钥。';
@@ -533,9 +533,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rcChooseProject => '选择项目';
 
   @override
-  String get rcProjectSwitchWarn => '切换到其他项目会删除上一个项目的所有数据。';
-
-  @override
   String get rcAudienceHint => '此密钥缺少 Audiences 的读取权限。交易仍会补全，但拥有 Audiences 读取权限时会快得多。';
 
   @override
@@ -548,7 +545,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rcDisconnect => '断开 RevenueCat';
 
   @override
-  String get rcDisconnectBody => '密钥将被删除。是否将缓存的 RevenueCat 数据和交易索引保留为历史数据？';
+  String get rcDisconnectBody => '所有项目的密钥都将被删除。是否将所有项目缓存的 RevenueCat 数据和交易索引保留为历史数据？';
 
   @override
   String get disconnectKeep => '保留数据';
@@ -1360,6 +1357,65 @@ class AppLocalizationsZh extends AppLocalizations {
   String customerTimelineSemantics(String date, String event) {
     return '$date：$event';
   }
+
+  @override
+  String get rcAddProject => '添加项目';
+
+  @override
+  String get rcAddAnotherProject => '添加其他项目';
+
+  @override
+  String get rcReplaceKey => '替换密钥';
+
+  @override
+  String get rcEnterKey => '输入密钥';
+
+  @override
+  String get rcKeyDeveloper => '这是开发者密钥。RevenueWatch 需要每个项目各一个 API 密钥（v2）。';
+
+  @override
+  String get rcKeyOtherProject => '此密钥属于其他项目。未保存任何内容。';
+
+  @override
+  String get rcRemoveProject => '移除';
+
+  @override
+  String rcRemoveProjectTitle(String project) {
+    return '移除 $project？';
+  }
+
+  @override
+  String get rcRemoveProjectBody => '此项目的密钥、图标、指标、交易和客户将从此设备中删除。其他项目保持不变。';
+
+  @override
+  String rcProjectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 个项目');
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAllProjects => '所有项目';
+
+  @override
+  String get perProject => '按项目';
+
+  @override
+  String withoutProjects(String projects) {
+    return '不含项目 $projects';
+  }
+
+  @override
+  String staleProjects(String projects) {
+    return '已过时：$projects';
+  }
+
+  @override
+  String txProjectsPending(String projects) {
+    return '仍在检查：$projects';
+  }
+
+  @override
+  String get filterNeedsProject => '商店、国家/地区和产品只能针对单个项目筛选。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -1869,7 +1925,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get rcGuide =>
-      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information、Audiences 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。';
+      '在 RevenueCat 中打开 Project settings → API keys，创建一个新的密钥（API v2），并授予对 Charts & metrics、Customer information、Audiences 和 Project configuration 的只读访问权限。密钥仅保存在设备的安全存储中，且只发送到 api.revenuecat.com。每个密钥只属于一个项目：请为每个其他项目分别创建密钥。';
 
   @override
   String get rcKeyEmpty => '请输入密钥。';
@@ -1890,9 +1946,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get rcChooseProject => '选择项目';
 
   @override
-  String get rcProjectSwitchWarn => '切换到其他项目会删除上一个项目的所有数据。';
-
-  @override
   String get rcAudienceHint => '此密钥缺少 Audiences 的读取权限。交易仍会补全，但拥有 Audiences 读取权限时会快得多。';
 
   @override
@@ -1905,7 +1958,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get rcDisconnect => '断开 RevenueCat';
 
   @override
-  String get rcDisconnectBody => '密钥将被删除。是否将缓存的 RevenueCat 数据和交易索引保留为历史数据？';
+  String get rcDisconnectBody => '所有项目的密钥都将被删除。是否将所有项目缓存的 RevenueCat 数据和交易索引保留为历史数据？';
 
   @override
   String get disconnectKeep => '保留数据';
@@ -2717,4 +2770,63 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String customerTimelineSemantics(String date, String event) {
     return '$date：$event';
   }
+
+  @override
+  String get rcAddProject => '添加项目';
+
+  @override
+  String get rcAddAnotherProject => '添加其他项目';
+
+  @override
+  String get rcReplaceKey => '替换密钥';
+
+  @override
+  String get rcEnterKey => '输入密钥';
+
+  @override
+  String get rcKeyDeveloper => '这是开发者密钥。RevenueWatch 需要每个项目各一个 API 密钥（v2）。';
+
+  @override
+  String get rcKeyOtherProject => '此密钥属于其他项目。未保存任何内容。';
+
+  @override
+  String get rcRemoveProject => '移除';
+
+  @override
+  String rcRemoveProjectTitle(String project) {
+    return '移除 $project？';
+  }
+
+  @override
+  String get rcRemoveProjectBody => '此项目的密钥、图标、指标、交易和客户将从此设备中删除。其他项目保持不变。';
+
+  @override
+  String rcProjectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 个项目');
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAllProjects => '所有项目';
+
+  @override
+  String get perProject => '按项目';
+
+  @override
+  String withoutProjects(String projects) {
+    return '不含项目 $projects';
+  }
+
+  @override
+  String staleProjects(String projects) {
+    return '已过时：$projects';
+  }
+
+  @override
+  String txProjectsPending(String projects) {
+    return '仍在检查：$projects';
+  }
+
+  @override
+  String get filterNeedsProject => '商店、国家/地区和产品只能针对单个项目筛选。';
 }

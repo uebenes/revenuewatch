@@ -52,8 +52,7 @@ void main() {
               nav: area == AppArea.revenueCat && tx
                   ? const NavState(area: AppArea.revenueCat, rcView: RcView.transactions)
                   : NavState(area: area),
-              rc: const RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…1'),
-              rcStatus: SourceStatus.connected,
+              rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
             ),
           ),
         ],

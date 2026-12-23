@@ -15,7 +15,7 @@ void main() {
     final schema = await verifier.schemaAt(2);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
   });
 
   Future<AppDatabase> v2With(List<String> statements) async {
@@ -61,7 +61,7 @@ void main() {
     final schema = await verifier.schemaAt(1);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
   });
 
   test('neue Tabellen beschreibbar und beim Trennen gelöscht', () async {

@@ -63,7 +63,7 @@ class AreaTab extends ConsumerWidget {
     // „tune“ öffnet die Verbindungsseite der Quelle im Navigator des Tabs
     // (design.md Entscheidung 12).
     final actions = <Widget>[
-      if (area == AppArea.revenueCat && s.rc != null)
+      if (area == AppArea.revenueCat && s.rcProjects.isNotEmpty)
         TuneButton(
           key: const ValueKey('tune-revenueCat'),
           tooltip: l.rcSettingsTitle,

@@ -14,6 +14,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/data/tx_dao.dart';
+import 'package:revenuewatch/domain/rc_projects.dart';
+import 'package:revenuewatch/repositories/real_repositories.dart';
 import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 
@@ -195,5 +197,52 @@ void main() {
     },
     skip: skip,
     timeout: const Timeout(Duration(minutes: _full ? 60 : 10)),
+  );
+
+  test(
+    'Zwei Projekte: beide werden bearbeitet, Zahler vor Vervollständigung',
+    () async {
+      final keys = <String, String>{};
+      for (final k in [key, cfg['RC_API_KEY_2']!]) {
+        keys[(await RevenueCatClient(apiKey: k).listProjects()).first.id] = k;
+      }
+      expect(keys, hasLength(2));
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      // Das Projekt ohne Käufe zuerst: Es ist schnell fertig, danach bekommt
+      // das große Projekt den Rest der Zeit.
+      final ids = keys.keys.toList().reversed.toList();
+      final repo = RealTransactionsRepository(
+        db: db,
+        projects: [for (final id in ids) IncludedProject(id: id, name: id)],
+        syncFactory: (id) async => TxSync(
+          db: db,
+          client: RevenueCatClient(apiKey: keys[id]!, projectId: id),
+          project: id,
+          reportCurrency: 'EUR',
+          owner: 'live',
+        ),
+      );
+      final phases = <(TxSyncPhase, String?)>{};
+      final r = await repo.sync(
+        deadline: DateTime.now().add(const Duration(seconds: _seconds)),
+        onProgress: (p) => phases.add((p.phase, p.project)),
+      );
+      final cov = await repo.coverage();
+      for (final (i, c) in cov.projects.indexed) {
+        // ignore: avoid_print
+        print(
+          'Projekt ${i + 1}: vollständig=${c.coverage.complete}, ${c.coverage.scanChecked} geprüft, '
+          '${(await TxDao(db, c.project).total(const TxFilter())).count} Transaktionen',
+        );
+        expect(c.coverage.lastPayers, isNotNull);
+      }
+      expect(r.errors, isEmpty);
+      expect(r.outcome, anyOf(TxSyncOutcome.completed, TxSyncOutcome.partial));
+      expect(cov.projects.first.coverage.complete, isTrue);
+      expect(phases.where((p) => p.$1 == TxSyncPhase.scan).map((p) => p.$2), contains(ids.last));
+    },
+    skip: skip ?? ((cfg['RC_API_KEY_2'] ?? '').isEmpty ? 'RC_API_KEY_2 fehlt in .secrets/live_test.json' : null),
+    timeout: const Timeout(Duration(minutes: 5)),
   );
 }

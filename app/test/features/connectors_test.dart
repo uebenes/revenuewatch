@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/core/project_icons.dart';
+import 'package:revenuewatch/core/errors.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/core/secret_store.dart';
 import 'package:revenuewatch/data/customers_dao.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/data/projects_dao.dart';
 import 'package:revenuewatch/domain/customers.dart';
 import 'package:revenuewatch/features/connections/connectors.dart';
 import 'package:revenuewatch/sources/admob/admob_auth.dart';
@@ -65,6 +70,7 @@ void main() {
   late FakeFactory factory;
   late InMemorySecretStore secrets;
   late FakeAuth auth;
+  late Directory iconDir;
 
   ProviderContainer container([AppSettings initial = const AppSettings()]) {
     final c = ProviderContainer(
@@ -74,6 +80,9 @@ void main() {
         networkClientFactoryProvider.overrideWithValue(factory),
         adMobAuthProvider.overrideWithValue(auth),
         clockProvider.overrideWithValue(FakeClock()),
+        projectIconStoreProvider.overrideWithValue(
+          ProjectIconStore(directory: () async => iconDir, dio: fakeDio(http)),
+        ),
         initialSettingsProvider.overrideWithValue(initial),
       ],
     );
@@ -87,8 +96,12 @@ void main() {
     factory = FakeFactory(http);
     secrets = InMemorySecretStore();
     auth = FakeAuth();
+    iconDir = Directory.systemTemp.createTempSync('rw_icons');
   });
-  tearDown(() => db.close());
+  tearDown(() async {
+    await db.close();
+    iconDir.deleteSync(recursive: true);
+  });
 
   group('RevenueCat', () {
     test('SDK-Key und falsches Format werden ohne Netzwerk abgewiesen', () async {
@@ -131,15 +144,15 @@ void main() {
       final r = await rc.check('  sk_abcdefghijklmnop  ');
       expect(r.projects.map((p) => p.name), ['Eins', 'Zwei']);
       await rc.save('  sk_abcdefghijklmnop  ', r.projects[1]);
-      expect(secrets.values[SecretKey.revenueCatKey], 'sk_abcdefghijklmnop');
+      expect(secrets.values[SecretKey.revenueCat('proj2')], 'sk_abcdefghijklmnop');
       final s = c.read(settingsProvider);
-      expect(s.rc!.projectId, 'proj2');
-      expect(s.rc!.maskedKey, 'sk_…mnop');
+      expect(s.rcProjects.single.id, 'proj2');
+      expect(s.rcProjects.single.maskedKey, 'sk_…mnop');
       expect(s.rcStatus, SourceStatus.connected);
       // Persistiert, Key nie in der DB.
       final rows = await db.select(db.settings).get();
       expect(rows.any((r) => r.value.contains('sk_abcdefghijklmnop')), isFalse);
-      expect((await SettingsStore(db).load()).rc!.projectId, 'proj2');
+      expect((await SettingsStore(db).load()).rcProjects.single.id, 'proj2');
     });
 
     group('Hinweis auf fehlende Audiences-Berechtigung', () {
@@ -159,7 +172,7 @@ void main() {
         final rc = c.read(rcConnectorProvider);
         final r = await rc.check('sk_abcdefghijklmnop');
         expect(await rc.save('sk_abcdefghijklmnop', r.projects.single), isTrue);
-        expect(secrets.values[SecretKey.revenueCatKey], 'sk_abcdefghijklmnop');
+        expect(secrets.values[SecretKey.revenueCat('proj1')], 'sk_abcdefghijklmnop');
         expect(c.read(settingsProvider).rcStatus, SourceStatus.connected);
         final state = (await db.select(db.rcAudienceState).get()).single;
         expect(state.project, 'proj1');
@@ -199,43 +212,197 @@ void main() {
       });
     });
 
-    test('Projektwechsel verwirft alte Daten, gleiches Projekt behält sie', () async {
-      final c = container(
-        const AppSettings(
-          rc: RcConnection(projectId: 'old', projectName: 'Alt', maskedKey: 'sk_…1111'),
-          rcStatus: SourceStatus.connected,
-        ),
-      );
-      Future<void> seed() async {
-        await db
-            .into(db.rcOverview)
-            .insertOnConflictUpdate(RcOverviewCompanion.insert(project: 'old', currency: 'EUR', fetchedAt: 1));
-        await _seedCustomer(db, 'old');
+    group('Mehrere Projekte', () {
+      const a = IncludedProject(id: 'a', name: 'Alpha', maskedKey: 'sk_…aaaa');
+      const b = IncludedProject(id: 'b', name: 'Beta', maskedKey: 'sk_…bbbb');
+      const c3 = IncludedProject(id: 'c', name: 'Gamma', maskedKey: 'sk_…cccc');
+
+      Future<void> seed(String id) async {
+        await db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: id, currency: 'EUR', fetchedAt: 1));
+        await _seedCustomer(db, id);
+        await ProjectsDao(db).upsert({'a': a, 'b': b, 'c': c3}[id]!);
+        secrets.values[SecretKey.revenueCat(id)] = 'sk_key_of_$id';
       }
 
-      await seed();
-      final rc = c.read(rcConnectorProvider);
-      expect(rc.switchesProject(const RcProject('old', 'Alt')), isFalse);
-      await rc.save('sk_abcdefghijklmnop', const RcProject('old', 'Alt'));
-      expect(await db.select(db.rcOverview).get(), hasLength(1));
-      expect(await db.select(db.rcCustomers).get(), hasLength(1));
-      expect(rc.switchesProject(const RcProject('new', 'Neu')), isTrue);
-      await rc.save('sk_abcdefghijklmnop', const RcProject('new', 'Neu'));
-      expect(await db.select(db.rcOverview).get(), isEmpty);
-      // Kunden-Seite zeigt keine Kunden des alten Projekts mehr.
-      expect(await db.select(db.rcCustomers).get(), isEmpty);
-      expect(await db.select(db.rcSubscriptions).get(), isEmpty);
-      expect(await db.select(db.rcLifecycleEvents).get(), isEmpty);
+      Future<Set<String>> dataOf() async => {
+        for (final r in await db.select(db.rcOverview).get()) r.project,
+        for (final r in await db.select(db.rcCustomers).get()) r.project,
+        for (final r in await db.select(db.rcSubscriptions).get()) r.project,
+        for (final r in await db.select(db.rcLifecycleEvents).get()) r.project,
+      };
+
+      List<String> ids(ProviderContainer c) => [for (final p in c.read(settingsProvider).rcProjects) p.id];
+
+      void listing(List<Map<String, Object?>> items) => http.path('/projects', FakeReply(200, {'items': items}));
+
+      test('Zweites Projekt hinzufügen: Key und Daten des ersten bleiben', () async {
+        final c = container(const AppSettings(rcProjects: [b]));
+        await seed('b');
+        await c.read(rcConnectorProvider).save('sk_abcdefghijklmnop', const RcProject('a', 'alpha'));
+        expect(ids(c), ['a', 'b']);
+        expect(secrets.values[SecretKey.revenueCat('a')], 'sk_abcdefghijklmnop');
+        expect(secrets.values[SecretKey.revenueCat('b')], 'sk_key_of_b');
+        expect(await dataOf(), {'b'});
+        expect((await SettingsStore(db).load()).rcProjects.map((p) => p.id), ['a', 'b']);
+      });
+
+      test('Bereits verbundenes Projekt hinzufügen: Key ersetzt, Projekt einmal, Daten bleiben', () async {
+        final c = container(const AppSettings(rcProjects: [a, b]));
+        await seed('a');
+        await c.read(rcConnectorProvider).save('sk_abcdefghijklmnop', const RcProject('a', 'Alpha'));
+        expect(ids(c), ['a', 'b']);
+        expect(c.read(settingsProvider).rcProjects.first.maskedKey, 'sk_…mnop');
+        expect(secrets.values[SecretKey.revenueCat('a')], 'sk_abcdefghijklmnop');
+        expect(await dataOf(), {'a'});
+      });
+
+      test('Developer-Key wird ohne Netzwerk mit eigener Erklärung abgewiesen', () async {
+        final r = await container().read(rcConnectorProvider).check('dk_abcdefghijklmnop');
+        expect(r.error, RcCheckError.developerKey);
+        expect(http.requests, isEmpty);
+      });
+
+      test('Key eines anderen Projekts beim Ersetzen: nichts gespeichert', () async {
+        listing([
+          {'id': 'b', 'name': 'Beta'},
+        ]);
+        final c = container(const AppSettings(rcProjects: [a]));
+        await seed('a');
+        final r = await c.read(rcConnectorProvider).check('sk_abcdefghijklmnop', replaceFor: 'a');
+        expect(r.error, RcCheckError.otherProject);
+        expect(secrets.values, {SecretKey.revenueCat('a'): 'sk_key_of_a'});
+        expect(ids(c), ['a']);
+      });
+
+      test('Ungültiger Key danach ersetzt: wieder verbunden, neuer Key in Gebrauch, Daten bleiben', () async {
+        listing([
+          {'id': 'b', 'name': 'Beta'},
+        ]);
+        final c = container(AppSettings(rcProjects: [a, b.copyWith(status: SourceStatus.reauthRequired)]));
+        await seed('a');
+        await seed('b');
+        await c.read(rcClientProvider('b').future);
+        final rc = c.read(rcConnectorProvider);
+        final r = await rc.check('sk_abcdefghijklmnop', replaceFor: 'b');
+        expect(r.projects.single.id, 'b');
+        await rc.save('sk_abcdefghijklmnop', r.projects.single);
+        expect(c.read(settingsProvider).rcProjects.map((p) => p.status), everyElement(SourceStatus.connected));
+        expect(await dataOf(), {'a', 'b'});
+        factory.rcKeys.clear();
+        await c.read(rcClientProvider('b').future);
+        expect(factory.rcKeys, ['sk_abcdefghijklmnop']);
+      });
+
+      test('Jeder Client verwendet den Key seines Projekts', () async {
+        final c = container(const AppSettings(rcProjects: [a, b]));
+        await seed('a');
+        await seed('b');
+        final ca = await c.read(rcClientProvider('a').future);
+        final cb = await c.read(rcClientProvider('b').future);
+        expect((ca.projectId, cb.projectId), ('a', 'b'));
+        expect(factory.rcKeys, ['sk_key_of_a', 'sk_key_of_b']);
+      });
+
+      test('Fehlt der Key im Speicher, scheitert nur der Abruf; der Status bleibt', () async {
+        final c = container(const AppSettings(rcProjects: [a, b]));
+        await expectLater(
+          c.read(rcClientProvider('a').future),
+          throwsA(isA<SourceException>().having((e) => e.isAuthorization, 'auth', isFalse)),
+        );
+        expect(c.read(settingsProvider).rcProjects.first.status, SourceStatus.connected);
+      });
+
+      test('Eines von drei Projekten entfernen: nur dessen Key, Icon und Daten', () async {
+        final c = container(const AppSettings(rcProjects: [a, b, c3]));
+        for (final id in ['a', 'b', 'c']) {
+          await seed(id);
+        }
+        const url = 'https://icons.example/b.png';
+        final icons = c.read(projectIconStoreProvider);
+        final file = File('${iconDir.path}/b~x')..writeAsStringSync('x');
+        final other = File('${iconDir.path}/a~x')..writeAsStringSync('x');
+        expect(await icons.cached('b', url), isNull);
+        await c.read(rcConnectorProvider).removeProject('b');
+        expect(ids(c), ['a', 'c']);
+        expect(secrets.values.keys, {SecretKey.revenueCat('a'), SecretKey.revenueCat('c')});
+        expect(await dataOf(), {'a', 'c'});
+        expect((file.existsSync(), other.existsSync()), (false, true));
+        expect((await SettingsStore(db).load()).rcProjects.map((p) => p.id), ['a', 'c']);
+      });
+
+      test('Trennen mit Behalten, danach eines wieder verbinden', () async {
+        final c = container(const AppSettings(rcProjects: [a, b]));
+        await seed('a');
+        await seed('b');
+        final rc = c.read(rcConnectorProvider);
+        await rc.disconnect(keepData: true);
+        expect(secrets.values, isEmpty);
+        expect(c.read(settingsProvider).rcStatus, SourceStatus.historical);
+        expect(await dataOf(), {'a', 'b'});
+        await rc.save('sk_abcdefghijklmnop', const RcProject('a', 'Alpha'));
+        expect(c.read(settingsProvider).rcProjects.map((p) => p.status), [
+          SourceStatus.connected,
+          SourceStatus.historical,
+        ]);
+        expect(await dataOf(), {'a', 'b'});
+      });
+
+      test('Trennen mit Löschen entfernt Keys und Daten aller Projekte', () async {
+        final c = container(const AppSettings(rcProjects: [a, b]));
+        await seed('a');
+        await seed('b');
+        await c.read(rcConnectorProvider).disconnect(keepData: false);
+        expect(secrets.values, isEmpty);
+        expect(ids(c), isEmpty);
+        expect(await dataOf(), isEmpty);
+      });
+
+      test('Ein Key wird widerrufen: nur dieses Projekt „Key ungültig“', () async {
+        final c = container(const AppSettings(rcProjects: [a, b]));
+        await c.read(rcConnectorProvider).markRejected({
+          'b': const SourceException(ErrorKind.auth, source: DataSource.revenueCat, status: 401),
+          'a': const SourceException(ErrorKind.server, source: DataSource.revenueCat, status: 500),
+        });
+        final s = c.read(settingsProvider);
+        expect(s.rcProjects.map((p) => p.status), [SourceStatus.connected, SourceStatus.reauthRequired]);
+        expect(s.rcStatus, SourceStatus.connected);
+        expect((await SettingsStore(db).load()).rcProjects.last.status, SourceStatus.reauthRequired);
+      });
+
+      test('Projekt umbenannt: täglicher Abruf übernimmt Namen, kein zweiter am selben Tag', () async {
+        listing([
+          {'id': 'a', 'name': 'Omega', 'icon_url': null},
+        ]);
+        final c = container(const AppSettings(rcProjects: [a]));
+        await seed('a');
+        final rc = c.read(rcConnectorProvider);
+        await rc.refreshListings();
+        expect(c.read(settingsProvider).rcProjects.single.name, 'Omega');
+        final n = http.requests.length;
+        expect(n, 1);
+        await rc.refreshListings();
+        expect(http.requests.length, n);
+      });
+
+      test('Projektliste ohne das Projekt: „Key ungültig“, Daten bleiben', () async {
+        listing([
+          {'id': 'x', 'name': 'Fremd'},
+        ]);
+        final c = container(const AppSettings(rcProjects: [a]));
+        await seed('a');
+        await c.read(rcConnectorProvider).refreshListings();
+        expect(c.read(settingsProvider).rcProjects.single.status, SourceStatus.reauthRequired);
+        expect(await dataOf(), {'a'});
+      });
     });
 
     test('Trennen: behalten → historisch, löschen → alles weg', () async {
       final c = container(
         const AppSettings(
-          rc: RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…1111'),
-          rcStatus: SourceStatus.connected,
+          rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1111', status: SourceStatus.connected)],
         ),
       );
-      secrets.values[SecretKey.revenueCatKey] = 'sk_abcdefghijklmnop';
+      secrets.values[SecretKey.revenueCat('p')] = 'sk_abcdefghijklmnop';
       await db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: 'p', currency: 'EUR', fetchedAt: 1));
       await _seedCustomer(db, 'p');
       final rc = c.read(rcConnectorProvider);
@@ -247,7 +414,7 @@ void main() {
       expect(c.read(settingsProvider).rcHasData, isTrue);
       expect(await db.select(db.rcOverview).get(), hasLength(1));
       await rc.disconnect(keepData: false);
-      expect(c.read(settingsProvider).rc, isNull);
+      expect(c.read(settingsProvider).rcProjects, isEmpty);
       expect(c.read(settingsProvider).rcStatus, SourceStatus.none);
       expect(await db.select(db.rcOverview).get(), isEmpty);
       expect(await db.select(db.rcCustomers).get(), isEmpty);

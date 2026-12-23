@@ -1,4 +1,5 @@
-// Live-Probe Projektliste und Icons (multi-project-revenuecat Task 1.1).
+// Live-Probe Projektliste und Icons (multi-project-revenuecat Task 1.1), auch
+// mit zwei Keys (`RC_API_KEY`, `RC_API_KEY_2`).
 //
 // Nur mit `./do test --live test/live/rc_projects_probe_test.dart`;
 // Zugangsdaten aus `.secrets/live_test.json`. Nur lesende Abrufe, der Key wird
@@ -87,4 +88,35 @@ void main() {
       expect(json['values'], isA<List<Object?>>());
     }
   }, skip: skip);
+
+  final key2 = _config()['RC_API_KEY_2'] ?? '';
+  test(
+    'Zwei Keys: Projektliste und Chart parallel, verschiedene Projekte',
+    () async {
+      final range = periodRange(PeriodId.days7, DateTime.now().toUtc());
+      Future<List<String>> probe(String label, String k) async {
+        final items = await RevenueCatClient(apiKey: k).pages('/projects');
+        expect(items, isNotEmpty, reason: '$label ohne Projekt');
+        for (final p in items) {
+          _out('$label: ${p['id']}, icon_url=${p['icon_url'] != null}, icon_url_large=${p['icon_url_large'] != null}');
+        }
+        final id = items.first['id']! as String;
+        final json = await RevenueCatClient(apiKey: k, projectId: id).chart(
+          'revenue',
+          start: isoDate(range.start),
+          end: isoDate(range.end),
+          resolution: rcResolutionCode(Resolution.day),
+          currency: 'EUR',
+        );
+        expect(json['values'], isA<List<Object?>>());
+        final s = extractRcPoints(json, 'Revenue', range, today: DateTime.now().toUtc());
+        _out('$label: $id, ${s.points.length} Umsatzpunkte, ${s.excluded} ausgeschlossen');
+        return [for (final p in items) p['id']! as String];
+      }
+
+      final ids = await Future.wait([probe('Key 1', key), probe('Key 2', key2)]);
+      expect(ids[0].toSet().intersection(ids[1].toSet()), isEmpty, reason: 'beide Keys gehören zum selben Projekt');
+    },
+    skip: skip ?? (key2.isEmpty ? 'RC_API_KEY_2 fehlt in .secrets/live_test.json' : null),
+  );
 }

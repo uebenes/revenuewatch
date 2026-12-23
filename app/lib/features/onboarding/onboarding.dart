@@ -13,12 +13,13 @@ import '../../core/logo.dart';
 import '../../core/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/common_widgets.dart';
+import '../common/projects.dart';
 import '../settings/connection_pages.dart';
 import '../settings/settings_screen.dart' show privacyPolicyUrl, termsUrl;
 
 /// Onboarding zeigen? Bestehende Installationen mit Verbindung gelten als
 /// abgeschlossen (Aktualisierung von Versionen ohne Onboarding).
-bool needsOnboarding(AppSettings s) => !s.onboardingDone && s.rc == null && s.adMob == null && !s.demoMode;
+bool needsOnboarding(AppSettings s) => !s.onboardingDone && s.rcProjects.isEmpty && s.adMob == null && !s.demoMode;
 
 enum _Step { welcome, revenueCat, adMob, needOne }
 
@@ -70,10 +71,18 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         title: l.rcConnectTitle,
         text: l.onboardingRcBody,
         extra: [
-          if (s.rc != null)
-            StatusLine(icon: Icons.check_circle, color: context.rw.upText, text: l.rcConnectedTo(s.rc!.projectName)),
+          if (s.rcProjects.length == 1)
+            StatusLine(
+              icon: Icons.check_circle,
+              color: context.rw.upText,
+              text: l.rcConnectedTo(s.rcProjects.single.name),
+            )
+          else if (s.rcProjects.length > 1)
+            StatusLine(icon: Icons.check_circle, color: context.rw.upText, text: rcProjectsLabel(l, s.rcProjects)!),
+          for (final p in s.rcProjects)
+            Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: ProjectLabel(p, size: 32)),
         ],
-        primary: s.rc != null
+        primary: s.rcProjects.isNotEmpty
             ? (l.next, () => setState(() => _step = _Step.adMob), const ValueKey('onb-next'))
             : (
                 l.connect,
@@ -83,8 +92,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 },
                 const ValueKey('onb-rc-connect'),
               ),
-        secondary: s.rc != null
-            ? null
+        secondary: s.rcProjects.isNotEmpty
+            ? (l.rcAddAnotherProject, () => openRcConnect(context), const ValueKey('onb-rc-add'))
             : (l.skip, () => setState(() => _step = _Step.adMob), const ValueKey('onb-skip')),
       ),
       _Step.adMob => _Page(

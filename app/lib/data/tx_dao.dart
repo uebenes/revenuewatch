@@ -18,6 +18,7 @@ class TxFilter {
     this.country,
     this.status,
     this.product,
+    this.project,
     this.query = '',
   });
 
@@ -29,6 +30,9 @@ class TxFilter {
   final String? country;
   final TxStatus? status;
   final String? product;
+
+  /// Projekt-ID; null = alle einbezogenen Projekte.
+  final String? project;
   final String query;
 
   TxFilter copyWith({
@@ -39,6 +43,7 @@ class TxFilter {
     String? Function()? country,
     TxStatus? Function()? status,
     String? Function()? product,
+    String? Function()? project,
     String? query,
   }) => TxFilter(
     start: start ?? this.start,
@@ -48,6 +53,7 @@ class TxFilter {
     country: country == null ? this.country : country(),
     status: status == null ? this.status : status(),
     product: product == null ? this.product : product(),
+    project: project == null ? this.project : project(),
     query: query ?? this.query,
   );
 }
@@ -82,9 +88,17 @@ class TxFacets {
 }
 
 class TxDao {
-  TxDao(this.db, this.project);
+  TxDao(this.db, String project) : projects = [project];
+
+  /// Liest über mehrere Projekte; Schreiben braucht genau eines.
+  TxDao.forProjects(this.db, this.projects);
+
   final AppDatabase db;
-  final String project;
+  final List<String> projects;
+  String get project => projects.single;
+
+  Expression<bool> _included($RcTransactionsTable t) =>
+      projects.length == 1 ? t.project.equals(projects.single) : t.project.isIn(projects);
 
   // ---- Mapping ----
 
@@ -94,6 +108,7 @@ class TxDao {
         : (jsonDecode(t.subscriptionJson!) as Map).cast<String, Object?>();
     final event = d?.eventJson == null ? null : (jsonDecode(d!.eventJson!) as Map).cast<String, Object?>();
     return TxRow(
+      project: t.project,
       publicId: t.publicId,
       transactionId: t.transactionId,
       customerRef: t.customerRef,
@@ -135,12 +150,19 @@ class TxDao {
     return fromDb(t, d);
   }
 
-  Future<TxRow?> byPublicId(String publicId) async {
-    final t = await (db.select(
-      db.rcTransactions,
-    )..where((r) => r.project.equals(project) & r.publicId.equals(publicId))).getSingleOrNull();
-    if (t == null) return null;
-    return byKey(t.store, t.transactionId);
+  Future<TxRow?> byPublicId(String publicId, {String? project}) async {
+    final t =
+        await (db.select(db.rcTransactions)
+              ..where(
+                (r) =>
+                    _included(r) &
+                    r.publicId.equals(publicId) &
+                    (project == null ? const Constant(true) : r.project.equals(project)),
+              )
+              ..orderBy([(r) => OrderingTerm.asc(r.project)])
+              ..limit(1))
+            .getSingleOrNull();
+    return t == null ? null : TxDao(db, t.project).byKey(t.store, t.transactionId);
   }
 
   /// Speichert Zeilen; vorhandene werden gemäß Dedupe-Regeln zusammengeführt.
@@ -195,7 +217,8 @@ class TxDao {
   // ---- Abfragen ----
 
   Expression<bool> _where($RcTransactionsTable t, TxFilter f) {
-    Expression<bool> e = t.project.equals(project);
+    Expression<bool> e = _included(t);
+    if (f.project != null) e = e & t.project.equals(f.project!);
     if (f.start != null) e = e & t.date.isBiggerOrEqualValue(f.start!);
     if (f.end != null) e = e & t.date.isSmallerOrEqualValue(f.end!);
     if (f.store != null) e = e & t.store.equals(f.store!);
@@ -221,7 +244,11 @@ class TxDao {
     final rows =
         await (db.select(db.rcTransactions)
               ..where((t) => _where(t, f))
-              ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt), (t) => OrderingTerm.desc(t.publicId)])
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.purchasedAt),
+                (t) => OrderingTerm.desc(t.publicId),
+                (t) => OrderingTerm.asc(t.project),
+              ])
               ..limit(limit, offset: offset))
             .get();
     return [for (final r in rows) fromDb(r, null)];
@@ -263,7 +290,7 @@ class TxDao {
         await (db.selectOnly(t)
               ..addColumns([count])
               ..where(
-                t.project.equals(project) &
+                _included(t) &
                     t.purchasedAt.isBiggerOrEqualValue(from.toUtc().toIso8601String()) &
                     t.purchasedAt.isSmallerThanValue(to.toUtc().toIso8601String()),
               ))
@@ -274,7 +301,7 @@ class TxDao {
   Future<PaidSum> paidSum(DateTime from, DateTime to, String currency) async {
     final t = db.rcTransactions;
     final inRange =
-        t.project.equals(project) &
+        _included(t) &
         t.status.equals('paid') &
         t.purchasedAt.isBiggerOrEqualValue(from.toUtc().toIso8601String()) &
         t.purchasedAt.isSmallerThanValue(to.toUtc().toIso8601String());
@@ -324,12 +351,15 @@ class TxDao {
     return result;
   }
 
-  Future<TxFacets> facets() async {
+  Future<TxFacets> facets({String? project}) async {
+    final scope =
+        _included(db.rcTransactions) &
+        (project == null ? const Constant(true) : db.rcTransactions.project.equals(project));
     final t = db.rcTransactions;
     Future<List<String>> distinct(GeneratedColumn<String> c) async {
       final q = db.selectOnly(t, distinct: true)
         ..addColumns([c])
-        ..where(t.project.equals(project) & c.isNotNull())
+        ..where(scope & c.isNotNull())
         ..orderBy([OrderingTerm.asc(c)]);
       return q.map((r) => r.read(c)!).get();
     }

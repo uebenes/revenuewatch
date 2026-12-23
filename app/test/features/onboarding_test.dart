@@ -107,6 +107,9 @@ void main() {
     await tap(t, 'rc-check');
     if (find.byKey(const ValueKey('rc-project-p1')).evaluate().isNotEmpty) await tap(t, 'rc-project-p1');
     await tap(t, 'rc-save');
+    expect(find.text('Connected to Eins'), findsOneWidget);
+    expect(find.byKey(const ValueKey('rc-add-another')), findsOneWidget);
+    await tap(t, 'rc-done');
     expect(find.byKey(const ValueKey('onb-admob')), findsOneWidget);
     // Erster Abruf hängt, bis wir ihn freigeben.
     final gate = Completer<void>();
@@ -127,8 +130,36 @@ void main() {
     expect(s.onboardingDone, isTrue);
     expect(s.area, AppArea.overview);
     expectOverview(t);
-    expect(s.rc!.projectId, 'p1');
+    expect(s.rcProjects.single.id, 'p1');
     expect((await t.runAsync(() => SettingsStore(db).load()))!.onboardingDone, isTrue);
+  });
+
+  testWidgets('Weiteres Projekt im Onboarding', (t) async {
+    void listing(String id, String name) => http.path(
+      '/projects',
+      FakeReply(200, {
+        'items': [
+          {'id': id, 'name': name},
+        ],
+      }),
+    );
+    listing('p1', 'Eins');
+    final c = await start(t);
+    await tap(t, 'onb-connect');
+    await tap(t, 'onb-rc-connect');
+    await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_abcdefghijklmnop');
+    await tap(t, 'rc-check');
+    await tap(t, 'rc-save');
+    await tap(t, 'rc-add-another');
+    listing('p2', 'Zwei');
+    await t.enterText(find.byKey(const ValueKey('rc-key-field')), 'sk_qrstuvwxyzabcdef');
+    await tap(t, 'rc-check');
+    await tap(t, 'rc-save');
+    expect(find.text('Connected to Zwei'), findsOneWidget);
+    await tap(t, 'rc-done');
+    expect(find.byKey(const ValueKey('onb-admob')), findsOneWidget);
+    expect(c.read(settingsProvider).rcProjects.map((p) => p.id), ['p1', 'p2']);
+    expect(secrets.values.keys, unorderedEquals(const [SecretKey.revenueCat('p1'), SecretKey.revenueCat('p2')]));
   });
 
   test('Onboarding nur ohne Abschluss und ohne bestehende Verbindung', () {
@@ -137,7 +168,7 @@ void main() {
     expect(
       needsOnboarding(
         const AppSettings(
-          rc: RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'k'),
+          rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'k')],
         ),
       ),
       isFalse,

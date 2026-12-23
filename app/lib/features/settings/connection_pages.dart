@@ -11,6 +11,7 @@ import '../../core/errors.dart';
 import '../../app/sync_status.dart';
 import '../../app/settings.dart';
 import '../../core/theme.dart';
+import '../../domain/rc_projects.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/repositories.dart';
 import '../common/common_widgets.dart';
@@ -22,6 +23,7 @@ import '../connections/connectors.dart';
 import '../connections/rc_connect_page.dart';
 import '../common/glass.dart';
 import '../common/dock_padding.dart';
+import '../common/projects.dart';
 
 String sourceStatusText(AppLocalizations l, SourceStatus s, {required bool adMob}) => switch (s) {
   SourceStatus.none => l.statusNotConnected,
@@ -53,8 +55,16 @@ String errorKindText(AppLocalizations l, String kind) => switch (kind) {
   _ => l.errUnknown,
 };
 
-Future<bool?> openRcConnect(BuildContext context) =>
-    Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const RcConnectPage()));
+/// Projekt hinzufügen bzw. mit [replace] dessen Key ersetzen.
+Future<bool?> openRcConnect(BuildContext context, {IncludedProject? replace}) =>
+    Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => RcConnectPage(replace: replace)));
+
+/// Name des einzigen Projekts bzw. „N Projekte“; null ohne Projekt.
+String? rcProjectsLabel(AppLocalizations l, List<IncludedProject> projects) => switch (projects.length) {
+  0 => null,
+  1 => projects.single.name,
+  final n => l.rcProjectCount(n),
+};
 
 Future<bool?> openAdMobConnect(BuildContext context) =>
     Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AdMobConnectPage()));
@@ -117,11 +127,46 @@ class _InfoRow extends StatelessWidget {
 class RcSettingsPage extends ConsumerWidget {
   const RcSettingsPage({super.key});
 
+  Future<void> _disconnect(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context);
+    final keep = await askKeepData(context, title: l.rcDisconnect, body: l.rcDisconnectBody);
+    if (keep == null) return;
+    await ref.read(rcConnectorProvider).disconnect(keepData: keep);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.disconnected)));
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  Future<void> _remove(BuildContext context, WidgetRef ref, IncludedProject p) async {
+    // Das letzte Projekt entfernen heißt RevenueCat trennen.
+    if (ref.read(settingsProvider).rcProjects.length == 1) return _disconnect(context, ref);
+    final l = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.rcRemoveProjectTitle(p.name)),
+        content: Text(l.rcRemoveProjectBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+          FilledButton(
+            key: const ValueKey('rc-remove-confirm'),
+            style: FilledButton.styleFrom(backgroundColor: c.rw.downText),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.rcRemoveProject),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(rcConnectorProvider).removeProject(p.id);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final s = ref.watch(settingsProvider);
-    final rc = s.rc;
+    final projects = s.rcProjects;
+    final forbidden = ref.watch(rcAudienceForbiddenProvider).value ?? const <IncludedProject>[];
     return Scaffold(
       appBar: RwAppBar(title: l.rcSettingsTitle),
       body: ListView(
@@ -135,46 +180,117 @@ class RcSettingsPage extends ConsumerWidget {
                   color: sourceStatusColor(context, s.rcStatus),
                   text: sourceStatusText(l, s.rcStatus, adMob: false),
                 ),
-                if (rc != null) ...[
-                  _InfoRow(l.project, rc.projectName),
-                  _InfoRow(l.apiKey, s.rcStatus == SourceStatus.historical ? '–' : rc.maskedKey),
-                ],
+                if (projects.isNotEmpty) _InfoRow(l.project, rcProjectsLabel(l, projects)!),
                 _InfoRow(l.reportCurrency, s.reportCurrency),
                 const SyncStatusRows(DataSource.revenueCat),
               ],
             ),
           ),
-          if (ref.watch(rcAudienceForbiddenProvider).value ?? false) ...[
+          for (final p in projects) ...[
+            const SizedBox(height: 12),
+            _ProjectCard(
+              p,
+              onReplace: () => openRcConnect(context, replace: p),
+              onRemove: () => _remove(context, ref, p),
+            ),
+          ],
+          if (forbidden.isNotEmpty) ...[
             const SizedBox(height: 12),
             GlassCard(
               key: const ValueKey('rc-audience-hint'),
-              child: StatusLine(icon: Icons.info_outline, color: context.rw.text2, text: l.rcAudienceHint),
+              child: Column(
+                children: [
+                  for (final p in forbidden)
+                    StatusLine(
+                      icon: Icons.info_outline,
+                      color: context.rw.text2,
+                      text: projects.length < 2 ? l.rcAudienceHint : '${p.name}: ${l.rcAudienceHint}',
+                    ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 16),
           FilledButton.icon(
-            key: const ValueKey('rc-reconnect'),
+            key: const ValueKey('rc-add-project'),
             onPressed: () => openRcConnect(context),
-            icon: const Icon(Icons.key),
-            label: Text(s.rcStatus == SourceStatus.connected ? l.rcConnectTitle : l.reconnect),
+            icon: const Icon(Icons.add),
+            label: Text(projects.isEmpty ? l.rcConnectTitle : l.rcAddProject),
           ),
-          if (s.rcStatus != SourceStatus.none) ...[
+          if (projects.isNotEmpty) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const ValueKey('rc-disconnect'),
-              onPressed: () async {
-                final keep = await askKeepData(context, title: l.rcDisconnect, body: l.rcDisconnectBody);
-                if (keep == null) return;
-                await ref.read(rcConnectorProvider).disconnect(keepData: keep);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.disconnected)));
-                  Navigator.of(context).maybePop();
-                }
-              },
+              onPressed: () => _disconnect(context, ref),
               icon: const Icon(Icons.link_off),
               label: Text(l.rcDisconnect),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Ein einbezogenes Projekt: Icon, Name, maskierter Key, Status und Aktionen.
+class _ProjectCard extends StatelessWidget {
+  const _ProjectCard(this.project, {required this.onReplace, required this.onRemove});
+  final IncludedProject project;
+  final VoidCallback onReplace;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final p = project;
+    final historical = p.status == SourceStatus.historical;
+    return GlassCard(
+      key: ValueKey('rc-project-card-${p.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ExcludeSemantics(child: ProjectAvatar(p, size: 40, large: true)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p.name, style: t.titleSmall),
+                    Text(
+                      '${l.apiKey}: ${historical ? '–' : p.maskedKey}',
+                      style: t.bodySmall?.copyWith(color: context.rw.text2),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          StatusLine(
+            icon: sourceStatusIcon(p.status),
+            color: p.status == SourceStatus.reauthRequired ? context.rw.downText : sourceStatusColor(context, p.status),
+            text: sourceStatusText(l, p.status, adMob: false),
+          ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            children: [
+              TextButton(
+                key: ValueKey('rc-replace-${p.id}'),
+                onPressed: onReplace,
+                child: Text(historical ? l.rcEnterKey : l.rcReplaceKey),
+              ),
+              TextButton(
+                key: ValueKey('rc-remove-${p.id}'),
+                style: TextButton.styleFrom(foregroundColor: context.rw.downText),
+                onPressed: onRemove,
+                child: Text(l.rcRemoveProject),
+              ),
+            ],
+          ),
         ],
       ),
     );

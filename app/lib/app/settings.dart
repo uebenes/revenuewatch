@@ -6,8 +6,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart' show ThemeMode;
 
 import '../data/database.dart';
+import '../data/projects_dao.dart';
 import '../domain/net_model.dart';
 import '../domain/periods.dart';
+import '../domain/rc_projects.dart';
+
+export '../domain/rc_projects.dart' show IncludedProject, SourceStatus;
 
 /// Hauptbereiche (app-shell „Hauptnavigation mit vier Bereichen“).
 enum AppArea { overview, revenueCat, adMob, settings }
@@ -248,18 +252,6 @@ class NavState {
   }
 }
 
-class RcConnection {
-  const RcConnection({required this.projectId, required this.projectName, required this.maskedKey});
-  final String projectId;
-  final String projectName;
-  final String maskedKey;
-
-  Map<String, Object?> toJson() => {'id': projectId, 'name': projectName, 'masked': maskedKey};
-  static RcConnection? fromJson(Object? j) => j is Map
-      ? RcConnection(projectId: j['id'] as String, projectName: j['name'] as String, maskedKey: j['masked'] as String)
-      : null;
-}
-
 class AdMobConnection {
   const AdMobConnection({required this.publisherId, required this.currency, required this.timeZone, this.email});
   final String publisherId;
@@ -278,21 +270,6 @@ class AdMobConnection {
       : null;
 }
 
-/// Verbindungszustand einer Quelle.
-enum SourceStatus {
-  /// Weder verbunden noch historische Daten.
-  none,
-
-  /// Verbunden und nutzbar.
-  connected,
-
-  /// Zugang ungültig/widerrufen: keine automatischen Abrufe, Daten veraltet.
-  reauthRequired,
-
-  /// Getrennt, Daten als historischer Stand behalten.
-  historical,
-}
-
 class AppSettings {
   const AppSettings({
     this.netModel = NetModel.defaults,
@@ -303,8 +280,7 @@ class AppSettings {
     this.demoMode = false,
     this.onboardingDone = false,
     this.nav = const NavState(),
-    this.rc,
-    this.rcStatus = SourceStatus.none,
+    this.rcProjects = const [],
     this.adMob,
     this.adMobStatus = SourceStatus.none,
     this.premiumCached = false,
@@ -325,8 +301,13 @@ class AppSettings {
 
   /// Transaktionsliste sichtbar (RevenueCat-Bereich, Unteransicht Transaktionen).
   bool get transactionsVisible => nav.area == AppArea.revenueCat && nav.rcView == RcView.transactions;
-  final RcConnection? rc;
-  final SourceStatus rcStatus;
+
+  /// Einbezogene RevenueCat-Projekte in Anzeigereihenfolge (ohne Demo).
+  /// Gespeichert über `SettingsController.updateProjects`, nicht über [SettingsStore.save].
+  final List<IncludedProject> rcProjects;
+
+  /// Status der Quelle RevenueCat, abgeleitet aus den Projekten.
+  SourceStatus get rcStatus => deriveRcStatus(rcProjects);
   final AdMobConnection? adMob;
   final SourceStatus adMobStatus;
 
@@ -335,7 +316,7 @@ class AppSettings {
   /// Erscheinungsbild: System (Standard), Hell oder Dunkel.
   final ThemeMode themeMode;
 
-  bool get rcUsable => demoMode || (rc != null && rcStatus == SourceStatus.connected);
+  bool get rcUsable => demoMode || rcStatus == SourceStatus.connected;
   bool get adMobUsable => demoMode || (adMob != null && adMobStatus == SourceStatus.connected);
 
   /// Daten anzeigen (auch veraltete oder historische).
@@ -352,8 +333,7 @@ class AppSettings {
     bool? onboardingDone,
     AppArea? area,
     NavState? nav,
-    RcConnection? Function()? rc,
-    SourceStatus? rcStatus,
+    List<IncludedProject>? rcProjects,
     AdMobConnection? Function()? adMob,
     SourceStatus? adMobStatus,
     bool? premiumCached,
@@ -367,8 +347,7 @@ class AppSettings {
     demoMode: demoMode ?? this.demoMode,
     onboardingDone: onboardingDone ?? this.onboardingDone,
     nav: (nav ?? this.nav).copyWith(area: area),
-    rc: rc == null ? this.rc : rc(),
-    rcStatus: rcStatus ?? this.rcStatus,
+    rcProjects: rcProjects ?? this.rcProjects,
     adMob: adMob == null ? this.adMob : adMob(),
     adMobStatus: adMobStatus ?? this.adMobStatus,
     premiumCached: premiumCached ?? this.premiumCached,
@@ -411,8 +390,7 @@ class SettingsStore {
       demoMode: rows['demo_mode'] == 'true',
       onboardingDone: rows['onboarding_done'] != null,
       nav: nav,
-      rc: RcConnection.fromJson(json('rc_connection')),
-      rcStatus: status('rc_status'),
+      rcProjects: await ProjectsDao(db).list(),
       adMob: AdMobConnection.fromJson(json('admob_connection')),
       adMobStatus: status('admob_status'),
       premiumCached: rows['premium_cached'] == 'true',
@@ -430,8 +408,6 @@ class SettingsStore {
     await put('demo_mode', '${s.demoMode}');
     await put('onboarding_done', s.onboardingDone ? '1' : null);
     await put('nav_state', jsonEncode(s.nav.toJson()));
-    await put('rc_connection', s.rc == null ? null : jsonEncode(s.rc!.toJson()));
-    await put('rc_status', s.rcStatus.name);
     await put('admob_connection', s.adMob == null ? null : jsonEncode(s.adMob!.toJson()));
     await put('admob_status', s.adMobStatus.name);
     await put('combined_net', null); // vor redesign-v2: Netto-Umschalter der Gesamtsicht

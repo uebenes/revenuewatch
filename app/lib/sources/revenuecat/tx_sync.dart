@@ -45,6 +45,7 @@ import '../../data/customers_dao.dart';
 import '../../data/database.dart';
 import '../../data/tx_dao.dart';
 import '../../domain/customers.dart';
+import '../../domain/rc_projects.dart';
 import '../../domain/transactions.dart';
 import 'audience.dart';
 import 'rc_client.dart' hide Json;
@@ -58,8 +59,21 @@ class TxSyncProgress {
     required this.total,
     this.listingComplete = false,
     this.countsPayers = false,
+    this.project,
   });
   final TxSyncPhase phase;
+
+  /// Gerade bearbeitetes Projekt (ID); null, wenn unbekannt.
+  final String? project;
+
+  TxSyncProgress forProject(String id) => TxSyncProgress(
+    phase: phase,
+    done: done,
+    total: total,
+    listingComplete: listingComplete,
+    countsPayers: countsPayers,
+    project: id,
+  );
 
   /// Vervollständigung über die Audience-Abfrage: [done]/[total] zählen Zahler.
   final bool countsPayers;
@@ -79,10 +93,13 @@ class TxSyncProgress {
 enum TxSyncOutcome { completed, partial, cancelled, locked, failed }
 
 class TxSyncResult {
-  const TxSyncResult(this.outcome, {this.newTransactions = 0, this.error});
+  const TxSyncResult(this.outcome, {this.newTransactions = 0, this.error, this.errors = const {}});
   final TxSyncOutcome outcome;
   final int newTransactions;
   final SourceException? error;
+
+  /// Fehler je Projekt-ID; der Lauf kann trotzdem abgeschlossen sein.
+  final Map<String, SourceException> errors;
 }
 
 /// Fortsetzbarer Stand eines Vervollständigungs-Durchlaufs. Bewusst klein:
@@ -303,21 +320,26 @@ class TxSync {
 
   // ---- Zustand in rc_sync_state ('lock', 'payers', 'quick' = Zahler, 'full' = Vervollständigung) ----
 
+  /// Projektspalte der Sperre: Sie gilt für alle Projekte gemeinsam.
+  static const _allProjects = '';
+
+  String _scope(String mode) => mode == 'lock' ? _allProjects : project;
+
   Future<RcSyncStateData?> _row(String mode) =>
-      (db.select(db.rcSyncState)..where((t) => t.project.equals(project) & t.mode.equals(mode))).getSingleOrNull();
+      (db.select(db.rcSyncState)..where((t) => t.project.equals(_scope(mode)) & t.mode.equals(mode))).getSingleOrNull();
 
   Future<void> _put(String mode, RcSyncStateCompanion c) async {
     final existing = await _row(mode);
     if (existing == null) {
-      await db.into(db.rcSyncState).insert(c.copyWith(project: Value(project), mode: Value(mode)));
+      await db.into(db.rcSyncState).insert(c.copyWith(project: Value(_scope(mode)), mode: Value(mode)));
     } else {
-      await (db.update(db.rcSyncState)..where((t) => t.project.equals(project) & t.mode.equals(mode))).write(c);
+      await (db.update(db.rcSyncState)..where((t) => t.project.equals(_scope(mode)) & t.mode.equals(mode))).write(c);
     }
   }
 
   // ---- Lock ----
 
-  /// Versucht den exklusiven Lock zu erhalten. Ein abgelaufener Lease wird übernommen.
+  /// Versucht den exklusiven Lock (ein Sync zugleich über alle Projekte) zu erhalten. Ein abgelaufener Lease wird übernommen.
   Future<bool> tryLock() => db.transaction(() async {
     final row = await _row('lock');
     if (row != null && row.lockOwner != null && row.lockOwner != owner && (row.lockUntil ?? 0) > _now) {
@@ -1024,7 +1046,47 @@ class TxCoverage {
     this.countsPayers = false,
     this.audienceForbidden = false,
     this.lastError,
+    this.projects = const [],
   });
+
+  /// Gemeinsame Abdeckung: vollständig nur, wenn es jedes Projekt ist. Stand
+  /// und Fortschritt stammen aus den Projekten mit gültigem Key; ohne ein
+  /// solches aus allen.
+  factory TxCoverage.combine(List<(IncludedProject, TxCoverage)> parts) {
+    if (parts.length == 1) return parts.single.$2;
+    final usable = [
+      for (final (p, c) in parts)
+        if (p.usable) c,
+    ];
+    final shown = usable.isEmpty ? [for (final (_, c) in parts) c] : usable;
+    DateTime? oldest(DateTime? Function(TxCoverage) at) {
+      DateTime? min;
+      for (final c in shown) {
+        final t = at(c);
+        if (t == null) return null;
+        if (min == null || t.isBefore(min)) min = t;
+      }
+      return min;
+    }
+
+    final open = shown.where((c) => c.scanPending).firstOrNull;
+    return TxCoverage(
+      lastPayers: oldest((c) => c.lastPayers),
+      lastComplete: oldest((c) => c.lastComplete),
+      complete: parts.isNotEmpty && parts.every((e) => e.$2.complete),
+      scanPending: open != null,
+      scanChecked: open?.scanChecked ?? 0,
+      scanListed: open?.scanListed ?? 0,
+      countsPayers: open?.countsPayers ?? false,
+      audienceForbidden: usable.any((c) => c.audienceForbidden),
+      running: parts.any((e) => e.$2.running),
+      lastError: shown.map((c) => c.lastError).whereType<String>().firstOrNull,
+      projects: [for (final (p, c) in parts) (project: p.id, coverage: c)],
+    );
+  }
+
+  /// Mehrere Projekte: Abdeckung je Projekt; sonst leer.
+  final List<({String project, TxCoverage coverage})> projects;
 
   /// Fortschritt zählt Zahler (Audience-Abfrage) statt Kunden (Rückfall).
   final bool countsPayers;

@@ -17,6 +17,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../data/tx_dao.dart';
 import '../../domain/periods.dart';
+import '../../domain/rc_projects.dart';
 import '../../domain/transactions.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/repositories.dart';
@@ -29,6 +30,7 @@ import '../settings/connection_pages.dart';
 import 'transaction_detail_page.dart';
 import 'tx_sync_controller.dart';
 import '../common/glass.dart';
+import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import '../common/dock_padding.dart';
 
@@ -128,8 +130,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       if (prev?.value == false && next.value == true) _open();
     });
     _sub = ref.listenManual(
-      settingsProvider.select((s) => (s.rcStatus, s.demoMode, s.rc?.projectId, s.reportCurrency)),
-      (_, _) => _open(),
+      settingsProvider.select((s) => (projectsSignature(s.rcProjects), s.demoMode, s.reportCurrency)),
+      (_, _) => reloadAfterChange(this, _open),
     );
     // Neue Daten während des Syncs: Liste gedrosselt neu lesen.
     ref.listenManual(txSyncControllerProvider.select((s) => s.revision), (_, _) {
@@ -157,6 +159,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   TxFilter _effectiveFilter() {
     final r = txPeriodRange(_period, ref.read(clockProvider).now());
+    final projects = ref.read(includedProjectsProvider);
+    // Ein entferntes Projekt filtert nicht mehr.
+    if (_filter.project != null && (projects.length < 2 || !projects.any((p) => p.id == _filter.project))) {
+      _filter = _filter.copyWith(project: () => null);
+    }
     return _filter.copyWith(start: isoDate(r.start), end: isoDate(r.end));
   }
 
@@ -179,7 +186,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final rows = await repo.page(f, limit: _pageSize);
     final days = await repo.dayGroups(f);
     final total = await repo.total(f);
-    final facets = await repo.facets();
+    final facets = await repo.facets(project: f.project);
     final coverage = await repo.coverage();
     if (!mounted || !_latest.isCurrent(gen)) return;
     setState(() {
@@ -261,6 +268,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final currency = s.reportCurrency;
     final cov = _coverage;
     final facets = _facets;
+    final projects = ref.watch(includedProjectsProvider);
     final now = ref.read(clockProvider).now();
 
     final filters = FilterChipRow(
@@ -276,6 +284,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           semanticsLabel: l.searchHint,
           onTap: () => setState(() => _searchOpen = !_searchOpen),
         ),
+        if (projects.length > 1)
+          ProjectFilterChip(
+            key: const ValueKey('tx-filter-project'),
+            projects: projects,
+            selected: _filter.project,
+            // Produkte gehören zu einem Projekt.
+            onChanged: (id) => _setFilter(_filter.copyWith(project: () => id, product: () => null)),
+          ),
         RwChip(
           key: const ValueKey('tx-filter-period'),
           label: _periodLabel(l, _period),
@@ -334,14 +350,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
 
     final header = <Widget>[
-      if (s.rcStatus == SourceStatus.reauthRequired)
-        StatusLine(
-          icon: RwIcons.linkOff,
-          color: rw.downText,
-          text: l.rcReauth,
-          action: TextButton(onPressed: () => openRcConnect(context), child: Text(l.reconnect)),
-        ),
-      if (s.rcStatus == SourceStatus.historical) StatusLine(icon: RwIcons.schedule, text: l.historicalBadge),
+      const ProjectStatusLines(),
       filters,
       if (_searchOpen || _filter.query.isNotEmpty)
         Padding(
@@ -422,7 +431,15 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       );
       items.add(
         GlassList(
-          children: [for (final r in group) _TxTile(row: r, formatters: f, now: now)],
+          children: [
+            for (final r in group)
+              _TxTile(
+                row: r,
+                formatters: f,
+                now: now,
+                project: projects.length < 2 ? null : projects.where((p) => p.id == r.project).firstOrNull,
+              ),
+          ],
         ),
       );
       group = [];
@@ -492,7 +509,17 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final scanning = sync.phase == TxSyncPhase.scan;
     final payers = sync.phase == TxSyncPhase.payers;
     final complete = cov != null && cov.complete && !(cov.scanPending || scanning);
-    if (s.demoMode || (complete && !payers) || cov == null && !payers) return null;
+    final multi = cov != null && cov.projects.isNotEmpty;
+    // Noch in Prüfung: nur Projekte mit gültigem Key; die übrigen nennt der
+    // Kopf als „Key ungültig“ bzw. historischen Stand.
+    final pending = {
+      for (final c in cov?.projects ?? const <({String project, TxCoverage coverage})>[])
+        if (s.rcProjects.any((x) => x.id == c.project && x.usable) && (!c.coverage.complete || c.coverage.scanPending))
+          c.project,
+    };
+    final settled = multi && pending.isEmpty && !scanning;
+    final currentProject = !multi || p?.project == null ? '' : ' · ${projectNames(s.rcProjects, [p!.project!])}';
+    if (s.demoMode || (settled && !payers) || (complete && !payers) || cov == null && !payers) return null;
     final checked = scanning ? p!.done : (cov?.scanChecked ?? 0);
     final countsPayers = scanning ? p!.countsPayers : (cov?.countsPayers ?? false);
     final rw = context.rw;
@@ -514,10 +541,19 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               StatusLine(
                 key: const ValueKey('tx-scan'),
                 icon: RwIcons.sync,
-                text: countsPayers ? l.txScanProgressPayers(f.number(checked)) : l.txScanProgress(f.number(checked)),
+                text:
+                    '${countsPayers ? l.txScanProgressPayers(f.number(checked)) : l.txScanProgress(f.number(checked))}'
+                    '$currentProject',
               )
-            else
+            else if (!settled)
               StatusLine(icon: RwIcons.schedule, color: rw.text2, text: l.txCoveragePartial),
+            if (multi && pending.isNotEmpty)
+              StatusLine(
+                key: const ValueKey('tx-pending-projects'),
+                icon: RwIcons.schedule,
+                color: rw.text2,
+                text: l.txProjectsPending(projectNames(s.rcProjects, pending)),
+              ),
             if (cov?.audienceForbidden ?? false) ...[
               const SizedBox(height: 8),
               StatusLine(
@@ -541,7 +577,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                p == null || p.total == 0 ? l.syncRunning : l.txPayersProgress(p.done, p.total),
+                '${p == null || p.total == 0 ? l.syncRunning : l.txPayersProgress(p.done, p.total)}$currentProject',
                 style: TextStyle(fontSize: 12, color: rw.text2),
               ),
             ],
@@ -569,10 +605,13 @@ String relativeTime(AppLocalizations l, DateTime at, DateTime now) {
 }
 
 class _TxTile extends StatelessWidget {
-  const _TxTile({required this.row, required this.formatters, required this.now});
+  const _TxTile({required this.row, required this.formatters, required this.now, this.project});
   final TxRow row;
   final Formatters formatters;
   final DateTime now;
+
+  /// Nur bei mehreren Projekten gesetzt.
+  final IncludedProject? project;
 
   @override
   Widget build(BuildContext context) {
@@ -599,21 +638,26 @@ class _TxTile extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: l.txRowSemantics(
-        row.product,
-        amount,
-        txStatusLabel(l, row.status),
-        txTypeLabel(l, row.type),
-        store,
-        row.country ?? l.unknownValue,
-        time,
-      ),
+      label: [
+        l.txRowSemantics(
+          row.product,
+          amount,
+          txStatusLabel(l, row.status),
+          txTypeLabel(l, row.type),
+          store,
+          row.country ?? l.unknownValue,
+          time,
+        ),
+        if (project != null) '${l.project}: ${project!.name}',
+      ].join(', '),
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey('tx-${row.publicId}'),
-        onTap: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => TransactionDetailPage(publicId: row.publicId))),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => TransactionDetailPage(publicId: row.publicId, project: row.project),
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           child: Row(
@@ -624,12 +668,7 @@ class _TxTile extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(color: rw.chip, borderRadius: BorderRadius.circular(10)),
-                      child: Icon(storeIcon(row.store), size: 21, color: rw.text),
-                    ),
+                    RowSymbol(store: storeIcon(row.store), project: project),
                     if (flag.isNotEmpty)
                       Positioned(
                         right: -3,

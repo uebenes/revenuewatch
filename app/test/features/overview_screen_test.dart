@@ -3,6 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/repositories/repositories.dart';
+import 'package:revenuewatch/repositories/multi_project_repository.dart';
 import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
@@ -28,7 +30,7 @@ void main() {
       if (!skip.contains(d)) d: const AdCounts(earningsMicros: 1000000),
   };
 
-  Future<ProviderContainer> pump(WidgetTester t, {FakeRcRepo? rc, FakeAdRepo? ad, String adCurrency = 'EUR'}) async {
+  Future<ProviderContainer> pump(WidgetTester t, {RevenueCatRepository? rc, FakeAdRepo? ad, String adCurrency = 'EUR'}) async {
     await t.binding.setSurfaceSize(const Size(420, 2600));
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(
@@ -40,8 +42,7 @@ void main() {
           adMobRepositoryProvider.overrideWithValue(ad),
           initialSettingsProvider.overrideWithValue(
             AppSettings(
-              rc: rc == null ? null : const RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…1'),
-              rcStatus: rc == null ? SourceStatus.none : SourceStatus.connected,
+              rcProjects: rc?.projects ?? const [],
               adMob: ad == null
                   ? null
                   : AdMobConnection(publisherId: 'pub-1', currency: adCurrency, timeZone: ad.timeZone),
@@ -269,5 +270,56 @@ void main() {
       ad: FakeAdRepo(days: adDays(), lastOk: now),
     );
     expect(find.byKey(const ValueKey('share-button')), findsOneWidget);
+  });
+
+  group('Mehrere Projekte', () {
+    late FakeRcPart a;
+    late FakeRcPart b;
+    setUp(() {
+      a = FakeRcPart(now, const IncludedProject(id: 'a', name: 'Alpha', maskedKey: 'sk_…1'));
+      b = FakeRcPart(now, const IncludedProject(id: 'b', name: 'Beta', maskedKey: 'sk_…2'));
+    });
+    Future<void> both(WidgetTester t) async => pump(
+      t,
+      rc: MultiProjectRevenueCatRepository.of([a, b], clock: FakeClock(now)),
+      ad: FakeAdRepo(days: adDays(), lastOk: now),
+    );
+
+    testWidgets('Zwei Projekte: Heute und Karten als Summe, keine Kennzeichnung', (t) async {
+      await both(t);
+      expect(inKey('today-rc', find.text('€25.00')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-partial')), findsNothing);
+      expect(value(t, 'lastMonth'), '€651.00'); // 31 × (20 + 1)
+    });
+
+    testWidgets('Zeitraumkarte mit fehlendem Projekt: Teilsumme, Delta trotzdem', (t) async {
+      final gap = DateTime.utc(2026, 7, 10);
+      b.valueOf = (_, d, _) => d == gap ? null : 10;
+      await both(t);
+      expect(value(t, 'lastMonth'), '€641.00');
+      expect(t.widget<Text>(note('lastMonth')).data, contains('without project Beta'));
+      expect(inKey('period-lastMonth', find.byKey(const ValueKey('delta'))), findsOneWidget);
+    });
+
+    testWidgets('Heute-Wert eines Projekts fehlt: Teilsumme nennt es', (t) async {
+      b.failToday = true;
+      await both(t);
+      expect(inKey('today-rc', find.text('€12.50')), findsOneWidget);
+      expect(t.widget<Text>(find.byKey(const ValueKey('today-partial'))).data, contains('without project Beta'));
+    });
+
+    testWidgets('Tag im Verlauf ablesen: Teilsumme mit fehlendem Projekt', (t) async {
+      final gap = DateTime.utc(2026, 8, 14);
+      b.valueOf = (_, d, _) => d == gap ? null : 10;
+      await both(t);
+      final box = t.getRect(find.byKey(const ValueKey('stacked-bars')));
+      final g = await t.startGesture(Offset(box.right - 56 - 2, box.center.dy));
+      await t.pump(const Duration(milliseconds: 500));
+      final readout = t.widget<Text>(find.byKey(const ValueKey('chart-readout'))).data!;
+      expect(readout, contains('RevenueCat €10.00'));
+      expect(readout, contains('without project Beta'));
+      await g.up();
+      await t.pump();
+    });
   });
 }

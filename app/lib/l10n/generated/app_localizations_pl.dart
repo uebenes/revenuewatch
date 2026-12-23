@@ -548,7 +548,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rcGuide =>
-      'W RevenueCat otwórz Project settings → API keys i utwórz nowy tajny klucz (API v2) z dostępem tylko do odczytu do Charts & metrics, Customer information, Audiences i Project configuration. Klucz jest przechowywany wyłącznie w bezpiecznym magazynie urządzenia i wysyłany tylko do api.revenuecat.com.';
+      'W RevenueCat otwórz Project settings → API keys i utwórz nowy tajny klucz (API v2) z dostępem tylko do odczytu do Charts & metrics, Customer information, Audiences i Project configuration. Klucz jest przechowywany wyłącznie w bezpiecznym magazynie urządzenia i wysyłany tylko do api.revenuecat.com. Klucz należy do dokładnie jednego projektu: dla każdego kolejnego projektu utwórz osobny klucz.';
 
   @override
   String get rcKeyEmpty => 'Wprowadź klucz.';
@@ -569,9 +569,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get rcChooseProject => 'Wybierz projekt';
 
   @override
-  String get rcProjectSwitchWarn => 'Przełączenie na inny projekt usuwa wszystkie dane poprzedniego projektu.';
-
-  @override
   String get rcAudienceHint =>
       'Ten klucz nie ma dostępu do odczytu Audiences. Transakcje i tak zostaną uzupełnione, ale z dostępem do odczytu Audiences znacznie szybciej.';
 
@@ -587,7 +584,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rcDisconnectBody =>
-      'Klucz zostanie usunięty. Zachować zapisane dane RevenueCat i indeks transakcji jako dane historyczne?';
+      'Klucze wszystkich projektów zostaną usunięte. Zachować zapisane dane RevenueCat i indeks transakcji wszystkich projektów jako dane historyczne?';
 
   @override
   String get disconnectKeep => 'Zachowaj dane';
@@ -1428,4 +1425,72 @@ class AppLocalizationsPl extends AppLocalizations {
   String customerTimelineSemantics(String date, String event) {
     return '$date: $event';
   }
+
+  @override
+  String get rcAddProject => 'Dodaj projekt';
+
+  @override
+  String get rcAddAnotherProject => 'Dodaj kolejny projekt';
+
+  @override
+  String get rcReplaceKey => 'Zastąp klucz';
+
+  @override
+  String get rcEnterKey => 'Wprowadź klucz';
+
+  @override
+  String get rcKeyDeveloper =>
+      'To jest klucz deweloperski. RevenueWatch wymaga tajnego klucza API (v2) dla każdego projektu.';
+
+  @override
+  String get rcKeyOtherProject => 'Ten klucz należy do innego projektu. Nic nie zapisano.';
+
+  @override
+  String get rcRemoveProject => 'Usuń';
+
+  @override
+  String rcRemoveProjectTitle(String project) {
+    return 'Usunąć $project?';
+  }
+
+  @override
+  String get rcRemoveProjectBody =>
+      'Klucz, ikona, wskaźniki, transakcje i klienci tego projektu zostaną usunięci z tego urządzenia. Inne projekty pozostaną bez zmian.';
+
+  @override
+  String rcProjectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count projektu',
+      many: '$count projektów',
+      few: '$count projekty',
+      one: '1 projekt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get filterAllProjects => 'Wszystkie projekty';
+
+  @override
+  String get perProject => 'dla każdego projektu';
+
+  @override
+  String withoutProjects(String projects) {
+    return 'bez projektu $projects';
+  }
+
+  @override
+  String staleProjects(String projects) {
+    return 'Nieaktualne: $projects';
+  }
+
+  @override
+  String txProjectsPending(String projects) {
+    return 'Wciąż sprawdzane: $projects';
+  }
+
+  @override
+  String get filterNeedsProject => 'Sklep, kraj i produkt można filtrować tylko dla pojedynczego projektu.';
 }

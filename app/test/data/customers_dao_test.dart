@@ -284,4 +284,51 @@ void main() {
     await dao.refreshRevenue();
     expect((await dao.page(const CustomerFilter(), now: now)).single.revenue.report, 5);
   });
+
+  group('Mehrere Projekte', () {
+    late CustomersDao both;
+    setUp(() async {
+      both = CustomersDao.forProjects(db, const ['p', 'q'], reportCurrency: 'EUR');
+      final q = CustomersDao(db, 'q', reportCurrency: 'EUR');
+      await active('gleich', amount: 5);
+      await cancelled('a', 5);
+      await expired('weg', endedDaysAgo: 10, reason: 'UNSUBSCRIBE');
+      await putCustomer(
+        q,
+        TxDao(db, 'q'),
+        'gleich',
+        subs: [customerSub('s-q', start: ago(3), periodEnd: ahead(20))],
+        rows: [customerTx('gleich', 't-q', at: ago(3), amount: 7, subscriptionId: 's-q')],
+        now: now,
+      );
+    });
+
+    test('Gleiche Kennung in zwei Projekten: getrennte Kunden, Detail je Projekt', () async {
+      final rows = await both.page(const CustomerFilter(), now: now);
+      expect(rows.where((c) => c.appUserId == 'gleich').map((c) => (c.project, c.revenue.report)).toSet(), {
+        ('p', 5.0),
+        ('q', 7.0),
+      });
+      expect((await both.forProject('q').detail('gleich'))!.subscriptions.single.id, 's-q');
+      expect((await both.forProject('p').detail('gleich'))!.subscriptions.single.id, 's-gleich');
+    });
+
+    test('Kacheln mit Projektfilter; Auswertungen je Projekt', () async {
+      final all = await both.counts(const CustomerFilter(), now: now);
+      final q = await both.counts(const CustomerFilter(project: 'q'), now: now);
+      expect(all.byState[CustomerState.active], 2);
+      expect(all.byState[CustomerState.cancelled], 1);
+      expect(q.byState[CustomerState.active], 1);
+      expect(q.byState[CustomerState.cancelled] ?? 0, 0);
+      expect((await both.expiryReasons(ago(30), project: 'q'))[ExpiryReason.voluntary], 0);
+      expect((await both.expiryReasons(ago(30)))[ExpiryReason.voluntary], 1);
+      expect((await both.activeDistribution(project: 'q')).values.fold<int>(0, (a, b) => a + b), 1);
+    });
+
+    test('Projektfilter im gespeicherten Zustand', () {
+      const f = CustomerFilter(project: 'q', state: CustomerState.active);
+      expect(CustomerFilter.fromJson(f.toJson()).toJson(), f.toJson());
+      expect(CustomerFilter.fromJson(f.toJson()).project, 'q');
+    });
+  });
 }

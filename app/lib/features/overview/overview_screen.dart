@@ -21,6 +21,7 @@ import '../../domain/load_plan.dart';
 import '../../domain/overview.dart';
 import '../../domain/period_cards.dart';
 import '../../domain/rc_metrics.dart';
+import '../../domain/rc_projects.dart';
 import '../../domain/rc_today.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/rc_loader.dart';
@@ -33,6 +34,7 @@ import '../common/delta_text.dart';
 import '../common/glass.dart';
 import '../common/header.dart';
 import '../common/info_sheet.dart';
+import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import '../common/status_meta.dart';
 import '../connections/connectors.dart';
@@ -57,6 +59,9 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   final _loading = <DataSource>{};
   final _errors = <DataSource, ErrorKind>{};
   final _latest = LatestOnly();
+
+  /// Fehler des letzten Abrufs je RevenueCat-Projekt.
+  Map<String, SourceException> _projectErrors = const {};
   ProviderSubscription<Object?>? _dataSub;
 
   @override
@@ -64,8 +69,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     super.initState();
     // Neue Daten (Hintergrund-Sync, Verbindung, Demo) → neu lesen.
     _dataSub = ref.listenManual(
-      settingsProvider.select((s) => (s.rcHasData, s.adMobHasData, s.demoMode, s.reportCurrency)),
-      (_, _) => _load(),
+      settingsProvider.select((s) => (projectsSignature(s.rcProjects), s.adMobHasData, s.demoMode, s.reportCurrency)),
+      (_, _) => reloadAfterChange(this, _load),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
@@ -104,35 +109,44 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final adRepo = ref.read(adMobRepositoryProvider);
     final tracker = ref.read(syncStatusProvider.notifier);
     Future<void> track(DataSource src, Future<void> Function() f) => s.demoMode ? f() : tracker.track(src, f);
+    final rcErrors = <String, SourceException>{};
     final jobs = <(DataSource, Future<void> Function())>[
       if (rcRepo != null && s.rcUsable)
         (
           DataSource.revenueCat,
           () async {
             final out = await runRcPlan(rcRepo, overviewPlan(now), now: now, force: force);
+            for (final o in out) {
+              rcErrors.addAll(o.errors);
+            }
             final err = out.map((o) => o.error).whereType<SourceException>().firstOrNull;
             if (err != null) throw err;
           },
         ),
-      if (rcRepo != null && s.rcUsable && isStale(_today?.fetchedAt, now, rcFreshness, force: force))
+      if (rcRepo != null && s.rcUsable && await _todayStale(rcRepo, now, force))
         (
           DataSource.revenueCat,
           () async {
-            final c = await rcRepo.fetchToday();
+            final counts = <RcTodayCount>[];
+            final r = await refreshStaleProjects(
+              rcRepo,
+              now: now,
+              force: force,
+              fetchedAt: (id) async => (await rcRepo.cachedToday(project: id))?.fetchedAt,
+              fetch: (id) async => counts.addAll(await rcRepo.fetchToday(project: id)),
+            );
+            rcErrors.addAll(r.errors);
             // Fehlt ein heutiger Kauf im Index (z. B. neuer Käufer), gleich nachsehen.
-            if (c != null && !s.demoMode) {
-              unawaited(
-                ref
-                    .read(txSyncControllerProvider.notifier)
-                    .reconcileToday(day: c.day, apiCount: c.api, indexCount: c.index),
-              );
+            if (counts.isNotEmpty && !s.demoMode && mounted) {
+              unawaited(ref.read(txSyncControllerProvider.notifier).reconcileToday(counts));
             }
+            if (r.errors.isNotEmpty && r.errors.length == r.fetched.length) throw r.errors.values.first;
           },
         ),
       if (adRepo != null && s.adMobUsable && !s.demoMode && isStale(_ads?.lastOk, now, adMobFreshness, force: force))
         (DataSource.adMob, adRepo.refresh),
     ];
-    if (jobs.isEmpty || !ref.isOnline) return; // offline: Cache zeigen
+    if (!mounted || !_latest.isCurrent(gen) || jobs.isEmpty || !ref.isOnline) return; // offline: Cache zeigen
     setState(() {
       _loading.addAll(jobs.map((j) => j.$1));
       _errors.clear();
@@ -144,7 +158,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       } on SourceException catch (e) {
         errors[src] = e.kind;
         if (e.isAuthorization && !s.demoMode) {
-          if (src == DataSource.revenueCat) await ref.read(rcConnectorProvider).markReauthRequired();
           if (src == DataSource.adMob) await ref.read(adMobConnectorProvider).markReauthRequired();
         }
       } catch (_) {
@@ -153,8 +166,12 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     }
     if (!mounted) return;
     if (!s.demoMode) {
+      final connector = ref.read(rcConnectorProvider);
+      await connector.markRejected(rcErrors);
+      if (s.rcUsable) unawaited(connector.refreshListings());
+      if (!mounted) return;
       final rating = ref.read(ratingServiceProvider);
-      if (errors.isNotEmpty) {
+      if (errors.isNotEmpty || rcErrors.isNotEmpty) {
         rating.sessionError();
       } else {
         await rating.realFetchSucceeded();
@@ -165,8 +182,29 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     if (!mounted || !_latest.isCurrent(gen)) return;
     setState(() {
       _loading.clear();
+      _projectErrors = rcErrors;
       _errors.addAll(errors);
     });
+  }
+
+  /// Fehlt für ein Projekt mit gültigem Key der Heute-Wert oder ist er zu alt?
+  Future<bool> _todayStale(RevenueCatRepository repo, DateTime now, bool force) async {
+    for (final p in repo.projects) {
+      if (!p.usable) continue;
+      if (isStale((await repo.cachedToday(project: p.id))?.fetchedAt, now, rcFreshness, force: force)) return true;
+    }
+    return false;
+  }
+
+  /// Stand der Quelle RevenueCat: ältester Abruf der Projekte mit gültigem
+  /// Key; die übrigen nennt der Zusatz „Veraltet: …“.
+  DateTime? _rcAsOf(List<IncludedProject> projects) {
+    final by = _rc?.byProject ?? const <String, RcSeriesSnapshot?>{};
+    final times = [
+      for (final p in projects)
+        if (p.usable && by[p.id] != null) by[p.id]!.fetchedAt,
+    ];
+    return times.isEmpty ? _rc?.fetchedAt : times.reduce((a, b) => a.isBefore(b) ? a : b);
   }
 
   OverviewInput _input() {
@@ -182,6 +220,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         for (final p in _rc?.points ?? const <SeriesPoint>[])
           if (p.value != null) p.date: p.value!,
       },
+      rcMissing: {
+        for (final p in _rc?.points ?? const <SeriesPoint>[])
+          if (p.missing.isNotEmpty) p.date: p.missing,
+      },
       adDays: {for (final e in (_ads?.days ?? const {}).entries) e.key: e.value.earnings},
       adProvisional: _ads?.provisional ?? const {},
       rcCurrency: _rc?.currency ?? s.reportCurrency,
@@ -189,7 +231,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     );
   }
 
-  SourceMeta _meta(DataSource src, DateTime? asOf, Duration freshness) {
+  SourceMeta _meta(DataSource src, DateTime? asOf, Duration freshness, {String? note}) {
     final now = _now;
     // Demo-Daten sind immer aktuell (synthetisch, kein Abruf).
     if (ref.read(demoModeProvider)) return SourceMeta(state: MetaState.fresh, source: src, asOf: now);
@@ -206,6 +248,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       asOf: asOf,
       errorKind: _errors[src],
       onRetry: () => _load(force: true),
+      note: note,
     );
   }
 
@@ -251,6 +294,15 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final tz = _ads?.timeZone ?? ref.read(settingsProvider).adMob?.timeZone;
     final cur = i.rcConnected ? i.rcCurrency : i.adCurrency;
     String money(double? v, [String? c]) => v == null ? l.notAvailable : f.currency(v, c ?? cur);
+    final projects = ref.watch(includedProjectsProvider);
+    final stale = staleProjectIds(
+      projects,
+      withData: [
+        for (final e in (_rc?.byProject ?? const <String, RcSeriesSnapshot?>{}).entries)
+          if (e.value != null) e.key,
+      ],
+      errors: _projectErrors,
+    );
     final cards = overviewCards(i);
     final bars = overviewBars(i);
     final backfill = ref.watch(backfillProgressProvider);
@@ -261,7 +313,13 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       actions: [if (bars.any((b) => b.rc != null || b.ad != null)) ShareButton(onPressed: () => _exportCsv(i, bars))],
       meta: MetaStatusLine(
         sources: [
-          if (i.rcConnected) _meta(DataSource.revenueCat, _rc?.fetchedAt, rcFreshness),
+          if (i.rcConnected)
+            _meta(
+              DataSource.revenueCat,
+              _rcAsOf(projects),
+              rcFreshness,
+              note: stale.isEmpty ? null : l.staleProjects(projectNames(projects, stale)),
+            ),
           if (i.adConnected) _meta(DataSource.adMob, _ads?.lastOk, adMobFreshness),
         ],
       ),
@@ -286,6 +344,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     Widget periodCard(OverviewCard c) {
       final v = c.current;
       final value = money(v.total);
+      final without = withoutProjectsText(l, projects, v.missing);
       return PeriodCard(
         key: ValueKey('period-${c.period.name}'),
         title: title(c.period),
@@ -295,7 +354,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             ? null
             : DeltaText(current: v.total!, previous: c.previous.total!, currency: cur, fontSize: 12.5),
         note: c.incomplete
-            ? l.incomplete
+            ? [l.incomplete, ?without].join(' · ')
             : c.delta == null
             ? l.comparisonUnavailable
             : null,
@@ -316,7 +375,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         BackfillCard(percent: firstLoad ? null : backfill),
         const SizedBox(height: 12),
       ],
-      _TodayCard(input: i, today: _today, timeZone: tz, onInfo: () => _openInfo(i, tz)),
+      _TodayCard(input: i, today: _today, projects: projects, timeZone: tz, onInfo: () => _openInfo(i, tz)),
       if (!i.rcConnected || !i.adConnected) ...[
         const SizedBox(height: 10),
         NotConnectedCard(
@@ -338,7 +397,15 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               showRc: i.rcConnected,
               showAd: i.adConnected,
               bars: [
-                for (final b in bars) StackedBar(b.date, rc: b.rc, ad: b.ad, total: b.total, incomplete: b.incomplete),
+                for (final b in bars)
+                  StackedBar(
+                    b.date,
+                    rc: b.rc,
+                    ad: b.ad,
+                    total: b.total,
+                    incomplete: b.incomplete,
+                    note: withoutProjectsText(l, projects, b.missing),
+                  ),
               ],
               labels: StackedBarLabels(
                 formatValue: (v) => f.currency(v, cur),
@@ -392,9 +459,16 @@ class _LegendItem extends StatelessWidget {
 /// Heute-Karte: Gesamtwert (ohne Delta), RevenueCat bis jetzt mit Stand-Uhrzeit
 /// und Delta in %, AdMob vorläufig ohne Delta, Aufteilungsbalken, Info-Symbol.
 class _TodayCard extends StatelessWidget {
-  const _TodayCard({required this.input, required this.today, required this.timeZone, required this.onInfo});
+  const _TodayCard({
+    required this.input,
+    required this.today,
+    required this.projects,
+    required this.timeZone,
+    required this.onInfo,
+  });
   final OverviewInput input;
   final RcTodaySnapshot? today;
+  final List<IncludedProject> projects;
   final String? timeZone;
   final VoidCallback onInfo;
 
@@ -410,6 +484,7 @@ class _TodayCard extends StatelessWidget {
     final cur = i.rcConnected ? i.rcCurrency : i.adCurrency;
     final time = today == null ? null : DateFormat.Hm(f.locale).format(today!.fetchedAt.toLocal());
     final d = today?.delta;
+    final without = withoutProjectsText(l, projects, today?.missing ?? const []);
     const tabular = [FontFeature.tabularFigures()];
 
     Widget source({
@@ -461,6 +536,7 @@ class _TodayCard extends StatelessWidget {
       extra: [
         if (d != null) _PercentDelta(d),
         if (time != null) Text(l.todayAsOf(time), key: const ValueKey('today-asof'), style: small),
+        if (without != null) Text('${l.incomplete} · $without', key: const ValueKey('today-partial'), style: small),
         if ((today?.otherCurrencyPurchases ?? 0) > 0)
           Text(
             l.otherCurrencyPurchases(today!.otherCurrencyPurchases),

@@ -18,6 +18,7 @@ class RwChip extends StatelessWidget {
     this.onTap,
     this.dropdown = false,
     this.icon,
+    this.leading,
     this.accent = ChipAccent.neutral,
     this.compact = false,
     this.semanticsLabel,
@@ -32,6 +33,9 @@ class RwChip extends StatelessWidget {
   /// Pfeil nach unten (öffnet eine Auswahl).
   final bool dropdown;
   final IconData? icon;
+
+  /// Bild vor der Beschriftung (Projekt-Icon).
+  final Widget? leading;
   final ChipAccent accent;
 
   /// Kleinere Chips in Einstellungsblöcken.
@@ -63,6 +67,7 @@ class RwChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 6)],
           if (icon != null) Icon(icon, size: 18, color: iconColor),
           if (icon != null && label.isNotEmpty) const SizedBox(width: 4),
           if (label.isNotEmpty)

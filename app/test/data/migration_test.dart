@@ -120,7 +120,7 @@ void main() {
       final schema = await verifier.schemaAt(3);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
     });
 
     test('Index bleibt erhalten, Zahler sind zur Prüfung fällig, Bestand leer', () async {
@@ -161,7 +161,53 @@ void main() {
       final schema = await verifier.schemaAt(1);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
+    });
+  });
+
+  group('v4 → v5 (mehrere Projekte)', () {
+    late SchemaVerifier verifier;
+    setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
+
+    test('Schema entspricht dem Dump', () async {
+      final schema = await verifier.schemaAt(4);
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 5);
+    });
+
+    test('Bestehende RevenueCat-Tabellen bleiben unverändert, Projektliste ist leer', () async {
+      final schema = await verifier.schemaAt(4);
+      List<String> rcTables() => [
+        for (final r in schema.rawDatabase.select(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'rc_%' AND name <> 'rc_projects' ORDER BY name",
+        ))
+          r['name'] as String,
+      ];
+      final tables = rcTables();
+      for (final t in tables) {
+        final needed = schema.rawDatabase
+            .select("PRAGMA table_info('$t')")
+            .where((c) => (c['pk'] as int) > 0 || (c['notnull'] == 1 && c['dflt_value'] == null));
+        schema.rawDatabase.execute(
+          'INSERT INTO $t (${needed.map((c) => c['name']).join(', ')}) '
+          'VALUES (${needed.map((c) => c['type'] == 'TEXT' ? "'x'" : '1').join(', ')})',
+        );
+      }
+      List<Object> content() => [
+        for (final t in tables) [for (final r in schema.rawDatabase.select('SELECT * FROM $t')) r.toString()],
+        for (final r in schema.rawDatabase.select(
+          "SELECT sql FROM sqlite_master WHERE name LIKE 'rc_%' AND name NOT LIKE 'rc_projects%' ORDER BY name",
+        ))
+          '${r['sql']}',
+      ];
+      final before = content();
+      final db = AppDatabase(schema.newConnection());
+      addTearDown(db.close);
+      expect(await db.select(db.rcProjects).get(), isEmpty);
+      expect(tables, isNotEmpty);
+      expect(rcTables(), tables);
+      expect(content(), before);
     });
   });
 }

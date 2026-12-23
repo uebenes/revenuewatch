@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart' show CancelToken;
+import 'package:revenuewatch/repositories/multi_project_repository.dart';
 import 'package:revenuewatch/core/errors.dart';
 import 'package:revenuewatch/data/tx_dao.dart';
 import 'package:revenuewatch/domain/transactions.dart';
@@ -7,12 +8,19 @@ import 'package:revenuewatch/domain/metrics.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_filters.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
+import 'package:revenuewatch/domain/rc_projects.dart';
 import 'package:revenuewatch/domain/delta.dart';
 import 'package:revenuewatch/domain/rc_today.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
 
 class FakeRcRepo implements RevenueCatRepository {
   FakeRcRepo(this.now);
+
+  @override
+  List<IncludedProject> get projects => const [IncludedProject(id: 'p', name: 'P')];
+
+  /// Übersicht nicht abrufbar.
+  bool failOverview = false;
   final DateTime now;
   bool failSeries = false;
   final List<(RcMetric, DateRange, Resolution)> fetches = [];
@@ -36,16 +44,19 @@ class FakeRcRepo implements RevenueCatRepository {
   double? Function(RcMetric metric, DateTime bucket, RcFilterSelection filter)? valueOf;
 
   @override
-  Future<RcOverviewSnapshot?> cachedOverview() async => _overview;
+  Future<RcOverviewSnapshot?> cachedOverview({String? project}) async => _overview;
 
   @override
-  Future<void> fetchOverview() async => _overview = RcOverviewSnapshot(
-    currency: 'EUR',
-    fetchedAt: now,
-    mrr: 529.38,
-    activeSubscriptions: 68,
-    activeCustomers28d: 1103,
-  );
+  Future<void> fetchOverview({String? project}) async {
+    if (failOverview) throw const SourceException(ErrorKind.server, source: DataSource.revenueCat, status: 500);
+    _overview = RcOverviewSnapshot(
+      currency: 'EUR',
+      fetchedAt: now,
+      mrr: 529.38,
+      activeSubscriptions: 68,
+      activeCustomers28d: 1103,
+    );
+  }
 
   @override
   Future<RcSeriesSnapshot?> cachedSeries(
@@ -53,6 +64,7 @@ class FakeRcRepo implements RevenueCatRepository {
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   }) async => _cache[(chartMetricFor(metric), range, resolution, filter)];
 
   @override
@@ -61,6 +73,7 @@ class FakeRcRepo implements RevenueCatRepository {
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   }) async {
     fetches.add((metric, range, resolution));
     filteredFetches.add((metric, range, resolution, filter));
@@ -79,19 +92,19 @@ class FakeRcRepo implements RevenueCatRepository {
   }
 
   @override
-  Future<RcChartFilterOptions> filterOptions(RcMetric metric) async {
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric, {String? project}) async {
     optionCalls[metric] = (optionCalls[metric] ?? 0) + 1;
     return options;
   }
 
   @override
-  Future<RcTodaySnapshot?> cachedToday() async => _today;
+  Future<RcTodaySnapshot?> cachedToday({String? project}) async => _today;
 
   /// Ergebnis des Abgleichs nach fetchToday (Transaktionen laut API und Index).
   RcTodayCount? todayCount;
 
   @override
-  Future<RcTodayCount?> fetchToday() async {
+  Future<List<RcTodayCount>> fetchToday({String? project}) async {
     todayFetches++;
     if (failToday) throw const SourceException(ErrorKind.network, source: DataSource.revenueCat);
     _today = RcTodaySnapshot(
@@ -101,8 +114,30 @@ class FakeRcRepo implements RevenueCatRepository {
       fetchedAt: now,
       delta: todayPrevious == null || todayValue == null ? null : computeDelta(todayValue!, todayPrevious!),
     );
-    return todayCount;
+    return [?todayCount];
   }
+}
+
+/// Ein Projekt für die Summe über mehrere Projekte.
+class FakeRcPart extends FakeRcRepo implements RcProjectRepository {
+  FakeRcPart(super.now, this.included);
+
+  @override
+  final IncludedProject included;
+
+  @override
+  List<IncludedProject> get projects => [included];
+
+  /// Index-Stand für das Heute-Delta; Standard: nicht vollständig geprüft.
+  RcTodayIndex index = const RcTodayIndex(
+    current: PaidSum(sum: 0, otherCurrency: 0),
+    previous: PaidSum(sum: 0, otherCurrency: 0),
+    complete: false,
+    lastPayers: null,
+  );
+
+  @override
+  Future<RcTodayIndex> todayIndex() async => index;
 }
 
 class FakeAdRepo implements AdMobRepository {
@@ -150,6 +185,7 @@ class IdleTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    String? project,
   }) async {
     syncs++;
     if (payers) lastPayers = DateTime.now().toUtc();
@@ -174,9 +210,9 @@ class IdleTxRepo implements TransactionsRepository {
   @override
   Future<TxAggregate> total(TxFilter filter) async => const TxAggregate(count: 0, reportSum: null, otherCurrencies: {});
   @override
-  Future<TxFacets> facets() async => const TxFacets(stores: [], countries: [], types: []);
+  Future<TxFacets> facets({String? project}) async => const TxFacets(stores: [], countries: [], types: []);
   @override
-  Future<TxRow?> detail(String publicId) async => null;
+  Future<TxRow?> detail(String publicId, {String? project}) async => null;
 
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();

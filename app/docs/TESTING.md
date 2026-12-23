@@ -22,9 +22,10 @@ Projektsperre). Sie laufen **nur** mit `--dart-define=LIVE_TESTS=true` und werde
 
 1. `app/.secrets/live_test.json` anlegen (siehe `SETUP.md`):
    ```json
-   { "RC_API_KEY": "sk_…", "RC_PROJECT_ID": "" }
+   { "RC_API_KEY": "sk_…", "RC_API_KEY_2": "sk_…", "RC_PROJECT_ID": "" }
    ```
-   `RC_PROJECT_ID` leer → erstes Projekt, das der Key sieht.
+   `RC_PROJECT_ID` leer → erstes Projekt, das der Key sieht. `RC_API_KEY_2` gehört zu einem zweiten
+   Projekt; ohne ihn entfallen die Prüfungen mit zwei Projekten.
 2. Ausführen:
    ```bash
    ./do test --live test/live
@@ -38,6 +39,7 @@ Umfang (`test/live/rc_live_test.dart`):
 | Charts | alle Kennzahlen × Tag/Woche/Monat über 24 Monate (Aktive Kunden: 28 Tage, nur Tag); Punktanzahl ≤ Perioden, Punkte im Zeitraum, Prozentwerte nicht × 100 |
 | Projektsperre | Pfade auf fremde Projekte werden nicht angefragt |
 | Transaktionsquellen | eine Seite der Kundenliste |
+| Zwei Projekte (`RC_API_KEY_2`) | Umsatz, Übersicht und Heute-Wert mit je einem Key; Summe entspricht den einzelnen Projekten |
 
 Transaktions-Sync (`test/live/tx_sync_live_test.dart`, nur lesend, In-Memory-DB): misst eine
 Vervollständigungs-Etappe (Standard 60 s, `--dart-define=TX_LIVE_SECONDS=…`), das Fortsetzen ab
@@ -45,6 +47,9 @@ Checkpoint und die Zahler-Aktualisierung. Messung vom 2026-12-09 (Projekt mit > 
 Abos und Einmalkäufe je Kunde parallel abgefragt): erster Zahler nach 1,6 s, etwa 930 geprüfte
 Kunden pro Minute, 18 Zahler in 1,6 s aktualisiert. Ohne Einmalkauf-Abfrage waren es etwa 1.100
 Kunden pro Minute.
+
+Ein weiterer Test in derselben Datei synchronisiert zwei Projekte mit je einem Key in eine Datenbank
+(`RC_API_KEY_2`). Projektliste und Icons prüft `test/live/rc_projects_probe_test.dart`.
 
 Audience-Abfrage (`test/live/audience_probe_test.dart`, nur lesend, Kunden-IDs gekürzt, keine
 E-Mail-Adressen in der Ausgabe):

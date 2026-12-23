@@ -19,24 +19,28 @@ import '../common/dock_padding.dart';
 import '../common/formatting.dart';
 import '../common/glass.dart';
 import '../common/header.dart';
+import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import '../transactions/transaction_detail_page.dart';
 import '../transactions/transactions_screen.dart' show EventBadge, storeIcon, storeLabel;
 import 'customer_labels.dart';
 
-final _customerDetailProvider = FutureProvider.autoDispose.family<CustomerDetail?, String>((ref, id) async {
+final _customerDetailProvider = FutureProvider.autoDispose.family<CustomerDetail?, (String, String)>((ref, key) async {
   final repo = ref.watch(customersRepositoryProvider);
-  return repo?.detail(id);
+  return repo?.detail(key.$1, key.$2);
 });
 
 class CustomerDetailPage extends ConsumerWidget {
-  const CustomerDetailPage({super.key, required this.appUserId});
+  const CustomerDetailPage({super.key, required this.project, required this.appUserId});
+
+  /// Projekt-ID; bestimmt den Kunden zusammen mit der Kennung.
+  final String project;
   final String appUserId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final detail = ref.watch(_customerDetailProvider(appUserId));
+    final detail = ref.watch(_customerDetailProvider((project, appUserId)));
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -127,7 +131,9 @@ class _Detail extends ConsumerWidget {
       billingWithAccess: r.billingWithAccess,
     );
     DateTime? at(int? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
-    final dashboard = repo?.dashboardUrl(r.appUserId);
+    final dashboard = repo?.dashboardUrl(r.project, r.appUserId);
+    final projects = ref.watch(includedProjectsProvider);
+    final project = projects.length < 2 ? null : projects.where((p) => p.id == r.project).firstOrNull;
 
     Widget row(String k, String v, {Key? key}) => Padding(
       key: key,
@@ -163,6 +169,14 @@ class _Detail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (project != null) ...[
+                ProjectLabel(
+                  project,
+                  key: const ValueKey('cust-detail-project'),
+                  style: TextStyle(fontSize: 14, color: rw.text2),
+                ),
+                const SizedBox(height: 10),
+              ],
               Text(l.customerIdLabel, style: TextStyle(fontSize: 12.5, color: rw.text3)),
               const SizedBox(height: 4),
               Row(
@@ -309,9 +323,11 @@ class _TxRowTile extends StatelessWidget {
     final amount = row.amount == null || row.currency == null ? l.unknownValue : f.currency(row.amount!, row.currency!);
     return InkWell(
       key: ValueKey('cust-tx-${row.publicId}'),
-      onTap: () =>
-          Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => TransactionDetailPage(publicId: row.publicId))),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TransactionDetailPage(publicId: row.publicId, project: row.project),
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
         child: Row(

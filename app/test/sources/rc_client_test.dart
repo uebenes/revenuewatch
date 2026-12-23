@@ -157,4 +157,43 @@ void main() {
     expect(checkRevenueCatKeyFormat('hello world'), KeyFormatProblem.notSecret);
     expect(checkRevenueCatKeyFormat('  sk_abcdefghijklmnop  '), isNull);
   });
+
+  test('Developer-Key: eigene Erklärung', () {
+    expect(checkRevenueCatKeyFormat('dk_abcdefghijklmnop'), KeyFormatProblem.developerKey);
+  });
+
+  test('Projektliste mit und ohne Icon', () async {
+    http.path(
+      '/projects',
+      const FakeReply(200, {
+        'items': [
+          {'id': 'a', 'name': 'Alpha', 'icon_url': 'https://i/a', 'icon_url_large': 'https://i/A'},
+          {'id': 'b', 'name': 'Beta', 'icon_url': null},
+          {'id': 'c'},
+        ],
+      }),
+    );
+    final list = await client(project: null).listProjects();
+    expect(list.map((p) => (p.id, p.name, p.iconUrl, p.iconUrlLarge)), [
+      ('a', 'Alpha', 'https://i/a', 'https://i/A'),
+      ('b', 'Beta', null, null),
+      ('c', 'c', null, null),
+    ]);
+  });
+
+  test('Limiter prozessweit je Projekt: gleiches Projekt geteilt, verschiedene getrennt', () {
+    expect(RevenueCatClient.chartLimiterFor('a'), same(RevenueCatClient.chartLimiterFor('a')));
+    expect(RevenueCatClient.chartLimiterFor('a'), isNot(same(RevenueCatClient.chartLimiterFor('b'))));
+    expect(RevenueCatClient.audienceLimiterFor('a'), same(RevenueCatClient.audienceLimiterFor('a')));
+    expect(RevenueCatClient.audienceLimiterFor('a'), isNot(same(RevenueCatClient.audienceLimiterFor('b'))));
+    expect(RevenueCatClient.audienceLimiterFor('a'), isNot(same(RevenueCatClient.chartLimiterFor('a'))));
+  });
+
+  test('Abruf für ein anderes Projekt: unsafeRequest ohne Anfrage', () async {
+    await expectLater(
+      client(project: 'a').get('/projects/b/customers'),
+      throwsA(isA<SourceException>().having((e) => e.kind, 'kind', ErrorKind.unsafeRequest)),
+    );
+    expect(http.requests, isEmpty);
+  });
 }

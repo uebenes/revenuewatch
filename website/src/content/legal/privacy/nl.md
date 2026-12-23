@@ -27,6 +27,10 @@ Deze privacyverklaring geldt voor de app RevenueWatch voor iOS en Android ('app'
 
 Wanneer je een RevenueCat-project koppelt, voer je een secret key (alleen-lezen) en de project-ID in. De app gebruikt deze om statistieken en transacties van je project rechtstreeks via de API van RevenueCat op te halen. De gegevens worden uitsluitend naar RevenueCat, Inc. verzonden. Voor deze verwerking is RevenueCat je contractpartner; de voorwaarden van je RevenueCat-account zijn van toepassing. Voor het klantoverzicht haalt de app daarnaast de abonnementen en abonnementsgebeurtenissen (bijv. opzegging, verloop, betalingsprobleem) van je betalende klanten op. Daarbij verwerkt de app de klant-ID (`app_user_id`) die jouw app in RevenueCat toekent; e-mailadressen en subscriber-attributen worden niet opgeslagen.
 
+Je kunt meerdere RevenueCat-projecten koppelen, elk met een eigen secret key. Elke key wordt alleen gebruikt voor verzoeken van het eigen project. Verwijder je een project, dan wist de app de key, het icoon en de gegevens ervan van je apparaat.
+
+De app laadt het icoon van een project vanaf het internetadres dat RevenueCat daarvoor opgeeft, inclusief eventuele doorverwijzingen (bijv. naar een server van Apple), en slaat het op je apparaat op. Om technische redenen ontvangen de beheerders van deze servers je IP-adres. Secret keys, omzetgegevens of klantgegevens worden daarbij niet verzonden.
+
 ### 3.2 Koppeling met AdMob
 
 Wanneer je een AdMob-account koppelt, meld je je aan bij Google en geef je de app alleen-lezentoegang (`admob.readonly`). De app gebruikt deze om de rapporten van je AdMob-account rechtstreeks via de AdMob API op te halen. De aanmelding en alle verzoeken verlopen uitsluitend tussen je apparaat en Google. Je kunt de koppeling op elk moment in de app verbreken of de toegang in je Google-account intrekken.

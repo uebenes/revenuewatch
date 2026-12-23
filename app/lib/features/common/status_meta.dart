@@ -21,7 +21,7 @@ import 'rw_icons.dart';
 enum MetaState { fresh, stale, error, loading }
 
 class SourceMeta {
-  const SourceMeta({required this.state, this.source, this.asOf, this.errorKind, this.onRetry});
+  const SourceMeta({required this.state, this.source, this.asOf, this.errorKind, this.onRetry, this.note});
 
   final MetaState state;
 
@@ -32,6 +32,9 @@ class SourceMeta {
   final DateTime? asOf;
   final ErrorKind? errorKind;
   final VoidCallback? onRetry;
+
+  /// Zusatz, z. B. „Veraltet: Projekt B“.
+  final String? note;
 }
 
 /// „● Aktualisiert 14:02“ bzw. „⚠ Veraltet · Stand 09:12“, Fehlerklasse mit
@@ -108,7 +111,7 @@ class _SourceMetaItem extends StatelessWidget {
         ],
         lead,
         const SizedBox(width: 6),
-        Flexible(child: Text(text, style: style)),
+        Flexible(child: Text(meta.note == null ? text : '$text · ${meta.note}', style: style)),
         if (showRetry)
           TextButton(
             key: ValueKey(source == null ? 'meta-retry' : 'meta-retry-${source.name}'),

@@ -11,17 +11,18 @@ Grundlage für die „App Privacy“-Angaben im App Store Connect und das Formul
 
 | Bereich | Was | Wohin | Zweck |
 |---|---|---|---|
-| RevenueCat-Verbindung des Nutzers | Secret Key (nur lesend), Projekt-ID | RevenueCat-API direkt vom Gerät | Kennzahlen und Transaktionen des **eigenen** Projekts anzeigen |
+| RevenueCat-Verbindung des Nutzers | je verbundenem Projekt ein Secret Key (nur lesend) und die Projekt-ID; jeder Key nur für Abrufe seines Projekts | RevenueCat-API direkt vom Gerät | Kennzahlen und Transaktionen der **eigenen** Projekte anzeigen |
+| Projekt-Icons | Abruf der Icon-Adresse ohne Key, Finanz- oder Kundendaten; die Server sehen die IP-Adresse | Host, den RevenueCat in `icon_url` liefert, samt Weiterleitungen (nur HTTPS, z. B. `www.appatar.io` → `mzstatic.com`) | Projekte in Listen unterscheiden; Icon wird lokal gespeichert, gelöscht mit dem Projekt oder „Alle lokalen Daten löschen“ |
 | AdMob-Verbindung des Nutzers | Google-Autorisierung `admob.readonly` | Google AdMob API direkt vom Gerät | Werbeeinnahmen des **eigenen** Kontos anzeigen |
 | Lokaler Cache | Kennzahlen, Berichte, Transaktionsindex, Einstellungen | nur SQLite auf dem Gerät | Offline-Anzeige |
-| Kundenbestand (Kundensicht) | `app_user_id` der zahlenden Kunden des **eigenen** Projekts, deren Production-Abos und Abo-Ereignisse (Typ, Zeitpunkt, Produkt, Kündigungs-/Ablaufgrund); keine E-Mail, keine Subscriber-Attribute | nur SQLite auf dem Gerät; abgerufen direkt von der RevenueCat-API. Verlässt das Gerät nur im Dashboard-Link, den der Nutzer selbst öffnet (`app.revenuecat.com/customers/<Projekt>/<app_user_id>` im externen Browser) | Kundenlebenszyklus anzeigen. Gelöscht beim Trennen bzw. Projektwechsel, mit „Alle lokalen Daten löschen“ oder durch Deinstallation |
-| Zugangsdaten | Secret Key, Anmeldezustände | Keychain / Android Keystore, nicht im Backup | Verbindung halten |
+| Kundenbestand (Kundensicht) | `app_user_id` der zahlenden Kunden der **eigenen** Projekte, deren Production-Abos und Abo-Ereignisse (Typ, Zeitpunkt, Produkt, Kündigungs-/Ablaufgrund); keine E-Mail, keine Subscriber-Attribute | nur SQLite auf dem Gerät; abgerufen direkt von der RevenueCat-API. Verlässt das Gerät nur im Dashboard-Link, den der Nutzer selbst öffnet (`app.revenuecat.com/customers/<Projekt>/<app_user_id>` im externen Browser) | Kundenlebenszyklus anzeigen. Gelöscht beim Entfernen eines Projekts, beim Trennen (sofern der Nutzer die Daten nicht behält), mit „Alle lokalen Daten löschen“ oder durch Deinstallation |
+| Zugangsdaten | Secret Keys (ein Eintrag je Projekt), Anmeldezustände | Keychain / Android Keystore, nicht im Backup | Verbindung halten |
 | Premium-Kauf | anonyme App-User-ID, Kaufbelege | RevenueCat (eigenes Projekt von RevenueWatch), App Store / Google Play | Einmalkauf „Werbung entfernen“ verwalten |
 | Werbung (nur Free) | Werbe-ID (IDFA/GAID, nur mit Einwilligung), IP-Adresse, Geräte- und Interaktionsdaten | Google Mobile Ads SDK | Banner ausliefern, Betrug verhindern, Messung |
 | Einwilligung (nur Free) | Einwilligungsstatus | Google UMP | DSGVO-/TCF-Einwilligung |
 | Feedback (freiwillig) | App-Version, Plattform, Sprache, Nachricht | E-Mail-App des Nutzers | Support |
 
-RevenueWatch betreibt **kein eigenes Backend**. Finanzdaten der Nutzer (RevenueCat- und AdMob-Werte) verlassen das Gerät nur in Richtung der jeweiligen Quelle und werden weder an RevenueWatch noch an Dritte übertragen. Premium-Nutzer laden das Ads-SDK nicht.
+RevenueWatch betreibt **kein eigenes Backend**. Finanzdaten der Nutzer (RevenueCat- und AdMob-Werte) verlassen das Gerät nur in Richtung der jeweiligen Quelle und werden weder an RevenueWatch noch an Dritte übertragen. Projekt-Icons lädt die App von dem Host, den RevenueCat dafür nennt (einschließlich Weiterleitungen); diese Hosts sehen die IP-Adresse des Geräts, erhalten aber weder Key noch Finanz- oder Kundendaten. Premium-Nutzer laden das Ads-SDK nicht.
 
 ## App Store – App Privacy
 

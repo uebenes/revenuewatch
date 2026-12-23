@@ -9,19 +9,29 @@ import '../domain/periods.dart';
 import '../domain/rc_filters.dart';
 import '../domain/ad_analysis.dart';
 import '../domain/rc_metrics.dart';
+import '../domain/rc_projects.dart';
 import '../domain/rc_today.dart';
 import '../domain/transactions.dart';
 import '../sources/demo/demo_generator.dart';
 import '../sources/revenuecat/tx_sync.dart';
+import 'multi_project_repository.dart';
 import 'repositories.dart';
 
-class DemoRevenueCatRepository implements RevenueCatRepository {
-  DemoRevenueCatRepository(this.data, {DateTime Function()? now}) : now = now ?? DateTime.now;
-  final DemoData data;
+/// Kennzahlen eines Demo-Projekts (bzw. des Gesamtstands).
+class DemoRevenueCatRepository implements RcProjectRepository {
+  DemoRevenueCatRepository(this.data, {DateTime Function()? now, IncludedProject? included})
+    : now = now ?? DateTime.now,
+      included = included ?? const IncludedProject(id: 'demo', name: 'Demo');
+  final DemoRcData data;
   final DateTime Function() now;
+  @override
+  final IncludedProject included;
 
   @override
-  Future<RcOverviewSnapshot?> cachedOverview() async => RcOverviewSnapshot(
+  List<IncludedProject> get projects => [included];
+
+  @override
+  Future<RcOverviewSnapshot?> cachedOverview({String? project}) async => RcOverviewSnapshot(
     currency: DemoData.currency,
     fetchedAt: data.today,
     mrr: data.overview.mrr,
@@ -30,7 +40,7 @@ class DemoRevenueCatRepository implements RevenueCatRepository {
   );
 
   @override
-  Future<void> fetchOverview() async {}
+  Future<void> fetchOverview({String? project}) async {}
 
   @override
   Future<RcSeriesSnapshot?> cachedSeries(
@@ -38,6 +48,7 @@ class DemoRevenueCatRepository implements RevenueCatRepository {
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   }) async {
     final points = data.rcSeries(chartMetricFor(metric), range, resolution, filter: filter);
     final expected = bucketsIn(range, resolution).length;
@@ -55,13 +66,14 @@ class DemoRevenueCatRepository implements RevenueCatRepository {
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   }) async {}
 
   @override
-  Future<RcChartFilterOptions> filterOptions(RcMetric metric) async => data.filterOptions(metric);
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric, {String? project}) async => data.filterOptions(metric);
 
   @override
-  Future<RcTodaySnapshot?> cachedToday() async {
+  Future<RcTodaySnapshot?> cachedToday({String? project}) async {
     final t = now();
     final today = data.rcToday(t);
     return RcTodaySnapshot(
@@ -74,7 +86,19 @@ class DemoRevenueCatRepository implements RevenueCatRepository {
   }
 
   @override
-  Future<RcTodayCount?> fetchToday() async => null;
+  Future<RcTodayIndex> todayIndex() async {
+    final t = now();
+    final today = data.rcToday(t);
+    return RcTodayIndex(
+      current: PaidSum(sum: today.value, otherCurrency: 0),
+      previous: PaidSum(sum: today.previous, otherCurrency: 0),
+      complete: true,
+      lastPayers: t,
+    );
+  }
+
+  @override
+  Future<List<RcTodayCount>> fetchToday({String? project}) async => const [];
 }
 
 class DemoAdMobRepository implements AdMobRepository {
@@ -126,6 +150,7 @@ class DemoTransactionsRepository implements TransactionsRepository {
     final q = f.query.trim().toLowerCase();
     return data.transactions.where(
       (t) =>
+          (f.project == null || t.project == f.project) &&
           (f.start == null || t.date.compareTo(f.start!) >= 0) &&
           (f.end == null || t.date.compareTo(f.end!) <= 0) &&
           (f.store == null || t.store == f.store) &&
@@ -171,20 +196,21 @@ class DemoTransactionsRepository implements TransactionsRepository {
   Future<TxAggregate> total(TxFilter filter) async => _aggregate(_filter(filter));
 
   @override
-  Future<TxFacets> facets() async {
+  Future<TxFacets> facets({String? project}) async {
     List<String> sorted(Iterable<String?> v) => v.whereType<String>().toSet().toList()..sort();
+    final rows = data.transactions.where((t) => project == null || t.project == project);
     return TxFacets(
-      stores: sorted(data.transactions.map((t) => t.store)),
-      countries: sorted(data.transactions.map((t) => t.country)),
-      types: data.transactions.map((t) => t.type).toSet().toList()..sort((a, b) => a.index.compareTo(b.index)),
-      products: sorted(data.transactions.map((t) => t.product)),
+      stores: sorted(rows.map((t) => t.store)),
+      countries: sorted(rows.map((t) => t.country)),
+      types: rows.map((t) => t.type).toSet().toList()..sort((a, b) => a.index.compareTo(b.index)),
+      products: sorted(rows.map((t) => t.product)),
     );
   }
 
   @override
-  Future<TxRow?> detail(String publicId) async {
+  Future<TxRow?> detail(String publicId, {String? project}) async {
     for (final t in data.transactions) {
-      if (t.publicId == publicId) return t;
+      if (t.publicId == publicId && (project == null || t.project == project)) return t;
     }
     return null;
   }
@@ -210,5 +236,6 @@ class DemoTransactionsRepository implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    String? project,
   }) async => const TxSyncResult(TxSyncOutcome.completed);
 }

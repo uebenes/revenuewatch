@@ -18,7 +18,14 @@ import '../../core/theme.dart';
 import 'chart_scrubber.dart';
 
 class ChartPoint {
-  const ChartPoint(this.date, this.value, {this.secondary, this.provisional = false, this.incomplete = false});
+  const ChartPoint(
+    this.date,
+    this.value, {
+    this.secondary,
+    this.provisional = false,
+    this.incomplete = false,
+    this.note,
+  });
   final DateTime date;
 
   /// Hauptwert bzw. unterer Anteil (gestapelt); null = unbekannt.
@@ -28,6 +35,9 @@ class ChartPoint {
   final double? secondary;
   final bool provisional;
   final bool incomplete;
+
+  /// Zusatz beim Ablesen („ohne Projekt B“).
+  final String? note;
 
   bool get hasValue => value != null || secondary != null;
 
@@ -160,6 +170,7 @@ class RevenueChartState extends State<RevenueChart> {
     }
     if (p.provisional) parts.add(l.provisional);
     if (p.incomplete || (widget.stacked && p.total == null)) parts.add(l.incomplete);
+    if (p.note != null) parts.add(p.note!);
     final text = parts.join(' · ');
     final prev = widget.previous;
     if (prev == null || l.previousName == null) return text;

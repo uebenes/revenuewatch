@@ -18,10 +18,13 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:workmanager/workmanager.dart';
 
 import '../app/providers.dart';
+import '../app/rc_migration.dart';
 import '../app/settings.dart';
 import '../core/errors.dart';
 import '../core/log.dart';
 import '../data/database.dart';
+import '../repositories/real_repositories.dart' show stableSorted;
+import '../repositories/repositories.dart';
 
 /// Eindeutiger Name und (unter iOS) BGTask-Kennung; muss mit Info.plist und
 /// AppDelegate übereinstimmen.
@@ -40,7 +43,7 @@ void backgroundDispatcher() {
     try {
       await runBackgroundSync(db: db);
     } catch (e) {
-      AppLog.error('Hintergrund-Sync', e.runtimeType);
+      AppLog.error('Hintergrund-Sync', e);
     } finally {
       await db.close();
     }
@@ -68,6 +71,14 @@ Future<BackgroundRunReport> runBackgroundSync({
 }) async {
   final limit = budget ?? backgroundBudget;
   final report = BackgroundRunReport();
+  // Update einer bestehenden Installation: Der erste Start nach dem Update
+  // kann ein Hintergrundlauf sein.
+  final setup = ProviderContainer(overrides: [databaseProvider.overrideWithValue(db), ...overrides]);
+  try {
+    await migrateRcConnection(db, setup.read(secretStoreProvider));
+  } finally {
+    setup.dispose();
+  }
   final settings = await SettingsStore(db).load();
   if (!settings.backgroundSync) {
     report.skipped.add('disabled');
@@ -104,7 +115,7 @@ Future<BackgroundRunReport> runBackgroundSync({
     final deadline = clock.now().add(limit - _budgetReserve);
     final run = () async {
       final rc = container.read(revenueCatRepositoryProvider);
-      await step('rc-overview', settings.rcUsable && rc != null, () => rc!.fetchOverview());
+      await step('rc-overview', settings.rcUsable && rc != null, () => _refreshOverviews(rc!));
       final ad = container.read(adMobRepositoryProvider);
       await step('admob-recent', settings.adMobUsable && ad != null, () => ad!.refresh());
       // Zuletzt, weil er die restliche Zeit nutzt; endet am Checkpoint vor [deadline].
@@ -132,6 +143,29 @@ Future<BackgroundRunReport> runBackgroundSync({
   return report;
 }
 
+/// RevenueCat-Zusammenfassungen nacheinander, ältester Stand zuerst, damit bei
+/// knappem Budget kein Projekt dauerhaft übergangen wird. Der Fehler eines
+/// Projekts hält die übrigen nicht auf; scheitern alle, gilt der erste.
+Future<void> _refreshOverviews(RevenueCatRepository rc) async {
+  final never = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+  final order = [
+    for (final p in rc.projects)
+      if (p.usable) (p.id, (await rc.cachedOverview(project: p.id))?.fetchedAt ?? never),
+  ];
+  SourceException? first;
+  var ok = false;
+  for (final (id, _) in stableSorted(order, (a, b) => a.$2.compareTo(b.$2))) {
+    try {
+      await rc.fetchOverview(project: id);
+      ok = true;
+    } on SourceException catch (e) {
+      AppLog.error('Hintergrund-Abruf eines Projekts', e);
+      first ??= e;
+    }
+  }
+  if (!ok && first != null) throw first;
+}
+
 /// Plant oder entfernt den periodischen Task gemäß Einstellung.
 class BackgroundScheduler {
   const BackgroundScheduler();
@@ -152,7 +186,7 @@ class BackgroundScheduler {
         await Workmanager().cancelByUniqueName(backgroundTaskId);
       }
     } catch (e) {
-      AppLog.error('Hintergrund-Sync planen', e.runtimeType);
+      AppLog.error('Hintergrund-Sync planen', e);
     }
   }
 

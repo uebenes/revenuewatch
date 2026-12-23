@@ -169,7 +169,7 @@ void main() {
   });
 
   testWidgets('Demo starten/beenden lässt echte Daten und Key unverändert', (t) async {
-    secrets.values[SecretKey.revenueCatKey] = 'sk_realKey12345678';
+    secrets.values[SecretKey.revenueCat('p')] = 'sk_realKey12345678';
     await t.runAsync(
       () => db
           .into(db.rcOverview)
@@ -178,8 +178,7 @@ void main() {
     final c = await pump(
       t,
       const AppSettings(
-        rc: RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…5678'),
-        rcStatus: SourceStatus.historical,
+        rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…5678', status: SourceStatus.historical)],
       ),
     );
     Future<List<RcOverviewData>> rows() async => (await t.runAsync(() => db.select(db.rcOverview).get()))!;
@@ -201,19 +200,18 @@ void main() {
     final after = await rows();
     expect(after.map((r) => (r.project, r.mrr, r.fetchedAt)), before.map((r) => (r.project, r.mrr, r.fetchedAt)));
     expect(await t.runAsync(() => db.select(db.rcChartPoints).get()), isEmpty); // keine Demodaten im Cache
-    expect(secrets.values[SecretKey.revenueCatKey], 'sk_realKey12345678');
+    expect(secrets.values[SecretKey.revenueCat('p')], 'sk_realKey12345678');
   });
 
   testWidgets('Alle Daten löschen: Cache, Keys, Google abgemeldet; Premium bleibt', (t) async {
-    secrets.values[SecretKey.revenueCatKey] = 'sk_realKey12345678';
+    secrets.values[SecretKey.revenueCat('p')] = 'sk_realKey12345678';
     await t.runAsync(
       () => db.into(db.rcOverview).insert(RcOverviewCompanion.insert(project: 'p', currency: 'EUR', fetchedAt: 1)),
     );
     final c = await pump(
       t,
       const AppSettings(
-        rc: RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…5678'),
-        rcStatus: SourceStatus.connected,
+        rcProjects: [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…5678', status: SourceStatus.connected)],
         adMob: AdMobConnection(publisherId: 'pub-1', currency: 'EUR', timeZone: 'UTC'),
         adMobStatus: SourceStatus.historical,
         premiumCached: true,
@@ -228,7 +226,7 @@ void main() {
     expect(googleAuth.disconnects, 1);
     expect(await t.runAsync(() => db.select(db.rcOverview).get()), isEmpty);
     final s = c.read(settingsProvider);
-    expect(s.rc, isNull);
+    expect(s.rcProjects, isEmpty);
     expect(s.onboardingDone, isFalse);
     expect(s.premiumCached, isTrue);
   });

@@ -20,6 +20,9 @@ class RecordingTxRepo implements TransactionsRepository {
   RecordingTxRepo(this.clock);
   final FakeClock clock;
   final calls = <({bool payers, bool forceScan})>[];
+
+  /// Projekt je Aufruf (null = alle).
+  final projects = <String?>[];
   DateTime? lastPayers;
 
   /// Ergebnis der Vervollständigung (z. B. abgebrochen).
@@ -44,8 +47,10 @@ class RecordingTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    String? project,
   }) async {
     calls.add((payers: payers, forceScan: forceScan));
+    projects.add(project);
     if (payers) {
       lastPayers = clock.now();
       return const TxSyncResult(TxSyncOutcome.completed);
@@ -77,8 +82,7 @@ void main() {
         transactionsRepositoryProvider.overrideWithValue(repo),
         initialSettingsProvider.overrideWithValue(
           const AppSettings(
-            rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
-            rcStatus: SourceStatus.connected,
+            rcProjects: [IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
           ),
         ),
       ],
@@ -91,6 +95,9 @@ void main() {
     c.dispose();
     await db.close();
   });
+
+  RcTodayCount count(int? api, int index, {DateTime? day, String project = 'proj'}) =>
+      RcTodayCount(project: project, day: day ?? DateTime.utc(2026, 8, 15), api: api, index: index);
 
   TxSyncController ctrl() => c.read(txSyncControllerProvider.notifier);
 
@@ -128,34 +135,72 @@ void main() {
 
   group('Abgleich mit der Echtzeit-Chart', () {
     test('mehr Transaktionen laut API als im Index: Durchlauf sofort', () async {
-      await ctrl().reconcileToday(day: day, apiCount: 3, indexCount: 2);
+      await ctrl().reconcileToday([count(3, 2)]);
       await idle();
       expect(repo.calls, [(payers: true, forceScan: false), (payers: false, forceScan: true)]);
     });
 
     test('Index vollständig oder API ohne Wert: nichts tun', () async {
-      await ctrl().reconcileToday(day: day, apiCount: 2, indexCount: 2);
-      await ctrl().reconcileToday(day: day, apiCount: 1, indexCount: 2);
-      await ctrl().reconcileToday(day: day, apiCount: null, indexCount: 0);
+      await ctrl().reconcileToday([count(2, 2)]);
+      await ctrl().reconcileToday([count(1, 2)]);
+      await ctrl().reconcileToday([count(null, 0)]);
       await idle();
       expect(repo.calls, isEmpty);
     });
 
     test('dauerhafte Differenz löst nur einmal aus, ein neuer Höchststand erneut', () async {
-      await ctrl().reconcileToday(day: day, apiCount: 3, indexCount: 2);
+      await ctrl().reconcileToday([count(3, 2)]);
       await idle();
       expect(repo.calls, hasLength(2));
       // Z. B. Web-Kauf, den der Index nicht führt: gleiche Zahl, kein neuer Lauf.
-      await ctrl().reconcileToday(day: day, apiCount: 3, indexCount: 2);
+      await ctrl().reconcileToday([count(3, 2)]);
       await idle();
       expect(repo.calls, hasLength(2));
-      await ctrl().reconcileToday(day: day, apiCount: 4, indexCount: 2);
+      await ctrl().reconcileToday([count(4, 2)]);
       await idle();
       expect(repo.calls, hasLength(4));
       // Neuer Tag: neu bewerten.
-      await ctrl().reconcileToday(day: day.add(const Duration(days: 1)), apiCount: 1, indexCount: 0);
+      await ctrl().reconcileToday([count(1, 0, day: day.add(const Duration(days: 1)))]);
       await idle();
       expect(repo.calls, hasLength(6));
+    });
+  });
+
+  group('Mehrere Projekte', () {
+    setUp(() async {
+      await c
+          .read(settingsProvider.notifier)
+          .updateProjects(
+            (_) => const [
+              IncludedProject(id: 'a', name: 'A', maskedKey: 'sk_…1'),
+              IncludedProject(id: 'b', name: 'B', maskedKey: 'sk_…2'),
+            ],
+          );
+    });
+
+    test('Differenz nur in einem Projekt: nur dieses wird vorgezogen', () async {
+      await ctrl().reconcileToday([count(3, 3, project: 'a'), count(3, 2, project: 'b')]);
+      await idle();
+      expect(repo.projects, ['b', 'b', null]);
+      expect(repo.calls, [
+        (payers: true, forceScan: false),
+        (payers: false, forceScan: true),
+        // Danach die übliche Vervollständigung aller Projekte.
+        (payers: false, forceScan: false),
+      ]);
+    });
+
+    test('Dauerhafte Differenz: Auslöse-Stand je Projekt und UTC-Tag', () async {
+      await ctrl().reconcileToday([count(3, 2, project: 'b')]);
+      await idle();
+      final n = repo.calls.length;
+      await ctrl().reconcileToday([count(3, 2, project: 'b')]);
+      await idle();
+      expect(repo.calls, hasLength(n));
+      // Dieselbe Zahl in einem anderen Projekt ist eine neue Differenz.
+      await ctrl().reconcileToday([count(3, 2, project: 'a'), count(3, 2, project: 'b')]);
+      await idle();
+      expect(repo.projects.skip(n), ['a', 'a', null]);
     });
   });
 }

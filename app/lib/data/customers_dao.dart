@@ -21,6 +21,7 @@ class CustomerFilter {
     this.state,
     this.product,
     this.store,
+    this.project,
     this.trial = false,
     this.query = '',
     this.expiryReason,
@@ -31,6 +32,9 @@ class CustomerFilter {
   final CustomerState? state;
   final String? product;
   final String? store;
+
+  /// Projekt-ID; null = alle einbezogenen Projekte.
+  final String? project;
 
   /// Nur Kunden in der Testphase.
   final bool trial;
@@ -50,6 +54,7 @@ class CustomerFilter {
       state == null &&
       product == null &&
       store == null &&
+      project == null &&
       !trial &&
       query.trim().isEmpty &&
       expiryReason == null &&
@@ -64,6 +69,7 @@ class CustomerFilter {
     CustomerState? Function()? state,
     String? Function()? product,
     String? Function()? store,
+    String? Function()? project,
     bool? trial,
     String? query,
     ExpiryReason? Function()? expiryReason,
@@ -74,6 +80,7 @@ class CustomerFilter {
     state: state == null ? this.state : state(),
     product: product == null ? this.product : product(),
     store: store == null ? this.store : store(),
+    project: project == null ? this.project : project(),
     trial: trial ?? this.trial,
     query: query ?? this.query,
     expiryReason: expiryReason == null ? this.expiryReason : expiryReason(),
@@ -82,12 +89,13 @@ class CustomerFilter {
     endingWithin: endingWithin == null ? this.endingWithin : endingWithin(),
   );
 
-  /// Nur die dauerhaften Filter (Zustand, Produkt, Store, Testphase) für die
+  /// Nur die dauerhaften Filter (Zustand, Produkt, Store, Projekt, Testphase) für die
   /// Einstellungen; Suche und Auswertungsfilter gelten nur für die Sitzung.
   Map<String, Object?> toJson() => {
     if (state != null) 'state': state!.name,
     if (product != null) 'product': product,
     if (store != null) 'store': store,
+    if (project != null) 'project': project,
     if (trial) 'trial': true,
   };
 
@@ -95,6 +103,7 @@ class CustomerFilter {
     state: j['state'] is String ? CustomerState.values.where((s) => s.name == j['state']).firstOrNull : null,
     product: j['product'] as String?,
     store: j['store'] as String?,
+    project: j['project'] as String?,
     trial: j['trial'] == true,
   );
 }
@@ -112,6 +121,7 @@ class CustomerListItem {
   final RcCustomer row;
   final CustomerRevenue revenue;
 
+  String get project => row.project;
   String get appUserId => row.appUserId;
   CustomerState get state => customerStateFromCode(row.state);
   DateTime? get endsAt => _at(row.endsAt);
@@ -170,12 +180,28 @@ int countRenewals(Iterable<TxRow> rows) {
 }
 
 class CustomersDao {
-  CustomersDao(this.db, this.project, {required this.reportCurrency});
+  CustomersDao(this.db, String project, {required this.reportCurrency}) : projects = [project];
+
+  /// Liest über mehrere Projekte; Schreiben und Einzelkunden brauchen genau
+  /// eines ([forProject]).
+  CustomersDao.forProjects(this.db, this.projects, {required this.reportCurrency});
+
   final AppDatabase db;
-  final String project;
+  final List<String> projects;
+  String get project => projects.single;
+
+  CustomersDao forProject(String id) => CustomersDao(db, id, reportCurrency: reportCurrency);
+
   final String reportCurrency;
 
   $RcCustomersTable get _c => db.rcCustomers;
+
+  Expression<bool> _included($RcCustomersTable t) =>
+      projects.length == 1 ? t.project.equals(projects.single) : t.project.isIn(projects);
+
+  /// Einbezogene Projekte, eingeschränkt durch den Projektfilter.
+  Expression<bool> _scope($RcCustomersTable t, String? project) =>
+      project == null ? _included(t) : _included(t) & t.project.equals(project);
 
   /// Meldet jede Änderung am Kundenbestand (für laufende Aktualisierung).
   Stream<void> changes() => db.tableUpdates(TableUpdateQuery.onAllTables([db.rcCustomers, db.rcTransactions]));
@@ -245,9 +271,9 @@ class CustomersDao {
         );
   });
 
-  RcCustomersCompanion _companion(String appUserId, String ref, DerivedCustomer d, int checkedAt) =>
+  RcCustomersCompanion _companion(String appUserId, String ref, DerivedCustomer d, int checkedAt, {String? project}) =>
       RcCustomersCompanion.insert(
-        project: project,
+        project: project ?? this.project,
         appUserId: appUserId,
         customerRef: ref,
         state: customerStateCode(d.state),
@@ -297,8 +323,9 @@ class CustomersDao {
   Future<void> refreshRevenue() => db.customStatement(
     'UPDATE rc_customers SET revenue_report = (SELECT SUM(t.amount_report) FROM rc_transactions t '
     'WHERE t.project = rc_customers.project AND t.customer_ref = rc_customers.customer_ref '
-    "AND t.status = 'paid' AND t.amount_report IS NOT NULL AND t.report_currency = ?) WHERE project = ?",
-    [reportCurrency, project],
+    "AND t.status = 'paid' AND t.amount_report IS NOT NULL AND t.report_currency = ?) "
+    'WHERE project IN (${projects.map((_) => '?').join(', ')})',
+    [reportCurrency, ...projects],
   );
 
   Expression<bool> _paid($RcTransactionsTable t, String ref) =>
@@ -311,26 +338,27 @@ class CustomersDao {
     final due =
         await (db.select(_c)..where(
               (t) =>
-                  t.project.equals(project) &
+                  _included(t) &
                   t.endsAt.isSmallerThanValue(ms) &
                   t.state.isNotIn([customerStateCode(CustomerState.expired), customerStateCode(CustomerState.oneTime)]),
             ))
             .get();
     var changed = 0;
     for (final row in due) {
-      final subs = await _subscriptions(row.appUserId);
-      final events = await _events(row.appUserId);
+      final subs = await _subscriptions(row.project, row.appUserId);
+      final events = await _events(row.project, row.appUserId);
       final d = deriveCustomer(subscriptions: subs, events: events, hasPurchases: true, now: now);
       if (d == null || customerStateCode(d.state) == row.state && d.endsAt?.millisecondsSinceEpoch == row.endsAt) {
         continue;
       }
       changed++;
-      await (db.update(_c)..where((t) => t.project.equals(project) & t.appUserId.equals(row.appUserId))).write(
+      await (db.update(_c)..where((t) => t.project.equals(row.project) & t.appUserId.equals(row.appUserId))).write(
         _companion(
           row.appUserId,
           row.customerRef,
           d,
           row.checkedAt,
+          project: row.project,
         ).copyWith(revenueReport: Value(row.revenueReport), lastPurchaseAt: Value(row.lastPurchaseAt)),
       );
     }
@@ -340,7 +368,7 @@ class CustomersDao {
   // ---- Lesen ----
 
   Expression<bool> _where($RcCustomersTable t, CustomerFilter f, DateTime now, {bool withState = true}) {
-    Expression<bool> e = t.project.equals(project);
+    Expression<bool> e = _scope(t, f.project);
     if (withState && f.state != null) e = e & t.state.equals(customerStateCode(f.state!));
     if (f.product != null) e = e & t.product.equals(f.product!);
     if (f.store != null) e = e & t.store.equals(f.store!);
@@ -402,15 +430,16 @@ class CustomersDao {
                   ),
                 },
                 (t) => OrderingTerm.asc(t.appUserId),
+                (t) => OrderingTerm.asc(t.project),
               ])
               ..limit(limit, offset: offset))
             .get();
-    final other = await _otherCurrencies([for (final r in rows) r.customerRef]);
+    final other = await _otherCurrencies([for (final r in rows) (r.project, r.customerRef)]);
     return [
       for (final r in rows)
         CustomerListItem(
           row: r,
-          revenue: CustomerRevenue(report: r.revenueReport, other: other[r.customerRef] ?? const {}),
+          revenue: CustomerRevenue(report: r.revenueReport, other: other[(r.project, r.customerRef)] ?? const {}),
         ),
     ];
   }
@@ -426,26 +455,27 @@ class CustomersDao {
   }
 
   /// Fremdwährungsbeträge je Kunde (bezahlt, ohne Betrag in Berichtswährung).
-  Future<Map<String, Map<String, double>>> _otherCurrencies(List<String> refs) async {
-    if (refs.isEmpty) return const {};
+  /// Kunden sind durch Projekt und Kennung bestimmt: Dieselbe Kennung hat in
+  /// zwei Projekten denselben Hash.
+  Future<Map<(String, String), Map<String, double>>> _otherCurrencies(List<(String, String)> customers) async {
+    if (customers.isEmpty) return const {};
     final t = db.rcTransactions;
     final sum = t.amount.sum();
     final q = db.selectOnly(t)
-      ..addColumns([t.customerRef, t.currency, sum])
+      ..addColumns([t.project, t.customerRef, t.currency, sum])
       ..where(
-        t.project.equals(project) &
-            t.customerRef.isIn(refs) &
+        t.project.isIn({for (final c in customers) c.$1}) &
+            t.customerRef.isIn({for (final c in customers) c.$2}) &
             t.status.equals(TxStatus.paid.name) &
             (t.amountReport.isNull() | t.reportCurrency.equals(reportCurrency).not()) &
             t.amount.isNotNull() &
             t.currency.isNotNull(),
       )
-      ..groupBy([t.customerRef, t.currency]);
-    final result = <String, Map<String, double>>{};
+      ..groupBy([t.project, t.customerRef, t.currency]);
+    final result = <(String, String), Map<String, double>>{};
     for (final r in await q.get()) {
-      final String ref = r.read(t.customerRef)!;
-      final String currency = r.read(t.currency)!;
-      (result[ref] ??= {})[currency] = r.read(sum) ?? 0;
+      final key = (r.read(t.project)!, r.read(t.customerRef)!);
+      (result[key] ??= {})[r.read(t.currency)!] = r.read(sum) ?? 0;
     }
     return result;
   }
@@ -474,13 +504,13 @@ class CustomersDao {
   }
 
   /// Auswertung: abgelaufene Kunden nach Grund mit Ende seit [since].
-  Future<Map<ExpiryReason, int>> expiryReasons(DateTime since) async {
+  Future<Map<ExpiryReason, int>> expiryReasons(DateTime since, {String? project}) async {
     final c = _c.appUserId.count();
     final rows =
         await (db.selectOnly(_c)
               ..addColumns([_c.expiryReason, c])
               ..where(
-                _c.project.equals(project) &
+                _scope(_c, project) &
                     _c.state.equals(customerStateCode(CustomerState.expired)) &
                     _c.endsAt.isBiggerOrEqualValue(since.millisecondsSinceEpoch),
               )
@@ -495,11 +525,11 @@ class CustomersDao {
   }
 
   /// Auswertung: Verteilung der aktiven Zeit über alle Kunden mit Abo.
-  Future<Map<ActiveBucket, int>> activeDistribution() async {
+  Future<Map<ActiveBucket, int>> activeDistribution({String? project}) async {
     final rows =
         await (db.selectOnly(_c)
               ..addColumns([_c.activeDays])
-              ..where(_c.project.equals(project) & _c.subscriptionCount.isBiggerThanValue(0)))
+              ..where(_scope(_c, project) & _c.subscriptionCount.isBiggerThanValue(0)))
             .get();
     final result = {for (final b in ActiveBucket.values) b: 0};
     for (final r in rows) {
@@ -510,11 +540,11 @@ class CustomersDao {
   }
 
   /// Produkte und Stores im Bestand (Filterzeile).
-  Future<({List<String> products, List<String> stores})> facets() async {
+  Future<({List<String> products, List<String> stores})> facets({String? project}) async {
     Future<List<String>> distinct(GeneratedColumn<String> col) async {
       final q = db.selectOnly(_c, distinct: true)
         ..addColumns([col])
-        ..where(_c.project.equals(project) & col.isNotNull())
+        ..where(_scope(_c, project) & col.isNotNull())
         ..orderBy([OrderingTerm.asc(col)]);
       return q.map((r) => r.read(col)!).get();
     }
@@ -533,7 +563,7 @@ class CustomersDao {
               .getSingleOrNull())
           ?.appUserId;
 
-  Future<List<CustomerSubscription>> _subscriptions(String appUserId) async {
+  Future<List<CustomerSubscription>> _subscriptions(String project, String appUserId) async {
     final rows =
         await (db.select(db.rcSubscriptions)
               ..where((t) => t.project.equals(project) & t.appUserId.equals(appUserId))
@@ -556,7 +586,7 @@ class CustomersDao {
     ];
   }
 
-  Future<List<LifecycleEvent>> _events(String appUserId) async {
+  Future<List<LifecycleEvent>> _events(String project, String appUserId) async {
     final rows =
         await (db.select(db.rcLifecycleEvents)
               ..where((t) => t.project.equals(project) & t.appUserId.equals(appUserId))
@@ -589,16 +619,16 @@ class CustomersDao {
               ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt), (t) => OrderingTerm.desc(t.publicId)]))
             .get();
     final rows = [for (final t in txs) TxDao.fromDb(t, null)];
-    final other = await _otherCurrencies([row.customerRef]);
+    final other = await _otherCurrencies([(project, row.customerRef)]);
     final report = rows
         .where((r) => r.status == TxStatus.paid && r.amountReport != null && r.reportCurrency == reportCurrency)
         .fold<double?>(null, (a, r) => (a ?? 0) + r.amountReport!);
     return CustomerDetail(
       row: row,
-      subscriptions: await _subscriptions(appUserId),
-      events: await _events(appUserId),
+      subscriptions: await _subscriptions(project, appUserId),
+      events: await _events(project, appUserId),
       transactions: rows,
-      revenue: CustomerRevenue(report: report, other: other[row.customerRef] ?? const {}),
+      revenue: CustomerRevenue(report: report, other: other[(project, row.customerRef)] ?? const {}),
       renewals: countRenewals(rows),
     );
   }
@@ -613,8 +643,8 @@ class CustomersDao {
         .customSelect(
           'SELECT COUNT(*) AS total, '
           'SUM(CASE WHEN p.checked_at IS NOT NULL THEN 1 ELSE 0 END) AS checked '
-          'FROM rc_payers p WHERE p.project = ? AND p.is_payer = 1',
-          variables: [Variable.withString(project)],
+          'FROM rc_payers p WHERE p.project IN (${projects.map((_) => '?').join(', ')}) AND p.is_payer = 1',
+          variables: [for (final p in projects) Variable.withString(p)],
           readsFrom: {db.rcPayers},
         )
         .getSingle();

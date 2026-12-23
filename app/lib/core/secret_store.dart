@@ -7,7 +7,24 @@ library;
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-enum SecretKey { revenueCatKey }
+/// Name eines Eintrags im sicheren Speicher.
+class SecretKey {
+  const SecretKey._(this.name);
+
+  /// Secret-Key eines RevenueCat-Projekts, je Projekt ein eigener Eintrag.
+  const SecretKey.revenueCat(String projectId) : this._('revenueCatKey.$projectId');
+
+  /// Eintrag der Versionen mit genau einem Projekt; nur noch für den Umzug.
+  static const legacyRevenueCatKey = SecretKey._('revenueCatKey');
+
+  final String name;
+
+  @override
+  bool operator ==(Object other) => other is SecretKey && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+}
 
 /// Abstraktion für Tests.
 abstract class SecretStore {

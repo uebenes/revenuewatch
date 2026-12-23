@@ -11,6 +11,7 @@ import '../domain/metrics.dart';
 import '../domain/periods.dart';
 import '../domain/rc_filters.dart';
 import '../domain/rc_metrics.dart';
+import '../domain/rc_projects.dart';
 import '../domain/rc_today.dart';
 import '../domain/transactions.dart';
 import '../sources/revenuecat/tx_sync.dart';
@@ -22,12 +23,16 @@ class RcOverviewSnapshot {
     this.mrr,
     this.activeSubscriptions,
     this.activeCustomers28d,
+    this.byProject = const {},
   });
   final String currency;
   final DateTime fetchedAt;
   final double? mrr;
   final double? activeSubscriptions;
   final double? activeCustomers28d;
+
+  /// Mehrere Projekte: Stand je Projekt-ID (null = keiner).
+  final Map<String, RcOverviewSnapshot?> byProject;
 }
 
 class RcSeriesSnapshot {
@@ -36,11 +41,18 @@ class RcSeriesSnapshot {
     required this.excluded,
     required this.fetchedAt,
     required this.currency,
+    this.byProject = const {},
   });
   final List<SeriesPoint> points;
   final int excluded;
+
+  /// Bei einer Summe der älteste Stand der enthaltenen Projekte.
   final DateTime fetchedAt;
   final String currency;
+
+  /// Summe über mehrere Projekte: Stand je Projekt-ID (null = keiner);
+  /// leer für ein einzelnes Projekt.
+  final Map<String, RcSeriesSnapshot?> byProject;
 }
 
 /// Chart-Kennzahl für den Abruf: Netto nutzt die Brutto-Chart.
@@ -49,42 +61,53 @@ RcMetric chartMetricFor(RcMetric m) => m == RcMetric.net ? RcMetric.gross : m;
 /// Gültigkeit der Filter-Optionen je Projekt und Kennzahl.
 const rcOptionsMaxAge = Duration(hours: 24);
 
+/// Lesen und Abrufen der RevenueCat-Kennzahlen. `project` (Projekt-ID)
+/// beschränkt auf ein Projekt; null meint alle einbezogenen Projekte: Lesen
+/// liefert dann die Summe, Abrufen betrifft alle Projekte mit gültigem Key.
 abstract class RevenueCatRepository {
-  Future<RcOverviewSnapshot?> cachedOverview();
-  Future<void> fetchOverview();
+  /// Einbezogene Projekte in Anzeigereihenfolge.
+  List<IncludedProject> get projects;
+
+  Future<RcOverviewSnapshot?> cachedOverview({String? project});
+  Future<void> fetchOverview({String? project});
 
   /// Gefilterte Reihen werden getrennt von ungefilterten gecacht. Nicht
-  /// unterstützte Filterwerte werden ignoriert.
+  /// unterstützte Filterwerte werden ignoriert. Nicht summierbare Kennzahlen
+  /// brauchen bei mehreren Projekten ein [project], sonst null.
   Future<RcSeriesSnapshot?> cachedSeries(
     RcMetric metric,
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   });
   Future<void> fetchSeries(
     RcMetric metric,
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   });
 
   /// Angebotene Filter einer Kennzahl; aus dem Cache, wenn jünger als
   /// [rcOptionsMaxAge], sonst neu abgerufen. Bei Fehler: letzter Stand bzw. leer.
-  Future<RcChartFilterOptions> filterOptions(RcMetric metric);
+  /// Für mehrere Projekte ohne [project] leer (Werte sind je Projekt verschieden).
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric, {String? project});
 
   /// Heute-Wert (vorläufig) mit Delta; null = für heute noch nicht abgerufen.
-  Future<RcTodaySnapshot?> cachedToday();
+  Future<RcTodaySnapshot?> cachedToday({String? project});
 
   /// Ruft den Echtzeit-Punkt für heute ab (nie in die Kurven-Tabellen) und
-  /// liefert die Zahl heutiger Transaktionen laut API und im Index.
-  Future<RcTodayCount?> fetchToday();
+  /// liefert je Projekt die Zahl heutiger Transaktionen laut API und im Index.
+  Future<List<RcTodayCount>> fetchToday({String? project});
 }
 
-/// Transaktionen des UTC-Tages [day]: laut Echtzeit-Chart ([api], null =
-/// unbekannt) und im Transaktions-Index ([index], jeder Status). Mehr in der
-/// API als im Index heißt: Ein Kauf fehlt noch in der Liste.
+/// Transaktionen eines Projekts am UTC-Tag [day]: laut Echtzeit-Chart ([api],
+/// null = unbekannt) und im Transaktions-Index ([index], jeder Status). Mehr in
+/// der API als im Index heißt: Ein Kauf fehlt noch in der Liste.
 class RcTodayCount {
-  const RcTodayCount({required this.day, required this.api, required this.index});
+  const RcTodayCount({required this.project, required this.day, required this.api, required this.index});
+  final String project;
   final DateTime day;
   final int? api;
   final int index;
@@ -162,12 +185,15 @@ abstract class TransactionsRepository {
   Future<List<TxRow>> page(TxFilter filter, {int offset = 0, int limit = 50});
   Future<List<TxDayGroup>> dayGroups(TxFilter filter);
   Future<TxAggregate> total(TxFilter filter);
-  Future<TxFacets> facets();
-  Future<TxRow?> detail(String publicId);
+
+  /// Filterwerte, optional nur eines Projekts.
+  Future<TxFacets> facets({String? project});
+  Future<TxRow?> detail(String publicId, {String? project});
   Future<TxCoverage> coverage();
 
   /// Phase „Zahler“ ([payers]) und/oder Vervollständigung ([scan]), siehe
-  /// [TxSync.run].
+  /// [TxSync.run]. Mehrere Projekte nacheinander: erst die Zahler aller, dann
+  /// die Vervollständigung, jeweils ältester Stand zuerst. [project]: nur dieses.
   Future<TxSyncResult> sync({
     bool payers = true,
     bool scan = true,
@@ -175,5 +201,6 @@ abstract class TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    String? project,
   });
 }

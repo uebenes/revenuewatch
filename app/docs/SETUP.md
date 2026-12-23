@@ -65,12 +65,15 @@ als Entwickler-/Marketing-Website `https://revenuewatch.smartdeer.org/`.
 ```json
 {
   "RC_API_KEY": "sk_…",
+  "RC_API_KEY_2": "sk_…",
   "RC_PROJECT_ID": ""
 }
 ```
 
 - Hier den RevenueCat-Secret-Key (API v2, nur Lesen) für Tests eintragen. `RC_PROJECT_ID` darf leer
   bleiben, wenn der Key nur ein Projekt sieht.
+- `RC_API_KEY_2` (optional): Key eines **zweiten** Projekts für die Prüfungen mit mehreren Projekten;
+  fehlt er, werden diese übersprungen. Das Projekt darf leer sein (noch keine Käufe).
 - Die Datei wird **nur** von den Live-Tests gelesen und nie in eine App-Version eingebaut.
 - In der App selbst wird der Key über „Einstellungen → RevenueCat verbinden“ eingegeben und landet nur
   im sicheren Speicher des Geräts.
@@ -340,9 +343,10 @@ Zustimmungsbildschirm veröffentlicht und ggf. von Google geprüft werden (`app-
 
 ## RevenueCat
 
-Im RevenueCat-Dashboard unter Projekteinstellungen → API keys einen **Secret API key (v2)** mit
+Je Projekt, das die App zeigen soll, im RevenueCat-Dashboard unter Projekteinstellungen → API keys einen **Secret API key (v2)** mit
 ausschließlich Lesezugriff auf *Charts & metrics*, *Customer information*, *Audiences*
-(`audiences:audiences:read`) und *Project configuration* anlegen. Für Tests in
+(`audiences:audiences:read`) und *Project configuration* anlegen. Ein Secret Key gilt immer für genau
+ein Projekt; Developer-Keys (`dk_…`) lehnt die App ab. Für Tests in
 `app/.secrets/live_test.json` eintragen, in der App über den Verbinden-Dialog.
 
 Die Audiences-Leseberechtigung ist empfohlen, aber nicht Pflicht: Mit ihr findet die App die

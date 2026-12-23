@@ -5,16 +5,20 @@ library;
 
 import '../data/database.dart';
 import 'log.dart';
+import 'project_icons.dart';
 import 'secret_store.dart';
 
 /// Einstellungen, die das Zurücksetzen überleben.
 const _keepOnReset = {'premium_cached'};
 
 class ResetService {
-  ResetService({required this.db, required this.secrets, this.signOuts = const []});
+  ResetService({required this.db, required this.secrets, this.icons, this.signOuts = const []});
 
   final AppDatabase db;
   final SecretStore secrets;
+
+  /// Gespeicherte Projekt-Icons.
+  final ProjectIconStore? icons;
 
   /// Zusätzliche Abmeldungen (z. B. Google `signOut`). Fehler hier dürfen
   /// das lokale Löschen nicht verhindern.
@@ -35,6 +39,7 @@ class ResetService {
       await db.setSetting('install_marker', DateTime.now().toUtc().microsecondsSinceEpoch.toString());
     });
     await secrets.deleteAll();
+    await icons?.deleteAll();
     for (final signOut in signOuts) {
       try {
         await signOut();

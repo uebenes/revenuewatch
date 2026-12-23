@@ -43,15 +43,20 @@ Future<List<RcFetchOutcome>> loadRcPlan(
       await tracker.track(DataSource.revenueCat, () async {
         out = await run();
         final first = out.map((o) => o.error).whereType<SourceException>().firstOrNull;
+        // Fehler einzelner Projekte nennt die Ansicht mit Projektname.
         if (first != null) throw first;
       });
     } on SourceException {
       // bereits je Reihe in [out]
     }
   }
-  final errors = out.map((o) => o.error).whereType<SourceException>().toList();
+  final errors = [for (final o in out) ...o.errors.values];
   if (!s.demoMode) {
-    if (errors.any((e) => e.isAuthorization)) await ref.read(rcConnectorProvider).markReauthRequired();
+    final connector = ref.read(rcConnectorProvider);
+    for (final o in out) {
+      await connector.markRejected(o.errors);
+    }
+    unawaited(connector.refreshListings());
     final rating = ref.read(ratingServiceProvider);
     final fetched = out.any((o) => o.snapshot?.fetchedAt != null && !o.snapshot!.fetchedAt.isBefore(now));
     if (errors.isNotEmpty) {

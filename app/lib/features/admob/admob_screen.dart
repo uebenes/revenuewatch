@@ -58,7 +58,7 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
     });
     _sub = ref.listenManual(
       settingsProvider.select((s) => (s.adMobStatus, s.demoMode, s.adMob?.publisherId, s.reportCurrency)),
-      (_, _) => _load(),
+      (_, _) => reloadAfterChange(this, _load),
     );
     _dataSub = ref.listenManual(dataVersionProvider, (_, _) => _read());
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());

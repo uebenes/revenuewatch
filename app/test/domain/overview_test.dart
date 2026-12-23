@@ -115,4 +115,37 @@ void main() {
     expect(bars.last.total, 10);
     expect(bars.last.incomplete, isFalse);
   });
+
+  group('Mehrere Projekte', () {
+    test('Zeitraumkarte mit fehlendem Projekt: Teilsumme gekennzeichnet, Delta trotzdem', () {
+      final base = input();
+      final i = OverviewInput(
+        rcConnected: true,
+        adConnected: true,
+        rcToday: today,
+        adToday: today,
+        rcDays: base.rcDays,
+        adDays: base.adDays,
+        rcMissing: {
+          DateTime.utc(2026, 12, 8): const ['b'],
+        },
+      );
+      final c = card(overviewCards(i), CardPeriod.yesterday);
+      expect(c.current.missing, ['b']);
+      expect(c.incomplete, isTrue);
+      expect(c.compareUnavailable, isFalse);
+      expect(c.delta, isNotNull);
+      final bar = overviewBars(i).last;
+      expect(bar.rc, 8);
+      expect(bar.missing, ['b']);
+      expect(bar.incomplete, isTrue);
+    });
+
+    test('Vergleich nicht verfügbar nur, wenn alle Projektwerte fehlen', () {
+      final rc = {...allRc}..remove(DateTime.utc(2026, 12, 1));
+      final c = card(overviewCards(input(rc: rc)), CardPeriod.yesterday);
+      expect(c.delta, isNull);
+      expect(c.compareUnavailable, isTrue);
+    });
+  });
 }

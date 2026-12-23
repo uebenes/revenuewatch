@@ -53,8 +53,7 @@ void main() {
           revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(
-              rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
-              rcStatus: SourceStatus.connected,
+              rcProjects: [IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
             ),
           ),
         ],

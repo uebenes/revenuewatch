@@ -15,35 +15,46 @@ import '../domain/metrics.dart';
 import '../domain/periods.dart';
 import '../domain/rc_filters.dart';
 import '../domain/rc_metrics.dart';
+import '../domain/rc_projects.dart';
 import '../domain/rc_today.dart';
 import '../domain/transactions.dart';
 import '../sources/admob/admob_sync.dart';
 import '../sources/revenuecat/rc_client.dart';
 import '../sources/revenuecat/tx_sync.dart';
+import 'multi_project_repository.dart';
 import 'repositories.dart';
 
-class RealRevenueCatRepository implements RevenueCatRepository {
+/// Kennzahlen eines Projekts. Mehrere Projekte fasst
+/// [MultiProjectRevenueCatRepository] zusammen.
+class RealRevenueCatRepository implements RcProjectRepository {
   RealRevenueCatRepository({
     required this.db,
     required this.project,
     required this.currency,
     required this.client,
+    IncludedProject? included,
     Clock? clock,
-  }) : clock = clock ?? const SystemClock();
+  }) : clock = clock ?? const SystemClock(),
+       included = included ?? IncludedProject(id: project, name: project);
 
   final AppDatabase db;
   final String project;
   final String currency;
+  @override
+  final IncludedProject included;
+
+  @override
+  List<IncludedProject> get projects => [included];
 
   /// Erzeugt den Client erst beim ersten Abruf (Key aus dem sicheren Speicher).
   final Future<RevenueCatClient> Function() client;
   final Clock clock;
 
   @override
-  Future<RcOverviewSnapshot?> cachedOverview() async {
+  Future<RcOverviewSnapshot?> cachedOverview({String? project}) async {
     final r = await (db.select(
       db.rcOverview,
-    )..where((t) => t.project.equals(project) & t.currency.equals(currency))).getSingleOrNull();
+    )..where((t) => t.project.equals(this.project) & t.currency.equals(currency))).getSingleOrNull();
     if (r == null) return null;
     return RcOverviewSnapshot(
       currency: r.currency,
@@ -55,7 +66,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
   }
 
   @override
-  Future<void> fetchOverview() async {
+  Future<void> fetchOverview({String? project}) async {
     final json = await (await client()).overview(currency: currency);
     double? metric(String id, {String? period}) {
       for (final m in (json['metrics'] as List?) ?? const []) {
@@ -71,7 +82,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
         .into(db.rcOverview)
         .insertOnConflictUpdate(
           RcOverviewCompanion.insert(
-            project: project,
+            project: this.project,
             currency: currency,
             mrr: Value(metric('mrr')),
             activeSubscriptions: Value(metric('active_subscriptions')),
@@ -97,13 +108,14 @@ class RealRevenueCatRepository implements RevenueCatRepository {
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   }) async {
     final chartKey = _chartKey(metric);
     final key = rcFilterKey(await _apiFilters(metric, filter));
     final meta =
         await (db.select(db.rcChartFetches)..where(
               (t) =>
-                  t.project.equals(project) &
+                  t.project.equals(this.project) &
                   t.chart.equals(chartKey) &
                   t.resolution.equals(resolution.name) &
                   t.currency.equals(currency) &
@@ -117,7 +129,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
         await (db.select(db.rcChartPoints)
               ..where(
                 (t) =>
-                    t.project.equals(project) &
+                    t.project.equals(this.project) &
                     t.chart.equals(chartKey) &
                     t.resolution.equals(resolution.name) &
                     t.currency.equals(currency) &
@@ -143,6 +155,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
     DateRange range,
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
+    String? project,
   }) async {
     final def = rcMetricDefs[chartMetricFor(metric)]!;
     final filters = await _apiFilters(metric, filter);
@@ -166,7 +179,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
     await db.transaction(() async {
       await (db.delete(db.rcChartPoints)..where(
             (t) =>
-                t.project.equals(project) &
+                t.project.equals(this.project) &
                 t.chart.equals(chartKey) &
                 t.resolution.equals(resolution.name) &
                 t.currency.equals(currency) &
@@ -179,7 +192,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
             .into(db.rcChartPoints)
             .insertOnConflictUpdate(
               RcChartPointsCompanion.insert(
-                project: project,
+                project: this.project,
                 chart: chartKey,
                 resolution: resolution.name,
                 currency: currency,
@@ -194,7 +207,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
           .into(db.rcChartFetches)
           .insertOnConflictUpdate(
             RcChartFetchesCompanion.insert(
-              project: project,
+              project: this.project,
               chart: chartKey,
               resolution: resolution.name,
               currency: currency,
@@ -225,7 +238,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
   }
 
   @override
-  Future<RcChartFilterOptions> filterOptions(RcMetric metric) async {
+  Future<RcChartFilterOptions> filterOptions(RcMetric metric, {String? project}) async {
     final row = await _optionsRow(metric);
     final now = clock.now();
     final fresh =
@@ -238,7 +251,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
             .into(db.rcChartOptions)
             .insertOnConflictUpdate(
               RcChartOptionsCompanion.insert(
-                project: project,
+                project: this.project,
                 chart: _chartKey(metric),
                 json: jsonEncode(json),
                 fetchedAt: now.millisecondsSinceEpoch,
@@ -254,7 +267,7 @@ class RealRevenueCatRepository implements RevenueCatRepository {
   // ---- Heute ----
 
   @override
-  Future<RcTodayCount?> fetchToday() async {
+  Future<List<RcTodayCount>> fetchToday({String? project}) async {
     final today = dateOnly(clock.now());
     final def = rcMetricDefs[RcMetric.gross]!;
     final json = await (await client()).chart(
@@ -268,41 +281,34 @@ class RealRevenueCatRepository implements RevenueCatRepository {
         .into(db.rcToday)
         .insertOnConflictUpdate(
           RcTodayCompanion.insert(
-            project: project,
+            project: this.project,
             currency: currency,
             date: isoDate(today),
             value: Value(rcTodayValue(json, def.measure, today)),
             fetchedAt: clock.now().millisecondsSinceEpoch,
           ),
         );
-    return RcTodayCount(
-      day: today,
-      api: rcTodayValue(json, rcTransactionsMeasure, today)?.round(),
-      index: await TxDao(db, project).countPurchased(today, today.add(const Duration(days: 1))),
-    );
+    return [
+      RcTodayCount(
+        project: this.project,
+        day: today,
+        api: rcTodayValue(json, rcTransactionsMeasure, today)?.round(),
+        index: await TxDao(db, this.project).countPurchased(today, today.add(const Duration(days: 1))),
+      ),
+    ];
   }
 
   @override
-  Future<RcTodaySnapshot?> cachedToday() async {
+  Future<RcTodaySnapshot?> cachedToday({String? project}) async {
     final now = clock.now().toUtc();
     final today = dateOnly(now);
     final row =
-        await (db.select(db.rcToday)
-              ..where((t) => t.project.equals(project) & t.currency.equals(currency) & t.date.equals(isoDate(today))))
+        await (db.select(db.rcToday)..where(
+              (t) => t.project.equals(this.project) & t.currency.equals(currency) & t.date.equals(isoDate(today)),
+            ))
             .getSingleOrNull();
     if (row == null) return null;
-    final dao = TxDao(db, project);
-    final current = await dao.paidSum(today, now, currency);
-    final weekAgo = today.subtract(const Duration(days: 7));
-    final previous = await dao.paidSum(weekAgo, now.subtract(const Duration(days: 7)), currency);
-    final coverage = await _indexCoverage();
-    final delta = todayDelta(
-      current: current,
-      previous: previous,
-      indexComplete: coverage.complete,
-      lastPayers: coverage.lastPayers,
-      now: now,
-    );
+    final delta = todayDeltaOf([await todayIndex()], now);
     final fetchedAt = DateTime.fromMillisecondsSinceEpoch(row.fetchedAt, isUtc: true);
     final apiValue = row.value;
     if (apiValue != null) {
@@ -314,8 +320,10 @@ class RealRevenueCatRepository implements RevenueCatRepository {
         delta: delta,
       );
     }
+    // Ohne gültigen Key ist auch der Index nicht mehr aktuell: Wert fehlt.
+    if (!included.usable) return null;
     // Rückfall: API ohne Punkt für heute → Summe der bezahlten Käufe des UTC-Tages.
-    final day = await dao.paidSum(today, today.add(const Duration(days: 1)), currency);
+    final day = await TxDao(db, this.project).paidSum(today, today.add(const Duration(days: 1)), currency);
     return RcTodaySnapshot(
       date: today,
       value: day.sum,
@@ -323,6 +331,24 @@ class RealRevenueCatRepository implements RevenueCatRepository {
       fetchedAt: fetchedAt,
       otherCurrencyPurchases: day.otherCurrency,
       delta: delta,
+    );
+  }
+
+  @override
+  Future<RcTodayIndex> todayIndex() async {
+    final now = clock.now().toUtc();
+    final today = dateOnly(now);
+    final dao = TxDao(db, project);
+    final coverage = await _indexCoverage();
+    return RcTodayIndex(
+      current: await dao.paidSum(today, now, currency),
+      previous: await dao.paidSum(
+        today.subtract(const Duration(days: 7)),
+        now.subtract(const Duration(days: 7)),
+        currency,
+      ),
+      complete: coverage.complete,
+      lastPayers: coverage.lastPayers,
     );
   }
 
@@ -435,13 +461,15 @@ class RealAdMobRepository implements AdMobRepository {
   }
 }
 
+/// Transaktionen aller einbezogenen Projekte: gemeinsam gelesen, nacheinander
+/// synchronisiert (design.md Entscheidungen 5 und 7).
 class RealTransactionsRepository implements TransactionsRepository {
-  RealTransactionsRepository({required this.db, required this.project, required this.syncFactory})
-    : dao = TxDao(db, project);
+  RealTransactionsRepository({required this.db, required this.projects, required this.syncFactory})
+    : dao = TxDao.forProjects(db, [for (final p in projects) p.id]);
   final AppDatabase db;
-  final String project;
+  final List<IncludedProject> projects;
   final TxDao dao;
-  final Future<TxSync> Function() syncFactory;
+  final Future<TxSync> Function(String project) syncFactory;
 
   @override
   Future<List<TxRow>> page(TxFilter filter, {int offset = 0, int limit = 50}) =>
@@ -454,16 +482,30 @@ class RealTransactionsRepository implements TransactionsRepository {
   Future<TxAggregate> total(TxFilter filter) => dao.total(filter);
 
   @override
-  Future<TxFacets> facets() => dao.facets();
+  Future<TxFacets> facets({String? project}) => dao.facets(project: project);
 
   @override
-  Future<TxRow?> detail(String publicId) => dao.byPublicId(publicId);
+  Future<TxRow?> detail(String publicId, {String? project}) => dao.byPublicId(publicId, project: project);
 
-  @override
-  Future<TxCoverage> coverage() => _status.coverage();
+  final Map<String, SourceException> _rejected = {};
 
   // Status liest nur aus der DB; der Client wird dafür nie benutzt.
-  late final TxSync _status = offlineTxSync(db, project, 'EUR');
+  late final Map<String, TxSync> _status = {for (final p in projects) p.id: offlineTxSync(db, p.id, 'EUR')};
+
+  @override
+  Future<TxCoverage> coverage() async =>
+      TxCoverage.combine([for (final p in projects) (p, await _status[p.id]!.coverage())]);
+
+  /// Projekte mit gültigem Key, ältester Stand zuerst (nie = zuerst), damit
+  /// bei knappem Budget keines dauerhaft übergangen wird.
+  Future<List<String>> _order(DateTime? Function(TxCoverage) at) async {
+    final entries = [
+      for (final p in projects)
+        if (p.usable) (p.id, at(await _status[p.id]!.coverage())),
+    ];
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    return [for (final e in stableSorted(entries, (a, b) => (a.$2 ?? epoch).compareTo(b.$2 ?? epoch))) e.$1];
+  }
 
   @override
   Future<TxSyncResult> sync({
@@ -473,14 +515,75 @@ class RealTransactionsRepository implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-  }) async => (await syncFactory()).run(
-    payers: payers,
-    scan: scan,
-    forceScan: forceScan,
-    deadline: deadline,
-    cancel: cancel,
-    onProgress: onProgress,
-  );
+    String? project,
+  }) async {
+    // Nach einem Autorisierungsfehler keine Wiederholung für dieses Projekt;
+    // ein neuer Key erzeugt ein neues Repository.
+    final errors = <String, SourceException>{..._rejected};
+    var added = 0;
+    var completed = 0;
+
+    /// Bearbeitet die Projekte einer Phase; liefert ein Ergebnis, wenn der
+    /// ganze Lauf endet (Abbruch, Budget, Sperre, kein Netz).
+    Future<TxSyncResult?> phase(List<String> order, {required bool payers}) async {
+      for (final id in order) {
+        if (project != null && id != project || errors.containsKey(id)) continue;
+        TxSyncResult r;
+        try {
+          r = await (await syncFactory(id)).run(
+            payers: payers,
+            scan: !payers,
+            forceScan: forceScan,
+            deadline: deadline,
+            cancel: cancel,
+            onProgress: onProgress == null ? null : (p) => onProgress(p.forProject(id)),
+          );
+        } on SourceException catch (e) {
+          // Key nicht lesbar: nur dieses Projekt überspringen.
+          r = TxSyncResult(TxSyncOutcome.failed, error: e);
+        }
+        added += r.newTransactions;
+        switch (r.outcome) {
+          case TxSyncOutcome.completed:
+            completed++;
+          case TxSyncOutcome.failed:
+            final e = r.error ?? const SourceException(ErrorKind.unknown, source: DataSource.revenueCat);
+            errors[id] = e;
+            if (e.isAuthorization) _rejected[id] = e;
+            // Ohne Netz scheitern auch die übrigen Projekte.
+            if (e.kind == ErrorKind.network) {
+              return TxSyncResult(TxSyncOutcome.failed, newTransactions: added, error: e, errors: errors);
+            }
+          case TxSyncOutcome.partial || TxSyncOutcome.cancelled || TxSyncOutcome.locked:
+            return TxSyncResult(r.outcome, newTransactions: added, errors: errors);
+        }
+      }
+      return null;
+    }
+
+    if (payers) {
+      final stop = await phase(await _order((c) => c.lastPayers), payers: true);
+      if (stop != null) return stop;
+    }
+    if (scan) {
+      final stop = await phase(await _order((c) => c.lastComplete), payers: false);
+      if (stop != null) return stop;
+    }
+    // Fehler einzelner Projekte beenden nur deren Teil.
+    return completed == 0 && errors.isNotEmpty
+        ? TxSyncResult(TxSyncOutcome.failed, newTransactions: added, error: errors.values.first, errors: errors)
+        : TxSyncResult(TxSyncOutcome.completed, newTransactions: added, errors: errors);
+  }
+}
+
+/// Sortierung mit fester Reihenfolge bei Gleichstand (List.sort ist nicht stabil).
+List<T> stableSorted<T>(List<T> list, int Function(T a, T b) compare) {
+  final indexed = list.indexed.toList()
+    ..sort((a, b) {
+      final c = compare(a.$2, b.$2);
+      return c != 0 ? c : a.$1.compareTo(b.$1);
+    });
+  return [for (final e in indexed) e.$2];
 }
 
 /// Lesender Zugriff ohne Client (für den Status ohne gültigen Key).

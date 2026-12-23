@@ -18,6 +18,7 @@ class RcMetricDef {
     required this.measure,
     required this.unit,
     required this.aggregate,
+    this.summable = true,
     this.cohortMaturity = false,
     this.selectors,
   });
@@ -27,6 +28,9 @@ class RcMetricDef {
   final String measure;
   final MetricUnit unit;
   final RcAggregate aggregate;
+
+  /// Über mehrere Projekte summierbar; Raten (Churn, Umsatz pro Nutzer) nie.
+  final bool summable;
   final bool cohortMaturity;
   final Map<String, Object?>? selectors;
 }
@@ -81,6 +85,7 @@ const rcMetricDefs = <RcMetric, RcMetricDef>{
     measure: 'Churn Rate',
     unit: MetricUnit.percent,
     aggregate: RcAggregate.none,
+    summable: false,
   ),
   RcMetric.arpu: RcMetricDef(
     metric: RcMetric.arpu,
@@ -88,6 +93,7 @@ const rcMetricDefs = <RcMetric, RcMetricDef>{
     measure: 'Realized LTV (30 days) / Customer',
     unit: MetricUnit.currency,
     aggregate: RcAggregate.none,
+    summable: false,
     cohortMaturity: true,
     selectors: {'customer_lifetime': '30_days'},
   ),
@@ -100,7 +106,13 @@ int rcResolutionCode(Resolution r) => switch (r) {
 };
 
 class SeriesPoint {
-  const SeriesPoint(this.date, this.value, {this.incomplete = false, this.provisional = false});
+  const SeriesPoint(
+    this.date,
+    this.value, {
+    this.incomplete = false,
+    this.provisional = false,
+    this.missing = const [],
+  });
   final DateTime date;
 
   /// null = unbekannt (Lücke).
@@ -108,19 +120,26 @@ class SeriesPoint {
   final bool incomplete;
   final bool provisional;
 
+  /// Summe über Projekte: IDs der Projekte ohne Wert an diesem Datum
+  /// (Teilsumme); sonst leer.
+  final List<String> missing;
+
   @override
   bool operator ==(Object other) =>
       other is SeriesPoint &&
       other.date == date &&
       other.value == value &&
       other.incomplete == incomplete &&
-      other.provisional == provisional;
+      other.provisional == provisional &&
+      other.missing.join('\u0000') == missing.join('\u0000');
 
   @override
-  int get hashCode => Object.hash(date, value, incomplete, provisional);
+  int get hashCode => Object.hash(date, value, incomplete, provisional, Object.hashAll(missing));
 
   @override
-  String toString() => 'SeriesPoint(${isoDate(date)}, $value${incomplete ? ', incomplete' : ''})';
+  String toString() =>
+      'SeriesPoint(${isoDate(date)}, $value${incomplete ? ', incomplete' : ''}'
+      '${missing.isEmpty ? '' : ', ohne $missing'})';
 }
 
 class ChartFormatException implements Exception {
@@ -173,6 +192,36 @@ class ChartFormatException implements Exception {
   points.sort((a, b) => a.date.compareTo(b.date));
   return (points: points, excluded: excluded);
 }
+
+/// Summiert die Reihen mehrerer Projekte (Projekt-ID → Punkte; null = kein
+/// Stand) je Datum. Fehlt ein Projekt an einem Datum, entsteht eine Teilsumme,
+/// die es nennt; fehlende Werte zählen nie als 0. Fehlen alle, ist das Datum
+/// eine Lücke (kein Punkt).
+List<SeriesPoint> sumProjectSeries(Map<String, List<SeriesPoint>?> byProject) {
+  final values = {
+    for (final e in byProject.entries)
+      e.key: {
+        for (final p in e.value ?? const <SeriesPoint>[])
+          if (p.value != null && !p.incomplete) p.date: p.value!,
+      },
+  };
+  final dates = {for (final v in values.values) ...v.keys}.toList()..sort();
+  return [
+    for (final d in dates)
+      SeriesPoint(
+        d,
+        values.values.fold<double>(0, (a, v) => a + (v[d] ?? 0)),
+        missing: [
+          for (final e in values.entries)
+            if (!e.value.containsKey(d)) e.key,
+        ],
+      ),
+  ];
+}
+
+/// Fehlende Projekte einer Teilsumme über mehrere Punkte, in der Reihenfolge
+/// des ersten Auftretens.
+List<String> missingProjects(Iterable<SeriesPoint> points) => {for (final p in points) ...p.missing}.toList();
 
 /// Zusammenfassung über einen Zeitraum gemäß Kennzahltyp: Summe für
 /// Flussgrößen, letzter Wert für Bestände, sonst null (keine Mittelung).

@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/features/revenuecat/rc_detail_page.dart';
+import 'package:revenuewatch/domain/rc_filters.dart';
+import 'package:revenuewatch/domain/net_model.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/features/charts/csv_export.dart';
 
@@ -23,6 +26,18 @@ void main() {
     expect(lines[3], contains('12.345678'));
     expect(lines[3], endsWith(',true'));
     expect(csv, isNot(contains('DEMO')));
+  });
+
+  test('Berechnungsbasis nennt Projekt und Filter', () {
+    const model = NetModel(vatPercent: 19, storeFeePercent: 15);
+    String basis({String? project, RcFilterSelection filter = RcFilterSelection.none}) =>
+        rcCsvBasis(net: false, model: model, filter: filter, project: project);
+    expect(basis(), 'revenuecat');
+    expect(basis(project: 'all'), 'revenuecat; filter project=all');
+    expect(
+      basis(project: 'proj1', filter: RcFilterSelection.none.withValue(RcFilterDimension.country, 'DE')),
+      'revenuecat; filter project=proj1 country=DE',
+    );
   });
 
   test('Demo-Export: Dateiname und Inhalt mit DEMO', () {

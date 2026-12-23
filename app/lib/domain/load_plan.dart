@@ -9,11 +9,15 @@ import 'rc_filters.dart';
 import 'rc_metrics.dart';
 
 class RcFetch {
-  const RcFetch(this.metric, this.range, this.resolution, {this.filter = RcFilterSelection.none});
+  const RcFetch(this.metric, this.range, this.resolution, {this.filter = RcFilterSelection.none, this.project});
   final RcMetric metric;
   final DateRange range;
   final Resolution resolution;
   final RcFilterSelection filter;
+
+  /// Projekt-ID; null = alle einbezogenen Projekte (Summe). Beim Laden wird
+  /// daraus ein Abruf je Projekt (`runRcPlan`).
+  final String? project;
 
   @override
   bool operator ==(Object other) =>
@@ -21,13 +25,14 @@ class RcFetch {
       other.metric == metric &&
       other.range == range &&
       other.resolution == resolution &&
-      other.filter == filter;
+      other.filter == filter &&
+      other.project == project;
 
   @override
-  int get hashCode => Object.hash(metric, range, resolution, filter);
+  int get hashCode => Object.hash(metric, range, resolution, filter, project);
 
   @override
-  String toString() => 'RcFetch(${metric.name}, $range, ${resolution.name})';
+  String toString() => 'RcFetch(${metric.name}, $range, ${resolution.name}${project == null ? '' : ', $project'})';
 }
 
 /// Tage des 30-Tage-Verlaufs der Übersicht (bis gestern).

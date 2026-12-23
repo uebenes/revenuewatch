@@ -3,6 +3,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/repositories/repositories.dart';
+import 'package:revenuewatch/repositories/multi_project_repository.dart';
 import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
@@ -28,8 +30,9 @@ void main() {
 
   Future<ProviderContainer> pump(
     WidgetTester t,
-    FakeRcRepo repo, {
+    RevenueCatRepository repo, {
     RcDetailSelection detail = const RcDetailSelection(),
+    List<IncludedProject> projects = const [IncludedProject(id: 'p', name: 'P', maskedKey: 'sk_…1')],
   }) async {
     await t.binding.setSurfaceSize(const Size(420, 2400));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -42,8 +45,7 @@ void main() {
           transactionsRepositoryProvider.overrideWithValue(IdleTxRepo()),
           initialSettingsProvider.overrideWithValue(
             AppSettings(
-              rc: const RcConnection(projectId: 'p', projectName: 'P', maskedKey: 'sk_…1'),
-              rcStatus: SourceStatus.connected,
+              rcProjects: projects,
               nav: NavState(area: AppArea.revenueCat, rcDetail: detail),
             ),
           ),
@@ -295,6 +297,162 @@ void main() {
     await pump(t, FakeRcRepo(now));
     await open(t, 'gross');
     expect(find.byKey(const ValueKey('share-button')), findsOneWidget);
+  });
+
+  group('Mehrere Projekte', () {
+    const alpha = IncludedProject(id: 'a', name: 'Alpha', maskedKey: 'sk_…1');
+    const beta = IncludedProject(id: 'b', name: 'Beta', maskedKey: 'sk_…2');
+    const options = RcChartFilterOptions({
+      RcFilterDimension.store: RcFilterSpec('store', [RcFilterValue('app_store', 'App Store')]),
+      RcFilterDimension.country: RcFilterSpec('country', [RcFilterValue('DE', 'Germany')]),
+      RcFilterDimension.product: RcFilterSpec('product_id', [RcFilterValue('pro', 'Pro')]),
+    });
+    late FakeRcPart a;
+    late FakeRcPart b;
+    setUp(() {
+      a = FakeRcPart(now, alpha)..options = options;
+      b = FakeRcPart(now, beta)
+        ..options = options
+        ..valueOf = (_, _, _) => 5;
+    });
+    Future<void> pumpBoth(WidgetTester t, {RcDetailSelection detail = const RcDetailSelection()}) =>
+        pump(t, MultiProjectRevenueCatRepository.of([a, b]), detail: detail, projects: const [alpha, beta]);
+    Future<void> pick(WidgetTester t, String option) async {
+      await t.ensureVisible(find.byKey(const ValueKey('filter-project')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('filter-project')));
+      await settle(t);
+      await t.tap(find.byKey(ValueKey('project-option-$option')));
+      await settle(t);
+    }
+
+    testWidgets('Umsatz-Karte mit zwei Projekten: Summe, ohne Kennzeichnung', (t) async {
+      await pumpBoth(t);
+      expect(text(t, inKey('kpi-gross', find.byKey(const ValueKey('kpi-value')))), '€420.00'); // 28 × (10 + 5)
+      expect(text(t, inKey('kpi-mrr', find.byKey(const ValueKey('kpi-value')))), '€1,058.76');
+      expect(inKey('kpi-gross', find.byKey(const ValueKey('kpi-note'))), findsNothing);
+    });
+
+    testWidgets('Projekt im Betrieb hinzugefügt: Zusammenfassung beider Projekte wird sofort geladen', (t) async {
+      const a = IncludedProject(id: 'a', name: 'A', maskedKey: 'sk_…a');
+      const b = IncludedProject(id: 'b', name: 'B', maskedKey: 'sk_…b');
+      final parts = {for (final p in [a, b]) p.id: FakeRcPart(now, p)};
+      await t.binding.setSurfaceSize(const Size(420, 2400));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            clockProvider.overrideWithValue(FakeClock(now)),
+            revenueCatRepositoryProvider.overrideWith(
+              (ref) => MultiProjectRevenueCatRepository.of([
+                for (final p in ref.watch(settingsProvider.select((s) => s.rcProjects))) parts[p.id]!,
+              ]),
+            ),
+            transactionsRepositoryProvider.overrideWithValue(IdleTxRepo()),
+            initialSettingsProvider.overrideWithValue(
+              const AppSettings(rcProjects: [a], nav: NavState(area: AppArea.revenueCat)),
+            ),
+          ],
+          child: const RevenueWatchApp(tabBuilder: buildTab),
+        ),
+      );
+      await settle(t);
+      final c = ProviderScope.containerOf(t.element(find.byType(RevenueWatchApp)));
+      await c.read(settingsProvider.notifier).updateProjects((_) => [a, b]);
+      await settle(t);
+      expect(await parts['b']!.cachedOverview(), isNotNull);
+      expect(inKey('kpi-subscriptions', find.text('136')), findsOneWidget); // 68 + 68
+    });
+
+    testWidgets('Projekt ohne Stand fällt aus: Teilsumme nennt es', (t) async {
+      b
+        ..failSeries = true
+        ..failOverview = true;
+      await pumpBoth(t);
+      expect(text(t, inKey('kpi-gross', find.byKey(const ValueKey('kpi-value')))), '€280.00');
+      expect(text(t, inKey('kpi-gross', find.byKey(const ValueKey('kpi-note')))), contains('without project Beta'));
+      expect(text(t, inKey('kpi-mrr', find.byKey(const ValueKey('kpi-note')))), contains('without project Beta'));
+    });
+
+    testWidgets('Churn-Karte mit mehreren Projekten: „je Projekt“, Antippen öffnet das erste', (t) async {
+      await pumpBoth(t, detail: const RcDetailSelection(period: PeriodId.months12, resolution: Resolution.month));
+      for (final k in ['churn', 'arpu']) {
+        expect(inKey('kpi-$k', find.text('per project')), findsOneWidget, reason: k);
+        expect(inKey('kpi-$k', find.byKey(const ValueKey('kpi-value'))), findsNothing);
+        expect(inKey('kpi-$k', find.byKey(const ValueKey('sparkline'))), findsNothing);
+      }
+      expect(a.fetches.where((f) => f.$1 == RcMetric.churn), isEmpty);
+      await open(t, 'churn');
+      expect(inKey('detail-project', find.text('Alpha')), findsOneWidget);
+      expect(a.fetches.where((f) => f.$1 == RcMetric.churn), isNotEmpty);
+      expect(b.fetches.where((f) => f.$1 == RcMetric.churn), isEmpty);
+      // Churn-Rate bei mehreren Projekten: „Alle Projekte“ nicht wählbar.
+      await t.tap(find.byKey(const ValueKey('filter-project')));
+      await settle(t);
+      expect(find.byKey(const ValueKey('project-option-all')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('project-option-b')));
+      await settle(t);
+      expect(inKey('detail-project', find.text('Beta')), findsOneWidget);
+      expect(b.fetches.where((f) => f.$1 == RcMetric.churn), isNotEmpty);
+    });
+
+    testWidgets('Umsatz eines Projekts; Filter bei allen Projekten deaktiviert und beim Wechsel zurückgesetzt', (
+      t,
+    ) async {
+      await pumpBoth(t);
+      await open(t, 'gross');
+      expect(text(t, find.byKey(const ValueKey('detail-head'))), '€450.00');
+      expect(find.byKey(const ValueKey('filter-needs-project')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('filter-country')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('filter-country')), warnIfMissed: false);
+      await settle(t);
+      expect(find.byKey(const ValueKey('filter-option-DE')), findsNothing);
+
+      await pick(t, 'b');
+      expect(text(t, find.byKey(const ValueKey('detail-head'))), '€150.00');
+      expect(find.byKey(const ValueKey('filter-needs-project')), findsNothing);
+      await t.ensureVisible(find.byKey(const ValueKey('filter-country')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('filter-country')));
+      await settle(t);
+      await t.tap(find.byKey(const ValueKey('filter-option-DE')));
+      await settle(t);
+      expect(find.text('Country: Germany'), findsOneWidget);
+      expect(b.filteredFetches.last.$4.values[RcFilterDimension.country], 'DE');
+
+      await pick(t, 'all');
+      expect(find.text('Country: Germany'), findsNothing);
+      expect(text(t, find.byKey(const ValueKey('detail-head'))), '€450.00');
+      expect(a.filteredFetches.every((f) => f.$4 == RcFilterSelection.none), isTrue);
+    });
+
+    testWidgets('Wechsel von Umsatz auf Churn: die Projektwahl gilt nur auf der Seite', (t) async {
+      await pumpBoth(t, detail: const RcDetailSelection(period: PeriodId.months12, resolution: Resolution.month));
+      await open(t, 'gross');
+      expect(inKey('detail-project', find.text('All projects')), findsOneWidget);
+      await t.tap(find.byTooltip('Back'));
+      await settle(t);
+      await open(t, 'churn');
+      expect(inKey('detail-project', find.text('Alpha')), findsOneWidget);
+    });
+
+    testWidgets('Kopfwert aus Teilsumme: Kennzeichnung, Ablesen nennt das Projekt, Delta ohne Hinweis', (t) async {
+      final gap = DateTime.utc(2026, 8, 14);
+      b.valueOf = (_, d, _) => d == gap ? null : 5;
+      await pumpBoth(t);
+      await open(t, 'gross');
+      expect(text(t, find.byKey(const ValueKey('detail-head'))), '€445.00');
+      expect(text(t, find.byKey(const ValueKey('detail-partial'))), contains('without project Beta'));
+      expect(find.byKey(const ValueKey('delta')), findsOneWidget);
+      final chart = t.getRect(find.byKey(const ValueKey('revenue-chart')));
+      final g = await t.startGesture(chart.centerRight - const Offset(2, 0));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(text(t, find.byKey(const ValueKey('chart-readout'))), contains('without project Beta'));
+      await g.up();
+      await t.pump();
+    });
   });
 }
 

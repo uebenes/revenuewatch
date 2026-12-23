@@ -245,6 +245,8 @@ class KpiCard extends StatelessWidget {
     this.error,
     this.onRetry,
     this.accent,
+    this.note,
+    this.placeholder,
   });
 
   final IconData icon;
@@ -263,6 +265,12 @@ class KpiCard extends StatelessWidget {
   /// Kopf- und Symbolfarbe (Standard RevenueCat-Violett).
   final Color? accent;
 
+  /// Hinweis unter dem Wert (Teilsumme, veraltete Projekte).
+  final String? note;
+
+  /// Ersetzt Wert und Sparkline („je Projekt“).
+  final String? placeholder;
+
   @override
   Widget build(BuildContext context) {
     final c = context.rw;
@@ -270,7 +278,13 @@ class KpiCard extends StatelessWidget {
     final color = accent ?? c.rcText;
     final stacked = largeText(context);
     Widget body;
-    if (error != null && value == null) {
+    if (placeholder != null) {
+      body = Text(
+        placeholder!,
+        key: const ValueKey('kpi-placeholder'),
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c.text2),
+      );
+    } else if (error != null && value == null) {
       body = Row(
         children: [
           Icon(RwIcons.error, size: 18, color: c.downText),
@@ -299,6 +313,12 @@ class KpiCard extends StatelessWidget {
             ),
           ),
           ?delta,
+          if (note != null)
+            Text(
+              note!,
+              key: const ValueKey('kpi-note'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.text2),
+            ),
         ],
       );
       final spark = SizedBox(width: stacked ? double.infinity : 132, height: 46, child: sparkline);

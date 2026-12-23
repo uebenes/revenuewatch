@@ -11,8 +11,11 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/domain/load_plan.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
+import 'package:revenuewatch/repositories/multi_project_repository.dart';
+import 'package:revenuewatch/repositories/rc_loader.dart';
 import 'package:revenuewatch/repositories/real_repositories.dart';
 import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 
@@ -104,4 +107,38 @@ void main() {
     final page = await client.get(client.projectPath('/customers'), query: {'limit': 1});
     expect(page['items'], isA<List<Object?>>());
   }, skip: skip);
+
+  test('Zwei Projekte mit je einem Key: Summe entspricht den einzelnen Werten', () async {
+    final second = cfg['RC_API_KEY_2']!;
+    final other = (await RevenueCatClient(apiKey: second).listProjects()).first;
+    expect(other.id, isNot(project));
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    RealRevenueCatRepository part(String id, String apiKey) => RealRevenueCatRepository(
+      db: db,
+      project: id,
+      currency: 'EUR',
+      client: () async => RevenueCatClient(apiKey: apiKey, projectId: id),
+    );
+    final repo = MultiProjectRevenueCatRepository.of([part(project, key), part(other.id, second)]);
+    final range = periodRange(PeriodId.days30, now);
+    final fetch = RcFetch(RcMetric.gross, range, Resolution.day);
+    final out = (await runRcPlan(repo, [fetch], now: now)).single;
+    expect(out.errors, isEmpty);
+    var sum = 0.0;
+    for (final id in [project, other.id]) {
+      final s = (await repo.cachedSeries(RcMetric.gross, range, Resolution.day, project: id))!;
+      sum += s.points.fold<double>(0, (a, p) => a + (p.value ?? 0));
+    }
+    expect(out.snapshot!.points.fold<double>(0, (a, p) => a + (p.value ?? 0)), closeTo(sum, 1e-6));
+
+    await repo.fetchOverview();
+    final all = (await repo.cachedOverview())!;
+    final a = (await repo.cachedOverview(project: project))!;
+    final b = (await repo.cachedOverview(project: other.id))!;
+    expect(all.mrr, closeTo((a.mrr ?? 0) + (b.mrr ?? 0), 1e-6));
+    expect(all.activeSubscriptions, (a.activeSubscriptions ?? 0) + (b.activeSubscriptions ?? 0));
+    final counts = await repo.fetchToday();
+    expect(counts.map((c) => c.project).toSet(), {project, other.id});
+  }, skip: skip ?? ((cfg['RC_API_KEY_2'] ?? '').isEmpty ? 'RC_API_KEY_2 fehlt in .secrets/live_test.json' : null));
 }

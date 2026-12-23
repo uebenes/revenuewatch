@@ -25,10 +25,13 @@ class FakeAudienceMember {
 /// Simuliertes Projekt mit [customers] Kunden auf Seiten zu je 2. Zahlende
 /// Kunden ([payers]) haben ein Abo mit einer Transaktion, alle anderen keins.
 class FakeProject {
-  FakeProject(this.customers, {Set<int>? payers, Set<int>? oneTime})
+  FakeProject(this.customers, {Set<int>? payers, Set<int>? oneTime, this.id = 'proj'})
     : payers = payers ?? {for (var i = 0; i < customers; i++) i},
       oneTime = oneTime ?? {};
   final int customers;
+
+  /// Projekt-ID in den Pfaden.
+  final String id;
   final Set<int> payers;
 
   /// Kunden mit einem Einmalkauf (z. B. „Werbung entfernen“).
@@ -121,7 +124,7 @@ class FakeProject {
   FakeReply? handle(RequestOptions o) {
     final p = o.uri.path;
     if (p.endsWith('/audiences/actions/preview')) return _preview(o);
-    if (p.endsWith('/projects/proj/customers')) {
+    if (p.endsWith('/projects/$id/customers')) {
       listCalls++;
       final after = int.tryParse(o.uri.queryParameters['after'] ?? '0') ?? 0;
       final items = [
@@ -132,7 +135,7 @@ class FakeProject {
             'last_seen_at': (lastSeen[i] ?? DateTime.utc(2026, 1, 2)).millisecondsSinceEpoch,
           },
       ];
-      final next = after + 2 < customers ? '/v2/projects/proj/customers?limit=100&after=${after + 2}' : null;
+      final next = after + 2 < customers ? '/v2/projects/$id/customers?limit=100&after=${after + 2}' : null;
       return FakeReply(200, {'items': items, 'next_page': next});
     }
     final sub = RegExp(r'/customers/c(\d+)/subscriptions').firstMatch(p);

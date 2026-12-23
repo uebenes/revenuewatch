@@ -3,8 +3,8 @@
 ///
 /// - nur HTTPS an api.revenuecat.com, keine Weiterleitungen
 /// - Pfade nur unter /projects bzw. /projects/{gewähltes Projekt}/
-/// - globaler Limiter für /charts/ und /metrics/ (25/min) und ein eigener für
-///   /audiences/ (60/min)
+/// - je Projekt ein prozessweiter Limiter für /charts/ und /metrics/ (25/min)
+///   und ein eigener für /audiences/ (60/min)
 /// - Retry für 429/5xx mit Retry-After, höchstens drei Wiederholungen
 /// - Fehler als [SourceException] ohne Antworttexte
 library;
@@ -46,9 +46,13 @@ String safeRevenueCatPath(String value, {String? projectId}) {
 }
 
 class RcProject {
-  const RcProject(this.id, this.name);
+  const RcProject(this.id, this.name, {this.iconUrl, this.iconUrlLarge});
   final String id;
   final String name;
+
+  /// Icon-Adressen; null, wenn RevenueCat kein Icon kennt.
+  final String? iconUrl;
+  final String? iconUrlLarge;
 }
 
 typedef Json = Map<String, Object?>;
@@ -65,22 +69,26 @@ class RevenueCatClient {
   }) : _apiKey = apiKey, // ignore: prefer_initializing_formals
 
        _clock = clock ?? const SystemClock(),
-       _limiter = chartLimiter ?? sharedChartLimiter,
-       _audienceLimiter = audienceLimiter ?? sharedAudienceLimiter,
+       _limiter = chartLimiter ?? chartLimiterFor(projectId),
+       _audienceLimiter = audienceLimiter ?? audienceLimiterFor(projectId),
        _dio = dio ?? createRevenueCatDio();
 
-  /// Ein Limiter für alle RevenueCat-Aufrufer im Prozess.
-  static final RateLimiter sharedChartLimiter = RateLimiter();
+  static final Map<String?, RateLimiter> _chartLimiters = {};
+  static final Map<String?, RateLimiter> _audienceLimiters = {};
 
-  /// Eigener Limiter für /audiences/ (60 Anfragen pro Minute), unabhängig
-  /// von Charts und Metrics.
-  static final RateLimiter sharedAudienceLimiter = RateLimiter(
-    maxPerWindow: 60,
-    minGap: const Duration(milliseconds: 1000),
+  /// Ein Limiter je Projekt für alle Aufrufer im Prozess; ein wartendes
+  /// Projekt hält die anderen nicht auf.
+  static RateLimiter chartLimiterFor(String? projectId) => _chartLimiters.putIfAbsent(projectId, RateLimiter.new);
+
+  /// Eigener Limiter für /audiences/ (60 Anfragen pro Minute je Projekt),
+  /// unabhängig von Charts und Metrics.
+  static RateLimiter audienceLimiterFor(String? projectId) => _audienceLimiters.putIfAbsent(
+    projectId,
+    () => RateLimiter(maxPerWindow: 60, minGap: const Duration(milliseconds: 1000)),
   );
 
   final String _apiKey;
-  String? projectId;
+  final String? projectId;
   final Dio _dio;
   final RateLimiter _limiter;
   final RateLimiter _audienceLimiter;
@@ -212,7 +220,13 @@ class RevenueCatClient {
     final items = await pages('/projects');
     return [
       for (final p in items)
-        if (p['id'] is String) RcProject(p['id']! as String, (p['name'] as String?) ?? p['id']! as String),
+        if (p['id'] is String)
+          RcProject(
+            p['id']! as String,
+            (p['name'] as String?) ?? p['id']! as String,
+            iconUrl: p['icon_url'] is String ? p['icon_url']! as String : null,
+            iconUrlLarge: p['icon_url_large'] is String ? p['icon_url_large']! as String : null,
+          ),
     ];
   }
 
@@ -258,13 +272,14 @@ class RevenueCatClient {
 }
 
 /// Formatprüfung des Keys vor dem Netzwerkabruf.
-enum KeyFormatProblem { empty, publicSdkKey, notSecret }
+enum KeyFormatProblem { empty, publicSdkKey, developerKey, notSecret }
 
 KeyFormatProblem? checkRevenueCatKeyFormat(String raw) {
   final key = raw.trim();
   if (key.isEmpty) return KeyFormatProblem.empty;
   const publicPrefixes = ['appl_', 'goog_', 'amzn_', 'strp_', 'rcb_', 'test_', 'pdl_'];
   if (publicPrefixes.any(key.startsWith)) return KeyFormatProblem.publicSdkKey;
+  if (key.startsWith('dk_')) return KeyFormatProblem.developerKey;
   if (!key.startsWith('sk_') && !key.startsWith('atk_')) return KeyFormatProblem.notSecret;
   if (key.contains(RegExp(r'\s')) || key.length < 12) return KeyFormatProblem.notSecret;
   return null;

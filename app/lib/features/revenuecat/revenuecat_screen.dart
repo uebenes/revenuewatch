@@ -8,8 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/connectivity.dart';
 import '../../app/providers.dart';
-import '../../app/settings.dart';
-import '../../app/sync_policy.dart';
 import '../../app/sync_status.dart';
 import '../../core/errors.dart';
 import '../../core/theme.dart';
@@ -17,6 +15,7 @@ import '../../domain/load_plan.dart';
 import '../../domain/metrics.dart';
 import '../../domain/rc_kpis.dart';
 import '../../domain/rc_metrics.dart';
+import '../../domain/rc_projects.dart' show projectsSignature;
 import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/rc_loader.dart';
 import '../../repositories/repositories.dart';
@@ -24,6 +23,7 @@ import '../charts/sparkline.dart';
 import '../common/cards.dart';
 import '../common/delta_text.dart';
 import '../common/labels.dart';
+import '../common/projects.dart';
 import '../common/rw_icons.dart';
 import '../connections/connectors.dart';
 import '../customers/customers_page.dart';
@@ -43,6 +43,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
   final _out = <RcMetric, RcFetchOutcome>{};
   final _loading = <RcMetric>{};
   RcOverviewSnapshot? _overview;
+  Map<String, SourceException> _overviewErrors = const {};
 
   @override
   void initState() {
@@ -50,7 +51,10 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     ref.listenManual(onlineProvider, (prev, next) {
       if (prev?.value == false && next.value == true) _load();
     });
-    ref.listenManual(settingsProvider.select((s) => (s.reportCurrency, s.rcStatus, s.demoMode)), (_, _) => _load());
+    ref.listenManual(
+      settingsProvider.select((s) => (s.reportCurrency, projectsSignature(s.rcProjects), s.demoMode)),
+      (_, _) => reloadAfterChange(this, _load),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -58,9 +62,10 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     final repo = ref.read(revenueCatRepositoryProvider);
     if (repo == null || !mounted) return;
     final now = ref.read(clockProvider).now();
+    // Raten gibt es bei mehreren Projekten nur je Projekt (Detailseite).
     final plan = [
       for (final f in kpiPlan(now))
-        if (only == null || only.contains(f.metric)) f,
+        if ((only == null || only.contains(f.metric)) && fetchTargets(repo, f).isNotEmpty) f,
     ];
     void apply(List<RcFetchOutcome> out) {
       if (!mounted) return;
@@ -80,13 +85,29 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     final s = ref.read(settingsProvider);
     final out = await loadRcPlan(ref, plan, force: force, onCached: apply);
     // Werte der RevenueCat-Übersicht (MRR, Abos, Aktive Kunden aktuell).
-    if (only == null && s.rcUsable && ref.isOnline && isStale(_overview?.fetchedAt, now, rcFreshness, force: force)) {
-      try {
-        final tracker = ref.read(syncStatusProvider.notifier);
-        await (s.demoMode ? repo.fetchOverview() : tracker.track(DataSource.revenueCat, repo.fetchOverview));
-      } on SourceException catch (e) {
-        if (e.isAuthorization && !s.demoMode) await ref.read(rcConnectorProvider).markReauthRequired();
-      } catch (_) {}
+    if (only == null && s.rcUsable && ref.isOnline) {
+      Future<({Set<String> fetched, Map<String, SourceException> errors})> refresh() => refreshStaleProjects(
+        repo,
+        now: now,
+        force: force,
+        fetchedAt: (id) async => (await repo.cachedOverview(project: id))?.fetchedAt,
+        fetch: (id) => repo.fetchOverview(project: id),
+      );
+      if (s.demoMode) {
+        await refresh();
+      } else {
+        try {
+          await ref.read(syncStatusProvider.notifier).track(DataSource.revenueCat, () async {
+            final r = await refresh();
+            _overviewErrors = r.errors;
+            if (r.errors.isNotEmpty && r.errors.length == r.fetched.length) throw r.errors.values.first;
+          });
+        } on SourceException {
+          // Fehler je Projekt stehen in _overviewErrors.
+        }
+        if (!mounted) return;
+        await ref.read(rcConnectorProvider).markRejected(_overviewErrors);
+      }
     }
     final o2 = await repo.cachedOverview();
     if (!mounted) return;
@@ -97,6 +118,14 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     });
   }
 
+  static RcOverviewValues? _values(RcOverviewSnapshot? o) => o == null
+      ? null
+      : RcOverviewValues(
+          mrr: o.mrr,
+          activeSubscriptions: o.activeSubscriptions,
+          activeCustomers28d: o.activeCustomers28d,
+        );
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -105,17 +134,53 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     final s = ref.watch(settingsProvider);
     final now = ref.read(clockProvider).now();
     final o = _overview;
-    final overviewValues = RcOverviewValues(
-      mrr: o?.mrr,
-      activeSubscriptions: o?.activeSubscriptions,
-      activeCustomers28d: o?.activeCustomers28d,
-    );
+    final projects = ref.watch(includedProjectsProvider);
+    final multi = projects.length > 1;
+    final overviewValues = multi
+        ? sumOverviewValues(
+            projects: [for (final p in projects) p.id],
+            overview: (id) => _values(o?.byProject[id]),
+            series: (id, m) => _out[m]?.snapshot?.byProject[id]?.points,
+            today: now,
+          )
+        : _values(o) ?? const RcOverviewValues();
     final series = {for (final e in _out.entries) e.key: e.value.snapshot?.points};
+
+    /// „ohne Projekt B“ bei Teilsummen, „Veraltet: B“ bei altem Stand.
+    String? note(RcMetric metric, KpiFigure fig) {
+      final outcome = _out[metric];
+      final withData = {
+        for (final e in (outcome?.snapshot?.byProject ?? const {}).entries)
+          if (e.value != null) e.key,
+      };
+      final errors = {
+        ...?outcome?.errors,
+        if (metric != RcMetric.gross && metric != RcMetric.newCustomers) ..._overviewErrors,
+      };
+      final stale = staleProjectIds(projects, withData: withData, errors: errors);
+      final parts = [
+        if (withoutProjectsText(l, projects, fig.missing) case final t?) '${l.incomplete} · $t',
+        if (stale.isNotEmpty) l.staleProjects(projectNames(projects, stale)),
+      ];
+      return parts.isEmpty ? null : parts.join('\n');
+    }
+
     final currency = _out[RcMetric.gross]?.snapshot?.currency ?? o?.currency ?? s.reportCurrency;
 
     Widget card(RcKpi k) {
       final metric = kpiMetric(k);
       final def = rcMetricDefs[metric]!;
+      if (multi && !def.summable) {
+        return KpiCard(
+          key: ValueKey('kpi-${k.name}'),
+          icon: kpiIconFor(metric),
+          title: l.rcMetric(metric),
+          window: '',
+          placeholder: l.perProject,
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RcDetailPage(metric: metric))),
+        );
+      }
       final fig = kpiFigure(k, series: series, today: now, overview: overviewValues);
       final outcome = _out[metric];
       final err = outcome?.error;
@@ -125,7 +190,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
         KpiWindow.lastMonth => l.periodLastMonth,
         KpiWindow.arpu30 => l.windowArpu30,
       };
-      final hasData = outcome?.snapshot != null || (fig.value != null && k == RcKpi.activeCustomers);
+      final hasData = outcome?.snapshot != null || (fig.value != null && (multi || k == RcKpi.activeCustomers));
       return KpiCard(
         key: ValueKey('kpi-${k.name}'),
         icon: kpiIconFor(metric),
@@ -142,6 +207,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
                 fontSize: 12.5,
               ),
         sparkline: fig.spark.any((v) => v != null) ? Sparkline(values: fig.spark, color: rw.rc) : null,
+        note: note(metric, fig),
         loading: _loading.contains(metric),
         error: err == null ? null : l.kpiLoadError,
         onRetry: () => _load(force: true, only: {metric}),
@@ -158,15 +224,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
           // Einstieg in die Kundensicht (revenuecat-overview), auch während des Nachladens.
           const Align(alignment: Alignment.centerRight, child: CustomersButton()),
           const SizedBox(height: 8),
-          if (s.rcStatus == SourceStatus.reauthRequired)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: TextButton.icon(
-                onPressed: () => openRcConnect(context),
-                icon: Icon(RwIcons.linkOff, color: rw.downText),
-                label: Text(l.rcReauth),
-              ),
-            ),
+          const ProjectStatusLines(),
           for (final k in RcKpi.values) card(k),
         ],
       ),

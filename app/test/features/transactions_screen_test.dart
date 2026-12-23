@@ -2,6 +2,9 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
+import 'package:revenuewatch/repositories/repositories.dart';
+import 'package:revenuewatch/app/connectivity.dart';
 import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
@@ -12,7 +15,9 @@ import 'package:revenuewatch/domain/transactions.dart';
 import 'package:revenuewatch/features/transactions/transactions_screen.dart';
 import 'package:revenuewatch/l10n/generated/app_localizations.dart';
 
+import '../helpers/fake_connectivity.dart';
 import '../helpers/fake_http.dart';
+import '../helpers/fake_repos.dart';
 
 TxRow txRow(
   String id,
@@ -23,6 +28,7 @@ TxRow txRow(
   String store = 'app_store',
   TxType type = TxType.renewal,
   TxStatus status = TxStatus.paid,
+  String product = 'premium_monthly',
   Map<String, Object?> subscription = const {
     'status': 'active',
     'auto_renewal_status': 'will_renew',
@@ -34,7 +40,7 @@ TxRow txRow(
     publicId: publicTxId(store, id),
     transactionId: id,
     customerRef: 'cust_ref_1',
-    product: 'premium_monthly',
+    product: product,
     purchasedAt: t,
     store: store,
     type: type,
@@ -57,6 +63,29 @@ TxRow txRow(
   );
 }
 
+/// Abdeckung je Projekt vorgegeben, Sync sofort fertig.
+class _CoverageRepo extends IdleTxRepo {
+  _CoverageRepo(this.complete);
+  final Map<IncludedProject, bool> complete;
+
+  @override
+  Future<TxCoverage> coverage() async => TxCoverage.combine([
+    for (final e in complete.entries)
+      (
+        e.key,
+        TxCoverage(
+          lastPayers: DateTime.utc(2026, 8, 15, 11, 59),
+          lastComplete: e.value ? DateTime.utc(2026, 8, 15, 11) : null,
+          complete: e.value,
+          scanPending: false,
+          scanChecked: 0,
+          scanListed: 0,
+          running: false,
+        ),
+      ),
+  ]);
+}
+
 void main() {
   late AppDatabase db;
   final now = DateTime.utc(2026, 8, 15, 12);
@@ -71,9 +100,21 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Future<void> pump(WidgetTester t, List<TxRow> rows) async {
+  Future<void> pump(
+    WidgetTester t,
+    List<TxRow> rows, {
+    Map<String, List<TxRow>> more = const {},
+    TransactionsRepository? repo,
+    List<IncludedProject> projects = const [
+      // Historisch: Index lesbar, kein automatischer Sync.
+      IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.historical),
+    ],
+  }) async {
     await t.runAsync(() async {
       await TxDao(db, 'proj').upsertAll(rows);
+      for (final e in more.entries) {
+        await TxDao(db, e.key).upsertAll(e.value);
+      }
     });
     await t.binding.setSurfaceSize(const Size(420, 2400));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -82,12 +123,13 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FakeClock(now)),
+          connectivitySourceProvider.overrideWithValue(FakeConnectivity()),
+          if (repo != null) transactionsRepositoryProvider.overrideWithValue(repo),
+          if (repo != null) revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
           initialSettingsProvider.overrideWithValue(
-            const AppSettings(
-              nav: NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
-              rc: RcConnection(projectId: 'proj', projectName: 'P', maskedKey: 'sk_…1'),
-              // Historisch: Index lesbar, kein automatischer Sync.
-              rcStatus: SourceStatus.historical,
+            AppSettings(
+              nav: const NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
+              rcProjects: projects,
             ),
           ),
         ],
@@ -252,5 +294,115 @@ void main() {
     expect(txPeriodRange(TxPeriod.today, now).start, DateTime.utc(2026, 8, 15));
     expect(txPeriodRange(TxPeriod.days7, now).start, DateTime.utc(2026, 8, 9));
     expect(txPeriodRange(TxPeriod.currentMonth, now).end, DateTime.utc(2026, 8, 15));
+  });
+
+  group('Mehrere Projekte', () {
+    const a = IncludedProject(id: 'proj', name: 'Alpha', status: SourceStatus.historical);
+    const b = IncludedProject(id: 'b', name: 'Beta', status: SourceStatus.historical);
+    Future<void> both(WidgetTester t) => pump(
+      t,
+      [txRow('a1', '2026-08-15'), txRow('a2', '2026-08-14')],
+      more: {
+        'b': [txRow('b1', '2026-08-15', product: 'beta_yearly')],
+      },
+      projects: const [a, b],
+    );
+
+    testWidgets('Zeilen beider Projekte mit Icon, Tagessumme und Projektname für Screenreader', (t) async {
+      final handle = t.ensureSemantics();
+      await both(t);
+      expect(find.text('2 payments · €19.98'), findsOneWidget);
+      expect(find.byKey(const ValueKey('row-project')), findsNWidgets(3));
+      // Projekt-Icon groß, Store als kleine Plakette oben links.
+      final icon = t.getRect(find.byKey(const ValueKey('row-project')).first);
+      final store = t.getRect(find.byKey(const ValueKey('row-store')).first);
+      expect(icon.width, greaterThan(store.width * 1.5));
+      expect(store.left < icon.left && store.top < icon.top, isTrue);
+      expect(find.bySemanticsLabel(RegExp('Project: Beta')), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('Filter Projekt: erster Chip, begrenzt Liste, Summe und Produktauswahl', (t) async {
+      await both(t);
+      final chip = find.byKey(const ValueKey('tx-filter-project'));
+      expect(t.getTopLeft(chip).dx, lessThan(t.getTopLeft(find.byKey(const ValueKey('tx-filter-product'))).dx));
+      await t.tap(chip);
+      await settle(t);
+      await t.tap(find.byKey(const ValueKey('project-option-b')));
+      await settle(t);
+      expect(tile('app_store', 'b1'), findsOneWidget);
+      expect(tile('app_store', 'a1'), findsNothing);
+      expect(find.text('1 payment in total · €9.99'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('tx-filter-product')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('tx-filter-product')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tx-option-beta_yearly')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tx-option-premium_monthly')), findsNothing);
+    });
+
+    testWidgets('Projekt in den Details', (t) async {
+      await both(t);
+      await t.tap(tile('app_store', 'b1'));
+      await settle(t);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('tx-detail-project')), matching: find.text('Beta')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Ein Projekt noch nicht geprüft: Abdeckung nennt es', (t) async {
+      const x = IncludedProject(id: 'proj', name: 'Alpha');
+      const y = IncludedProject(id: 'b', name: 'Beta');
+      await pump(t, const [], repo: _CoverageRepo({x: true, y: false}), projects: const [x, y]);
+      expect(find.text('Still being checked: Beta'), findsOneWidget);
+    });
+
+    testWidgets('Key eines Projekts ungültig: Hinweis mit Namen, Zeilen bleiben', (t) async {
+      await pump(
+        t,
+        [txRow('a1', '2026-08-15')],
+        more: {
+          'b': [txRow('b1', '2026-08-15')],
+        },
+        projects: [a, b.copyWith(status: SourceStatus.reauthRequired)],
+      );
+      expect(find.byKey(const ValueKey('project-reauth-b')).hitTestable(), findsOneWidget);
+      expect(find.text('Beta: Key invalid – reconnect'), findsWidgets);
+      expect(tile('app_store', 'b1'), findsOneWidget);
+    });
+
+    testWidgets('Ein Projekt einbezogen: keine Projektkennzeichnung', (t) async {
+      await pump(t, [txRow('a1', '2026-08-15')]);
+      expect(find.byKey(const ValueKey('row-project')), findsNothing);
+      expect(find.byKey(const ValueKey('tx-filter-project')), findsNothing);
+      await t.tap(tile('app_store', 'a1'));
+      await settle(t);
+      expect(find.byKey(const ValueKey('tx-detail-project')), findsNothing);
+    });
+  });
+
+  testWidgets('Mehrere Projekte im Demo-Modus: Icon, Platzhalter und Projektfilter', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(FakeClock(now)),
+          initialSettingsProvider.overrideWithValue(
+            const AppSettings(
+              demoMode: true,
+              nav: NavState(area: AppArea.revenueCat, rcView: RcView.transactions),
+            ),
+          ),
+        ],
+        child: const RevenueWatchApp(tabBuilder: buildTab),
+      ),
+    );
+    await settle(t);
+    expect(find.byKey(const ValueKey('project-icon')), findsWidgets);
+    expect(find.byKey(const ValueKey('project-initials')), findsWidgets);
+    expect(find.byKey(const ValueKey('tx-filter-project')), findsOneWidget);
   });
 }

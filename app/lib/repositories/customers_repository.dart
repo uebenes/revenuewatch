@@ -10,22 +10,27 @@ import '../data/customers_dao.dart';
 import '../data/database.dart';
 import '../data/tx_dao.dart';
 import '../domain/customers.dart';
+import '../domain/rc_projects.dart';
 import '../sources/demo/demo_generator.dart';
 
 class CustomersRepository {
-  CustomersRepository._(this._dao, {required this.demo, required this.now, this.projectId, this.ownedDb});
+  CustomersRepository._(
+    this._dao, {
+    required this.demo,
+    required this.now,
+    this.ownedDb,
+  });
 
-  /// Kundenbestand des verbundenen Projekts.
+  /// Kundenbestand der einbezogenen Projekte.
   factory CustomersRepository.real({
     required AppDatabase db,
-    required String project,
+    required List<IncludedProject> projects,
     required String reportCurrency,
     required DateTime Function() now,
   }) => CustomersRepository._(
-    Future.value(CustomersDao(db, project, reportCurrency: reportCurrency)),
+    Future.value(CustomersDao.forProjects(db, [for (final p in projects) p.id], reportCurrency: reportCurrency)),
     demo: false,
     now: now,
-    projectId: project,
   );
 
   /// Demo: Kunden und Transaktionen des Demo-Generators in einer eigenen
@@ -39,25 +44,27 @@ class CustomersRepository {
     final db = AppDatabase(DatabaseConnection(NativeDatabase.memory()));
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = warn;
     Future<CustomersDao> seed() async {
-      const project = 'demo';
-      final dao = CustomersDao(db, project, reportCurrency: 'EUR');
-      await TxDao(db, project).upsertAll(data.transactions);
-      await db.transaction(() async {
-        for (final c in data.customers) {
-          await dao.replaceCustomer(
-            c.appUserId,
-            subscriptions: c.subscriptions,
-            events: c.events,
-            derived: deriveCustomer(
+      final dao = CustomersDao.forProjects(db, [for (final p in data.projects) p.id], reportCurrency: 'EUR');
+      for (final p in data.projects) {
+        final writer = dao.forProject(p.id);
+        await TxDao(db, p.id).upsertAll(p.transactions);
+        await db.transaction(() async {
+          for (final c in p.customers) {
+            await writer.replaceCustomer(
+              c.appUserId,
               subscriptions: c.subscriptions,
               events: c.events,
-              hasPurchases: true,
+              derived: deriveCustomer(
+                subscriptions: c.subscriptions,
+                events: c.events,
+                hasPurchases: true,
+                now: data.today,
+              ),
               now: data.today,
-            ),
-            now: data.today,
-          );
-        }
-      });
+            );
+          }
+        });
+      }
       return dao;
     }
 
@@ -67,9 +74,6 @@ class CustomersRepository {
   final Future<CustomersDao> _dao;
   final bool demo;
   final DateTime Function() now;
-
-  /// RevenueCat-Projekt für den Dashboard-Link; null im Demo-Modus.
-  final String? projectId;
 
   /// Eigene Datenbank (Demo), wird mit [dispose] geschlossen.
   final AppDatabase? ownedDb;
@@ -92,21 +96,26 @@ class CustomersRepository {
 
   Future<CustomerCounts> counts(CustomerFilter f) async => (await _dao).counts(f, now: _now);
 
-  Future<Map<ExpiryReason, int>> expiryReasons(Duration window) async =>
-      (await _dao).expiryReasons(_now.subtract(window));
+  Future<Map<ExpiryReason, int>> expiryReasons(Duration window, {String? project}) async =>
+      (await _dao).expiryReasons(_now.subtract(window), project: project);
 
-  Future<Map<ActiveBucket, int>> activeDistribution() async => (await _dao).activeDistribution();
+  Future<Map<ActiveBucket, int>> activeDistribution({String? project}) async =>
+      (await _dao).activeDistribution(project: project);
 
-  Future<({List<String> products, List<String> stores})> facets() async => (await _dao).facets();
+  Future<({List<String> products, List<String> stores})> facets({String? project}) async =>
+      (await _dao).facets(project: project);
 
-  Future<CustomerDetail?> detail(String appUserId) async => (await _dao).detail(appUserId);
+  /// Ein Kunde ist durch Projekt und Kennung bestimmt.
+  Future<CustomerDetail?> detail(String project, String appUserId) async =>
+      (await _dao).forProject(project).detail(appUserId);
 
-  Future<String?> appUserIdForRef(String ref) async => (await _dao).appUserIdForRef(ref);
+  Future<String?> appUserIdForRef(String project, String ref) async =>
+      (await _dao).forProject(project).appUserIdForRef(ref);
 
   /// Nachladen nach dem Update; im Demo-Modus nie.
   Future<CustomerBackfill> backfill() async =>
       demo ? const CustomerBackfill(total: 0, checked: 0) : (await _dao).backfill();
 
   /// Link zur Kundenseite im RevenueCat-Dashboard; null im Demo-Modus.
-  Uri? dashboardUrl(String appUserId) => projectId == null ? null : customerDashboardUrl(projectId!, appUserId);
+  Uri? dashboardUrl(String project, String appUserId) => demo ? null : customerDashboardUrl(project, appUserId);
 }

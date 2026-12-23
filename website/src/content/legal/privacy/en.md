@@ -27,6 +27,10 @@ This privacy policy applies to the RevenueWatch app for iOS and Android ("app") 
 
 When you connect a RevenueCat project, you enter a secret key (read-only) and the project ID. The app uses them to fetch metrics and transactions of your project directly from the RevenueCat API. The data is transferred exclusively to RevenueCat, Inc. For this processing, RevenueCat is your contractual partner; the terms of your RevenueCat account apply. For the customer view, the app also fetches the subscriptions and subscription events (e.g. cancellation, expiration, billing issue) of your paying customers. In doing so it processes the customer ID (`app_user_id`) that your app assigns in RevenueCat; email addresses and subscriber attributes are not stored.
 
+You can connect several RevenueCat projects, each with its own secret key. Each key is only used for requests to its own project. If you remove a project, the app deletes its key, icon and data from your device.
+
+The app loads a project's icon from the internet address that RevenueCat provides for it, including any redirects (e.g. to a server operated by Apple), and stores it on your device. For technical reasons, the operators of these servers receive your IP address. Secret keys, revenue data or customer data are not transmitted in the process.
+
 ### 3.2 Connection to AdMob
 
 When you connect an AdMob account, you sign in with Google and grant the app read-only access (`admob.readonly`). The app uses it to fetch the reports of your AdMob account directly from the AdMob API. Sign-in and all requests take place exclusively between your device and Google. You can disconnect the account in the app or revoke access in your Google account at any time.
