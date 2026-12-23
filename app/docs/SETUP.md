@@ -7,7 +7,7 @@
 | `./do test` | Alle Unit- und Widget-Tests mit Coverage (`app/coverage/lcov.info`), Ausgabe der Zeilenabdeckung ohne generierten Code |
 | `./do test --live` | Zusätzlich Live-Tests gegen echte APIs (Zugangsdaten aus `app/.secrets/live_test.json`) |
 | `./do test test/domain` | Nur einen Ordner/eine Datei testen (weitere Argumente gehen an `flutter test`) |
-| `./do install` | Release-APK für die Architektur des Emulators bauen und installieren; App-Daten bleiben erhalten |
+| `./do install` | Release-APK für die Architektur des Emulators bauen und installieren, signiert mit dem Debug-Schlüssel wie bei `./do run`; App-Daten bleiben erhalten |
 | `./do run` | App im Emulator starten (Debug, Hot Reload); `./do run --release` für einen Release-Lauf |
 | `./do build` | Universelle Release-APK bauen → `app/build/app/outputs/flutter-apk/app-release.apk` |
 | `./do bundle` | App Bundle für den Play Store bauen, signiert mit dem Upload-Schlüssel → `app/build/app/outputs/bundle/release/app-release.aab` (siehe „Play Store: Upload-Schlüssel“) |
@@ -304,7 +304,7 @@ Kampagnendaten).
    - **Android:** Paketname `org.smartdeer.revenuewatch`, SHA-1 der Signatur.
      Debug-Keystore dieses Rechners:
      `8C:F1:23:FA:0F:E3:29:84:2E:92:38:75:98:43:F5:03:BA:52:4C:99`
-     (gilt auch für `./do install`/`./do build` ohne `upload.properties`).
+     (gilt immer für `./do install`, für `./do build` nur ohne `upload.properties`).
    - **Play-Version:** Google prüft bei der Anmeldung Paketname **und** SHA-1 des Zertifikats, mit
      dem die installierte App signiert ist. Mit Play App Signing signiert Google die ausgelieferte
      App neu mit dem **App-Signaturschlüssel** – dessen SHA-1 kennt Google Cloud nicht automatisch.

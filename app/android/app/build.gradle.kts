@@ -37,8 +37,9 @@ android {
     // Upload-Schlüssel für Play (docs/SETUP.md): zuerst die Codemagic-Variablen `CM_KEYSTORE_*`
     // (android_signing), sonst `.secrets/upload.properties` (lokal, ./do bundle). Ohne beides
     // werden Release-Builds mit dem Debug-Schlüssel signiert (nur Emulator/Tests) – in CI
-    // (`CI=true`) bricht ein Release-Build stattdessen ab.
-    val upload = uploadSigning()
+    // (`CI=true`) bricht ein Release-Build stattdessen ab. `-PdebugSigning=true` (./do install)
+    // erzwingt den Debug-Schlüssel, damit die APK die App aus `flutter run` aktualisieren kann.
+    val upload = if (project.findProperty("debugSigning") == "true") null else uploadSigning()
     signingConfigs {
         if (upload != null) {
             create("upload") {

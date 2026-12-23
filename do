@@ -170,15 +170,22 @@ cmd_install() {
   local dev id platform
   dev="$(ensure_device)"; id="${dev%% *}"; platform="${dev##* }"
   info "Release-APK für $platform bauen"
+  # Debug-Schlüssel wie bei ./do run: Mit dem Upload-Schlüssel lehnt Android das Update ab.
   # shellcheck disable=SC2046
-  flutter_cmd build apk --release --target-platform "$platform" $(config_args)
+  flutter_cmd build apk --release --target-platform "$platform" -P debugSigning=true $(config_args)
   wait_ready "$id"
   info "Installiere auf $id (App-Daten bleiben erhalten)"
   local apk="$APP/build/app/outputs/flutter-apk/app-release.apk"
   if is_wsl && [[ "$(type -t flutter_cmd)" == function ]] && ! command -v adb >/dev/null 2>&1; then
     apk="$(wslpath -w "$apk")"
   fi
-  adb_cmd -s "$id" install -r "$apk" | tr -d '\r' | tail -1
+  local out
+  out="$(adb_cmd -s "$id" install -r "$apk" 2>&1 | tr -d '\r')" || true
+  if [[ "$out" == *INSTALL_FAILED_UPDATE_INCOMPATIBLE* ]]; then
+    fail "Die installierte App ist anders signiert (z. B. aus dem Play Store oder ./do build). Android ersetzt sie nur nach Deinstallation – dabei gehen Verbindungen und Daten verloren."
+  fi
+  [[ "$out" == *Success* ]] || fail "Installation fehlgeschlagen: $out"
+  echo "  Installiert"
   echo "  Starten mit: ./do run   (oder App-Symbol im Emulator)"
 }
 
