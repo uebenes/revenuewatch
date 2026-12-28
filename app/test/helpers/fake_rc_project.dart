@@ -8,13 +8,17 @@ import 'fake_http.dart';
 class FakeAudienceMember {
   FakeAudienceMember({
     required this.firstPurchase,
+    DateTime? lastPurchase,
     this.store = 'app_store',
     this.country = 'DE',
     this.status = 'active',
     this.totalSpent = 9.97,
     this.email,
-  });
+  }) : lastPurchase = lastPurchase ?? firstPurchase;
   DateTime firstPurchase;
+
+  /// Letzter Kauf, Verlängerungen eingeschlossen.
+  DateTime lastPurchase;
   String store;
   String? country;
   String status;
@@ -42,6 +46,16 @@ class FakeProject {
   /// (customer-lifecycle-view).
   final subscriptionsFor = <int, List<Map<String, Object?>>>{};
   final eventsFor = <int, List<Map<String, Object?>>>{};
+
+  /// Verlängerungen (zweite Transaktion) und Periodenende statt der Standardwerte.
+  final renewedAt = <int, DateTime>{};
+  final periodEnd = <int, DateTime>{};
+
+  /// Kunden mit erstattetem Kauf (Gesamtumsatz 0).
+  final refunded = <int>{};
+
+  /// Kunden, deren Abo-Abfrage mit einem nicht abbrechenden Fehler scheitert.
+  final brokenCustomers = <int>{};
 
   /// Zahler laut Audience-Abfrage (Kunden-Nummer → Daten). Leer und
   /// [audienceStatus] null: Preview antwortet mit 404 (Endpunkt fehlt).
@@ -73,10 +87,10 @@ class FakeProject {
     final op = c['operator'];
     final value = c['value']! as String;
     switch (field) {
-      case 'firstPurchaseAt':
+      case 'firstPurchaseAt' || 'mostRecentPurchaseAt':
         if (op == 'isNotEmpty') return true;
         final range = jsonDecode(value) as Map;
-        final day = m.firstPurchase.toIso8601String().substring(0, 10);
+        final day = (field == 'firstPurchaseAt' ? m.firstPurchase : m.lastPurchase).toIso8601String().substring(0, 10);
         return day.compareTo(range['from'] as String) >= 0 && day.compareTo(range['to'] as String) <= 0;
       case 'latestStore':
         final values = value.split(',');
@@ -144,6 +158,7 @@ class FakeProject {
       if (failAfterCustomerCalls >= 0 && customerCalls > failAfterCustomerCalls) return const FakeReply(503);
       final i = int.parse(sub.group(1)!);
       checked.add('c$i');
+      if (brokenCustomers.contains(i)) return const FakeReply(404);
       return FakeReply(200, {
         'items':
             subscriptionsFor[i] ??
@@ -159,8 +174,13 @@ class FakeProject {
                   'auto_renewal_status': 'will_renew',
                   'gives_access': true,
                   'starts_at': DateTime.utc(2026, 8, 1).add(Duration(hours: i)).millisecondsSinceEpoch,
-                  'current_period_ends_at': DateTime.utc(2027, 8, 1).millisecondsSinceEpoch,
+                  'current_period_ends_at': (periodEnd[i] ?? DateTime.utc(2027, 8, 1)).millisecondsSinceEpoch,
                   'ends_at': DateTime.utc(2027, 8, 1).millisecondsSinceEpoch,
+                  // Wie bei RevenueCat: Summe der Transaktionen nach Erstattungen.
+                  'total_revenue_in_usd': {
+                    'currency': 'USD',
+                    'gross': refunded.contains(i) ? 0 : 9.99 * (renewedAt[i] == null ? 1 : 2),
+                  },
                 },
             ],
       });
@@ -199,6 +219,13 @@ class FakeProject {
             'purchased_at': DateTime.utc(2026, 8, 1).add(Duration(hours: i)).millisecondsSinceEpoch,
             'revenue_in_local_currency': {'currency': 'EUR', 'gross': 9.99},
           },
+          if (renewedAt[i] case final at?)
+            {
+              'id': 'tx-${tx.group(1)}-r',
+              'product_store_identifier': 'premium_monthly',
+              'purchased_at': at.millisecondsSinceEpoch,
+              'revenue_in_local_currency': {'currency': 'EUR', 'gross': 9.99},
+            },
         ],
       });
     }

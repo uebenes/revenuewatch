@@ -1,6 +1,7 @@
 // Kennzahlkarten und Detail-Zusammenfassung (redesign-v2 Tasks 7.1/7.3).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/domain/delta.dart';
+import 'package:revenuewatch/domain/net_model.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_kpis.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
@@ -34,6 +35,68 @@ void main() {
     expect(f.value, 120);
     expect(f.delta!.percent, closeTo(20, 1e-9));
     expect(f.spark, hasLength(90));
+  });
+
+  test('Kartenreihenfolge', () {
+    expect(RcKpi.values.map((k) => k.name), [
+      'gross', 'net', 'subscriptions', 'mrr', 'arr', 'newCustomers', 'activeCustomers', 'churn', 'arpu', //
+    ]);
+  });
+
+  group('ARR', () {
+    final window = DateRange(y.subtract(const Duration(days: 89)), y);
+
+    test('ARR-Karte: MRR 500 €, vor 28 Tagen 400 € → 6.000 € mit +1.200 € (25 %)', () {
+      final f = kpiFigure(
+        RcKpi.arr,
+        series: {RcMetric.mrr: days(window, (d) => 400)},
+        today: today,
+        overview: const RcOverviewValues(mrr: 500),
+      );
+      expect((f.value, f.previous), (6000, 4800));
+      expect(f.delta!.percent, closeTo(25, 1e-9));
+      expect(f.spark, everyElement(4800));
+    });
+
+    test('Ohne Übersichtswert gilt der letzte Kurvenwert; Lücken bleiben Lücken', () {
+      final s = days(window, (d) => 100)..removeWhere((p) => p.date == DateTime.utc(2026, 8, 1));
+      final f = kpiFigure(RcKpi.arr, series: {RcMetric.mrr: s}, today: today);
+      expect(f.value, 1200);
+      expect(f.spark.where((v) => v == null), hasLength(1));
+      // Fehlt der Vergleichstag, gibt es kein Delta statt eines Vergleichs mit 0.
+      final gap = days(window, (d) => 100)..removeWhere((p) => p.date == y.subtract(const Duration(days: 28)));
+      expect(kpiFigure(RcKpi.arr, series: {RcMetric.mrr: gap}, today: today).delta, isNull);
+    });
+
+    test('Zwei Projekte: ARR der Summe, Teilsumme nennt das fehlende Projekt', () {
+      final values = sumOverviewValues(
+        projects: ['a', 'b'],
+        overview: (id) => id == 'a' ? const RcOverviewValues(mrr: 300) : const RcOverviewValues(mrr: 200),
+        series: (_, _) => null,
+        today: (_) => today,
+      );
+      expect(kpiFigure(RcKpi.arr, series: const {}, today: today, overview: values).value, 6000);
+      final partial = sumOverviewValues(
+        projects: ['a', 'b'],
+        overview: (id) => id == 'a' ? const RcOverviewValues(mrr: 300) : null,
+        series: (_, _) => null,
+        today: (_) => today,
+      );
+      final f = kpiFigure(RcKpi.arr, series: const {}, today: today, overview: partial);
+      expect((f.value, f.missing.single), (3600, 'b'));
+    });
+  });
+
+  test('Netto-Karte: dieselben Tageswerte wie Brutto, mit dem Netto-Modell', () {
+    final r = DateRange(y.subtract(const Duration(days: 89)), y);
+    final series = {RcMetric.gross: days(r, (d) => 1190 / 28)};
+    const model = NetModel(vatPercent: 19, storeFeePercent: 15);
+    final f = kpiFigure(RcKpi.net, series: series, today: today, netModel: model);
+    expect(f.value, closeTo(850, 1e-6));
+    expect(f.previous, closeTo(850, 1e-6));
+    expect(f.delta, isNotNull);
+    expect(f.spark, hasLength(28));
+    expect(kpiFigure(RcKpi.gross, series: series, today: today, netModel: model).value, closeTo(1190, 1e-6));
   });
 
   test('Churn: Rate des letzten Monats, kein Delta; ARPU letzte reife Kohorte', () {

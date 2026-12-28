@@ -3,13 +3,19 @@
 /// Die RevenueCat-API v2 hat keine projektweite Transaktionsliste. Transaktionen
 /// gibt es nur pro Kunde, und die Kundenliste ist unsortiert und enthält keinen
 /// Hinweis auf Käufe. Die Customer-Information-Endpunkte sind auf 480
-/// Anfragen pro Minute begrenzt. Deshalb zwei Phasen:
+/// Anfragen pro Minute begrenzt. Deshalb ein Vorlauf und zwei Phasen:
 ///
+/// 0. **Heute** (revenuecat-fast-load-net-arr): Kunden, deren letzter Kauf
+///    laut Audience-Abfrage heute war (auch Verlängerungen und neue Käufer),
+///    danach Kunden, deren bekannte Abo-Periode gerade endete oder endet. Ohne
+///    eigenen Checkpoint; hier geprüfte Kunden überspringen die Phasen danach.
 /// 1. **Zahler** (schnell): bekannte zahlende Kunden, neueste Käufe zuerst.
 ///    Die Liste füllt sich nach jedem Block, ohne vorher alle Kunden zu laden.
 ///    Kunden ohne Kauf in den letzten [recentPayerWindow] werden hier
 ///    übersprungen; sie können nur durch einen neuen Kauf (App-Nutzung,
 ///    `last_seen_at`) neue Transaktionen haben und werden dann in Phase 2 erfasst.
+///    Events und Transaktionen lädt diese Phase nur, wenn sich Abos oder Käufe
+///    des Kunden geändert haben ([_canReuse]).
 /// 2. **Vervollständigung** (Hintergrund), fortsetzbar über mehrere Läufe und
 ///    den Hintergrund-Task:
 ///    - **Audience-Abfrage** (audience-based-payer-sync D1–D5): zählt die
@@ -27,14 +33,16 @@
 ///      (`last_seen_at`/`first_seen_at`), spätestens alle [fullRecheckAfter]
 ///      wieder alle.
 ///
-/// Exklusiver Lock über ein DB-Flag mit Lease; höchstens [concurrency]
-/// gleichzeitige Kunden-Abrufe.
+/// Exklusiver Lock über ein DB-Flag mit Lease. Kunden werden in Blöcken zu
+/// [concurrency] abgefragt; solange das Minutenkontingent der Kunden-Endpunkte
+/// Platz hat, laufen bis zu [burst] Blöcke gleichzeitig, sonst nur einer.
 library;
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 
@@ -50,7 +58,12 @@ import '../../domain/transactions.dart';
 import 'audience.dart';
 import 'rc_client.dart' hide Json;
 
-enum TxSyncPhase { payers, scan }
+enum TxSyncPhase {
+  /// Heutige Käufe; gehört zur Aktualisierung der Zahler.
+  today,
+  payers,
+  scan,
+}
 
 class TxSyncProgress {
   const TxSyncProgress({
@@ -78,11 +91,11 @@ class TxSyncProgress {
   /// Vervollständigung über die Audience-Abfrage: [done]/[total] zählen Zahler.
   final bool countsPayers;
 
-  /// Phase Zahler: geprüfte Zahler. Phase Vervollständigung: in diesem
+  /// Phasen Heute und Zahler: geprüfte Kunden. Phase Vervollständigung: in diesem
   /// Durchlauf gelistete Kunden, deren Prüfung abgeschlossen ist.
   final int done;
 
-  /// Phase Zahler: Anzahl Zahler. Phase Vervollständigung: bisher gelistete
+  /// Phase Heute: bisher gefundene Kunden. Phase Zahler: Anzahl Zahler. Phase Vervollständigung: bisher gelistete
   /// Kunden (die Gesamtzahl ist erst am Ende bekannt).
   final int total;
   final bool listingComplete;
@@ -93,13 +106,16 @@ class TxSyncProgress {
 enum TxSyncOutcome { completed, partial, cancelled, locked, failed }
 
 class TxSyncResult {
-  const TxSyncResult(this.outcome, {this.newTransactions = 0, this.error, this.errors = const {}});
+  const TxSyncResult(this.outcome, {this.newTransactions = 0, this.error, this.errors = const {}, this.startedAt});
   final TxSyncOutcome outcome;
   final int newTransactions;
   final SourceException? error;
 
   /// Fehler je Projekt-ID; der Lauf kann trotzdem abgeschlossen sein.
   final Map<String, SourceException> errors;
+
+  /// Beginn (ms) eines Laufs von [TxSync.run]; siehe dort `checkedSince`.
+  final int? startedAt;
 }
 
 /// Fortsetzbarer Stand eines Vervollständigungs-Durchlaufs. Bewusst klein:
@@ -253,6 +269,10 @@ int? payersStartedAt(RcSyncStateData quick) {
 /// Audience-Abfrage ab und erzwingt den Rückfall auf die Kundenliste.
 const audienceDisabledSetting = 'rc_audience_disabled';
 
+/// So viele Audience-Fenster fragt die Vervollständigung gleichzeitig ab.
+const previewsAhead = 4;
+const _aheadMargin = Duration(seconds: 5);
+
 /// Fehler, bei denen ein Lauf abbricht (statt den Kunden zu überspringen):
 /// Ein späterer Lauf setzt an derselben Stelle fort.
 bool _abortsRun(SourceException e) =>
@@ -269,7 +289,20 @@ class _Stop implements Exception {
 /// Ergebnis der Detailprüfung eines Kunden: Indexzeilen und Kundenbestand
 /// (customer-lifecycle-view D1).
 class _CustomerResult {
-  const _CustomerResult(this.rows, {this.subscriptions = const [], this.events = const []});
+  const _CustomerResult(this.rows, {this.key, this.subscriptions = const [], this.events = const []})
+    : unchanged = false;
+
+  /// Abos und Käufe wie beim letzten Laden: Die gespeicherten Daten gelten weiter.
+  const _CustomerResult.unchanged()
+    : unchanged = true,
+      key = null,
+      rows = const [],
+      subscriptions = const [],
+      events = const [];
+  final bool unchanged;
+
+  /// Fingerabdruck der Abos und Käufe ([TxSync._detailsKey]).
+  final String? key;
   final List<TxRow> rows;
   final List<CustomerSubscription> subscriptions;
   final List<LifecycleEvent> events;
@@ -285,6 +318,9 @@ class TxSync {
     Clock? clock,
     this.lease = const Duration(minutes: 2),
     this.concurrency = 4,
+    this.burst = 4,
+    this.detailsSettle = const Duration(hours: 1),
+    this.detailsRecheckAfter = const Duration(days: 7),
     this.recentPayerWindow = const Duration(days: 400),
     this.scanInterval = const Duration(hours: 1),
     this.fullRecheckAfter = const Duration(days: 30),
@@ -305,7 +341,20 @@ class TxSync {
   final String owner;
   final Clock clock;
   final Duration lease;
+
+  /// Kunden je Block.
   final int concurrency;
+
+  /// Höchstens so viele Blöcke gleichzeitig, solange das Kontingent reicht.
+  final int burst;
+
+  /// Nach einer Änderung an Abos oder Käufen werden Events und Transaktionen
+  /// noch einmal geladen, wenn seither mindestens diese Zeit vergangen ist.
+  /// So fehlt nichts, was RevenueCat dort später nachträgt.
+  final Duration detailsSettle;
+
+  /// Sicherheitsnetz: Events und Transaktionen auch ohne Änderung so oft neu laden.
+  final Duration detailsRecheckAfter;
   final Duration recentPayerWindow;
   final Duration scanInterval;
   final Duration fullRecheckAfter;
@@ -457,6 +506,13 @@ class TxSync {
     ),
   );
 
+  /// Als nicht verfügbar gespeichert, für diesen Key und noch nicht erneut fällig.
+  bool _audienceUnavailable(RcAudienceStateData? state) =>
+      state != null &&
+      state.result != 'available' &&
+      state.keyFingerprint == client.keyFingerprint &&
+      _now - state.checkedAt < audienceRetryAfter.inMilliseconds;
+
   Future<bool> _audienceDisabled() async => (await db.getSetting(audienceDisabledSetting)) == 'true';
 
   Future<void> _persist(TxScanCheckpoint cp) async {
@@ -486,6 +542,9 @@ class TxSync {
   // ---- Lauf ----
 
   /// Führt die Phasen aus. [payers]: bekannte Zahler aktualisieren.
+  /// [today]: heutige Käufe vorziehen; gehört zu [payers] und läuft nur bei
+  /// mehreren Projekten getrennt davon. [checkedSince]: Beginn (ms) dieses
+  /// getrennten Laufs; seither geprüfte Kunden werden nicht erneut geprüft.
   /// [scan]: Vervollständigung fortsetzen bzw. starten, wenn fällig.
   /// [forceScan]: unabhängig vom Intervall; der Lauf endet erst nach einem
   /// Durchlauf, der nach diesem Aufruf begonnen hat. Ein angefangener (vor dem
@@ -495,8 +554,10 @@ class TxSync {
   /// [deadline]: Lauf endet am nächsten Checkpoint danach mit `partial`.
   Future<TxSyncResult> run({
     bool payers = true,
+    bool? today,
     bool scan = true,
     bool forceScan = false,
+    int? checkedSince,
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
@@ -504,7 +565,8 @@ class TxSync {
     if (!await tryLock()) return const TxSyncResult(TxSyncOutcome.locked);
     var newRows = 0;
     final startedAt = _now;
-    var phase = payers ? 'quick' : 'full';
+    final first = today ?? payers;
+    var phase = payers || first ? 'quick' : 'full';
     void checkStop() {
       if (cancel?.isCancelled ?? false) {
         throw const SourceException(ErrorKind.cancelled, source: DataSource.revenueCat);
@@ -514,15 +576,24 @@ class TxSync {
 
     try {
       final known = await knownPayers();
+      if (first) newRows += await _refreshToday(known, checkStop, onProgress);
+      final since = first ? startedAt : checkedSince;
+      final done = since == null ? const <String>{} : await _checkedSince(since);
       final recent = _recentPayers(known);
+      final handled = {...recent, ...done};
       if (payers) {
-        newRows += await _refreshPayers(recent, known, checkStop, onProgress);
+        newRows += await _refreshPayers(
+          [for (final id in recent) if (!done.contains(id)) id],
+          known,
+          checkStop,
+          onProgress,
+        );
         await _put(
           'quick',
           RcSyncStateCompanion(
             lastOk: Value(_now),
             lastError: const Value(null),
-            checkpointJson: Value(jsonEncode({'started_at': startedAt})),
+            checkpointJson: Value(jsonEncode({'started_at': since ?? startedAt})),
           ),
         );
       }
@@ -530,13 +601,13 @@ class TxSync {
         phase = 'full';
         final resumed = await _rawCheckpoint() != null;
         final lastOkBefore = (await _row('full'))?.lastOk;
-        newRows += await _completion(recent.toSet(), known, checkStop, cancel, onProgress);
+        newRows += await _completion(handled, known, checkStop, cancel, onProgress, deadline);
         final cleanFinish = (await _row('full'))?.lastOk != lastOkBefore;
         if (forceScan && resumed && cleanFinish) {
-          newRows += await _completion(recent.toSet(), known, checkStop, cancel, onProgress);
+          newRows += await _completion(handled, known, checkStop, cancel, onProgress, deadline);
         }
       }
-      return TxSyncResult(TxSyncOutcome.completed, newTransactions: newRows);
+      return TxSyncResult(TxSyncOutcome.completed, newTransactions: newRows, startedAt: startedAt);
     } on _Stop {
       return TxSyncResult(TxSyncOutcome.partial, newTransactions: newRows);
     } on SourceException catch (e) {
@@ -545,6 +616,89 @@ class TxSync {
       return TxSyncResult(TxSyncOutcome.failed, newTransactions: newRows, error: e);
     } finally {
       await unlock();
+    }
+  }
+
+  /// Seit [since] (ms) geprüfte Kunden. Fehlgeschlagene behalten ihren alten
+  /// Zeitpunkt und werden regulär nachgeholt.
+  Future<Set<String>> _checkedSince(int since) async => {
+    for (final r in (await _payerRows()).values)
+      if ((r.checkedAt ?? -1) >= since) r.customerId,
+  };
+
+  /// Schritt „Heute“ (revenuecat-fast-load-net-arr, Entscheidung 7): zuerst die
+  /// heutigen Käufer laut Audience-Abfrage, dann die lokal fälligen Abos,
+  /// jeder Kunde einmal. Liefert die Zahl neuer Transaktionen.
+  Future<int> _refreshToday(
+    Map<String, int> payers,
+    void Function() checkStop,
+    void Function(TxSyncProgress)? onProgress,
+  ) async {
+    var added = 0;
+    final now = clock.now().toUtc();
+    final due = await customers.dueCustomers(now);
+    final seen = <String>{};
+    var done = 0;
+    void progress() => onProgress?.call(
+      TxSyncProgress(phase: TxSyncPhase.today, done: done, total: seen.union(due.toSet()).length, listingComplete: true),
+    );
+
+    Future<void> check(List<AudiencePending> members, {required bool audience}) async {
+      final open = [for (final m in members) if (seen.add(m.id)) m];
+      if (open.isNotEmpty) progress();
+      for (var i = 0; i < open.length; i += concurrency) {
+        checkStop();
+        final batch = open.sublist(i, math.min(i + concurrency, open.length));
+        final r = await _checkBatch(
+          [for (final m in batch) m.id],
+          payers,
+          audience: audience ? {for (final m in batch) m.id: m} : null,
+        );
+        added += r.added;
+        done += batch.length;
+        await _renew();
+        progress();
+      }
+    }
+
+    progress();
+    checkStop();
+    if (!await _audienceDisabled() && !_audienceUnavailable(await audienceState())) {
+      final windows = [AudienceWindow.lastPurchaseOn(now)];
+      while (windows.isNotEmpty) {
+        checkStop();
+        final w = windows.removeLast();
+        final res = await _previewToday(w);
+        if (res == null) break;
+        final parts = res.complete ? null : w.split();
+        if (parts != null) {
+          windows.addAll(parts);
+        } else {
+          // Nicht weiter teilbar: Den Rest finden die übrigen Phasen.
+          await check([for (final m in res.members) AudiencePending.of(m)], audience: true);
+        }
+        await _renew();
+      }
+    }
+    await check([for (final id in due) AudiencePending(id)], audience: false);
+    return added;
+  }
+
+  /// Preview für den Schritt „Heute“. null: Die Abfrage ist nicht verwendbar;
+  /// dann bleiben die lokal fälligen Abos, und der Lauf geht weiter. Nur
+  /// fehlende Berechtigung und fehlender Endpunkt gelten für die
+  /// Audience-Abfrage insgesamt und werden gespeichert.
+  Future<AudiencePreview?> _previewToday(AudienceWindow w) async {
+    try {
+      return await _preview(w);
+    } on _AudienceUnavailable catch (u) {
+      AppLog.info('Heutige Käufe ohne Audience-Abfrage: ${u.result}');
+      if (u.result == 'forbidden' || u.result == 'missing') await _recordAvailability(u.result);
+      return null;
+    } on SourceException catch (e) {
+      if (e.kind != ErrorKind.server && e.kind != ErrorKind.rateLimit) rethrow;
+      AppLog.error('Heutige Käufe', e.kind.name);
+      return null;
     }
   }
 
@@ -557,18 +711,41 @@ class TxSync {
   ) async {
     var added = 0;
     var done = 0;
+    var next = 0;
+    (Object, StackTrace)? failure;
     onProgress?.call(TxSyncProgress(phase: TxSyncPhase.payers, done: 0, total: ids.length, listingComplete: true));
-    for (var i = 0; i < ids.length; i += concurrency) {
-      checkStop();
-      final batch = ids.sublist(i, math.min(i + concurrency, ids.length));
-      final r = await _checkBatch(batch, payers);
-      added += r.added;
-      done += batch.length;
-      await _renew();
-      onProgress?.call(TxSyncProgress(phase: TxSyncPhase.payers, done: done, total: ids.length, listingComplete: true));
+
+    /// Arbeitet Blöcke ab, bis keine mehr offen sind. Zusätzliche Reihen
+    /// ([extra]) enden, sobald das Minutenkontingent fast verbraucht ist.
+    Future<void> lane({required bool extra}) async {
+      while (next < ids.length && failure == null) {
+        if (extra && !_burstAllowed) return;
+        try {
+          checkStop();
+          final batch = ids.sublist(next, math.min(next + concurrency, ids.length));
+          next += batch.length;
+          final r = await _checkBatch(batch, payers, reuse: true);
+          added += r.added;
+          done += batch.length;
+          await _renew();
+          onProgress?.call(
+            TxSyncProgress(phase: TxSyncPhase.payers, done: done, total: ids.length, listingComplete: true),
+          );
+        } catch (e, s) {
+          // Laufende Blöcke werden noch gespeichert, neue nicht mehr begonnen.
+          failure ??= (e, s);
+        }
+      }
     }
+
+    await Future.wait([for (var i = 0; i < burst; i++) lane(extra: i > 0)]);
+    if (failure case (final e, final s)) Error.throwWithStackTrace(e, s);
     return added;
   }
+
+  /// Hat das Minutenkontingent Platz für [burst] Blöcke mit vollen Details
+  /// (Abos, Käufe, Events, Transaktionen je Kunde)?
+  bool get _burstAllowed => client.customerRoom(burst * concurrency * 4);
 
   /// Phase 2: ein Durchlauf der Vervollständigung über die Audience-Abfrage
   /// oder, wenn sie nicht verfügbar ist, über die Kundenliste (D5).
@@ -578,6 +755,7 @@ class TxSync {
     void Function() checkStop,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
+    DateTime? deadline,
   ) async {
     final raw = await _rawCheckpoint();
     final disabled = await _audienceDisabled();
@@ -593,12 +771,7 @@ class TxSync {
       }
     }
     final state = await audienceState();
-    final unavailable =
-        state != null &&
-        state.result != 'available' &&
-        state.keyFingerprint == client.keyFingerprint &&
-        _now - state.checkedAt < audienceRetryAfter.inMilliseconds;
-    if (unavailable) return _scan(handledPayers, payers, checkStop, cancel, onProgress);
+    if (_audienceUnavailable(state)) return _scan(handledPayers, payers, checkStop, cancel, onProgress);
     if (raw == null &&
         state != null &&
         state.incomplete &&
@@ -606,7 +779,7 @@ class TxSync {
       return _scan(handledPayers, payers, checkStop, cancel, onProgress, audienceGap: true);
     }
     try {
-      return await _audienceScan(handledPayers, payers, checkStop, onProgress);
+      return await _audienceScan(handledPayers, payers, checkStop, onProgress, deadline);
     } on _AudienceUnavailable catch (u) {
       AppLog.info('Audience-Abfrage nicht verfügbar: ${u.result}');
       await _recordAvailability(u.result);
@@ -645,6 +818,7 @@ class TxSync {
     Map<String, int> payers,
     void Function() checkStop,
     void Function(TxSyncProgress)? onProgress,
+    DateTime? deadline,
   ) async {
     var cp = await savedAudienceCheckpoint();
     // Ein offener Rückfall-Checkpoint wird erst nach der ersten brauchbaren
@@ -672,14 +846,30 @@ class TxSync {
     if (confirmed) progress();
     final rows = await _payerRows();
     var added = 0;
+    // Die nächsten offenen Fenster werden schon abgefragt, während das aktuelle
+    // bearbeitet wird. Nur im Speicher; verarbeitet wird weiter der Reihe nach.
+    final ahead = <String, Future<AudiencePreview>>{};
+    Future<AudiencePreview> preview(AudienceWindow w) =>
+        ahead.putIfAbsent(jsonEncode(w.toJson()), () => _preview(w)..ignore());
+    void loadAhead() {
+      // Kurz vor der Frist nicht mehr: Die Antworten würden verworfen.
+      if (!confirmed || (deadline != null && deadline.difference(clock.now()) < _aheadMargin)) return;
+      final open = cp!.open;
+      for (final w in open.skip(math.max(0, open.length - previewsAhead)).toList().reversed) {
+        unawaited(preview(w));
+      }
+    }
+
     while (true) {
+      loadAhead();
       while (cp.pending.isNotEmpty) {
         checkStop();
+        final size = _burstAllowed ? concurrency * burst : concurrency;
         final skipped = <AudiencePending>[];
         final batch = <AudiencePending>[];
         var taken = 0;
         for (final m in cp.pending) {
-          if (batch.length >= concurrency) break;
+          if (batch.length >= size) break;
           taken++;
           (_needsCheck(m, rows[m.id], handledPayers) ? batch : skipped).add(m);
         }
@@ -702,7 +892,8 @@ class TxSync {
       if (cp.open.isEmpty) break;
       checkStop();
       final w = cp.open.last;
-      final res = await _preview(w);
+      final res = await preview(w);
+      unawaited(ahead.remove(jsonEncode(w.toJson())));
       if (!confirmed) {
         confirmed = true;
         await _recordAvailability('available');
@@ -856,15 +1047,25 @@ class TxSync {
   /// [audience]: Werte der Audience-Abfrage für die geprüften Zahler; dann
   /// bleibt auch ein Kunde ohne berücksichtigten Kauf als „kein Zahler“
   /// gespeichert, damit ihn der nächste Durchlauf nicht als neu ansieht.
+  /// [reuse]: Events und Transaktionen unveränderter Kunden nicht neu laden.
   Future<({int added, int failed})> _checkBatch(
     List<String> batch,
     Map<String, int> payers, {
     Map<String, AudiencePending>? audience,
+    bool reuse = false,
   }) async {
     var failed = 0;
+    final startedAt = _now;
+    final before = {
+      for (final d
+          in await (db.select(
+            db.rcPayerDetails,
+          )..where((t) => t.project.equals(project) & t.customerId.isIn(batch))).get())
+        d.customerId: d,
+    };
     final results = await Future.wait(
       batch.map(
-        (id) => _customer(id).then<_CustomerResult?>(
+        (id) => _customer(id, reuse: reuse ? before[id] : null).then<_CustomerResult?>(
           (v) => v,
           onError: (Object e) {
             if (e is SourceException && _abortsRun(e)) throw e;
@@ -878,13 +1079,24 @@ class TxSync {
     final rows = <TxRow>[];
     final now = _now;
     final nowAt = clock.now().toUtc();
-    final payersAfter = Map.of(payers);
+    // Letzter Kauf je Kunde, null = kein Zahler. Nur die Änderungen, weil
+    // mehrere Blöcke gleichzeitig laufen können.
+    final changes = <String, int?>{};
     final added = await db.transaction(() async {
       await db.batch((b) {
         for (var j = 0; j < batch.length; j++) {
-          final r = results[j]?.rows;
-          if (r == null) continue;
+          final result = results[j];
+          if (result == null) continue;
           final id = batch[j];
+          if (result.unchanged) {
+            b.update(
+              db.rcPayers,
+              RcPayersCompanion(checkedAt: Value(now)),
+              where: (t) => t.project.equals(project) & t.customerId.equals(id),
+            );
+            continue;
+          }
+          final r = result.rows;
           final a = audience?[id];
           final values = a == null
               ? const RcPayersCompanion()
@@ -894,7 +1106,8 @@ class TxSync {
                   currency: Value(a.currency),
                 );
           if (r.isEmpty) {
-            payersAfter.remove(id);
+            changes[id] = null;
+            b.deleteWhere(db.rcPayerDetails, (t) => t.project.equals(project) & t.customerId.equals(id));
             if (a != null) {
               b.insert(
                 db.rcPayers,
@@ -912,33 +1125,45 @@ class TxSync {
             }
           } else {
             final last = r.map((t) => t.purchasedAt.millisecondsSinceEpoch).reduce(math.max);
-            payersAfter[id] = last;
+            changes[id] = last;
+            final old = before[id];
+            // [values] ist ohne Audience-Werte leer, vorhandene bleiben dann erhalten.
+            final row = values.copyWith(
+              isPayer: const Value(true),
+              lastPurchaseAt: Value(last),
+              checkedAt: Value(now),
+            );
             b.insert(
               db.rcPayers,
-              values.copyWith(
-                project: Value(project),
-                customerId: Value(id),
-                isPayer: const Value(true),
-                lastPurchaseAt: Value(last),
-                checkedAt: Value(now),
+              row.copyWith(project: Value(project), customerId: Value(id)),
+              onConflict: DoUpdate((_) => row),
+            );
+            b.insert(
+              db.rcPayerDetails,
+              RcPayerDetailsCompanion.insert(
+                project: project,
+                customerId: id,
+                stateKey: result.key!,
+                since: old != null && old.stateKey == result.key ? old.since : startedAt,
+                loadedAt: startedAt,
               ),
-              onConflict: DoUpdate(
-                (_) => a == null
-                    ? RcPayersCompanion(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now))
-                    : values.copyWith(isPayer: const Value(true), lastPurchaseAt: Value(last), checkedAt: Value(now)),
-              ),
+              mode: InsertMode.insertOrReplace,
             );
           }
           rows.addAll(r);
         }
       });
-      final before = await _count();
+      final count = rows.isEmpty ? 0 : await _count();
       if (rows.isNotEmpty) await dao.upsertAll(rows);
-      final added = await _count() - before;
+      final added = rows.isEmpty ? 0 : await _count() - count;
       // Kundenbestand nach den Indexzeilen, damit der Umsatz sie enthält.
       for (var j = 0; j < batch.length; j++) {
         final c = results[j];
         if (c == null) continue;
+        if (c.unchanged) {
+          await customers.refreshCustomer(batch[j], now: nowAt);
+          continue;
+        }
         await customers.replaceCustomer(
           batch[j],
           subscriptions: c.subscriptions,
@@ -953,9 +1178,9 @@ class TxSync {
       return added;
     });
     // Erst nach erfolgreichem Schreiben übernehmen.
-    payers
-      ..clear()
-      ..addAll(payersAfter);
+    for (final MapEntry(key: id, value: last) in changes.entries) {
+      last == null ? payers.remove(id) : payers[id] = last;
+    }
     return (added: added, failed: failed);
   }
 
@@ -970,7 +1195,8 @@ class TxSync {
   /// Abos und Einmalkäufe eines Kunden (beide Abfragen parallel); Events und
   /// Abo-Transaktionen nur, wenn der Kunde überhaupt gekauft hat. Liefert
   /// außerdem Abos und Lebenszyklus-Events für den Kundenbestand (D1).
-  Future<_CustomerResult> _customer(String id) async {
+  /// [reuse]: gespeicherter Stand; gilt er noch, entfallen die Details.
+  Future<_CustomerResult> _customer(String id, {RcPayerDetail? reuse}) async {
     final prefix = client.projectPath('/customers/${Uri.encodeComponent(id)}');
     bool storeOk(Json x) =>
         x['environment'] == 'production' &&
@@ -983,6 +1209,8 @@ class TxSync {
     final subs = lists[0].where(storeOk).toList();
     final purchases = lists[1].where(storeOk).toList();
     if (subs.isEmpty && purchases.isEmpty) return const _CustomerResult([]);
+    final key = _detailsKey(subs, purchases);
+    if (reuse != null && _canReuse(reuse, key)) return const _CustomerResult.unchanged();
     final events = await client.pages('$prefix/events?environment=production&limit=100');
     final stamp = clock.now().toUtc();
     final rows = <TxRow>[];
@@ -1021,10 +1249,35 @@ class TxSync {
     }
     return _CustomerResult(
       rows,
+      key: key,
       subscriptions: parsedSubs,
       events: [for (final e in events) ?parseLifecycleEvent(e, parsedSubs)],
     );
   }
+
+  /// Fingerabdruck der Abos und Käufe eines Kunden. Verlängerung, Kündigung,
+  /// Erstattung (Gesamtumsatz) und Produktwechsel ändern ihn. Ausgenommen sind
+  /// Felder ohne Bezug zum Kunden; die Berichtswährung gehört dazu, weil die
+  /// Beträge des Index darauf beruhen.
+  String _detailsKey(List<Map<String, Object?>> subs, List<Map<String, Object?>> purchases) {
+    List<Object?> stable(List<Map<String, Object?>> items) => [
+      for (final x in [...items]..sort((a, b) => '${a['id']}'.compareTo('${b['id']}')))
+        [
+          for (final k in x.keys.toList()..sort())
+            if (k != 'entitlements' && k != 'management_url') [k, x[k]],
+        ],
+    ];
+    final source = jsonEncode([1, reportCurrency.toUpperCase(), stable(subs), stable(purchases)]);
+    return sha256.convert(utf8.encode(source)).toString();
+  }
+
+  /// Gelten die gespeicherten Events und Transaktionen noch? Nur bei gleichem
+  /// Fingerabdruck, wenn sie nach [detailsSettle] noch einmal geladen wurden
+  /// und nicht älter als [detailsRecheckAfter] sind.
+  bool _canReuse(RcPayerDetail row, String key) =>
+      row.stateKey == key &&
+      row.loadedAt - row.since >= detailsSettle.inMilliseconds &&
+      _now - row.loadedAt < detailsRecheckAfter.inMilliseconds;
 
   // ---- Status ----
 

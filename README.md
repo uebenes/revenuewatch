@@ -22,9 +22,9 @@ Website: [revenuewatch.smartdeer.de](https://revenuewatch.smartdeer.de/) (Deutsc
 
 - **Übersicht:** Umsatz von heute, feste Zeiträume mit Vergleich und der Verlauf der letzten
   30 Tage, jeweils aufgeteilt nach RevenueCat und AdMob
-- **RevenueCat:** MRR, Umsatz, aktive Abos, neue und aktive Kunden, Churn-Rate und Umsatz pro
-  Nutzer; dazu Transaktionen und Kundenlebenszyklus. Mehrere Projekte sind möglich, je Projekt mit
-  eigenem Key.
+- **RevenueCat:** Bruttoumsatz, Netto (Modell), aktive Abos, MRR, ARR, neue und aktive Kunden,
+  Churn-Rate und Umsatz pro Nutzer; dazu Transaktionen und Kundenlebenszyklus. Mehrere Projekte
+  sind möglich, je Projekt mit eigenem Key.
 - **AdMob:** Einnahmen, eCPM, Impressionen, Anfragen, Match Rate, Show Rate und CTR, filterbar nach
   App und Plattform
 - **Netto-Modell:** Schätzung nach Umsatzsteuer und Store-Gebühr, beide Sätze einstellbar

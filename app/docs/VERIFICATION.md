@@ -192,3 +192,96 @@ Einschränkungen:
 - Gemessen ist der Zeitpunkt, zu dem die App das Bild mit dem neuen Wert aufgebaut hat. Optisch ließ
   sich das nicht prüfen: Bildschirmfotos des Emulators zeigten die App-Fläche mit altem wie neuem Stand
   schwarz. Der Bedienungshilfen-Baum enthielt die Heute-Karte mit Werten und Vergleich.
+
+## revenuecat-fast-load-net-arr
+
+### 1.1 Gleichzeitige Chart-Anfragen
+
+Live gemessen am 2026-12-28 (ein Projekt, nur lesend, je Runde ein anderes Zeitfenster gegen
+Cache-Effekte, 65 s Pause zwischen den Runden):
+
+| Runde | Anfragen | gleichzeitig | Status | alle fertig nach |
+|---|---|---|---|---|
+| nacheinander, ohne Abstand (2 Läufe) | 8 | 1 | 8 × 200 | 8,1 / 7,2 s |
+| begrenzt | 8 | 4 | 8 × 200 | 5,7 s |
+| parallel (2 Läufe) | 8 | 8 | 8 × 200 | 3,6 / 3,5 s |
+| ganzes Kontingent | 25 | 25 | 25 × 200 | 3,5 s |
+
+- Kein 429, und die Antwortzeiten steigen bei 25 gleichzeitigen Anfragen nicht. Die Header melden
+  ein Limit von 25 pro Minute. Mehr als 25 pro Minute wurden bewusst nicht getestet.
+- `ltv_per_customer` (Umsatz pro Nutzer) braucht allein rund 3,5 s, die übrigen Antworten lagen
+  parallel bei 0,2 bis 1,2 s.
+- Folge: Der Limiter für Charts und Metrics hat keinen Mindestabstand mehr, nur das gleitende
+  Fenster von 25 Anfragen je 60 s. Der Audience-Limiter bleibt unverändert.
+
+### 3.1 Heutige Käufe in der Audience-Abfrage
+
+Geprüft am 2026-12-28 um 11:34 UTC gegen ein echtes Projekt (243 Zahler) mit
+`test/live/audience_today_probe_test.dart`, nur lesend. Vergleichswert sind die Abo-Perioden und
+Einmalkäufe aller Zahler aus den Customer-Information-Endpunkten.
+
+| Bedingung | heute | gestern | letzte 30 Tage |
+|---|---|---|---|
+| `mostRecentPurchaseAt` | 1 | 0 | 32 |
+| `mostRecentRenewalAt` | 1 | 0 | 29 |
+| Kunden mit Kauf oder Verlängerung (Vergleichswert) | 1 | 0 | 32 |
+
+- `mostRecentPurchaseAt` enthält alle 29 Kunden, deren letztes Ereignis eine Verlängerung war, und
+  zusätzlich die 3 mit einem neuen Abo. `mostRecentRenewalAt` liefert keinen weiteren Kunden. Der
+  Schritt „Heute“ fragt deshalb nur `mostRecentPurchaseAt` ab.
+- Kein Treffer ohne passendes Ereignis, kein Ereignis ohne Treffer.
+- Verzögerung: Die einzige heutige Verlängerung war 4 Stunden und 15 Minuten alt und enthalten.
+  Genauer ließ sie sich an diesem Tag nicht messen; die Obergrenze von rund einer Stunde für einen
+  Erstkauf stammt aus dem Spike in `audience-based-payer-sync`. Einmalkäufe kamen im Zeitraum nicht
+  vor.
+
+### 4.2 Ladezeit mit echtem Konto
+
+Gemessen am 2026-12-28 auf dem Android-Emulator (x86_64, Profile-Build) mit zwei echten Projekten
+(eines mit 243 Zahlern, eines ohne Käufe). Zeit ab `am start` (Kaltstart, Bereich RevenueCat) aus
+Zeitstempel-Logs in zwei Messkopien (vorher: `da51b32`). In beiden Kopien galten alle RevenueCat-
+Daten nach 20 s als veraltet. Zwischen den Starts lagen mindestens 62 s; der erste Start nach jeder
+Installation zählt nicht.
+
+| Messpunkt | vorher (3 Läufe) | nachher (8 Läufe) |
+|---|---|---|
+| erste neue Karte | 13,4 / 14,1 / 13,4 s | 1,4 bis 1,7 s |
+| alle Karten | 13,4 / 14,1 / 13,4 s | 2,2 bis 2,5 s |
+| heutiger Kauf im Index | 7,3 / 7,6 / 6,4 s | 4,1 bis 5,1 s, einmal 11,5 s |
+| alle Zahler beider Projekte | 24,5 / 26,8 / 25,8 s | 26,9 bis 30,8 s, einmal 36,9 s |
+
+- „Karte“ ist der Zeitpunkt, zu dem das Bild mit dem neu abgerufenen Wert aufgebaut war. Bei zwei
+  Projekten zeigen Churn-Rate und Umsatz pro Nutzer „je Projekt“; die langsamste Reihe
+  `ltv_per_customer` (rund 3,5 s, siehe 1.1) wird dort nicht abgerufen. Mit einem Projekt bestimmt
+  sie die Zeit für die letzte Karte.
+- Der heutige Kauf war eine Verlängerung. In beiden Kopien wurde der Kunde in der Zahlerliste dort
+  einsortiert, wo er vor der Verlängerung stand (letzter Kauf 30 Tage früher). Vorher hängt die Zeit
+  von dieser Position ab: Ein Jahresabo wäre erst gegen Ende der Zahler-Phase erschienen. Nachher
+  hängt sie nur von der Zahl der Projekte und der heutigen Käufe ab.
+- Der Schritt „Heute“ besteht je Projekt aus einer Audience-Anfrage (1,0 bis 1,8 s) und den
+  Kundenabfragen (rund 0,5 s). Dadurch dauert die ganze Zahler-Phase rund 3 s länger.
+- Der Ausreißer trat in einem Lauf auf und ließ sich in fünf weiteren Läufen mit Einzelschritten im
+  Log nicht wiederholen; die Ursache ist nicht geklärt. Die Karten waren nicht betroffen.
+
+### 5.4 Transaktionen: weniger Anfragen, mehr gleichzeitig
+
+Gemessen am 2026-12-28 mit `test/live/tx_parallel_probe_test.dart` (nur lesend, In-Memory-DB, ein
+Projekt mit 243 Zahlern, davon 132 mit Kauf in den letzten 400 Tagen; je ein Lauf). Die Messung läuft
+auf dem Rechner, nicht in der App.
+
+| Schritt | vorher | nachher |
+|---|---|---|
+| Zahler-Aktualisierung, nichts geändert | 22,1 s, 544 Anfragen | 1,8 s, 264 Anfragen |
+| Zahler-Aktualisierung mit allen Details | 22,1 s, 544 Anfragen | 8,5 s, 544 Anfragen |
+| Erstaufbau aller Zahler | 74,5 s | 50,9 s |
+| Vervollständigung ohne neue Zahler | nicht gemessen | 16,6 s, 19 Audience-Anfragen |
+
+- Kein HTTP 429 in allen Läufen. Der Erstaufbau überschreitet die dokumentierten 480 Anfragen pro
+  Minute wie schon bisher (Header vorher bis 784/480, nachher bis 982/480); die normale
+  Aktualisierung bleibt darunter.
+- Nach dem Update laden die ersten beiden Aktualisierungen (Abstand mindestens eine Stunde) noch alle
+  Details, danach nur noch bei Änderungen und spätestens alle sieben Tage.
+- Erkennung von Änderungen: Alle 10 erstatteten Transaktionen des Projekts stecken im
+  `total_revenue_in_usd` ihres Abos. Zwei Abrufe von Abos und Käufen im Abstand von rund einer Minute
+  waren für alle 243 Zahler identisch. Einmalkäufe gab es im Projekt keine; sie sind nur mit
+  simulierten Antworten geprüft.

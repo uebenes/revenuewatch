@@ -17,22 +17,29 @@ import '../rating/rating_service.dart';
 
 /// Liest [plan] aus dem Cache und ruft veraltete Reihen ab, sofern die
 /// Verbindung nutzbar und das Gerät online ist. [onCached] erhält zuerst den
-/// Cache-Stand (sofortige Anzeige).
+/// Cache-Stand (sofortige Anzeige), [onResult] danach jede abgerufene Reihe,
+/// sobald sie fertig ist. [after]: Abrufe erst nach dieser Future beginnen.
+/// [fallback] siehe [runRcPlan].
 Future<List<RcFetchOutcome>> loadRcPlan(
   WidgetRef ref,
   List<RcFetch> plan, {
   bool force = false,
+  bool fallback = false,
+  Future<void>? after,
   void Function(List<RcFetchOutcome>)? onCached,
+  void Function(RcFetchOutcome)? onResult,
 }) async {
   final repo = ref.read(revenueCatRepositoryProvider);
   if (repo == null) return const [];
   final s = ref.read(settingsProvider);
   final now = ref.read(clockProvider).now();
-  final cached = await runRcPlan(repo, plan, now: now, allowFetch: false);
+  final cached = await runRcPlan(repo, plan, now: now, allowFetch: false, fallback: fallback);
   onCached?.call(cached);
   if (!s.rcUsable || !ref.isOnline || !await planIsStale(repo, plan, now: now, force: force)) return cached;
+  await after;
   final tracker = ref.read(syncStatusProvider.notifier);
-  Future<List<RcFetchOutcome>> run() => runRcPlan(repo, plan, now: now, force: force);
+  Future<List<RcFetchOutcome>> run() => 
+      runRcPlan(repo, plan, now: now, force: force, fallback: fallback, onResult: onResult);
   // Ein Plan = ein protokollierter Abruf; Fehler einzelner Reihen bleiben je
   // Reihe erhalten (unabhängige Karten), der erste wird protokolliert.
   late List<RcFetchOutcome> out;

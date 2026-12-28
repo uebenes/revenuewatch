@@ -1,4 +1,6 @@
 // Ladeumfang je Ansicht (redesign-v2 Task 4.7, data-sync „Nur benötigte Daten laden“).
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/core/rate_limiter.dart';
@@ -89,12 +91,29 @@ void main() {
     expect(out.where((o) => o.snapshot != null), hasLength(6));
   });
 
-  test('Kennzahlkarten mit leerem Cache: höchstens 7 Anfragen, unter 25/Minute', () async {
+  test('onResult meldet jede Reihe, sobald sie fertig ist; eine langsame hält die übrigen nicht auf', () async {
+    final repo = FakeRcRepo(today);
+    final slow = Completer<void>();
+    repo.holdMetric[RcMetric.arpu] = slow.future;
+    final ready = <RcMetric>[];
+    final run = runRcPlan(repo, kpiPlan(today), now: today, onResult: (o) => ready.add(o.fetch.metric));
+    await pumpEventQueue();
+    expect(ready, hasLength(6));
+    expect(ready, isNot(contains(RcMetric.arpu)));
+    slow.complete();
+    final out = await run;
+    expect(ready.last, RcMetric.arpu);
+    expect(out.map((o) => o.fetch), kpiPlan(today)); // Ergebnis in Planreihenfolge
+  });
+
+  test('RevenueCat-Übersicht mit leerem Cache: 7 Anfragen sofort und gleichzeitig, in Kartenreihenfolge', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final http = FakeAdapter();
     final clock = FakeClock(today);
     final limiterClock = FakeClock(today);
+    final gate = Completer<void>();
+    http.hold = (_) => gate.future;
     http.handler = (o) {
       final chart = o.uri.pathSegments.last;
       final f = switch (chart) {
@@ -121,11 +140,17 @@ void main() {
         chartLimiter: RateLimiter(clock: limiterClock),
       ),
     );
-    final out = await runRcPlan(repo, kpiPlan(today), now: today);
+    final run = runRcPlan(repo, kpiPlan(today), now: today);
+    await pumpEventQueue(times: 200);
+    // Noch keine Antwort, aber alle Anfragen sind unterwegs.
+    expect(http.requests.map((r) => r.uri.pathSegments.last), [
+      'mrr', 'revenue', 'actives', 'customers_new', 'customers_active', 'churn', 'ltv_per_customer', //
+    ]);
+    gate.complete();
+    final out = await run;
     expect(out.every((o) => o.error == null), isTrue);
     expect(http.requests, hasLength(7));
     expect(http.requests.every((r) => r.uri.path.contains('/charts/')), isTrue);
-    // Gleichmäßiger Abstand des Limiters: 7 Anfragen passen in eine Minute.
-    expect(limiterClock.now().difference(today), lessThan(const Duration(minutes: 1)));
+    expect(limiterClock.sleeps, isEmpty);
   });
 }

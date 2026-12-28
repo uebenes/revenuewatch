@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revenuewatch/domain/net_model.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
 
@@ -64,9 +65,35 @@ void main() {
     expect(() => extractRcPoints(mrrFixture, 'Revenue', july, today: today), throwsA(isA<ChartFormatException>()));
   });
 
-  test('Acht Kennzahlen mit Auflösungscodes', () {
-    expect(rcMetricDefs, hasLength(8));
+  test('Neun Kennzahlen mit Auflösungscodes', () {
+    expect(rcMetricDefs.keys, unorderedEquals(RcMetric.values));
+    expect(rcMetricDefs, hasLength(9));
     expect(Resolution.values.map(rcResolutionCode), [0, 1, 2]);
+  });
+
+  group('Abgeleitete Kennzahlen', () {
+    const net = NetModel(vatPercent: 19, storeFeePercent: 15);
+
+    test('Netto nutzt die Chart von Brutto, ARR die von MRR, alle übrigen die eigene', () {
+      expect(chartMetricFor(RcMetric.net), RcMetric.gross);
+      expect(chartMetricFor(RcMetric.arr), RcMetric.mrr);
+      for (final m in RcMetric.values.where((m) => m != RcMetric.net && m != RcMetric.arr)) {
+        expect(chartMetricFor(m), m);
+      }
+      for (final m in RcMetric.values) {
+        final (own, chart) = (rcMetricDefs[m]!, rcMetricDefs[chartMetricFor(m)]!);
+        expect((own.chart, own.measure, own.unit, own.aggregate), (chart.chart, chart.measure, chart.unit, chart.aggregate));
+      }
+    });
+
+    test('Umrechnung: ARR = MRR × 12, Netto nach Modell, Lücke bleibt Lücke', () {
+      expect(rcMetricValue(RcMetric.arr, 500, netModel: net), 6000);
+      expect(rcMetricValue(RcMetric.net, 1190, netModel: net), closeTo(850, 1e-9));
+      expect(rcMetricValue(RcMetric.mrr, 500, netModel: net), 500);
+      for (final m in RcMetric.values) {
+        expect(rcMetricValue(m, null, netModel: net), isNull);
+      }
+    });
   });
 
   group('Summe über Projekte', () {
@@ -82,6 +109,7 @@ void main() {
           RcMetric.newCustomers,
           RcMetric.activeCustomers,
           RcMetric.mrr,
+          RcMetric.arr,
           RcMetric.subscriptions,
         },
       );

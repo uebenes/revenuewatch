@@ -201,6 +201,26 @@ class RcPayers extends Table {
   Set<Column<Object>> get primaryKey => {project, customerId};
 }
 
+/// Stand der zuletzt geladenen Events und Transaktionen eines Zahlers. Eigene
+/// Tabelle statt Spalten in [RcPayers]: Vordergrund und Hintergrundlauf können
+/// gleichzeitig migrieren, und nur das Anlegen einer Tabelle ist wiederholbar.
+class RcPayerDetails extends Table {
+  TextColumn get project => text()();
+  TextColumn get customerId => text()();
+
+  /// Fingerabdruck der Abos und Käufe beim Laden (siehe `TxSync`).
+  TextColumn get stateKey => text()();
+
+  /// Seit wann (ms) dieser Fingerabdruck gilt.
+  IntColumn get since => integer()();
+
+  /// Letztes Laden (ms).
+  IntColumn get loadedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project, customerId};
+}
+
 /// Verfügbarkeit der Audience-Abfrage je Projekt (D5).
 class RcAudienceState extends Table {
   TextColumn get project => text()();
@@ -386,6 +406,7 @@ class Settings extends Table {
     RcTxDetails,
     RcSyncState,
     RcPayers,
+    RcPayerDetails,
     RcAudienceState,
     RcCustomers,
     RcSubscriptions,
@@ -409,7 +430,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -454,6 +475,10 @@ class AppDatabase extends _$AppDatabase {
         // v5 (multi-project-revenuecat): Projektliste. Das bisher verbundene
         // Projekt überträgt `migrateRcConnection` beim Start samt Key.
         await m.createTable(rcProjects);
+      }
+      if (from < 6) {
+        // v6 (revenuecat-fast-load-net-arr): Stand der zuletzt geladenen Details.
+        await m.createTable(rcPayerDetails);
       }
     },
     beforeOpen: (details) async {
@@ -520,6 +545,7 @@ class AppDatabase extends _$AppDatabase {
       rcTxDetails,
       rcSyncState,
       rcPayers,
+      rcPayerDetails,
       rcAudienceState,
       rcCustomers,
       rcSubscriptions,

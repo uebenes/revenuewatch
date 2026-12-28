@@ -75,6 +75,7 @@ void main() {
     expect(plan, hasLength(2));
     await runRcPlan(r, plan, now: now);
     expect(http.requests, hasLength(6));
+    final sent = [...http.requests];
     for (final p in ['a', 'b', 'c']) {
       final starts = [
         for (final q in http.requests)
@@ -82,8 +83,23 @@ void main() {
       ];
       expect(starts, [isoDate(plan[0].range.start), isoDate(plan[1].range.start)], reason: p);
     }
+    // Auch wenn nur für die Vorperiode ein (veralteter) Stand gespeichert ist.
+    clock.advance(const Duration(hours: 1));
+    final mrr = detailPlan(RcMetric.mrr, PeriodId.lastMonth, Resolution.day, now);
+    http.path('/projects/a/charts/', FakeReply(200, chart(1, measure: 'MRR')));
+    await r.fetchSeries(RcMetric.mrr, mrr[1].range, Resolution.day, project: 'a');
+    http.requests.clear();
+    clock.advance(const Duration(hours: 1));
+    await runRcPlan(r, mrr, now: clock.now());
+    expect(
+      [
+        for (final q in http.requests)
+          if (q.uri.path.contains('/projects/a/')) q.uri.queryParameters['start_date'],
+      ],
+      [isoDate(mrr[0].range.start), isoDate(mrr[1].range.start)],
+    );
     expect(limiters.keys, {'a', 'b', 'c'});
-    for (final q in http.requests) {
+    for (final q in sent) {
       final p = q.uri.pathSegments[q.uri.pathSegments.indexOf('projects') + 1];
       expect(q.headers['Authorization'], 'Bearer sk_$p');
     }
@@ -97,11 +113,137 @@ void main() {
     final r = repo(both);
     final run = runRcPlan(r, detailPlan(RcMetric.gross, PeriodId.lastMonth, Resolution.day, now), now: now);
     await pumpEventQueue();
-    expect(http.requests.where((q) => q.uri.path.contains('/projects/a/')), hasLength(1));
+    // Auch a selbst wartet nicht auf seine erste Antwort.
+    expect(http.requests.where((q) => q.uri.path.contains('/projects/a/')), hasLength(2));
     expect(http.requests.where((q) => q.uri.path.contains('/projects/b/')), hasLength(2));
     gate.complete();
     await run;
     expect(http.requests, hasLength(4));
+  });
+
+  test('Zwei Projekte unterschiedlich schnell: Reihe erst nach dem letzten Projekt gemeldet', () async {
+    series('a', 1);
+    series('b', 2);
+    final gate = Completer<void>();
+    final plan = [
+      RcFetch(RcMetric.gross, july, Resolution.day),
+      RcFetch(RcMetric.gross, july.previous(), Resolution.day),
+    ];
+    http.hold = (o) => o.uri.path.contains('/projects/b/') && o.uri.queryParameters['start_date'] == '2026-07-01'
+        ? gate.future
+        : null;
+    final ready = <RcFetchOutcome>[];
+    final run = runRcPlan(repo(both), plan, now: now, onResult: ready.add);
+    await pumpEventQueue(times: 200);
+    expect(ready.map((o) => o.fetch), [plan[1]]);
+    gate.complete();
+    await run;
+    expect(ready.last.fetch, plan[0]);
+    expect(ready.last.snapshot!.points.single, SeriesPoint(july.start, 3));
+  });
+
+  group('Letzter Stand nach Tageswechsel', () {
+    final nextDay = now.add(const Duration(days: 1));
+    DateRange window(DateTime at) => kpiDayWindow(at);
+    RcFetch fetch(DateTime at) => RcFetch(RcMetric.gross, window(at), Resolution.day);
+
+    /// Tageswerte bis gestern (aus Sicht der Uhr).
+    void daily(String project, double value) => http.on(
+      (u) => u.path.contains('/projects/$project/charts/'),
+      FakeReply(
+        200,
+        chartFixture(
+          ['Revenue'],
+          [
+            for (final d in daysIn(DateRange(DateTime.utc(2026, 5, 1), DateTime.utc(2026, 8, 15))))
+              {'cohort': d.millisecondsSinceEpoch ~/ 1000, 'measure': 0, 'value': value},
+          ],
+        ),
+      ),
+    );
+    Future<RcSeriesSnapshot?> card(RevenueCatRepository r, {bool settled = false}) =>
+        r.latestSeries(RcMetric.gross, window(nextDay), Resolution.day, settled: settled);
+
+    setUp(() {
+      daily('a', 10);
+      daily('b', 5);
+    });
+
+    test('Beide Stände von gestern: gemeinsamer Zeitraum, vollständige Summe', () async {
+      final r = repo(both);
+      await runRcPlan(r, [fetch(now)], now: now);
+      expect(await r.cachedSeries(RcMetric.gross, window(nextDay), Resolution.day), isNull);
+      final s = (await card(r))!;
+      expect(s.range, window(now));
+      expect(s.points, hasLength(90));
+      expect(s.points.every((p) => p.value == 15 && p.missing.isEmpty), isTrue);
+    });
+
+    test('Nur ein Projekt schon neu geladen: beim Laden weiter der gemeinsame Stand', () async {
+      final r = repo(both);
+      await runRcPlan(r, [fetch(now)], now: now);
+      await r.fetchSeries(RcMetric.gross, window(nextDay), Resolution.day, project: 'a');
+      final s = (await card(r))!;
+      expect(s.range, window(now));
+      expect(s.points.every((p) => p.missing.isEmpty), isTrue);
+    });
+
+    test('Ein Projekt fällt nach dem Tageswechsel aus: neuer Zeitraum, sein Stand von gestern zählt', () async {
+      final r = repo(both);
+      await runRcPlan(r, [fetch(now)], now: now);
+      clock.advance(const Duration(days: 1));
+      daily('a', 20);
+      http.path('/projects/b/charts/', const FakeReply(500));
+      final out = (await runRcPlan(r, [fetch(nextDay)], now: nextDay, fallback: true)).single;
+      expect(out.error, isNull);
+      expect(out.errors.keys, ['b']);
+      final s = out.snapshot!;
+      expect(s.range, window(nextDay));
+      expect(s.byProject['b'], isNotNull);
+      expect(s.points.last, SeriesPoint(DateTime.utc(2026, 8, 15), 20, missing: const ['b']));
+      expect(s.points[s.points.length - 2], SeriesPoint(DateTime.utc(2026, 8, 14), 25));
+      expect(s.points, hasLength(90));
+      final k = kpiFigure(RcKpi.gross, series: {RcMetric.gross: s.points}, today: nextDay);
+      expect(k.value, 28 * 20 + 27 * 5);
+      expect(k.missing, ['b']);
+    });
+
+    test('Alle Projekte fallen aus: der gemeinsame Stand bleibt, mit Fehler', () async {
+      final r = repo(both);
+      await runRcPlan(r, [fetch(now)], now: now);
+      clock.advance(const Duration(days: 1));
+      http.path('/charts/', const FakeReply(500));
+      final out = (await runRcPlan(r, [fetch(nextDay)], now: nextDay, fallback: true)).single;
+      expect(out.error, isNotNull);
+      expect(out.snapshot!.range, window(now));
+      expect(out.snapshot!.points.every((p) => p.missing.isEmpty), isTrue);
+    });
+
+    test('Kein gemeinsamer Zeitraum: je Projekt der jüngste Stand als Teilsumme', () async {
+      final r = repo(both);
+      await r.fetchSeries(RcMetric.gross, window(now), Resolution.day, project: 'b');
+      await r.fetchSeries(RcMetric.gross, window(nextDay), Resolution.day, project: 'a');
+      final s = (await card(r))!;
+      expect(s.range, window(nextDay));
+      expect(s.points.last.missing, ['b']);
+      expect(s.points[s.points.length - 2].value, 15);
+    });
+
+    test('Projekt ohne gültigen Key zieht die übrigen nicht zurück', () async {
+      await runRcPlan(repo(both), [fetch(now)], now: now);
+      final r = repo({'a': SourceStatus.connected, 'b': SourceStatus.reauthRequired});
+      await r.fetchSeries(RcMetric.gross, window(nextDay), Resolution.day, project: 'a');
+      final s = (await card(r))!;
+      expect(s.range, window(nextDay));
+      expect(s.points.last.missing, ['b']);
+    });
+
+    test('Ohne fallback (Detailseiten) kein Rückgriff auf ältere Zeiträume', () async {
+      final r = repo(both);
+      await runRcPlan(r, [fetch(now)], now: now);
+      final out = await runRcPlan(r, [fetch(nextDay)], now: nextDay, allowFetch: false);
+      expect(out.single.snapshot, isNull);
+    });
   });
 
   test('Projekte ohne gültigen Key werden nicht abgerufen, ihr Stand zählt weiter', () async {

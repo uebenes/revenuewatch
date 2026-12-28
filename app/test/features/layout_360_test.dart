@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/app/app.dart';
@@ -13,10 +14,12 @@ import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
+import 'package:revenuewatch/features/common/header.dart';
 import 'package:revenuewatch/features/customers/customer_detail_page.dart';
 import 'package:revenuewatch/features/customers/customers_page.dart';
 import 'package:revenuewatch/features/revenuecat/rc_detail_page.dart';
 import 'package:revenuewatch/features/settings/connection_pages.dart';
+import 'package:revenuewatch/l10n/generated/app_localizations.dart';
 
 import '../helpers/fake_http.dart';
 
@@ -39,6 +42,59 @@ Future<void> _scrollThrough(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('360 dp, 200 % Text: ausgeschriebene Namen für MRR und ARR in allen Sprachen vollständig', (t) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await t.binding.setSurfaceSize(const Size(360, 6000)); // alle Karten gebaut
+    t.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(FakeClock(DateTime.utc(2026, 12, 9, 14))),
+          initialSettingsProvider.overrideWithValue(
+            const AppSettings(demoMode: true, nav: NavState(area: AppArea.revenueCat)),
+          ),
+        ],
+        // Nur der geprüfte Bereich; die übrigen prüfen die Tests unten.
+        child: RevenueWatchApp(
+          tabBuilder: (context, area) =>
+              area == AppArea.revenueCat ? buildTab(context, area) : const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await _settle(t);
+    final c = ProviderScope.containerOf(t.element(find.byType(NavigationBar)));
+
+    /// Der Text steht vollständig da: umgebrochen, nicht gekürzt.
+    void full(Finder f, String reason) {
+      final p = t.renderObject<RenderParagraph>(find.descendant(of: f, matching: find.byType(RichText)));
+      expect(p.didExceedMaxLines, isFalse, reason: reason);
+      expect(p.size.width, lessThanOrEqualTo(360), reason: reason);
+    }
+
+    for (final locale in AppLocalizations.supportedLocales.where((l) => l.languageCode != 'pt' && l.languageCode != 'zh')
+        .map((l) => l.toLanguageTag())
+        .followedBy(['pt-BR', 'zh-Hans'])) {
+      await c.read(settingsProvider.notifier).update((s) => s.copyWith(localeTag: () => locale));
+      await _settle(t);
+      final l = AppLocalizations.of(t.element(find.byKey(const ValueKey('kpi-mrr'))));
+      for (final (key, name) in [('kpi-mrr', l.metricMrr), ('kpi-arr', l.metricArr)]) {
+        final card = find.byKey(ValueKey(key));
+        full(find.descendant(of: card, matching: find.text(name)), '$locale $key');
+        full(find.descendant(of: card, matching: find.text(l.kpiCurrentGross)), '$locale $key Fenster');
+        await t.tapAt(t.getRect(card).topCenter + const Offset(0, 24));
+        await _settle(t);
+        full(find.descendant(of: find.byType(DetailHeader), matching: find.text(name)), '$locale $key Detailseite');
+        expect(t.takeException(), isNull, reason: '$locale $key');
+        Navigator.of(t.element(find.byType(RcDetailPage))).pop();
+        await _settle(t);
+      }
+    }
+  });
+
   for (final tag in ['de', 'nl']) {
     testWidgets('360 dp, 200 % Text, $tag: alle Bereiche ohne Überlauf', (t) async {
       final db = AppDatabase(NativeDatabase.memory());
@@ -114,18 +170,15 @@ void main() {
 
       // RC-Detailseite einer Kennzahlkarte.
       await go(const NavState(area: AppArea.revenueCat));
-      await t.scrollUntilVisible(
-        find.byKey(const ValueKey('kpi-mrr')),
-        -400,
-        scrollable: find
-            .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
-            .hitTestable()
-            .first,
-      );
-      await t.drag(
-        find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first,
-        const Offset(0, 200),
-      );
+      final cards = find
+          .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
+          .hitTestable()
+          .first;
+      // Von oben, weil die gemerkte Position unter der Karte liegen kann.
+      await t.drag(cards, const Offset(0, 20000));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const ValueKey('kpi-mrr')), 200, scrollable: cards);
+      await Scrollable.ensureVisible(t.element(find.byKey(const ValueKey('kpi-mrr'))), alignment: 0);
       await t.pumpAndSettle();
       // Große Karte: oberen Teil antippen (die Mitte liegt evtl. unter der Navigation).
       await t.tapAt(t.getRect(find.byKey(const ValueKey('kpi-mrr'))).topCenter + const Offset(0, 24));

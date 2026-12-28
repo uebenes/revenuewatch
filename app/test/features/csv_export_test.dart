@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/features/revenuecat/rc_detail_page.dart';
 import 'package:revenuewatch/domain/rc_filters.dart';
+import 'package:revenuewatch/domain/rc_metrics.dart';
 import 'package:revenuewatch/domain/net_model.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/features/charts/csv_export.dart';
@@ -31,7 +32,7 @@ void main() {
   test('Berechnungsbasis nennt Projekt und Filter', () {
     const model = NetModel(vatPercent: 19, storeFeePercent: 15);
     String basis({String? project, RcFilterSelection filter = RcFilterSelection.none}) =>
-        rcCsvBasis(net: false, model: model, filter: filter, project: project);
+        rcCsvBasis(metric: RcMetric.gross, model: model, filter: filter, project: project);
     expect(basis(), 'revenuecat');
     expect(basis(project: 'all'), 'revenuecat; filter project=all');
     expect(
@@ -47,7 +48,7 @@ void main() {
       includeRc: true,
       includeAd: true,
       demo: false,
-      rcBasis: rcCsvBasis(net: true, model: NetModel.defaults, filter: RcFilterSelection.none),
+      rcBasis: rcCsvBasis(metric: RcMetric.net, model: NetModel.defaults, filter: RcFilterSelection.none),
     );
     expect(csv.replaceFirst('\uFEFF', '').trim().split('\n').skip(1), [
       '2026-08-13,revenuecat,85,EUR,day,net_model vat=19% store_fee=15%,',

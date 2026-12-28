@@ -146,7 +146,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get metricActiveCustomers => '活跃客户';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => '月度经常性收入（MRR）';
+
+  @override
+  String get metricArr => '年度经常性收入（ARR）';
 
   @override
   String get metricSubscriptions => '有效付费订阅';
@@ -170,7 +173,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get descActiveCustomers => '每天有 RevenueCat SDK 活动的唯一客户，与是否购买无关。仅最近 28 个完整日的数据可靠。';
 
   @override
-  String get descMrr => '每个时段末的月度经常性收入。属于存量值 – 不会跨时段累加。';
+  String get descMrr => '每个时段末的订阅经常性收入，折算为一个月：年度订阅按十二分之一计算。不含一次性购买。为扣除增值税和商店佣金之前的总额。属于存量值 – 不会跨时段累加。';
+
+  @override
+  String get descArr => 'MRR × 12：将当前月度经常性收入折算为一年。仅为折算，并非预测。为扣除增值税和商店佣金之前的总额。属于存量值 – 不会跨时段累加。';
 
   @override
   String get descSubscriptions => '每个时段末的有效付费订阅。属于存量值；已取消的订阅在访问结束前仍计为有效。';
@@ -346,6 +352,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String txPayersProgress(Object done, Object total) {
     return '正在更新付费客户 · $done/$total';
   }
+
+  @override
+  String get txTodayProgress => '正在加载今天的购买';
 
   @override
   String get syncRunning => '正在同步 …';
@@ -982,6 +991,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get kpiCurrent => '当前';
+
+  @override
+  String get kpiCurrentGross => '当前 · 总额';
+
+  @override
+  String kpiDataUntil(String date) {
+    return '数据截至 $date';
+  }
 
   @override
   String get windowLast28 => '最近 28 天';
@@ -1633,7 +1650,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get metricActiveCustomers => '活跃客户';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => '月度经常性收入（MRR）';
+
+  @override
+  String get metricArr => '年度经常性收入（ARR）';
 
   @override
   String get metricSubscriptions => '有效付费订阅';
@@ -1657,7 +1677,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get descActiveCustomers => '每天有 RevenueCat SDK 活动的唯一客户，与是否购买无关。仅最近 28 个完整日的数据可靠。';
 
   @override
-  String get descMrr => '每个时段末的月度经常性收入。属于存量值 – 不会跨时段累加。';
+  String get descMrr => '每个时段末的订阅经常性收入，折算为一个月：年度订阅按十二分之一计算。不含一次性购买。为扣除增值税和商店佣金之前的总额。属于存量值 – 不会跨时段累加。';
+
+  @override
+  String get descArr => 'MRR × 12：将当前月度经常性收入折算为一年。仅为折算，并非预测。为扣除增值税和商店佣金之前的总额。属于存量值 – 不会跨时段累加。';
 
   @override
   String get descSubscriptions => '每个时段末的有效付费订阅。属于存量值；已取消的订阅在访问结束前仍计为有效。';
@@ -1833,6 +1856,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String txPayersProgress(Object done, Object total) {
     return '正在更新付费客户 · $done/$total';
   }
+
+  @override
+  String get txTodayProgress => '正在加载今天的购买';
 
   @override
   String get syncRunning => '正在同步 …';
@@ -2469,6 +2495,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get kpiCurrent => '当前';
+
+  @override
+  String get kpiCurrentGross => '当前 · 总额';
+
+  @override
+  String kpiDataUntil(String date) {
+    return '数据截至 $date';
+  }
 
   @override
   String get windowLast28 => '最近 28 天';

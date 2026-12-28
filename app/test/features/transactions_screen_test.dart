@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,6 +89,40 @@ class _CoverageRepo extends IdleTxRepo {
   ]);
 }
 
+/// Der Sync steht im Schritt „Heute“: ein Kauf ist gefunden, der Rest läuft.
+class _TodayRepo extends IdleTxRepo {
+  _TodayRepo(this.dao);
+  final TxDao dao;
+  final gate = Completer<void>();
+
+  @override
+  Future<TxSyncResult> sync({
+    bool payers = true,
+    bool scan = true,
+    bool forceScan = false,
+    DateTime? deadline,
+    CancelToken? cancel,
+    void Function(TxSyncProgress)? onProgress,
+    Set<String>? projects,
+  }) async {
+    if (payers) {
+      onProgress?.call(const TxSyncProgress(phase: TxSyncPhase.today, done: 0, total: 0));
+      await dao.upsertAll([txRow('today1', '2026-08-15')]);
+      onProgress?.call(const TxSyncProgress(phase: TxSyncPhase.today, done: 1, total: 2));
+      await gate.future;
+    }
+    return super.sync(payers: payers, scan: scan);
+  }
+
+  @override
+  Future<List<TxRow>> page(TxFilter filter, {int offset = 0, int limit = 50}) =>
+      dao.page(filter, offset: offset, limit: limit);
+  @override
+  Future<List<TxDayGroup>> dayGroups(TxFilter filter) => dao.dayGroups(filter);
+  @override
+  Future<TxAggregate> total(TxFilter filter) => dao.total(filter);
+}
+
 void main() {
   late AppDatabase db;
   final now = DateTime.utc(2026, 8, 15, 12);
@@ -109,6 +146,7 @@ void main() {
       // Historisch: Index lesbar, kein automatischer Sync.
       IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.historical),
     ],
+    bool pending = false,
   }) async {
     await t.runAsync(() async {
       await TxDao(db, 'proj').upsertAll(rows);
@@ -136,7 +174,13 @@ void main() {
         child: const RevenueWatchApp(tabBuilder: buildTab),
       ),
     );
-    await settle(t);
+    if (!pending) return settle(t);
+    // Der Sync bleibt offen: Fortschrittsanzeigen laufen weiter.
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 800));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    }
+    await t.pump();
   }
 
   Finder tile(String store, String id) => find.byKey(ValueKey('tx-${publicTxId(store, id)}'));
@@ -181,6 +225,24 @@ void main() {
     expect(find.text('History not fully checked yet – completing in the background'), findsOneWidget);
     expect(find.byKey(const ValueKey('tx-progress')), findsNothing); // historisch: kein Sync
     handle.dispose();
+  });
+
+  testWidgets('Fortschritt: heutige Käufe werden genannt, gefundene stehen schon in der Liste', (t) async {
+    final repo = _TodayRepo(TxDao(db, 'proj'));
+    await pump(
+      t,
+      [txRow('old', '2026-08-10')],
+      repo: repo,
+      projects: const [IncludedProject(id: 'proj', name: 'P', maskedKey: 'sk_…1', status: SourceStatus.connected)],
+      pending: true,
+    );
+    expect(find.text("Loading today's purchases"), findsOneWidget);
+    expect(find.byKey(const ValueKey('tx-progress')), findsOneWidget);
+    expect(tile('app_store', 'today1'), findsOneWidget);
+    repo.gate.complete();
+    await settle(t);
+    expect(find.text("Loading today's purchases"), findsNothing);
+    expect(find.byKey(const ValueKey('tx-progress')), findsNothing);
   });
 
   testWidgets('Filter Land: Summen über alle gefilterten Zeilen, nicht nur geladene', (t) async {

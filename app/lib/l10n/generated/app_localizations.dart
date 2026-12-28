@@ -372,8 +372,14 @@ abstract class AppLocalizations {
   /// No description provided for @metricMrr.
   ///
   /// In en, this message translates to:
-  /// **'MRR'**
+  /// **'Monthly recurring revenue (MRR)'**
   String get metricMrr;
+
+  /// No description provided for @metricArr.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual recurring revenue (ARR)'**
+  String get metricArr;
 
   /// No description provided for @metricSubscriptions.
   ///
@@ -420,8 +426,14 @@ abstract class AppLocalizations {
   /// No description provided for @descMrr.
   ///
   /// In en, this message translates to:
-  /// **'Monthly recurring revenue at the end of each period. A stock value – never summed over periods.'**
+  /// **'Recurring subscription revenue at the end of each period, normalized to one month: an annual subscription counts as one twelfth. One-time purchases are not included. Gross, before VAT and store fee are deducted. A stock value – never summed over periods.'**
   String get descMrr;
+
+  /// No description provided for @descArr.
+  ///
+  /// In en, this message translates to:
+  /// **'MRR × 12: extrapolates the current monthly recurring revenue to one year. A projection of the current state, not a forecast. Gross, before VAT and store fee are deducted. A stock value – never summed over periods.'**
+  String get descArr;
 
   /// No description provided for @descSubscriptions.
   ///
@@ -710,6 +722,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updating paying customers · {done} of {total}'**
   String txPayersProgress(Object done, Object total);
+
+  /// No description provided for @txTodayProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading today\'s purchases'**
+  String get txTodayProgress;
 
   /// No description provided for @syncRunning.
   ///
@@ -1898,6 +1916,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current'**
   String get kpiCurrent;
+
+  /// KPI card window for MRR and ARR: current value, before VAT and store fee
+  ///
+  /// In en, this message translates to:
+  /// **'Current · gross'**
+  String get kpiCurrentGross;
+
+  /// KPI card showing an older saved state: last day included
+  ///
+  /// In en, this message translates to:
+  /// **'Data until {date}'**
+  String kpiDataUntil(String date);
 
   /// KPI card window: last 28 completed days
   ///

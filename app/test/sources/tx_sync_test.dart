@@ -21,7 +21,13 @@ void main() {
   late FakeClock clock;
   late FakeProject project;
 
-  TxSync sync({String owner = 'a', int maxRetries = 3, int concurrency = 4}) => TxSync(
+  TxSync sync({
+    String owner = 'a',
+    int maxRetries = 3,
+    int concurrency = 4,
+    String currency = 'EUR',
+    RateLimiter? usage,
+  }) => TxSync(
     db: db,
     client: RevenueCatClient(
       apiKey: 'sk_x1234567890',
@@ -31,9 +37,10 @@ void main() {
       maxRetries: maxRetries,
       chartLimiter: RateLimiter(clock: clock),
       audienceLimiter: RateLimiter(maxPerWindow: 60, minGap: const Duration(seconds: 1), clock: clock),
+      customerUsage: usage,
     ),
     project: 'proj',
-    reportCurrency: 'EUR',
+    reportCurrency: currency,
     owner: owner,
     clock: clock,
     concurrency: concurrency,
@@ -110,7 +117,9 @@ void main() {
   test('Frist: Lauf endet am nächsten Checkpoint mit „partial“ und wird später fortgesetzt', () async {
     project = FakeProject(6, payers: {});
     http.handler = project.handle;
-    final r = await sync(concurrency: 1).run(deadline: clock.now().subtract(const Duration(seconds: 1)));
+    final r = await sync(
+      concurrency: 1,
+    ).run(payers: false, deadline: clock.now().subtract(const Duration(seconds: 1)));
     expect(r.outcome, TxSyncOutcome.partial);
     expect(await sync().isLocked(), isFalse);
     expect((await sync().coverage()).scanPending, isTrue);
@@ -130,6 +139,7 @@ void main() {
     project = FakeProject(8, payers: {1, 3, 6});
     http.handler = project.handle;
     await sync().run();
+    clock.advance(const Duration(minutes: 1));
     project.checked.clear();
     project.listCalls = 0;
     project.customerCalls = 0;
@@ -141,6 +151,7 @@ void main() {
     // Vervollständigung erst nach dem Intervall wieder fällig.
     expect(project.listCalls, 0);
     expect(progress.map((p) => (p.phase, p.done, p.total)), [
+      (TxSyncPhase.today, 0, 0),
       (TxSyncPhase.payers, 0, 3),
       (TxSyncPhase.payers, 1, 3),
       (TxSyncPhase.payers, 2, 3),
@@ -152,6 +163,10 @@ void main() {
   test('Zahler ohne Kauf seit über 400 Tagen werden in der Zahler-Phase übersprungen', () async {
     project = FakeProject(4, payers: {0, 2});
     http.handler = project.handle;
+    // Laufende Perioden: Sonst wären die Abos fällig und kämen im Schritt „Heute“ dran.
+    for (final i in project.payers) {
+      project.periodEnd[i] = DateTime.utc(2030);
+    }
     await sync().run();
     clock.advance(const Duration(days: 500));
     project.checked.clear();
@@ -259,8 +274,208 @@ void main() {
 
     // Zahler-Phase erfasst den reinen Einmalkäufer ebenfalls.
     project.checked.clear();
+    clock.advance(const Duration(minutes: 1));
     await sync().run(scan: false);
     expect(project.checked, unorderedEquals(['c0', 'c3']));
+  });
+
+  group('Details nur bei Änderungen', () {
+    /// Kunden, für die Events geladen wurden.
+    late List<String> detailed;
+
+    setUp(() async {
+      project = FakeProject(6);
+      for (final i in project.payers) {
+        project.periodEnd[i] = DateTime.utc(2030);
+      }
+      detailed = [];
+      http.handler = (o) {
+        if (RegExp(r'/customers/(c\d+)/events').firstMatch(o.uri.path) case final m?) detailed.add(m.group(1)!);
+        return project.handle(o);
+      };
+      await sync().run();
+      expect(detailed, hasLength(6));
+    });
+
+    /// Eine Zahler-Aktualisierung nach [after]; liefert die Kunden mit neu
+    /// geladenen Details.
+    Future<Set<String>> refresh(Duration after, {String currency = 'EUR'}) async {
+      clock.advance(after);
+      detailed.clear();
+      project.checked.clear();
+      final r = await sync(currency: currency).run(scan: false);
+      expect(r.outcome, TxSyncOutcome.completed);
+      expect(project.checked, hasLength(6), reason: 'Abos und Käufe werden immer abgefragt');
+      return detailed.toSet();
+    }
+
+    test('Unveränderte Zahler: nach der zweiten Prüfung nur noch Abos und Käufe', () async {
+      expect(await refresh(const Duration(minutes: 20)), hasLength(6), reason: 'Stand noch zu frisch');
+      expect(await refresh(const Duration(hours: 1)), hasLength(6), reason: 'zweite Prüfung nach einer Stunde');
+      http.requests.clear();
+      expect(await refresh(const Duration(hours: 1)), isEmpty);
+      expect(http.requests, hasLength(12));
+      expect(await rowCount(), 6);
+    });
+
+    test('Verlängerung und Erstattung laden die Details, danach einmal erneut', () async {
+      await refresh(const Duration(hours: 2));
+      expect(await refresh(const Duration(hours: 1)), isEmpty);
+
+      project.renewedAt[2] = DateTime.utc(2026, 8, 15, 14);
+      project.refunded.add(4);
+      expect(await refresh(const Duration(hours: 1)), {'c2', 'c4'});
+      expect(await rowCount(), 7);
+      expect(await refresh(const Duration(hours: 1)), {'c2', 'c4'});
+      expect(await refresh(const Duration(hours: 1)), isEmpty);
+    });
+
+    test('Spätestens nach sieben Tagen und bei neuer Berichtswährung werden alle Details geladen', () async {
+      await refresh(const Duration(hours: 2));
+      expect(await refresh(const Duration(days: 6)), isEmpty);
+      expect(await refresh(const Duration(days: 1)), hasLength(6));
+      expect(await refresh(const Duration(hours: 1), currency: 'USD'), hasLength(6));
+    });
+
+    test('Kundenbestand bleibt aktuell: aktive Tage wachsen, Prüfzeitpunkt wandert', () async {
+      await refresh(const Duration(hours: 2));
+      final dao = CustomersDao(db, 'proj', reportCurrency: 'EUR');
+      final before = (await dao.detail('c1'))!;
+      expect(await refresh(const Duration(days: 3)), isEmpty);
+      final after = (await dao.detail('c1'))!;
+      expect(after.row.activeDays, before.row.activeDays + 3);
+      expect(after.subscriptions.single.productId, before.subscriptions.single.productId);
+      expect(after.revenue.report, before.revenue.report);
+      final row = await (db.select(db.rcPayers)..where((t) => t.customerId.equals('c1'))).getSingle();
+      expect(row.checkedAt, clock.now().millisecondsSinceEpoch);
+    });
+  });
+
+  group('Gleichzeitige Blöcke in der Zahler-Phase', () {
+    /// Größte Zahl gleichzeitig abgefragter Kunden bei [used] schon
+    /// verbrauchten Anfragen in dieser Minute.
+    Future<int> widest(int used) async {
+      project = FakeProject(40);
+      for (final i in project.payers) {
+        project.periodEnd[i] = DateTime.utc(2030);
+      }
+      http.handler = project.handle;
+      await sync().run();
+      clock.advance(const Duration(hours: 2));
+      final usage = RateLimiter(maxPerWindow: RevenueCatClient.customerRequestsPerMinute, clock: clock);
+      for (var i = 0; i < used; i++) {
+        usage.book();
+      }
+      var open = 0;
+      var max = 0;
+      http.handler = (o) {
+        if (o.uri.path.endsWith('/subscriptions')) {
+          open++;
+          if (open > max) max = open;
+        }
+        if (o.uri.path.endsWith('/events')) open--;
+        return project.handle(o);
+      };
+      project.checked.clear();
+      expect((await sync(usage: usage).run(scan: false)).outcome, TxSyncOutcome.completed);
+      expect(project.checked.toSet(), hasLength(40));
+      expect(project.checked, hasLength(40), reason: 'kein Kunde doppelt');
+      return max;
+    }
+
+    test('Kontingent frei: mehrere Blöcke gleichzeitig', () async => expect(await widest(0), greaterThan(4)));
+    test('Kontingent verbraucht: ein Block nach dem anderen', () async => expect(await widest(480), 4));
+
+    test('Fehler in einem Block beendet den Lauf, fertige Blöcke bleiben gespeichert', () async {
+      project = FakeProject(40);
+      http.handler = project.handle;
+      await sync().run();
+      clock.advance(const Duration(hours: 2));
+      project
+        ..customerCalls = 0
+        ..failAfterCustomerCalls = 20;
+      final r = await sync(maxRetries: 0).run(scan: false);
+      expect((r.outcome, r.error?.kind), (TxSyncOutcome.failed, ErrorKind.server));
+      final now = clock.now().millisecondsSinceEpoch;
+      final done = (await db.select(db.rcPayers).get()).where((p) => p.checkedAt == now);
+      expect(done.length, inInclusiveRange(4, 20));
+      expect(await sync().isLocked(), isFalse);
+    });
+  });
+
+  group('Heute zuerst, ohne Audience-Abfrage (lokal fällige Abos)', () {
+    test('Heutige Verlängerung vor den übrigen Zahlern, jeder Kunde einmal', () async {
+      project = FakeProject(8, payers: {1, 3, 6});
+      http.handler = project.handle;
+      // c1 hat den ältesten Kauf; seine Periode endet in 20 Stunden.
+      project.periodEnd[1] = clock.now().add(const Duration(hours: 20));
+      await sync().run();
+      // Nächster Tag: verlängert, neue Periode.
+      clock.advance(const Duration(hours: 21));
+      project
+        ..renewedAt[1] = clock.now().subtract(const Duration(hours: 1))
+        ..periodEnd[1] = clock.now().add(const Duration(days: 30))
+        ..checked.clear();
+      final progress = <TxSyncProgress>[];
+      final r = await sync(concurrency: 1).run(scan: false, onProgress: progress.add);
+      expect(r.newTransactions, 1);
+      expect(project.checked, ['c1', 'c6', 'c3']);
+      expect(progress.map((p) => (p.phase, p.done, p.total)), [
+        (TxSyncPhase.today, 0, 1),
+        (TxSyncPhase.today, 0, 1),
+        (TxSyncPhase.today, 1, 1),
+        (TxSyncPhase.payers, 0, 2),
+        (TxSyncPhase.payers, 1, 2),
+        (TxSyncPhase.payers, 2, 2),
+      ]);
+
+      // Die neue Periode endet erst in 30 Tagen: kein Vorziehen mehr.
+      clock.advance(const Duration(minutes: 20));
+      project.checked.clear();
+      await sync(concurrency: 1).run(scan: false);
+      expect(project.checked, ['c1', 'c6', 'c3']); // jetzt mit dem neuesten Kauf
+    });
+
+    test('Fehlgeschlagene Prüfung: Kunde wird in der Zahler-Phase erneut versucht', () async {
+      project = FakeProject(8, payers: {1, 3});
+      http.handler = project.handle;
+      project.periodEnd[1] = clock.now().add(const Duration(hours: 5));
+      await sync().run();
+      clock.advance(const Duration(hours: 1));
+      project
+        ..brokenCustomers.add(1)
+        ..checked.clear();
+      final r = await sync(concurrency: 1).run(scan: false);
+      expect(r.outcome, TxSyncOutcome.completed);
+      expect(project.checked, ['c1', 'c3', 'c1']);
+    });
+
+    test('Unterbrechung: „Letzte Aktualisierung“ bleibt, der nächste Lauf prüft heute erneut', () async {
+      project = FakeProject(8, payers: {1, 3, 6});
+      http.handler = project.handle;
+      project.periodEnd[1] = clock.now().add(const Duration(hours: 5));
+      await sync().run();
+      final before = (await sync().coverage()).lastPayers;
+      clock.advance(const Duration(hours: 1));
+      project.checked.clear();
+      final cancel = CancelToken();
+      final r = await sync(concurrency: 1).run(
+        cancel: cancel,
+        onProgress: (p) {
+          if (p.phase == TxSyncPhase.today && p.done == 1) cancel.cancel();
+        },
+      );
+      expect(r.outcome, TxSyncOutcome.cancelled);
+      expect(project.checked, ['c1']);
+      expect((await sync().coverage()).lastPayers, before);
+      expect(await sync().isLocked(), isFalse);
+
+      clock.advance(const Duration(minutes: 5));
+      project.checked.clear();
+      expect((await sync(concurrency: 1).run()).outcome, TxSyncOutcome.completed);
+      expect(project.checked, ['c1', 'c6', 'c3']);
+      expect((await sync().coverage()).lastPayers, isNot(before));
+    });
   });
 
   group('Kundenbestand (customer-lifecycle-view)', () {
@@ -308,6 +523,7 @@ void main() {
       expect((await db.select(db.rcLifecycleEvents).get()).single.subscriptionId, 'sub-c1');
       project.subscriptionsFor[1] = [rcSub('sub-c1-b', startDay: 20)];
       project.eventsFor[1] = [];
+      clock.advance(const Duration(minutes: 1));
       await sync().run(scan: false);
       expect((await db.select(db.rcSubscriptions).get()).map((s) => s.id), ['sub-c1-b']);
       expect(await db.select(db.rcLifecycleEvents).get(), isEmpty);

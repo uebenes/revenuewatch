@@ -37,12 +37,17 @@ class RcOverviewSnapshot {
 
 class RcSeriesSnapshot {
   const RcSeriesSnapshot({
+    required this.range,
     required this.points,
     required this.excluded,
     required this.fetchedAt,
     required this.currency,
     this.byProject = const {},
   });
+
+  /// Zeitraum der Punkte; bei [RevenueCatRepository.latestSeries] kann er vor
+  /// dem angefragten enden.
+  final DateRange range;
   final List<SeriesPoint> points;
   final int excluded;
 
@@ -55,9 +60,6 @@ class RcSeriesSnapshot {
   final Map<String, RcSeriesSnapshot?> byProject;
 }
 
-/// Chart-Kennzahl für den Abruf: Netto nutzt die Brutto-Chart.
-RcMetric chartMetricFor(RcMetric m) => m == RcMetric.net ? RcMetric.gross : m;
-
 /// Gültigkeit der Filter-Optionen je Projekt und Kennzahl.
 const rcOptionsMaxAge = Duration(hours: 24);
 
@@ -69,7 +71,10 @@ abstract class RevenueCatRepository {
   List<IncludedProject> get projects;
 
   Future<RcOverviewSnapshot?> cachedOverview({String? project});
-  Future<void> fetchOverview({String? project});
+
+  /// [onQueued] meldet je Projekt, dass die Anfrage eingereiht ist; spätere
+  /// Abrufe desselben Projekts kommen dann erst danach an die Reihe.
+  Future<void> fetchOverview({String? project, void Function()? onQueued});
 
   /// Gefilterte Reihen werden getrennt von ungefilterten gecacht. Nicht
   /// unterstützte Filterwerte werden ignoriert. Nicht summierbare Kennzahlen
@@ -80,6 +85,21 @@ abstract class RevenueCatRepository {
     Resolution resolution, {
     RcFilterSelection filter = RcFilterSelection.none,
     String? project,
+  });
+
+  /// Für Kennzahlkarten, ungefiltert: der Abruf für [range], sonst der jüngste
+  /// gespeicherte mit gleich vielen Perioden und früherem Ende.
+  ///
+  /// Mehrere Projekte: der jüngste Zeitraum, den alle abrufbaren Projekte mit
+  /// einem Stand gemeinsam haben, sonst je Projekt der jüngste. Ist der Abruf
+  /// für [range] beendet ([settled]) und für mindestens ein Projekt gelungen,
+  /// gilt [range]; die übrigen Projekte tragen ihre gespeicherten Tage bei.
+  Future<RcSeriesSnapshot?> latestSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    String? project,
+    bool settled = false,
   });
   Future<void> fetchSeries(
     RcMetric metric,
@@ -206,8 +226,9 @@ abstract class TransactionsRepository {
   Future<TxCoverage> coverage();
 
   /// Phase „Zahler“ ([payers]) und/oder Vervollständigung ([scan]), siehe
-  /// [TxSync.run]. Mehrere Projekte nacheinander: erst die Zahler aller, dann
-  /// die Vervollständigung, jeweils ältester Stand zuerst. [project]: nur dieses.
+  /// [TxSync.run]. Mehrere Projekte nacheinander: erst die heutigen Käufe
+  /// aller, dann die Zahler aller, dann die Vervollständigung, jeweils
+  /// ältester Stand zuerst. [projects]: nur diese (IDs).
   Future<TxSyncResult> sync({
     bool payers = true,
     bool scan = true,
@@ -215,6 +236,6 @@ abstract class TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   });
 }

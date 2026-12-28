@@ -507,7 +507,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final online = ref.watch(onlineProvider).value ?? true;
     final active = s.rcUsable && !s.demoMode && online;
     final scanning = sync.phase == TxSyncPhase.scan;
-    final payers = sync.phase == TxSyncPhase.payers;
+    final today = sync.phase == TxSyncPhase.today;
+    final payers = today || sync.phase == TxSyncPhase.payers;
     final complete = cov != null && cov.complete && !(cov.scanPending || scanning);
     final multi = cov != null && cov.projects.isNotEmpty;
     // Noch in Prüfung: nur Projekte mit gültigem Key; die übrigen nennt der
@@ -577,7 +578,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                '${p == null || p.total == 0 ? l.syncRunning : l.txPayersProgress(p.done, p.total)}$currentProject',
+                '${switch (p) {
+                  _ when today => l.txTodayProgress,
+                  null || TxSyncProgress(total: 0) => l.syncRunning,
+                  _ => l.txPayersProgress(p.done, p.total),
+                }}$currentProject',
                 style: TextStyle(fontSize: 12, color: rw.text2),
               ),
             ],

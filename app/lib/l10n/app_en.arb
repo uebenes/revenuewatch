@@ -49,7 +49,8 @@
   "metricNet": "Net (model)",
   "metricNewCustomers": "New customers",
   "metricActiveCustomers": "Active customers",
-  "metricMrr": "MRR",
+  "metricMrr": "Monthly recurring revenue (MRR)",
+  "metricArr": "Annual recurring revenue (ARR)",
   "metricSubscriptions": "Active paid subscriptions",
   "metricChurn": "Churn rate",
   "metricArpu": "Revenue per user",
@@ -57,7 +58,8 @@
   "descNet": "Estimate: gross ÷ (1 + VAT) × (1 − store fee) with your saved percentages. Not a payout and not tax advice.",
   "descNewCustomers": "Newly recorded RevenueCat customers by cohort date. Not installs and not only paying users.",
   "descActiveCustomers": "Unique customers with RevenueCat SDK activity per day, regardless of purchases. Only the last 28 completed days are reliably available.",
-  "descMrr": "Monthly recurring revenue at the end of each period. A stock value – never summed over periods.",
+  "descMrr": "Recurring subscription revenue at the end of each period, normalized to one month: an annual subscription counts as one twelfth. One-time purchases are not included. Gross, before VAT and store fee are deducted. A stock value – never summed over periods.",
+  "descArr": "MRR × 12: extrapolates the current monthly recurring revenue to one year. A projection of the current state, not a forecast. Gross, before VAT and store fee are deducted. A stock value – never summed over periods.",
   "descSubscriptions": "Active paid subscriptions at the end of each period. A stock value; cancelled subscriptions stay active until access ends.",
   "descChurn": "Net loss of paid subscriptions ÷ active subscriptions at period start × 100. RevenueCat's native rate per day, week or month – never an average of daily rates.",
   "descArpu": "30-day ARPU by new-customer cohort: revenue on days 0–30 per new customer. Immature cohorts are excluded.",
@@ -113,6 +115,7 @@
   "txScanProgress": "Completing history in the background · {count} customers checked",
   "txScanProgressPayers": "Completing history in the background · {count} paying customers checked",
   "txPayersProgress": "Updating paying customers · {done} of {total}",
+  "txTodayProgress": "Loading today's purchases",
   "syncRunning": "Syncing …",
   "filterToday": "Today",
   "filter7": "7 days",
@@ -562,6 +565,19 @@
   "kpiCurrent": "Current",
   "@kpiCurrent": {
     "description": "KPI card window: current value"
+  },
+  "kpiCurrentGross": "Current · gross",
+  "@kpiCurrentGross": {
+    "description": "KPI card window for MRR and ARR: current value, before VAT and store fee"
+  },
+  "kpiDataUntil": "Data until {date}",
+  "@kpiDataUntil": {
+    "description": "KPI card showing an older saved state: last day included",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   },
   "windowLast28": "Last 28 days",
   "@windowLast28": {

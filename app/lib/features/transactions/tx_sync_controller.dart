@@ -1,5 +1,6 @@
 /// Steuert den Transaktions-Sync im Vordergrund unabhängig vom sichtbaren
-/// Bereich: erst die bekannten Zahler (schnell, mit Fortschritt), danach die
+/// Bereich: erst die heutigen Käufe und die bekannten Zahler (schnell, mit
+/// Fortschritt), danach die
 /// Vervollständigung der Historie, die weiterläuft, während der Nutzer die App
 /// bedient. Wechselt die App in den Hintergrund, pausiert der Sync am nächsten
 /// Checkpoint; dort übernimmt der Hintergrund-Task (background_sync.dart).
@@ -148,43 +149,6 @@ class TxSyncController extends Notifier<TxSyncState> {
     await refresh(force: true, scan: true, projects: single ? null : due);
   }
 
-  /// Eine Phase für alle ([projects] null) oder nacheinander für einzelne Projekte.
-  Future<TxSyncResult> _phase(
-    TransactionsRepository repo,
-    Set<String>? projects, {
-    required bool payers,
-    bool forceScan = false,
-    required CancelToken cancel,
-    required void Function(TxSyncProgress) onProgress,
-  }) async {
-    if (projects == null) {
-      return repo.sync(payers: payers, scan: !payers, forceScan: forceScan, cancel: cancel, onProgress: onProgress);
-    }
-    final errors = <String, SourceException>{};
-    var completed = false;
-    for (final id in projects) {
-      final r = await repo.sync(
-        payers: payers,
-        scan: !payers,
-        forceScan: forceScan,
-        cancel: cancel,
-        onProgress: onProgress,
-        project: id,
-      );
-      errors.addAll(r.errors);
-      if (r.outcome == TxSyncOutcome.completed) {
-        completed = true;
-      } else if (r.outcome != TxSyncOutcome.failed || r.error?.kind == ErrorKind.network) {
-        return r;
-      }
-    }
-    return TxSyncResult(
-      completed || errors.isEmpty ? TxSyncOutcome.completed : TxSyncOutcome.failed,
-      error: completed ? null : errors.values.firstOrNull,
-      errors: errors,
-    );
-  }
-
   /// Autorisierungsfehler betreffen nur ihr Projekt.
   Future<void> _markRejected(TxSyncResult r) async {
     var errors = r.errors;
@@ -207,7 +171,7 @@ class TxSyncController extends Notifier<TxSyncState> {
         _payersRunning = true;
         final r = await status.trackResult(
           DataSource.revenueCat,
-          () => _phase(repo, projects, payers: true, cancel: cancel, onProgress: onProgress),
+          () => repo.sync(scan: false, projects: projects, cancel: cancel, onProgress: onProgress),
           (r) => r.outcome == TxSyncOutcome.failed
               ? (r.error?.kind ?? ErrorKind.unknown)
               : r.errors.values.firstOrNull?.kind,
@@ -234,7 +198,13 @@ class TxSyncController extends Notifier<TxSyncState> {
       _scanProjects.clear();
       var r = requested.isEmpty
           ? null
-          : await _phase(repo, requested, payers: false, forceScan: true, cancel: cancel, onProgress: onProgress);
+          : await repo.sync(
+              payers: false,
+              projects: requested,
+              forceScan: true,
+              cancel: cancel,
+              onProgress: onProgress,
+            );
       if (r != null) await _markRejected(r);
       if (r == null || r.outcome == TxSyncOutcome.completed || r.outcome == TxSyncOutcome.failed) {
         final done = r;

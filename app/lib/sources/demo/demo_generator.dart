@@ -151,7 +151,7 @@ mixin DemoRcData {
       if (!options.supports(e.key) || rate) continue;
       share *= demoFilterWeights[e.key]![_generic(e.value)] ?? 0;
     }
-    final source = rcDaily[metric == RcMetric.net ? RcMetric.gross : metric]!;
+    final source = rcDaily[chartMetricFor(metric)]!;
     final yesterday = today.subtract(const Duration(days: 1));
     final points = <SeriesPoint>[];
     for (final start in bucketsIn(range, resolution)) {
@@ -191,7 +191,7 @@ mixin DemoRcData {
   /// Angebotene Filter wie bei der API (Live-Prüfung 1.2): Neue/Aktive Kunden
   /// nur Land (`country`), MRR/Abos/Churn/ARPU Land über `first_country`.
   RcChartFilterOptions filterOptions(RcMetric metric) {
-    final chart = rcMetricDefs[metric == RcMetric.net ? RcMetric.gross : metric]!.chart;
+    final chart = rcMetricDefs[chartMetricFor(metric)]!.chart;
     List<RcFilterValue> values(RcFilterDimension d) => [
       for (final k in demoFilterWeights[d]!.keys)
         d == RcFilterDimension.product
@@ -507,7 +507,7 @@ List<DemoProject> _projects(
     final b = secondDaily[e.key] = {};
     for (final d in e.value.entries) {
       final v = d.value;
-      switch (e.key) {
+      switch (chartMetricFor(e.key)) {
         case RcMetric.churn:
           a[d.key] = b[d.key] = v;
         case RcMetric.arpu:
@@ -517,7 +517,7 @@ List<DemoProject> _projects(
           final share = 0.6 + 0.16 * DemoRandom((d.key.millisecondsSinceEpoch ~/ 86400000) ^ 0x2a11).next();
           a[d.key] = cents(v * share);
           b[d.key] = cents(v - a[d.key]!);
-        case RcMetric.mrr:
+        case RcMetric.mrr || RcMetric.arr:
           a[d.key] = cents(v * 0.69);
           b[d.key] = cents(v - a[d.key]!);
         case RcMetric.newCustomers || RcMetric.activeCustomers || RcMetric.subscriptions:

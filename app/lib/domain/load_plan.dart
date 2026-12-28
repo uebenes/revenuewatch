@@ -66,15 +66,16 @@ DateRange kpiDayWindow(DateTime todayUtc) {
 /// Monatsfenster für Churn und ARPU (12 abgeschlossene Monate).
 DateRange kpiMonthWindow(DateTime todayUtc) => periodRange(PeriodId.months12, todayUtc);
 
-/// RevenueCat-Übersicht: die Reihen der sieben Kennzahlkarten. Umsatz, MRR,
-/// Abos und Neue Kunden aus dem gemeinsamen 90-Tage-Fenster, Aktive Kunden
-/// 28 Tage, Churn und ARPU 12 Monate → 7 Anfragen bei leerem Cache.
+/// RevenueCat-Übersicht: die Reihen der Kennzahlkarten in Kartenreihenfolge.
+/// MRR, Umsatz, Abos und Neue Kunden aus dem gemeinsamen 90-Tage-Fenster,
+/// Aktive Kunden 28 Tage, Churn und ARPU 12 Monate → 7 Anfragen bei leerem
+/// Cache. ARR und Netto entstehen aus MRR und Umsatz ([chartMetricFor]).
 List<RcFetch> kpiPlan(DateTime todayUtc) {
   final days = kpiDayWindow(todayUtc);
   final months = kpiMonthWindow(todayUtc);
   return [
-    RcFetch(RcMetric.gross, days, Resolution.day),
     RcFetch(RcMetric.mrr, days, Resolution.day),
+    RcFetch(RcMetric.gross, days, Resolution.day),
     RcFetch(RcMetric.subscriptions, days, Resolution.day),
     RcFetch(RcMetric.newCustomers, days, Resolution.day),
     RcFetch(RcMetric.activeCustomers, last28Days(todayUtc), Resolution.day),

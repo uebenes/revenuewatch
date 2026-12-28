@@ -206,6 +206,26 @@ class CustomersDao {
   /// Meldet jede Änderung am Kundenbestand (für laufende Aktualisierung).
   Stream<void> changes() => db.tableUpdates(TableUpdateQuery.onAllTables([db.rcCustomers, db.rcTransactions]));
 
+  /// Kunden, deren Abo-Periode seit ihrer letzten Prüfung endete oder
+  /// innerhalb von [within] endet: Dort ist eine Verlängerung zu erwarten.
+  /// Periodenende am nächsten bei [now] zuerst, damit heutige Verlängerungen
+  /// auch nach langer Pause vorne stehen.
+  Future<List<String>> dueCustomers(DateTime now, {Duration within = const Duration(hours: 24)}) async {
+    final at = now.millisecondsSinceEpoch;
+    final t = db.rcSubscriptions;
+    final rows =
+        await (db.select(t)..where(
+              (t) =>
+                  t.project.equals(project) &
+                  t.currentPeriodEndsAt.isBiggerThan(t.snapshotAt) &
+                  t.currentPeriodEndsAt.isSmallerOrEqualValue(at + within.inMilliseconds),
+            ))
+            .get();
+    int distance(RcSubscription s) => (s.currentPeriodEndsAt! - at).abs();
+    rows.sort((a, b) => distance(a).compareTo(distance(b)));
+    return {for (final s in rows) s.appUserId}.toList();
+  }
+
   // ---- Schreiben ----
 
   /// Ersetzt den Kunden vollständig (Abos und Events löschen und neu
@@ -269,6 +289,20 @@ class CustomersDao {
           ).copyWith(revenueReport: Value(revenue.$1), lastPurchaseAt: Value(revenue.$2)),
           mode: InsertMode.insertOrReplace,
         );
+  });
+
+  /// Leitet einen Kunden, dessen Daten sich nicht geändert haben, zum
+  /// Zeitpunkt [now] neu ab (Zustand und aktive Tage hängen davon ab).
+  Future<void> refreshCustomer(String appUserId, {required DateTime now}) => db.transaction(() async {
+    final subscriptions = await _subscriptions(project, appUserId);
+    final events = await _events(project, appUserId);
+    await replaceCustomer(
+      appUserId,
+      subscriptions: subscriptions,
+      events: events,
+      derived: deriveCustomer(subscriptions: subscriptions, events: events, hasPurchases: true, now: now),
+      now: now,
+    );
   });
 
   RcCustomersCompanion _companion(String appUserId, String ref, DerivedCustomer d, int checkedAt, {String? project}) =>

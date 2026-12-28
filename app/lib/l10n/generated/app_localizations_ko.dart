@@ -146,7 +146,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get metricActiveCustomers => '활성 고객';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => '월간 반복 수익(MRR)';
+
+  @override
+  String get metricArr => '연간 반복 수익(ARR)';
 
   @override
   String get metricSubscriptions => '활성 유료 구독';
@@ -170,7 +173,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get descActiveCustomers => '구매와 관계없이 하루에 RevenueCat SDK 활동이 있는 고유 고객. 최근 28일(완료된 날)만 신뢰할 수 있게 제공됩니다.';
 
   @override
-  String get descMrr => '각 기간 말의 월간 반복 수익. 잔액 값이므로 기간 간에 합산하지 않습니다.';
+  String get descMrr =>
+      '각 기간 말의 구독 반복 수익을 한 달 기준으로 환산한 값입니다. 연간 구독은 12분의 1로 계산됩니다. 일회성 구매는 포함되지 않습니다. 부가세와 스토어 수수료를 차감하기 전의 총액입니다. 잔액 값이므로 기간 간에 합산하지 않습니다.';
+
+  @override
+  String get descArr =>
+      'MRR × 12: 현재 월간 반복 수익을 1년으로 환산한 값입니다. 단순 환산이며 예측이 아닙니다. 부가세와 스토어 수수료를 차감하기 전의 총액입니다. 잔액 값이므로 기간 간에 합산하지 않습니다.';
 
   @override
   String get descSubscriptions => '각 기간 말의 활성 유료 구독. 잔액 값이며, 해지된 구독도 이용 기간이 끝날 때까지 활성으로 집계됩니다.';
@@ -346,6 +354,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String txPayersProgress(Object done, Object total) {
     return '유료 고객 업데이트 중 · $total명 중 $done명';
   }
+
+  @override
+  String get txTodayProgress => '오늘 구매를 불러오는 중';
 
   @override
   String get syncRunning => '동기화 중 …';
@@ -983,6 +994,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get kpiCurrent => '현재';
+
+  @override
+  String get kpiCurrentGross => '현재 · 총액';
+
+  @override
+  String kpiDataUntil(String date) {
+    return '$date까지의 데이터';
+  }
 
   @override
   String get windowLast28 => '최근 28일';

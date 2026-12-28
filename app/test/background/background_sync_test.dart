@@ -28,7 +28,7 @@ class FakeTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async {
     calls.add((payers, scan, deadline));
     return const TxSyncResult(TxSyncOutcome.completed);
@@ -41,7 +41,7 @@ class FakeTxRepo implements TransactionsRepository {
 class _AuthFailRcRepo extends FakeRcRepo {
   _AuthFailRcRepo(super.now);
   @override
-  Future<void> fetchOverview({String? project}) async =>
+  Future<void> fetchOverview({String? project, void Function()? onQueued}) async =>
       throw const SourceException(ErrorKind.auth, source: DataSource.revenueCat, status: 401);
 }
 
@@ -140,9 +140,18 @@ void main() {
     expect(runs, greaterThan(1));
     expect(await sync.savedAudienceCheckpoint(), isNull);
     expect((await sync.coverage()).complete, isTrue);
-    // Kein Fenster des ersten Laufs wurde erneut abgefragt.
-    final later = project.previews.skip(previewsFirst.length).map((c) => c.toString()).toSet();
-    expect(later.intersection(previewsFirst.toSet()), isEmpty);
+    // Kein erledigtes Fenster des ersten Laufs wurde erneut abgefragt (die
+    // heutigen Käufe fragt jeder Lauf ab). Vorausabfragen, deren Fenster bei
+    // Fristende noch offen war, wiederholen sich.
+    final later = {
+      for (final c in project.previews.skip(previewsFirst.length))
+        if (c.first['field'] == 'firstPurchaseAt') c.toString(),
+    };
+    final stillOpen = {
+      for (final w in cp.open) [for (final c in w.conditions) c.toJson()].toString(),
+    };
+    expect(stillOpen.intersection(previewsFirst.toSet()).length, lessThan(previewsAhead));
+    expect(later.intersection(previewsFirst.toSet()).difference(stillOpen), isEmpty);
     expect((await sync.knownPayers()).length, 600);
   });
 
@@ -235,7 +244,7 @@ void main() {
 
     test('Budget reicht nicht für alle Projekte: der nächste Lauf beginnt beim ältesten Stand', () async {
       // Projekt a ist fertig, b war noch nie dran.
-      await repo().sync(project: 'a');
+      await repo().sync(projects: {'a'});
       expect((await coverage('a')).complete, isTrue);
       clock.advance(const Duration(hours: 7));
       http.requests.clear();
@@ -248,6 +257,23 @@ void main() {
         await background();
       }
       expect((await coverage('b')).complete, isTrue);
+    });
+
+    test('Heutige Käufe aller Projekte zuerst, auch wenn das Budget für die Zahler nicht reicht', () async {
+      await repo().sync();
+      clock.advance(const Duration(hours: 1));
+      for (final f in fakes.values) {
+        f
+          ..checked.clear()
+          ..renewedAt[7] = clock.now()
+          ..audience[7]!.lastPurchase = clock.now();
+      }
+      final started = clock.now();
+      await background();
+      for (final f in fakes.values) {
+        expect(f.checked.first, 'c7');
+      }
+      expect(clock.now().difference(started), lessThan(const Duration(seconds: 25)));
     });
 
     test('Zahler mehrerer Projekte: gemeinsam höchstens die Hälfte des Budgets', () async {
@@ -272,5 +298,5 @@ void main() {
 class _SlowRcRepo extends FakeRcRepo {
   _SlowRcRepo(super.now);
   @override
-  Future<void> fetchOverview({String? project}) => Future<void>.delayed(const Duration(seconds: 2));
+  Future<void> fetchOverview({String? project, void Function()? onQueued}) => Future<void>.delayed(const Duration(seconds: 2));
 }

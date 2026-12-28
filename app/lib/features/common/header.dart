@@ -95,8 +95,9 @@ class DetailHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final demo = ref.watch(demoModeProvider);
     final right = [...actions, if (demo) const Padding(padding: EdgeInsets.only(left: 8), child: DemoBadge())];
-    return SizedBox(
-      height: 52,
+    // Lange Kennzahlnamen brechen um, statt abgeschnitten zu werden.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
       child: Row(
         children: [
           RoundGlassButton(
@@ -110,8 +111,6 @@ class DetailHeader extends ConsumerWidget {
               child: Text(
                 title,
                 textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.rw.text),
               ),
             ),

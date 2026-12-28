@@ -246,6 +246,7 @@ class KpiCard extends StatelessWidget {
     this.onRetry,
     this.accent,
     this.note,
+    this.asOf,
     this.placeholder,
   });
 
@@ -267,6 +268,9 @@ class KpiCard extends StatelessWidget {
 
   /// Hinweis unter dem Wert (Teilsumme, veraltete Projekte).
   final String? note;
+
+  /// Datum eines älteren Stands, z. B. „Stand bis 27. Dez.“.
+  final String? asOf;
 
   /// Ersetzt Wert und Sparkline („je Projekt“).
   final String? placeholder;
@@ -300,6 +304,12 @@ class KpiCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(window, style: TextStyle(fontSize: 12, color: c.text3)),
+          if (asOf != null)
+            Text(
+              asOf!,
+              key: const ValueKey('kpi-as-of'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: c.text2),
+            ),
           Text(
             value ?? (loading ? '…' : '–'),
             key: const ValueKey('kpi-value'),

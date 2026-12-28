@@ -63,7 +63,7 @@ class ScriptedTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async {
     calls.add((payers, scan));
     if (payers) {
@@ -113,7 +113,7 @@ class AudienceTxRepo extends ScriptedTxRepo {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async {
     calls.add((payers, scan));
     if (payers) {

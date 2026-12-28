@@ -139,15 +139,59 @@ void main() {
     expect(http.requests, isEmpty);
   });
 
-  test('Rate-Limiter: 25 pro Minute und Mindestabstand', () async {
-    final c = FakeClock();
-    final limiter = RateLimiter(clock: c, minGap: const Duration(milliseconds: 2400));
-    for (var i = 0; i < 26; i++) {
+  test('Kunden-Endpunkte: Verbrauch wird gezählt, aber nicht angehalten; nach 429 kein Platz', () async {
+    final clock = FakeClock();
+    final usage = RateLimiter(maxPerWindow: 3, clock: clock);
+    final http = FakeAdapter()
+      ..handler = (o) => const FakeReply(200, {'items': <Object>[]});
+    final c = RevenueCatClient(
+      apiKey: 'sk_x1234567890',
+      projectId: 'p',
+      dio: fakeDio(http),
+      clock: clock,
+      customerUsage: usage,
+      maxRetries: 0,
+    );
+    for (var i = 0; i < 4; i++) {
+      expect(c.customerRoom(1), i < 3);
+      await c.get('/projects/p/customers/a/subscriptions');
+    }
+    expect(clock.sleeps, isEmpty);
+    clock.advance(const Duration(minutes: 1));
+    expect(c.customerRoom(3), isTrue);
+    expect(c.customerRoom(4), isFalse);
+    usage.blockFor(const Duration(seconds: 5));
+    expect(c.customerRoom(1), isFalse);
+    clock.advance(const Duration(seconds: 6));
+    expect(c.customerRoom(1), isTrue);
+  });
+
+  test('Chart-Limiter: 25 Anfragen ohne Wartezeit, die 26. erst nach Ablauf der Minute', () async {
+    final start = clock.now();
+    final limiter = RateLimiter(clock: clock);
+    for (var i = 0; i < 25; i++) {
       await limiter.acquire();
     }
-    // 25 Anfragen mit 2,4 s Abstand = 57,6 s; die 26. wartet bis 60 s nach der ersten.
-    final elapsed = c.now().difference(DateTime.utc(2026, 8, 15, 12));
-    expect(elapsed, greaterThanOrEqualTo(const Duration(seconds: 60)));
+    expect(clock.sleeps, isEmpty);
+    expect(clock.now(), start);
+    await limiter.acquire();
+    expect(clock.now().difference(start), const Duration(minutes: 1));
+  });
+
+  test('Chart-Limiter hält nach 429 alle weiteren Anfragen an', () async {
+    final start = clock.now();
+    final limiter = RateLimiter(clock: clock);
+    await limiter.acquire();
+    limiter.blockFor(const Duration(seconds: 10));
+    await limiter.acquire();
+    expect(clock.now().difference(start), const Duration(seconds: 10));
+  });
+
+  test('Prozessweite Limiter für Charts und Audiences ohne Mindestabstand', () {
+    final charts = RevenueCatClient.chartLimiterFor('limits');
+    expect((charts.maxPerWindow, charts.window, charts.minGap), (25, const Duration(minutes: 1), Duration.zero));
+    final audiences = RevenueCatClient.audienceLimiterFor('limits');
+    expect((audiences.maxPerWindow, audiences.minGap), (60, Duration.zero));
   });
 
   test('Key-Format: SDK-Keys abweisen', () {

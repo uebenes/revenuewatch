@@ -146,7 +146,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get metricActiveCustomers => 'Aktif müşteriler';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => 'Aylık yinelenen gelir (MRR)';
+
+  @override
+  String get metricArr => 'Yıllık yinelenen gelir (ARR)';
 
   @override
   String get metricSubscriptions => 'Aktif ücretli abonelikler';
@@ -175,7 +178,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get descMrr =>
-      'Her dönemin sonundaki aylık yinelenen gelir. Stok değeridir – dönemler boyunca asla toplanmaz.';
+      'Her dönemin sonundaki yinelenen abonelik geliri, bir aya göre hesaplanır: yıllık abonelik on ikide bir olarak sayılır. Tek seferlik satın almalar dahil değildir. Brüt, KDV ve mağaza komisyonu düşülmeden önce. Stok değeridir – dönemler boyunca asla toplanmaz.';
+
+  @override
+  String get descArr =>
+      'MRR × 12: güncel aylık yinelenen geliri bir yıla uyarlar. Bir uyarlamadır, tahmin değildir. Brüt, KDV ve mağaza komisyonu düşülmeden önce. Stok değeridir – dönemler boyunca asla toplanmaz.';
 
   @override
   String get descSubscriptions =>
@@ -361,6 +368,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String txPayersProgress(Object done, Object total) {
     return 'Ödeme yapan müşteriler güncelleniyor · $done/$total';
   }
+
+  @override
+  String get txTodayProgress => 'Bugünkü satın almalar yükleniyor';
 
   @override
   String get syncRunning => 'Senkronize ediliyor …';
@@ -1012,6 +1022,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get kpiCurrent => 'Güncel';
+
+  @override
+  String get kpiCurrentGross => 'Güncel · brüt';
+
+  @override
+  String kpiDataUntil(String date) {
+    return 'Veriler: $date tarihine kadar';
+  }
 
   @override
   String get windowLast28 => 'Son 28 gün';

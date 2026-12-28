@@ -146,7 +146,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get metricActiveCustomers => 'Clienti attivi';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => 'Ricavi ricorrenti mensili (MRR)';
+
+  @override
+  String get metricArr => 'Ricavi ricorrenti annuali (ARR)';
 
   @override
   String get metricSubscriptions => 'Abbonamenti a pagamento attivi';
@@ -175,7 +178,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get descMrr =>
-      'Ricavi ricorrenti mensili alla fine di ogni periodo. Valore di stock – mai sommato tra periodi.';
+      'Ricavi ricorrenti da abbonamenti alla fine di ogni periodo, normalizzati a un mese: un abbonamento annuale conta per un dodicesimo. Gli acquisti singoli non sono inclusi. Lordo, prima di detrarre IVA e commissione dello store. Valore di stock – mai sommato tra periodi.';
+
+  @override
+  String get descArr =>
+      'MRR × 12: estrapola a un anno i ricavi ricorrenti mensili attuali. È un\'estrapolazione, non una previsione. Lordo, prima di detrarre IVA e commissione dello store. Valore di stock – mai sommato tra periodi.';
 
   @override
   String get descSubscriptions =>
@@ -362,6 +369,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String txPayersProgress(Object done, Object total) {
     return 'Aggiornamento dei clienti paganti · $done di $total';
   }
+
+  @override
+  String get txTodayProgress => 'Caricamento degli acquisti di oggi';
 
   @override
   String get syncRunning => 'Sincronizzazione …';
@@ -1012,6 +1022,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get kpiCurrent => 'Attuale';
+
+  @override
+  String get kpiCurrentGross => 'Attuale · lordo';
+
+  @override
+  String kpiDataUntil(String date) {
+    return 'Dati fino al $date';
+  }
 
   @override
   String get windowLast28 => 'Ultimi 28 giorni';

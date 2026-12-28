@@ -181,15 +181,33 @@ const audienceSplitCountries = [
   'VN', 'VU', 'WF', 'WS', 'XK', 'YE', 'YT', 'ZA', 'ZM', 'ZW',
 ];
 
-/// Ein Fenster der Aufzählung: Erstkauf zwischen [from] und [to] (beide
-/// inklusiv, `YYYY-MM-DD`), bei Tagesfenstern optional eingeschränkt auf
+/// Zeitfelder der Audience-Bedingungen. Der letzte Kauf schließt
+/// Verlängerungen ein; `mostRecentRenewalAt` ist deshalb nicht nötig
+/// (docs/VERIFICATION.md, revenuecat-fast-load-net-arr 3.1).
+const audienceFirstPurchase = 'firstPurchaseAt';
+const audienceLastPurchase = 'mostRecentPurchaseAt';
+
+/// Ein Fenster der Aufzählung: [field] (Erstkauf oder letzter Kauf) zwischen
+/// [from] und [to] (beide inklusiv, `YYYY-MM-DD`), bei Tagesfenstern optional eingeschränkt auf
 /// einen Store bzw. eine Ländergruppe (D2). Die Teilfenster eines Fensters
 /// schließen sich gegenseitig aus und decken es zusammen ab.
 class AudienceWindow {
-  const AudienceWindow(this.from, this.to, {this.store, this.storeRest = false, this.countries, this.countryRest = false});
+  const AudienceWindow(
+    this.from,
+    this.to, {
+    this.field = audienceFirstPurchase,
+    this.store,
+    this.storeRest = false,
+    this.countries,
+    this.countryRest = false,
+  });
+
+  /// Kunden, deren letzter Kauf (auch eine Verlängerung) am UTC-Tag von [day] liegt.
+  AudienceWindow.lastPurchaseOn(DateTime day) : this(audienceDay(day), audienceDay(day), field: audienceLastPurchase);
 
   final String from;
   final String to;
+  final String field;
 
   /// `latestStore is <store>`.
   final String? store;
@@ -204,7 +222,7 @@ class AudienceWindow {
   final bool countryRest;
 
   List<AudienceCondition> get conditions => [
-    AudienceCondition('firstPurchaseAt', 'between', jsonEncode({'from': from, 'to': to})),
+    AudienceCondition(field, 'between', jsonEncode({'from': from, 'to': to})),
     if (store != null) AudienceCondition('latestStore', 'is', store!),
     if (storeRest) AudienceCondition('latestStore', 'isNotAnyOf', audienceSplitStores.join(',')),
     if (countries != null) AudienceCondition('latestStoreCountry', 'isAnyOf', countries!.join(',')),
@@ -215,6 +233,7 @@ class AudienceWindow {
       AudienceWindow(
         from ?? this.from,
         to ?? this.to,
+        field: field,
         store: store ?? this.store,
         storeRest: storeRest ?? this.storeRest,
         countries: countries ?? this.countries,
@@ -250,6 +269,7 @@ class AudienceWindow {
   Map<String, Object?> toJson() => {
     'from': from,
     'to': to,
+    if (field != audienceFirstPurchase) 'field': field,
     if (store != null) 'store': store,
     if (storeRest) 'store_rest': true,
     if (countries != null) 'countries': countries,
@@ -259,6 +279,7 @@ class AudienceWindow {
   static AudienceWindow fromJson(Map<String, Object?> j) => AudienceWindow(
     j['from']! as String,
     j['to']! as String,
+    field: (j['field'] as String?) ?? audienceFirstPurchase,
     store: j['store'] as String?,
     storeRest: j['store_rest'] == true,
     countries: (j['countries'] as List?)?.cast<String>(),

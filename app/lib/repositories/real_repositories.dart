@@ -66,8 +66,8 @@ class RealRevenueCatRepository implements RcProjectRepository {
   }
 
   @override
-  Future<void> fetchOverview({String? project}) async {
-    final json = await (await client()).overview(currency: currency);
+  Future<void> fetchOverview({String? project, void Function()? onQueued}) async {
+    final json = await (await client()).overview(currency: currency, onQueued: onQueued);
     double? metric(String id, {String? period}) {
       for (final m in (json['metrics'] as List?) ?? const []) {
         if (m is Map && m['id'] == id && (period == null || m['period'] == period)) {
@@ -124,21 +124,59 @@ class RealRevenueCatRepository implements RcProjectRepository {
                   t.rangeEnd.equals(isoDate(range.end)),
             ))
             .getSingleOrNull();
-    if (meta == null) return null;
+    return meta == null ? null : _snapshot(meta);
+  }
+
+  @override
+  Future<RcSeriesSnapshot?> latestSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    String? project,
+    bool settled = false,
+  }) async {
+    final exact = await cachedSeries(metric, range, resolution);
+    if (exact != null) return exact;
+    final fetches =
+        await (db.select(db.rcChartFetches)
+              ..where(
+                (t) =>
+                    t.project.equals(this.project) &
+                    t.chart.equals(_chartKey(metric)) &
+                    t.resolution.equals(resolution.name) &
+                    t.currency.equals(currency) &
+                    t.filterKey.equals('') &
+                    t.rangeEnd.isSmallerThanValue(isoDate(range.end)),
+              )
+              ..orderBy([(t) => OrderingTerm.desc(t.rangeEnd), (t) => OrderingTerm.desc(t.fetchedAt)]))
+            .get();
+    // Perioden statt Tage: Zwölf Monate haben 365 oder 366 Tage.
+    final periods = bucketsIn(range, resolution).length;
+    for (final f in fetches) {
+      if (bucketsIn(_rangeOf(f), resolution).length == periods) return _snapshot(f);
+    }
+    return null;
+  }
+
+  static DateRange _rangeOf(RcChartFetche f) => DateRange(parseIsoDate(f.rangeStart), parseIsoDate(f.rangeEnd));
+
+  /// Punkte eines gespeicherten Abrufs.
+  Future<RcSeriesSnapshot> _snapshot(RcChartFetche meta) async {
     final rows =
         await (db.select(db.rcChartPoints)
               ..where(
                 (t) =>
-                    t.project.equals(this.project) &
-                    t.chart.equals(chartKey) &
-                    t.resolution.equals(resolution.name) &
-                    t.currency.equals(currency) &
-                    t.filterKey.equals(key) &
-                    t.date.isBetweenValues(isoDate(range.start), isoDate(range.end)),
+                    t.project.equals(meta.project) &
+                    t.chart.equals(meta.chart) &
+                    t.resolution.equals(meta.resolution) &
+                    t.currency.equals(meta.currency) &
+                    t.filterKey.equals(meta.filterKey) &
+                    t.date.isBetweenValues(meta.rangeStart, meta.rangeEnd),
               )
               ..orderBy([(t) => OrderingTerm.asc(t.date)]))
             .get();
     return RcSeriesSnapshot(
+      range: _rangeOf(meta),
       points: [
         for (final r in rows)
           if (!r.incomplete) SeriesPoint(parseIsoDate(r.date), r.value),
@@ -557,7 +595,7 @@ class RealTransactionsRepository implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async {
     // Nach einem Autorisierungsfehler keine Wiederholung für dieses Projekt;
     // ein neuer Key erzeugt ein neues Repository.
@@ -565,17 +603,23 @@ class RealTransactionsRepository implements TransactionsRepository {
     var added = 0;
     var completed = 0;
 
+    /// Beginn des Schritts „Heute“ je Projekt; seither geprüfte Kunden werden
+    /// in den Phasen danach nicht erneut geprüft.
+    final since = <String, int?>{};
+
     /// Bearbeitet die Projekte einer Phase; liefert ein Ergebnis, wenn der
     /// ganze Lauf endet (Abbruch, Budget, Sperre, kein Netz).
-    Future<TxSyncResult?> phase(List<String> order, {required bool payers}) async {
+    Future<TxSyncResult?> phase(List<String> order, TxSyncPhase phase) async {
       for (final id in order) {
-        if (project != null && id != project || errors.containsKey(id)) continue;
+        if (!(projects?.contains(id) ?? true) || errors.containsKey(id)) continue;
         TxSyncResult r;
         try {
           r = await (await syncFactory(id)).run(
-            payers: payers,
-            scan: !payers,
+            today: phase == TxSyncPhase.today,
+            payers: phase == TxSyncPhase.payers,
+            scan: phase == TxSyncPhase.scan,
             forceScan: forceScan,
+            checkedSince: since[id],
             deadline: deadline,
             cancel: cancel,
             onProgress: onProgress == null ? null : (p) => onProgress(p.forProject(id)),
@@ -587,7 +631,11 @@ class RealTransactionsRepository implements TransactionsRepository {
         added += r.newTransactions;
         switch (r.outcome) {
           case TxSyncOutcome.completed:
-            completed++;
+            if (phase == TxSyncPhase.today) {
+              since[id] = r.startedAt;
+            } else {
+              completed++;
+            }
           case TxSyncOutcome.failed:
             final e = r.error ?? const SourceException(ErrorKind.unknown, source: DataSource.revenueCat);
             errors[id] = e;
@@ -604,11 +652,13 @@ class RealTransactionsRepository implements TransactionsRepository {
     }
 
     if (payers) {
-      final stop = await phase(await _order((c) => c.lastPayers), payers: true);
+      // Heutige Käufe aller Projekte vor den Zahlern des ersten.
+      final order = await _order((c) => c.lastPayers);
+      final stop = await phase(order, TxSyncPhase.today) ?? await phase(order, TxSyncPhase.payers);
       if (stop != null) return stop;
     }
     if (scan) {
-      final stop = await phase(await _order((c) => c.lastComplete), payers: false);
+      final stop = await phase(await _order((c) => c.lastComplete), TxSyncPhase.scan);
       if (stop != null) return stop;
     }
     // Fehler einzelner Projekte beenden nur deren Teil.

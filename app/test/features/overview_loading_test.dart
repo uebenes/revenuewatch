@@ -35,7 +35,7 @@ class _ProgressTxRepo extends IdleTxRepo {
     DateTime? deadline,
     Object? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async {
     report = onProgress;
     await gate.future;

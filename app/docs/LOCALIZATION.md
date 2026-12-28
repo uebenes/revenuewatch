@@ -37,7 +37,8 @@ Produkt- und Markennamen werden nie übersetzt: RevenueWatch, RevenueCat, AdMob,
 
 | Begriff (en) | Bedeutung | Übersetzungshinweis |
 |---|---|---|
-| MRR | Monthly Recurring Revenue, Bestandswert am Periodenende | Abkürzung beibehalten |
+| MRR | Monthly recurring revenue, Bestandswert am Periodenende | Label ausgeschrieben mit Abkürzung in Klammern („Monatlich wiederkehrender Umsatz (MRR)“); die Abkürzung bleibt |
+| ARR | Annual recurring revenue, MRR × 12 | wie MRR; als Hochrechnung beschreiben, nicht als Prognose |
 | ARPU | Revenue per user (30 Tage, Kohorte) | Abkürzung nur in Beschreibungen; Label übersetzen („Umsatz pro Nutzer“) |
 | eCPM | Einnahmen je 1.000 Impressionen | Abkürzung beibehalten |
 | CTR | Click-through rate | beibehalten (tr: „TO“, zh: „点击率“ üblich) |

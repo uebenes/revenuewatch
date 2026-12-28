@@ -1,7 +1,7 @@
 /// Führt einen Ladeplan aus (domain/load_plan.dart): ruft nur veraltete
 /// Reihen ab, jede Reihe mit eigenem Ergebnis (unabhängige Fehlerzustände).
-/// „Alle Projekte“ wird in einen Abruf je Projekt aufgelöst; die Projekte
-/// laden parallel, innerhalb eines Projekts gilt die Reihenfolge des Plans.
+/// „Alle Projekte“ wird in einen Abruf je Projekt aufgelöst. Alle Abrufe laufen
+/// parallel; je Projekt gehen sie in der Reihenfolge des Plans hinaus.
 library;
 
 import '../app/sync_policy.dart';
@@ -37,47 +37,70 @@ List<IncludedProject> fetchTargets(RevenueCatRepository repo, RcFetch f) {
   return repo.projects;
 }
 
+/// Führt [plan] aus. Alle veralteten Reihen eines Projekts starten gleichzeitig
+/// in Planreihenfolge; der Limiter arbeitet sie in dieser Reihenfolge ab.
+///
+/// [onResult] meldet jede Reihe, sobald sie für alle Projekte geladen,
+/// fehlgeschlagen oder ohnehin aktuell ist. [fallback]: ohne Abruf für den
+/// Zeitraum gilt der letzte Stand ([RevenueCatRepository.latestSeries], nur
+/// Kennzahlkarten).
 Future<List<RcFetchOutcome>> runRcPlan(
   RevenueCatRepository repo,
   List<RcFetch> plan, {
   required DateTime now,
   bool force = false,
   bool allowFetch = true,
+  bool fallback = false,
+  void Function(RcFetchOutcome)? onResult,
 }) async {
-  Future<RcSeriesSnapshot?> cached(RcFetch f, String? project) =>
-      repo.cachedSeries(f.metric, f.range, f.resolution, filter: f.filter, project: project);
-  final errors = [for (final _ in plan) <String, SourceException>{}];
-  final fetched = [for (final _ in plan) <String>{}];
-  if (allowFetch) {
-    await Future.wait([
-      for (final p in repo.projects)
-        if (p.usable)
-          () async {
-            for (final (i, f) in plan.indexed) {
-              if (!fetchTargets(repo, f).any((t) => t.id == p.id)) continue;
-              final snap = await cached(f, p.id);
-              if (!isStale(snap?.fetchedAt, now, rcFreshness, force: force)) continue;
-              fetched[i].add(p.id);
-              try {
-                await repo.fetchSeries(f.metric, f.range, f.resolution, filter: f.filter, project: p.id);
-              } catch (e) {
-                errors[i][p.id] = _asSourceException(e);
-              }
-            }
-          }(),
-    ]);
-  }
-  return [
-    for (final (i, f) in plan.indexed)
-      RcFetchOutcome(
-        f,
-        await cached(f, f.project),
-        errors[i].isNotEmpty && errors[i].length == fetched[i].length && fetched[i].length == _usable(repo, f)
-            ? errors[i].values.first
-            : null,
-        errors: errors[i],
-      ),
+  // Erst alle Stände lesen, dann senden: Unterschiedlich lange Lesezugriffe
+  // ändern so die Reihenfolge der Anfragen nicht.
+  final due = [
+    for (final f in plan) allowFetch ? await _staleTargets(repo, f, now: now, force: force) : const <String>[],
   ];
+  Future<RcFetchOutcome> load(RcFetch f, List<String> due) async {
+    final errors = <String, SourceException>{};
+    await Future.wait([
+      for (final id in due)
+        () async {
+          try {
+            await repo.fetchSeries(f.metric, f.range, f.resolution, filter: f.filter, project: id);
+          } catch (e) {
+            errors[id] = _asSourceException(e);
+          }
+        }(),
+    ]);
+    final outcome = RcFetchOutcome(
+      f,
+      fallback
+          ? await repo.latestSeries(f.metric, f.range, f.resolution, project: f.project, settled: allowFetch)
+          : await repo.cachedSeries(f.metric, f.range, f.resolution, filter: f.filter, project: f.project),
+      errors.isNotEmpty && errors.length == due.length && due.length == _usable(repo, f) ? errors.values.first : null,
+      errors: errors,
+    );
+    onResult?.call(outcome);
+    return outcome;
+  }
+
+  return Future.wait([for (final (i, f) in plan.indexed) load(f, due[i])]);
+}
+
+/// Projekte mit gültigem Key, deren Stand für [f] fehlt oder veraltet ist.
+Future<List<String>> _staleTargets(
+  RevenueCatRepository repo,
+  RcFetch f, {
+  required DateTime now,
+  required bool force,
+}) async {
+  final stale = <String>[];
+  for (final p in fetchTargets(repo, f)) {
+    if (!p.usable) continue;
+    final snap = force
+        ? null
+        : await repo.cachedSeries(f.metric, f.range, f.resolution, filter: f.filter, project: p.id);
+    if (isStale(snap?.fetchedAt, now, rcFreshness, force: force)) stale.add(p.id);
+  }
+  return stale;
 }
 
 /// Muss mindestens eine Reihe des Plans für ein Projekt mit gültigem Key neu
@@ -89,13 +112,7 @@ Future<bool> planIsStale(
   bool force = false,
 }) async {
   for (final f in plan) {
-    for (final p in fetchTargets(repo, f)) {
-      if (!p.usable) continue;
-      final snap = force
-          ? null
-          : await repo.cachedSeries(f.metric, f.range, f.resolution, filter: f.filter, project: p.id);
-      if (isStale(snap?.fetchedAt, now, rcFreshness, force: force)) return true;
-    }
+    if ((await _staleTargets(repo, f, now: now, force: force)).isNotEmpty) return true;
   }
   return false;
 }

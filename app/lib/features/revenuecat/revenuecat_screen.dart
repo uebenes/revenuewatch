@@ -1,19 +1,25 @@
 /// RevenueCat-Übersicht (revenuecat-overview „Kennzahlkarten der Übersicht“):
-/// sieben Kennzahlkarten mit Wert, Bezugsfenster, Delta und Sparkline. Jede
-/// Karte lädt und scheitert unabhängig; Antippen öffnet die Detailseite.
+/// Kennzahlkarten mit Wert, Bezugsfenster, Delta und Sparkline. Jede Karte
+/// lädt, aktualisiert sich und scheitert unabhängig; Antippen öffnet die
+/// Detailseite. Karten mit derselben Reihe (Brutto und Netto, MRR und ARR)
+/// werden gemeinsam fertig.
 library;
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/connectivity.dart';
 import '../../app/providers.dart';
+import '../../app/settings.dart';
 import '../../app/sync_policy.dart';
 import '../../app/sync_status.dart';
 import '../../core/errors.dart';
 import '../../core/theme.dart';
 import '../../domain/load_plan.dart';
 import '../../domain/metrics.dart';
+import '../../domain/periods.dart';
 import '../../domain/rc_kpis.dart';
 import '../../domain/rc_metrics.dart';
 import '../../domain/rc_projects.dart' show projectsSignature;
@@ -41,9 +47,17 @@ class RevenueCatScreen extends ConsumerStatefulWidget {
 }
 
 class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
+  /// Ergebnis und Ladezustand je abgerufener Reihe ([chartMetricFor]).
   final _out = <RcMetric, RcFetchOutcome>{};
   final _loading = <RcMetric>{};
+
+  /// Neuester Lauf je Reihe: Ein älterer ändert weder deren Wert noch deren
+  /// Ladezustand. Je Reihe, weil „Wiederholen“ nur eine davon lädt.
+  final _runs = <RcMetric, LatestOnly>{};
+
   RcOverviewSnapshot? _overview;
+  bool _overviewLoading = false;
+  final _overviewRun = LatestOnly();
   Map<String, SourceException> _overviewErrors = const {};
 
   @override
@@ -54,7 +68,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     });
     ref.listenManual(
       settingsProvider.select((s) => (s.reportCurrency, projectsSignature(s.rcProjects), s.demoMode)),
-      (_, _) => reloadAfterChange(this, _load),
+      (_, _) => reloadAfterChange(this, () => _load(reset: true)),
     );
     // Abrufe erst, wenn der Bereich sichtbar wird (IndexedStack baut alle Tabs);
     // sonst belegen die Kennzahlen das Kontingent vor dem Heute-Wert.
@@ -64,7 +78,9 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  Future<void> _load({bool force = false, Set<RcMetric>? only}) async {
+  /// [only]: nur diese Reihen (Wiederholen einer Karte). [reset]: andere
+  /// Projekte oder Währung, die angezeigten Werte gelten nicht mehr.
+  Future<void> _load({bool force = false, Set<RcMetric>? only, bool reset = false}) async {
     final repo = ref.read(revenueCatRepositoryProvider);
     if (repo == null || !mounted) return;
     final now = ref.read(clockProvider).now();
@@ -73,69 +89,161 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
       for (final f in kpiPlan(now))
         if ((only == null || only.contains(f.metric)) && fetchTargets(repo, f).isNotEmpty) f,
     ];
-    void apply(List<RcFetchOutcome> out) {
+    final runs = {for (final f in plan) f.metric: (_runs[f.metric] ??= LatestOnly()).begin()};
+    bool current(RcMetric m) => mounted && _runs[m]!.isCurrent(runs[m]!);
+    final overviewRun = only == null ? _overviewRun.begin() : null;
+    bool overviewCurrent() => mounted && overviewRun != null && _overviewRun.isCurrent(overviewRun);
+    final wasLoading = {..._loading};
+    final overviewWasLoading = _overviewLoading;
+
+    void finish(RcMetric m, [RcFetchOutcome? o]) {
+      if (!current(m)) return;
+      setState(() {
+        if (o != null) _out[m] = o;
+        _loading.remove(m);
+      });
+    }
+
+    /// Gespeicherter Stand. Läuft für eine Reihe noch ein Abruf, kann er erst
+    /// für einen Teil der Projekte neu sein: Dann bleibt der bisherige Wert,
+    /// ebenso wenn er schon einen neueren Zeitraum zeigt.
+    void showCached(List<RcFetchOutcome> cached) {
       if (!mounted) return;
       setState(() {
-        for (final o in out) {
-          _out[o.fetch.metric] = o;
+        for (final o in cached) {
+          final m = o.fetch.metric;
+          if (!current(m)) continue;
+          final shown = _out[m]?.snapshot;
+          final end = o.snapshot?.range.end;
+          final keep =
+              !reset &&
+              shown != null &&
+              (wasLoading.contains(m) || end == null || shown.range.end.isAfter(end));
+          if (!keep) _out[m] = o;
         }
       });
     }
 
-    final overview = await repo.cachedOverview();
-    if (!mounted) return;
     final s = ref.read(settingsProvider);
-    if (!s.rcOverviewVisible) {
-      apply(await runRcPlan(repo, plan, now: now, allowFetch: false));
-      if (mounted) setState(() => _overview = overview);
-      return;
-    }
+    final fetching = s.rcOverviewVisible;
     setState(() {
-      _overview = overview;
-      _loading.addAll(plan.map((f) => f.metric));
+      if (fetching) _loading.addAll(plan.map((f) => f.metric));
+      if (overviewRun != null) _overviewLoading = fetching;
     });
-    final out = await loadRcPlan(ref, plan, force: force, onCached: apply);
-    // Werte der RevenueCat-Übersicht (MRR, Abos, Aktive Kunden aktuell).
-    if (only == null && s.rcUsable && ref.isOnline && await _overviewStale(repo, now, force)) {
-      Future<({Set<String> fetched, Map<String, SourceException> errors})> refresh() => refreshStaleProjects(
-        repo,
-        now: now,
-        force: force,
-        fetchedAt: (id) async => (await repo.cachedOverview(project: id))?.fetchedAt,
-        fetch: (id) => repo.fetchOverview(project: id),
-      );
-      if (s.demoMode) {
-        await refresh();
-      } else {
-        try {
-          await ref.read(syncStatusProvider.notifier).track(DataSource.revenueCat, () async {
-            final r = await refresh();
-            _overviewErrors = r.errors;
-            if (r.errors.isNotEmpty && r.errors.length == r.fetched.length) throw r.errors.values.first;
-          });
-        } on SourceException {
-          // Fehler je Projekt stehen in _overviewErrors.
+    try {
+      if (overviewRun != null) {
+        final overview = await repo.cachedOverview();
+        if (overviewCurrent() && (reset || !overviewWasLoading || _overview == null)) {
+          setState(() => _overview = overview);
         }
-        if (!mounted) return;
-        await ref.read(rcConnectorProvider).markRejected(_overviewErrors);
       }
+      if (!mounted) return;
+      if (!fetching) {
+        showCached(await runRcPlan(repo, plan, now: now, allowFetch: false, fallback: true));
+        return;
+      }
+      // Die aktuellen Werte (MRR, Abos, Aktive Kunden) gehen vor den Reihen
+      // hinaus; auf ihre Antwort warten die Reihen nicht.
+      final queued = Completer<void>();
+      await Future.wait([
+        if (overviewRun != null)
+          _loadOverview(repo, now, force: force, onQueued: queued.complete, isCurrent: overviewCurrent),
+        loadRcPlan(
+          ref,
+          plan,
+          force: force,
+          fallback: true,
+          after: overviewRun == null ? null : queued.future,
+          onCached: showCached,
+          onResult: (o) => finish(o.fetch.metric, o),
+        ),
+      ]);
+    } finally {
+      for (final m in runs.keys) {
+        finish(m);
+      }
+      if (overviewCurrent()) setState(() => _overviewLoading = false);
     }
-    final o2 = await repo.cachedOverview();
-    if (!mounted) return;
-    apply(out);
-    setState(() {
-      _overview = o2 ?? _overview;
-      _loading.removeAll(plan.map((f) => f.metric));
-    });
   }
 
-  Future<bool> _overviewStale(RevenueCatRepository repo, DateTime now, bool force) async {
-    for (final p in repo.projects) {
-      if (p.usable && isStale((await repo.cachedOverview(project: p.id))?.fetchedAt, now, rcFreshness, force: force)) {
-        return true;
+  /// Aktuelle Werte der RevenueCat-Übersicht. Sie wechseln erst, wenn der
+  /// Abruf für alle Projekte beendet ist. [onQueued]: genau einmal, sobald alle
+  /// Anfragen eingereiht sind oder keine nötig ist.
+  Future<void> _loadOverview(
+    RevenueCatRepository repo,
+    DateTime now, {
+    required bool force,
+    required void Function() onQueued,
+    required bool Function() isCurrent,
+  }) async {
+    final s = ref.read(settingsProvider);
+    final due = <String>{};
+    try {
+      // Dieser Abruf ist der erste beim Öffnen: Netzstatus abwarten, sonst
+      // liefe er offline los (unbekannt gilt als online).
+      await ref.read(onlineProvider.future);
+      if (mounted && s.rcUsable && ref.isOnline) {
+        for (final p in repo.projects) {
+          if (!p.usable) continue;
+          final at = (await repo.cachedOverview(project: p.id))?.fetchedAt;
+          if (isStale(at, now, rcFreshness, force: force)) due.add(p.id);
+        }
+      }
+    } finally {
+      if (due.isEmpty) onQueued();
+    }
+    if (due.isEmpty) {
+      if (isCurrent()) setState(() => _overviewLoading = false);
+      return;
+    }
+    final open = {...due};
+    void queued(String id) {
+      if (open.remove(id) && open.isEmpty) onQueued();
+    }
+
+    Future<Map<String, SourceException>> refresh() => forEachUsableProject(repo, (id) async {
+      if (!due.contains(id)) return;
+      try {
+        await repo.fetchOverview(project: id, onQueued: () => queued(id));
+      } finally {
+        queued(id);
+      }
+    });
+    var errors = const <String, SourceException>{};
+    if (s.demoMode) {
+      await refresh();
+    } else {
+      try {
+        await ref.read(syncStatusProvider.notifier).track(DataSource.revenueCat, () async {
+          errors = await refresh();
+          if (errors.isNotEmpty && errors.length == due.length) throw errors.values.first;
+        });
+      } on SourceException {
+        // Fehler je Projekt stehen in [errors].
       }
     }
-    return false;
+    if (!mounted) return;
+    final overview = await repo.cachedOverview();
+    if (isCurrent()) {
+      setState(() {
+        _overview = overview ?? _overview;
+        _overviewErrors = errors;
+        _overviewLoading = false;
+      });
+    }
+    if (mounted && !s.demoMode) await ref.read(rcConnectorProvider).markRejected(errors);
+  }
+
+  void _openDetail(RcMetric metric) {
+    var page = metric;
+    // Brutto und Netto öffnen dieselbe Seite mit ihrer Basis.
+    if (chartMetricFor(metric) == RcMetric.gross) {
+      page = RcMetric.gross;
+      final detail = ref.read(settingsProvider).nav.rcDetail;
+      final basis = metric == RcMetric.net ? RcBasis.net : RcBasis.gross;
+      unawaited(ref.read(settingsProvider.notifier).setRcDetail(detail.copyWith(basis: basis)));
+    }
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RcDetailPage(metric: page))));
   }
 
   static RcOverviewValues? _values(RcOverviewSnapshot? o) => o == null
@@ -156,26 +264,49 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
     final o = _overview;
     final projects = ref.watch(includedProjectsProvider);
     final multi = projects.length > 1;
+    final netModel = ref.watch(netModelProvider);
+
+    /// Tag nach dem Ende der angezeigten Reihe; bei aktuellem Stand heute.
+    DateTime seriesToday(RcMetric chart) =>
+        _out[chart]?.snapshot?.range.end.add(const Duration(days: 1)) ?? dateOnly(now);
     final overviewValues = multi
         ? sumOverviewValues(
             projects: [for (final p in projects) p.id],
             overview: (id) => _values(o?.byProject[id]),
             series: (id, m) => _out[m]?.snapshot?.byProject[id]?.points,
-            today: now,
+            today: seriesToday,
           )
         : _values(o) ?? const RcOverviewValues();
     final series = {for (final e in _out.entries) e.key: e.value.snapshot?.points};
 
+    /// Datum des Stands, wenn er nicht der aktuelle ist: Abrufdatum der
+    /// aktuellen Werte bzw. Ende der Reihe.
+    String? asOf(RcMetric chart) {
+      String day(DateTime d) => d.year == now.toUtc().year ? f.shortDate(d) : f.date(d);
+      if (o != null && _values(o)!.of(chart) != null) {
+        // Projekte ohne gültigen Key oder mit Fehler nennt der Hinweis.
+        final parts = [
+          for (final p in projects)
+            if (p.usable && !_overviewErrors.containsKey(p.id)) ?o.byProject[p.id]?.fetchedAt,
+        ]..sort();
+        final at = dateOnly(parts.firstOrNull ?? o.fetchedAt);
+        return at == dateOnly(now) ? null : l.asOf(day(at));
+      }
+      final end = _out[chart]?.snapshot?.range.end;
+      final expected = kpiPlan(now).firstWhere((f) => f.metric == chart).range.end;
+      return end == null || !end.isBefore(expected) ? null : l.kpiDataUntil(day(end));
+    }
+
     /// „ohne Projekt B“ bei Teilsummen, „Veraltet: B“ bei altem Stand.
-    String? note(RcMetric metric, KpiFigure fig) {
-      final outcome = _out[metric];
+    String? note(RcMetric chart, KpiFigure fig) {
+      final outcome = _out[chart];
       final withData = {
         for (final e in (outcome?.snapshot?.byProject ?? const {}).entries)
           if (e.value != null) e.key,
       };
       final errors = {
         ...?outcome?.errors,
-        if (metric != RcMetric.gross && metric != RcMetric.newCustomers) ..._overviewErrors,
+        if (rcOverviewMetrics.contains(chart)) ..._overviewErrors,
       };
       final stale = staleProjectIds(projects, withData: withData, errors: errors);
       final parts = [
@@ -189,6 +320,7 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
 
     Widget card(RcKpi k) {
       final metric = kpiMetric(k);
+      final chart = chartMetricFor(metric);
       final def = rcMetricDefs[metric]!;
       if (multi && !def.summable) {
         return KpiCard(
@@ -197,15 +329,20 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
           title: l.rcMetric(metric),
           window: '',
           placeholder: l.perProject,
-          onTap: () =>
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RcDetailPage(metric: metric))),
+          onTap: () => _openDetail(metric),
         );
       }
-      final fig = kpiFigure(k, series: series, today: now, overview: overviewValues);
-      final outcome = _out[metric];
+      final fig = kpiFigure(
+        k,
+        series: series,
+        today: seriesToday(chart),
+        overview: overviewValues,
+        netModel: netModel,
+      );
+      final outcome = _out[chart];
       final err = outcome?.error;
       final window = switch (kpiWindow(k)) {
-        KpiWindow.current => l.kpiCurrent,
+        KpiWindow.current => chart == RcMetric.mrr ? l.kpiCurrentGross : l.kpiCurrent,
         KpiWindow.last28 => l.windowLast28,
         KpiWindow.lastMonth => l.periodLastMonth,
         KpiWindow.arpu30 => l.windowArpu30,
@@ -227,11 +364,12 @@ class _RevenueCatScreenState extends ConsumerState<RevenueCatScreen> {
                 fontSize: 12.5,
               ),
         sparkline: fig.spark.any((v) => v != null) ? Sparkline(values: fig.spark, color: rw.rc) : null,
-        note: note(metric, fig),
-        loading: _loading.contains(metric),
+        note: note(chart, fig),
+        asOf: asOf(chart),
+        loading: _loading.contains(chart) || (_overviewLoading && rcOverviewMetrics.contains(chart)),
         error: err == null ? null : l.kpiLoadError,
-        onRetry: () => _load(force: true, only: {metric}),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RcDetailPage(metric: metric))),
+        onRetry: () => _load(force: true, only: {chart}),
+        onTap: () => _openDetail(metric),
       );
     }
 

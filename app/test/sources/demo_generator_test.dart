@@ -176,7 +176,7 @@ void main() {
     });
 
     test('Summe der Demo-Projekte ergibt die Gesamtreihen', () {
-      for (final m in RcMetric.values.where((m) => rcMetricDefs[m]!.summable && m != RcMetric.net)) {
+      for (final m in RcMetric.values.where((m) => rcMetricDefs[m]!.summable && chartMetricFor(m) == m)) {
         final sum = <DateTime, double>{};
         for (final p in d.projects) {
           p.rcDaily[m]!.forEach((day, v) => sum[day] = (sum[day] ?? 0) + v);
@@ -187,6 +187,23 @@ void main() {
           expect(sum[e.key], closeTo(e.value, 0.011), reason: '${m.name} ${e.key}');
         }
       }
+    });
+
+    test('ARR: dieselbe Reihe wie MRR, Summe der Projekte ergibt den Gesamtstand, Lücken bleiben', () {
+      final y = d.today.subtract(const Duration(days: 1));
+      // Reicht vor den Beginn der Demodaten zurück: Dort gibt es keine Punkte.
+      final range = DateRange(y.subtract(const Duration(days: 1000)), y);
+      List<SeriesPoint> arr(DemoRcData p) => p.rcSeries(RcMetric.arr, range, Resolution.month);
+      final total = arr(d);
+      expect(total, d.rcSeries(RcMetric.mrr, range, Resolution.month));
+      expect(total.length, lessThan(bucketsIn(range, Resolution.month).length));
+      final sum = sumProjectSeries({for (final p in d.projects) p.id: arr(p)});
+      expect(sum.map((p) => p.date), total.map((p) => p.date));
+      for (final (i, p) in sum.indexed) {
+        expect(p.missing, isEmpty);
+        expect(p.value, closeTo(total[i].value!, 0.011));
+      }
+      expect(d.filterOptions(RcMetric.arr).dimensions.keys, d.filterOptions(RcMetric.mrr).dimensions.keys);
     });
 
     test('Transaktionen, Kunden und Produkte gehören je genau einem Projekt', () {

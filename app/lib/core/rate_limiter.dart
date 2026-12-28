@@ -1,6 +1,7 @@
-/// Globaler Rate-Limiter (Token-Bucket) für RevenueCat-Charts/Metrics:
-/// höchstens [maxPerWindow] Anfragen je [window] über alle Aufrufer und ein
-/// Mindestabstand [minGap]. Nach HTTP 429 mit Retry-After wird der Limiter
+/// Globaler Rate-Limiter (gleitendes Fenster) für RevenueCat: höchstens
+/// [maxPerWindow] Anfragen je [window] über alle Aufrufer, optional mit einem
+/// Mindestabstand [minGap]. Die Standardwerte gelten für Charts/Metrics: 25 je
+/// Minute, ohne Abstand. Nach HTTP 429 mit Retry-After wird der Limiter
 /// insgesamt angehalten ([blockFor]).
 library;
 
@@ -24,7 +25,7 @@ class RateLimiter {
   RateLimiter({
     this.maxPerWindow = 25,
     this.window = const Duration(minutes: 1),
-    this.minGap = const Duration(milliseconds: 2400),
+    this.minGap = Duration.zero,
     Clock? clock,
   }) : clock = clock ?? const SystemClock();
 
@@ -65,6 +66,20 @@ class RateLimiter {
       completer.complete();
     });
     return completer.future;
+  }
+
+  /// Bucht eine Anfrage, ohne zu warten. Für Endpunkte, deren Verbrauch nur
+  /// mitgezählt wird ([hasRoom]).
+  void book() => _sent.addLast(clock.now());
+
+  /// true, wenn im laufenden Fenster noch [n] Anfragen Platz haben und keine
+  /// Wartezeit nach 429 gilt.
+  bool hasRoom(int n) {
+    final now = clock.now();
+    while (_sent.isNotEmpty && now.difference(_sent.first) >= window) {
+      _sent.removeFirst();
+    }
+    return !(_blockedUntil?.isAfter(now) ?? false) && _sent.length + n <= maxPerWindow;
   }
 
   /// Hält alle weiteren Anfragen mindestens [d] an (Retry-After).

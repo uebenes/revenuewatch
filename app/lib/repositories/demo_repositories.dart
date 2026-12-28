@@ -39,7 +39,7 @@ class DemoRevenueCatRepository implements RcProjectRepository {
   );
 
   @override
-  Future<void> fetchOverview({String? project}) async {}
+  Future<void> fetchOverview({String? project, void Function()? onQueued}) async {}
 
   @override
   Future<RcSeriesSnapshot?> cachedSeries(
@@ -52,12 +52,23 @@ class DemoRevenueCatRepository implements RcProjectRepository {
     final points = data.rcSeries(chartMetricFor(metric), range, resolution, filter: filter);
     final expected = bucketsIn(range, resolution).length;
     return RcSeriesSnapshot(
+      range: range,
       points: points,
       excluded: (expected - points.length).clamp(0, expected),
       fetchedAt: data.today,
       currency: DemoData.currency,
     );
   }
+
+  /// Demodaten gibt es für jeden Zeitraum.
+  @override
+  Future<RcSeriesSnapshot?> latestSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    String? project,
+    bool settled = false,
+  }) => cachedSeries(metric, range, resolution);
 
   @override
   Future<void> fetchSeries(
@@ -248,6 +259,6 @@ class DemoTransactionsRepository implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async => const TxSyncResult(TxSyncOutcome.completed);
 }

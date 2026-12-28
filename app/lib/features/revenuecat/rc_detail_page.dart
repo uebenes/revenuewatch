@@ -59,12 +59,20 @@ import '../common/dock_padding.dart';
   );
 }
 
-/// Berechnungsbasis für die CSV: Netto-Prozentsätze, Projekt (nur bei mehreren;
-/// `all` = Summe) und aktive Filter.
-String rcCsvBasis({required bool net, required NetModel model, required RcFilterSelection filter, String? project}) {
-  final base = net
-      ? 'net_model vat=${compactPercent(model.vatPercent)}% store_fee=${compactPercent(model.storeFeePercent)}%'
-      : 'revenuecat';
+/// Berechnungsbasis für die CSV: Umrechnung der Kennzahl (Netto-Prozentsätze,
+/// ARR aus MRR), Projekt (nur bei mehreren; `all` = Summe) und aktive Filter.
+String rcCsvBasis({
+  required RcMetric metric,
+  required NetModel model,
+  required RcFilterSelection filter,
+  String? project,
+}) {
+  final base = switch (metric) {
+    RcMetric.net =>
+      'net_model vat=${compactPercent(model.vatPercent)}% store_fee=${compactPercent(model.storeFeePercent)}%',
+    RcMetric.arr => 'revenuecat; arr=mrr*12',
+    _ => 'revenuecat',
+  };
   final parts = [
     if (project != null) 'project=$project',
     for (final d in RcFilterDimension.values)
@@ -75,9 +83,10 @@ String rcCsvBasis({required bool net, required NetModel model, required RcFilter
 }
 
 class RcDetailPage extends ConsumerStatefulWidget {
-  const RcDetailPage({super.key, required this.metric});
+  const RcDetailPage({super.key, required this.metric}) : assert(metric != RcMetric.net, 'Basis der Seite Umsatz');
 
-  /// Kennzahl der Seite; Netto ist die Basis Netto der Seite Umsatz.
+  /// Kennzahl der Seite. Netto hat keine eigene Seite, sondern ist die Basis
+  /// Netto ([RcDetailSelection.basis]) der Seite Umsatz.
   final RcMetric metric;
 
   @override
@@ -94,7 +103,7 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
   bool _loading = false;
   final _latest = LatestOnly();
 
-  RcMetric get _metric => widget.metric == RcMetric.net ? RcMetric.gross : widget.metric;
+  RcMetric get _metric => widget.metric;
 
   List<IncludedProject> get _projects => ref.read(includedProjectsProvider);
   bool get _summable => rcMetricDefs[_metric]!.summable;
@@ -253,7 +262,7 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
     final now = ref.read(clockProvider).now();
     final eff = rcDetailEffective(_metric, sel, now);
     final isRevenue = _metric == RcMetric.gross;
-    final net = isRevenue && (widget.metric == RcMetric.net || sel.basis == RcBasis.net);
+    final net = isRevenue && sel.basis == RcBasis.net;
     final shownMetric = net ? RcMetric.net : _metric;
     final def = rcMetricDefs[shownMetric]!;
     final controller = ref.read(settingsProvider.notifier);
@@ -283,7 +292,7 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
       eff.range,
       eff.previous,
       eff.resolution,
-      transform: net ? netModel.apply : null,
+      transform: (v) => rcMetricValue(shownMetric, v, netModel: netModel),
     );
     final summary = summarizeDetail(shownMetric, aligned.current, sel.compare ? aligned.previous : const []);
     String fmt(double? v) => f.metric(v, def.unit, currencyCode: currency, unknown: l.unknownValue);
@@ -355,7 +364,12 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
           metricId: shownMetric.name,
           unit: def.unit == MetricUnit.currency ? currency : def.unit.name,
           resolution: eff.resolution,
-          basis: rcCsvBasis(net: net, model: netModel, filter: _filter, project: multi ? project?.name ?? 'all' : null),
+          basis: rcCsvBasis(
+            metric: shownMetric,
+            model: netModel,
+            filter: _filter,
+            project: multi ? project?.name ?? 'all' : null,
+          ),
           demo: demo,
         ),
       );
@@ -671,7 +685,7 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
 }
 
 IconData kpiIconFor(RcMetric m) => switch (m) {
-  RcMetric.mrr => RwIcons.mrr,
+  RcMetric.mrr || RcMetric.arr => RwIcons.mrr,
   RcMetric.gross || RcMetric.net => RwIcons.revenue,
   RcMetric.subscriptions => RwIcons.subscriptions,
   RcMetric.newCustomers => RwIcons.newCustomers,

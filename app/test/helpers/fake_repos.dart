@@ -27,6 +27,7 @@ class FakeRcRepo implements RevenueCatRepository {
   final List<(RcMetric, DateRange, Resolution, RcFilterSelection)> filteredFetches = [];
   final Map<(RcMetric, DateRange, Resolution, RcFilterSelection), RcSeriesSnapshot> _cache = {};
   RcOverviewSnapshot? _overview;
+  double overviewMrr = 529.38;
 
   /// Heute-Wert nach fetchToday; null = API ohne Punkt.
   double? todayValue = 12.5;
@@ -44,8 +45,10 @@ class FakeRcRepo implements RevenueCatRepository {
   /// Hält Antworten zurück, bis die Future fertig ist.
   Future<void>? holdToday;
   Future<void>? holdSeries;
+  Future<void>? holdOverview;
+  final Map<RcMetric, Future<void>> holdMetric = {};
 
-  /// Reihenfolge der Abrufe (`today`, `series`).
+  /// Reihenfolge der Abrufe (`today`, `overview`, `series`).
   final List<String> log = [];
   RcTodaySnapshot? _today;
   int todayFetches = 0;
@@ -61,12 +64,15 @@ class FakeRcRepo implements RevenueCatRepository {
   Future<RcOverviewSnapshot?> cachedOverview({String? project}) async => _overview;
 
   @override
-  Future<void> fetchOverview({String? project}) async {
+  Future<void> fetchOverview({String? project, void Function()? onQueued}) async {
+    log.add('overview');
+    onQueued?.call();
+    await holdOverview;
     if (failOverview) throw const SourceException(ErrorKind.server, source: DataSource.revenueCat, status: 500);
     _overview = RcOverviewSnapshot(
       currency: 'EUR',
-      fetchedAt: now,
-      mrr: 529.38,
+      fetchedAt: _stamp,
+      mrr: overviewMrr,
       activeSubscriptions: 68,
       activeCustomers28d: 1103,
     );
@@ -82,6 +88,29 @@ class FakeRcRepo implements RevenueCatRepository {
   }) async => _cache[(chartMetricFor(metric), range, resolution, filter)];
 
   @override
+  Future<RcSeriesSnapshot?> latestSeries(
+    RcMetric metric,
+    DateRange range,
+    Resolution resolution, {
+    String? project,
+    bool settled = false,
+  }) async {
+    final exact = await cachedSeries(metric, range, resolution);
+    if (exact != null) return exact;
+    final periods = bucketsIn(range, resolution).length;
+    final older = [
+      for (final e in _cache.entries)
+        if (e.key.$1 == chartMetricFor(metric) &&
+            e.key.$3 == resolution &&
+            e.key.$4.isEmpty &&
+            e.key.$2.end.isBefore(range.end) &&
+            bucketsIn(e.key.$2, resolution).length == periods)
+          e.value,
+    ]..sort((a, b) => a.range.end.compareTo(b.range.end));
+    return older.lastOrNull;
+  }
+
+  @override
   Future<void> fetchSeries(
     RcMetric metric,
     DateRange range,
@@ -93,10 +122,12 @@ class FakeRcRepo implements RevenueCatRepository {
     fetches.add((metric, range, resolution));
     filteredFetches.add((metric, range, resolution, filter));
     await holdSeries;
+    await holdMetric[metric];
     if (failSeries || failingMetrics.contains(metric)) {
       throw const SourceException(ErrorKind.server, source: DataSource.revenueCat, status: 500);
     }
     _cache[(chartMetricFor(metric), range, resolution, filter)] = RcSeriesSnapshot(
+      range: range,
       points: [
         for (final b in bucketsIn(range, resolution))
           if (valueOf == null) SeriesPoint(b, 10) else if (valueOf!(metric, b, filter) case final v?) SeriesPoint(b, v),
@@ -222,7 +253,7 @@ class IdleTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async {
     syncs++;
     if (payers) lastPayers = DateTime.now().toUtc();

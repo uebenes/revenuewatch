@@ -82,23 +82,51 @@ void main() {
     return out;
   }
 
-  test('Pull-to-Refresh mit zwei Projekten: erst alle Zahler, dann je Projekt die Vervollständigung', () async {
+  test('Pull-to-Refresh mit zwei Projekten: heutige Käufe aller, Zahler aller, dann je Projekt die Vervollständigung', () async {
     await repo().sync();
     clock.advance(const Duration(hours: 1));
     final progress = <TxSyncProgress>[];
     final r = await repo().sync(forceScan: true, onProgress: progress.add);
     expect(r.outcome, TxSyncOutcome.completed);
     expect(order(progress).map((e) => e.$1).toList(), [
+      TxSyncPhase.today,
+      TxSyncPhase.today,
       TxSyncPhase.payers,
       TxSyncPhase.payers,
       TxSyncPhase.scan,
       TxSyncPhase.scan,
     ]);
-    expect(order(progress).map((e) => e.$2), ['a', 'b', 'a', 'b']);
+    expect(order(progress).map((e) => e.$2), ['a', 'b', 'a', 'b', 'a', 'b']);
     expect(await rows(), {'a': 4, 'b': 4});
     for (final q in http.requests) {
       expect(q.headers['Authorization'], 'Bearer sk_${q.uri.pathSegments[2]}');
     }
+  });
+
+  test('Heutiger Kauf im zweiten Projekt erscheint vor den Zahlern des ersten, ohne doppelte Prüfung', () async {
+    for (final f in fakes.values) {
+      f.audienceFromPayers();
+    }
+    await repo().sync();
+    clock.advance(const Duration(hours: 1));
+    for (final f in fakes.values) {
+      f.checked.clear();
+    }
+    fakes['b']!
+      ..renewedAt[2] = clock.now()
+      ..audience[2]!.lastPurchase = clock.now();
+    var before = -1;
+    final r = await repo().sync(
+      onProgress: (p) {
+        if (p.phase == TxSyncPhase.today && p.project == 'b' && p.done == 1) before = fakes['a']!.checked.length;
+      },
+    );
+    expect(r.newTransactions, 1);
+    expect(before, 0);
+    expect(fakes['a']!.checked, hasLength(4));
+    expect(fakes['b']!.checked.first, 'c2');
+    expect(fakes['b']!.checked, hasLength(4));
+    expect(fakes['b']!.checked.toSet(), hasLength(4));
   });
 
   test('Neu hinzugefügtes Projekt: wird zuerst vervollständigt, Bestand des ersten bleibt', () async {
@@ -156,7 +184,7 @@ void main() {
   test('Zwei Projekte: gegenseitiger Ausschluss über alle Projekte', () async {
     final a = await repo(owner: 'bg').syncFactory('a');
     expect(await a.tryLock(), isTrue);
-    final r = await repo().sync(project: 'b');
+    final r = await repo().sync(projects: {'b'});
     expect(r.outcome, TxSyncOutcome.locked);
     expect(http.requests, isEmpty);
   });

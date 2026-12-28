@@ -146,7 +146,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get metricActiveCustomers => 'Clients actifs';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => 'Revenu mensuel récurrent (MRR)';
+
+  @override
+  String get metricArr => 'Revenu annuel récurrent (ARR)';
 
   @override
   String get metricSubscriptions => 'Abonnements payants actifs';
@@ -175,7 +178,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get descMrr =>
-      'Revenu mensuel récurrent à la fin de chaque période. Valeur de stock – jamais additionnée sur plusieurs périodes.';
+      'Revenu récurrent des abonnements à la fin de chaque période, ramené à un mois : un abonnement annuel compte pour un douzième. Les achats uniques ne sont pas inclus. Brut, avant déduction de la TVA et de la commission du store. Valeur de stock – jamais additionnée sur plusieurs périodes.';
+
+  @override
+  String get descArr =>
+      'MRR × 12 : extrapole sur un an le revenu mensuel récurrent actuel. Il s\'agit d\'une extrapolation, pas d\'une prévision. Brut, avant déduction de la TVA et de la commission du store. Valeur de stock – jamais additionnée sur plusieurs périodes.';
 
   @override
   String get descSubscriptions =>
@@ -364,6 +371,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String txPayersProgress(Object done, Object total) {
     return 'Mise à jour des clients payants · $done sur $total';
   }
+
+  @override
+  String get txTodayProgress => 'Chargement des achats du jour';
 
   @override
   String get syncRunning => 'Synchronisation …';
@@ -1015,6 +1025,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get kpiCurrent => 'Actuel';
+
+  @override
+  String get kpiCurrentGross => 'Actuel · brut';
+
+  @override
+  String kpiDataUntil(String date) {
+    return 'Données jusqu\'au $date';
+  }
 
   @override
   String get windowLast28 => '28 derniers jours';

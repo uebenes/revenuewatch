@@ -4,9 +4,27 @@
 library;
 
 import 'metrics.dart' show MetricUnit;
+import 'net_model.dart';
 import 'periods.dart';
 
-enum RcMetric { gross, net, newCustomers, activeCustomers, mrr, subscriptions, churn, arpu }
+enum RcMetric { gross, net, newCustomers, activeCustomers, mrr, arr, subscriptions, churn, arpu }
+
+/// Kennzahl, deren Chart abgerufen und gespeichert wird: Netto entsteht aus
+/// Brutto, ARR aus MRR. Umgerechnet wird erst bei der Anzeige
+/// ([rcMetricValue]).
+RcMetric chartMetricFor(RcMetric m) => switch (m) {
+  RcMetric.net => RcMetric.gross,
+  RcMetric.arr => RcMetric.mrr,
+  _ => m,
+};
+
+/// Wert der Kennzahl [m] aus dem Chart-Wert von [chartMetricFor]; null (Lücke)
+/// bleibt null.
+double? rcMetricValue(RcMetric m, double? chartValue, {required NetModel netModel}) => switch (m) {
+  RcMetric.net => netModel.apply(chartValue),
+  RcMetric.arr => chartValue == null ? null : chartValue * 12,
+  _ => chartValue,
+};
 
 /// Wie eine Kennzahl über die Zeit zusammengefasst wird.
 enum RcAggregate { sum, last, none }
@@ -67,6 +85,14 @@ const rcMetricDefs = <RcMetric, RcMetricDef>{
   ),
   RcMetric.mrr: RcMetricDef(
     metric: RcMetric.mrr,
+    chart: 'mrr',
+    measure: 'MRR',
+    unit: MetricUnit.currency,
+    aggregate: RcAggregate.last,
+  ),
+  // ARR = MRR × 12, aus derselben Chart.
+  RcMetric.arr: RcMetricDef(
+    metric: RcMetric.arr,
     chart: 'mrr',
     measure: 'MRR',
     unit: MetricUnit.currency,

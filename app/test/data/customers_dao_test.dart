@@ -35,6 +35,27 @@ void main() {
     now: now,
   );
 
+  test('Fällige Abos: Periodenende seit der letzten Prüfung oder innerhalb von 24 Stunden', () async {
+    Future<void> sub(String id, DateTime periodEnd, {required DateTime checked}) => putCustomer(
+      dao,
+      tx,
+      id,
+      subs: [customerSub('s-$id', start: ago(400), periodEnd: periodEnd)],
+      rows: [customerTx(id, 't-$id', at: ago(400), subscriptionId: 's-$id')],
+      now: checked,
+    );
+    await sub('seitPrüfung', now.subtract(const Duration(hours: 3)), checked: ago(2));
+    await sub('langHer', ago(20), checked: ago(40));
+    await sub('bald', now.add(const Duration(hours: 2)), checked: ago(2));
+    await sub('in24h', now.add(const Duration(hours: 24)), checked: ago(2));
+    await sub('später', now.add(const Duration(hours: 25)), checked: ago(2));
+    await sub('geprüft', now.subtract(const Duration(hours: 3)), checked: now.subtract(const Duration(hours: 1)));
+    // Nächstes Periodenende zuerst.
+    expect(await dao.dueCustomers(now), ['bald', 'seitPrüfung', 'in24h', 'langHer']);
+    // Nur das eigene Projekt.
+    expect(await CustomersDao(db, 'q', reportCurrency: 'EUR').dueCustomers(now), isEmpty);
+  });
+
   Future<void> cancelled(String id, int endsInDays) => putCustomer(
     dao,
     tx,

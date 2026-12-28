@@ -66,6 +66,21 @@ gelieferten Kunden und gibt je Fenster `total_customers`, `is_approximate` und d
 Kauf entstehen durch den Wechselkurs, siehe Change `audience-based-payer-sync`, design.md).
 Messung vom 2026-12-22 (20.587 Kunden, 242 Zahler): 20 Preview-Anfragen, 10 Blätter, rund 35 s.
 
+Anfragen und Tempo des Syncs (`test/live/tx_parallel_probe_test.dart`, nur lesend, gibt nur Zählwerte und
+Zeiten aus, rund 4,5 Minuten): Anfragen je Endpunkt, Antwortzeiten, Verbrauch laut Header und
+HTTP 429 für Erstaufbau, Zahler-Aktualisierung mit und ohne Änderungen und Vervollständigung.
+
+Heutige Käufe (`test/live/audience_today_probe_test.dart`, nur lesend, Kunden-IDs gekürzt, keine
+Beträge):
+
+```bash
+./do test --live test/live/audience_today_probe_test.dart
+```
+
+Vergleicht, welche Kunden `mostRecentPurchaseAt` und `mostRecentRenewalAt` für heute, gestern und
+die letzten 30 Tage liefern, mit den Abo-Perioden und Einmalkäufen aller Zahler, und gibt das Alter
+der Ereignisse seit gestern aus. Dauer bei 243 Zahlern rund 40 s; Ergebnis in `VERIFICATION.md`.
+
 Vergleich Audience-Abfrage gegen Rückfall-Scan (zweiter Test in `tx_sync_live_test.dart`; der
 Rückfall läuft standardmäßig `TX_LIVE_SECONDS` lang, vollständig mit
 `--dart-define=TX_LIVE_FULL=true`). Messung vom 2026-12-22, vollständig: Audience-Abfrage 237

@@ -64,6 +64,7 @@ class RevenueCatClient {
     Dio? dio,
     RateLimiter? chartLimiter,
     RateLimiter? audienceLimiter,
+    RateLimiter? customerUsage,
     Clock? clock,
     this.maxRetries = 3,
   }) : _apiKey = apiKey, // ignore: prefer_initializing_formals
@@ -71,27 +72,37 @@ class RevenueCatClient {
        _clock = clock ?? const SystemClock(),
        _limiter = chartLimiter ?? chartLimiterFor(projectId),
        _audienceLimiter = audienceLimiter ?? audienceLimiterFor(projectId),
+       _customerUsage =
+           customerUsage ??
+           (clock == null
+               ? _customerUsages.putIfAbsent(projectId, () => RateLimiter(maxPerWindow: customerRequestsPerMinute))
+               : RateLimiter(maxPerWindow: customerRequestsPerMinute, clock: clock)),
        _dio = dio ?? createRevenueCatDio();
 
   static final Map<String?, RateLimiter> _chartLimiters = {};
   static final Map<String?, RateLimiter> _audienceLimiters = {};
+  static final Map<String?, RateLimiter> _customerUsages = {};
+
+  /// Dokumentiertes Limit für Kunden, Abos, Käufe, Events und Transaktionen.
+  static const customerRequestsPerMinute = 480;
 
   /// Ein Limiter je Projekt für alle Aufrufer im Prozess; ein wartendes
   /// Projekt hält die anderen nicht auf.
   static RateLimiter chartLimiterFor(String? projectId) => _chartLimiters.putIfAbsent(projectId, RateLimiter.new);
 
-  /// Eigener Limiter für /audiences/ (60 Anfragen pro Minute je Projekt),
-  /// unabhängig von Charts und Metrics.
-  static RateLimiter audienceLimiterFor(String? projectId) => _audienceLimiters.putIfAbsent(
-    projectId,
-    () => RateLimiter(maxPerWindow: 60, minGap: const Duration(milliseconds: 1000)),
-  );
+  /// Eigener Limiter für /audiences/ (60 Anfragen pro Minute je Projekt, ohne
+  /// Mindestabstand), unabhängig von Charts und Metrics.
+  static RateLimiter audienceLimiterFor(String? projectId) =>
+      _audienceLimiters.putIfAbsent(projectId, () => RateLimiter(maxPerWindow: 60));
 
   final String _apiKey;
   final String? projectId;
   final Dio _dio;
   final RateLimiter _limiter;
   final RateLimiter _audienceLimiter;
+
+  /// Zählt die Anfragen an die Kunden-Endpunkte mit, ohne sie anzuhalten.
+  final RateLimiter _customerUsage;
   final Clock _clock;
   final int maxRetries;
   int calls = 0;
@@ -121,6 +132,10 @@ class RevenueCatClient {
   Future<Json> post(String pathOrUrl, Json body, {CancelToken? cancel}) =>
       _send('POST', pathOrUrl, body: body, cancel: cancel);
 
+  /// Haben im Minutenkontingent der Kunden-Endpunkte noch [requests] Anfragen
+  /// Platz? Steuert, ob [TxSync] mehr Kunden gleichzeitig abfragt.
+  bool customerRoom(int requests) => _customerUsage.hasRoom(requests);
+
   RateLimiter? _limiterFor(String path) {
     if (path.contains('/charts/') || path.contains('/metrics/')) return _limiter;
     if (path.contains('/audiences/')) return _audienceLimiter;
@@ -142,6 +157,7 @@ class RevenueCatClient {
       if (attempt == 0) onQueued?.call();
       await slot;
       calls++;
+      if (limiter == null) _customerUsage.book();
       final Response<Object?> response;
       try {
         response = await _dio.request<Object?>(
@@ -179,7 +195,7 @@ class RevenueCatClient {
       final retryable = status == 429 || status == 500 || status == 502 || status == 503 || status == 504;
       if (retryable && attempt < maxRetries) {
         final delay = _retryAfter(response.headers.value('retry-after'), attempt);
-        if (status == 429) limiter?.blockFor(delay);
+        if (status == 429) (limiter ?? _customerUsage).blockFor(delay);
         await _clock.sleep(delay);
         continue;
       }
@@ -240,8 +256,8 @@ class RevenueCatClient {
     return '/projects/$id$suffix';
   }
 
-  Future<Json> overview({required String currency}) =>
-      get(projectPath('/metrics/overview'), query: {'currency': currency});
+  Future<Json> overview({required String currency, void Function()? onQueued}) =>
+      get(projectPath('/metrics/overview'), query: {'currency': currency}, onQueued: onQueued);
 
   /// Lädt eine Chart in nativer Auflösung (0 Tag, 1 Woche, 2 Monat).
   ///

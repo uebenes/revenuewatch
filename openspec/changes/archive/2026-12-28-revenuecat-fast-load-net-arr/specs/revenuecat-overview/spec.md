@@ -106,7 +106,7 @@ Die App MUST Bestandskennzahlen (MRR, ARR, Aktive Abos, Aktive Kunden) über Zei
 - **THEN** zeigt die App die von RevenueCat für Wochen gelieferten Raten und keinen Mittelwert täglicher Raten
 
 ### Requirement: Kennzahlkarten der Übersicht
-Die RevenueCat-Übersicht MUST in dieser Reihenfolge je eine Karte für MRR, ARR, Bruttoumsatz, Netto (Modell), Aktive zahlende Abos, Neue Kunden, Aktive Kunden, Churn-Rate und Umsatz pro Nutzer zeigen, jeweils mit Wert, Bezugsfenster und Sparkline. Karten und Kurven MUST unabhängig geladen und gecacht werden; der Ausfall einer Karte MUST die übrigen nicht entfernen.
+Die RevenueCat-Übersicht MUST in dieser Reihenfolge je eine Karte für Bruttoumsatz, Netto (Modell), Aktive zahlende Abos, MRR, ARR, Neue Kunden, Aktive Kunden, Churn-Rate und Umsatz pro Nutzer zeigen, jeweils mit Wert, Bezugsfenster und Sparkline. Karten und Kurven MUST unabhängig geladen und gecacht werden; der Ausfall einer Karte MUST die übrigen nicht entfernen.
 
 #### Scenario: Karte schlägt fehl
 - **WHEN** der Abruf der Churn-Reihe fehlschlägt, die übrigen Daten aber vorliegen

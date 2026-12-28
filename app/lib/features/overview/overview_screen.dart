@@ -412,7 +412,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         includeAd: i.adConnected,
         demo: demo,
         rcBasis: s.overviewBasis == RcBasis.net
-            ? rcCsvBasis(net: true, model: s.netModel, filter: RcFilterSelection.none)
+            ? rcCsvBasis(metric: RcMetric.net, model: s.netModel, filter: RcFilterSelection.none)
             : 'gross',
       ),
     );

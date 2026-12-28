@@ -120,7 +120,7 @@ void main() {
       final schema = await verifier.schemaAt(3);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
     });
 
     test('Index bleibt erhalten, Zahler sind zur Prüfung fällig, Bestand leer', () async {
@@ -161,7 +161,7 @@ void main() {
       final schema = await verifier.schemaAt(1);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
     });
   });
 
@@ -173,14 +173,15 @@ void main() {
       final schema = await verifier.schemaAt(4);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 5);
+      await verifier.migrateAndValidate(db, 6);
     });
 
     test('Bestehende RevenueCat-Tabellen bleiben unverändert, Projektliste ist leer', () async {
       final schema = await verifier.schemaAt(4);
       List<String> rcTables() => [
         for (final r in schema.rawDatabase.select(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'rc_%' AND name <> 'rc_projects' ORDER BY name",
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'rc_%' "
+          "AND name NOT IN ('rc_projects', 'rc_payer_details') ORDER BY name",
         ))
           r['name'] as String,
       ];
@@ -197,7 +198,7 @@ void main() {
       List<Object> content() => [
         for (final t in tables) [for (final r in schema.rawDatabase.select('SELECT * FROM $t')) r.toString()],
         for (final r in schema.rawDatabase.select(
-          "SELECT sql FROM sqlite_master WHERE name LIKE 'rc_%' AND name NOT LIKE 'rc_projects%' ORDER BY name",
+          "SELECT sql FROM sqlite_master WHERE name LIKE 'rc_%' AND name NOT LIKE 'rc_projects%' AND name <> 'rc_payer_details' ORDER BY name",
         ))
           '${r['sql']}',
       ];
@@ -209,5 +210,24 @@ void main() {
       expect(rcTables(), tables);
       expect(content(), before);
     });
+  });
+
+  test('v5 → v6: Zahler bleiben, ihre Details gelten als noch nicht geladen', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(5);
+    schema.rawDatabase.execute(
+      'INSERT INTO rc_payers (project, customer_id, last_purchase_at, status, checked_at, is_payer) '
+      "VALUES ('p', 'a', 1700000000000, 'active', 1765000000000, 1)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    final p = (await db.select(db.rcPayers).get()).single;
+    expect((p.customerId, p.lastPurchaseAt, p.status, p.checkedAt), ('a', 1700000000000, 'active', 1765000000000));
+    expect(await db.select(db.rcPayerDetails).get(), isEmpty);
+
+    final empty = await verifier.schemaAt(5);
+    final db2 = AppDatabase(empty.newConnection());
+    addTearDown(db2.close);
+    await verifier.migrateAndValidate(db2, 6);
   });
 }

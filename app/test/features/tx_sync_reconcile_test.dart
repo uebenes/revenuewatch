@@ -21,8 +21,8 @@ class RecordingTxRepo implements TransactionsRepository {
   final FakeClock clock;
   final calls = <({bool payers, bool forceScan})>[];
 
-  /// Projekt je Aufruf (null = alle).
-  final projects = <String?>[];
+  /// Projekte je Aufruf (null = alle).
+  final scopes = <Set<String>?>[];
   DateTime? lastPayers;
 
   /// Ergebnis der Vervollständigung (z. B. abgebrochen).
@@ -47,10 +47,10 @@ class RecordingTxRepo implements TransactionsRepository {
     DateTime? deadline,
     CancelToken? cancel,
     void Function(TxSyncProgress)? onProgress,
-    String? project,
+    Set<String>? projects,
   }) async {
     calls.add((payers: payers, forceScan: forceScan));
-    projects.add(project);
+    scopes.add(projects?.toSet()); // Kopie: Der Aufrufer leert seine Menge.
     if (payers) {
       lastPayers = clock.now();
       return const TxSyncResult(TxSyncOutcome.completed);
@@ -181,7 +181,7 @@ void main() {
     test('Differenz nur in einem Projekt: nur dieses wird vorgezogen', () async {
       await ctrl().reconcileToday([count(3, 3, project: 'a'), count(3, 2, project: 'b')]);
       await idle();
-      expect(repo.projects, ['b', 'b', null]);
+      expect(repo.scopes, [{'b'}, {'b'}, null]);
       expect(repo.calls, [
         (payers: true, forceScan: false),
         (payers: false, forceScan: true),
@@ -200,7 +200,7 @@ void main() {
       // Dieselbe Zahl in einem anderen Projekt ist eine neue Differenz.
       await ctrl().reconcileToday([count(3, 2, project: 'a'), count(3, 2, project: 'b')]);
       await idle();
-      expect(repo.projects.skip(n), ['a', 'a', null]);
+      expect(repo.scopes.skip(n), [{'a'}, {'a'}, null]);
     });
   });
 }

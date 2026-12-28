@@ -146,7 +146,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get metricActiveCustomers => 'Aktive Kunden';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => 'Monatlich wiederkehrender Umsatz (MRR)';
+
+  @override
+  String get metricArr => 'Jährlich wiederkehrender Umsatz (ARR)';
 
   @override
   String get metricSubscriptions => 'Aktive zahlende Abos';
@@ -174,7 +177,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get descMrr =>
-      'Monatlich wiederkehrender Umsatz am Ende jeder Periode. Bestandswert – nie über Perioden summiert.';
+      'Wiederkehrender Abo-Umsatz am Ende jeder Periode, auf einen Monat umgerechnet: Ein Jahresabo zählt mit einem Zwölftel. Einmalkäufe sind nicht enthalten. Brutto, vor Abzug von Umsatzsteuer und Store-Gebühr. Bestandswert – nie über Perioden summiert.';
+
+  @override
+  String get descArr =>
+      'MRR × 12: rechnet den aktuellen monatlich wiederkehrenden Umsatz auf ein Jahr hoch. Eine Hochrechnung, keine Prognose. Brutto, vor Abzug von Umsatzsteuer und Store-Gebühr. Bestandswert – nie über Perioden summiert.';
 
   @override
   String get descSubscriptions =>
@@ -362,6 +369,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String txPayersProgress(Object done, Object total) {
     return 'Zahlende Kunden werden aktualisiert · $done von $total';
   }
+
+  @override
+  String get txTodayProgress => 'Heutige Käufe werden geladen';
 
   @override
   String get syncRunning => 'Synchronisiert …';
@@ -1012,6 +1022,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get kpiCurrent => 'aktuell';
+
+  @override
+  String get kpiCurrentGross => 'Aktuell · brutto';
+
+  @override
+  String kpiDataUntil(String date) {
+    return 'Stand bis $date';
+  }
 
   @override
   String get windowLast28 => 'Letzte 28 Tage';

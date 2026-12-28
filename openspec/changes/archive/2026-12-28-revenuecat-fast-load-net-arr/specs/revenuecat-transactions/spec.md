@@ -27,6 +27,32 @@ Ist die Audience-Abfrage nicht verfügbar, MUST die App heutige Käufe allein ü
 - **WHEN** die Aktualisierung der Zahler startet
 - **THEN** prüft die App diesen Kunden vor den übrigen Zahlern und zeigt keinen Zustand „Erneut verbinden erforderlich“
 
+### Requirement: Details nur bei geänderten Käufen laden
+Bei der Aktualisierung der Zahler MUST die App für jeden Zahler Abos und Käufe abrufen, Events und Abo-Transaktionen aber nur, wenn sich Abos oder Käufe seit dem letzten Laden dieser Details geändert haben. Verlängerung, Kündigung, Erstattung und Produktwechsel MUST als Änderung gelten.
+
+#### Scenario: Unveränderter Zahler
+- **GIVEN** Abos und Käufe eines Zahlers sind unverändert, und seine Details wurden danach nach mehr als einer Stunde noch einmal geladen
+- **WHEN** die nächste Aktualisierung der Zahler läuft
+- **THEN** ruft die App für ihn nur Abos und Käufe ab, und seine Transaktionen bleiben im Index
+
+#### Scenario: Erstattung
+- **GIVEN** ein Kauf eines Zahlers wurde seit der letzten Prüfung erstattet
+- **WHEN** die Aktualisierung der Zahler läuft
+- **THEN** lädt die App seine Events und Transaktionen neu und zeigt den Kauf als erstattet
+
+### Requirement: Übersprungene Details absichern
+Nach einer Änderung MUST die App die Details nach frühestens einer Stunde ein weiteres Mal laden, bevor sie sie überspringt. Spätestens nach sieben Tagen und bei geänderter Berichtswährung MUST sie die Details in jedem Fall neu laden. Zeitabhängige Angaben der Kundensicht MUST auch für übersprungene Kunden aktuell bleiben.
+
+#### Scenario: Sieben Tage ohne Änderung
+- **GIVEN** die Details eines unveränderten Zahlers wurden zuletzt vor sieben Tagen geladen
+- **WHEN** die Aktualisierung der Zahler läuft
+- **THEN** lädt die App seine Events und Transaktionen neu
+
+#### Scenario: Aktive Tage
+- **GIVEN** ein Zahler mit aktivem Abo wurde drei Tage lang nur ohne Details geprüft
+- **WHEN** der Nutzer ihn in der Kundensicht öffnet
+- **THEN** sind seine aktiven Tage um drei gewachsen
+
 ## MODIFIED Requirements
 
 ### Requirement: Schnelle Aktualisierung der Zahler

@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/core/errors.dart';
 import 'package:revenuewatch/core/rate_limiter.dart';
 import 'package:revenuewatch/data/database.dart';
+import 'package:revenuewatch/domain/load_plan.dart';
 import 'package:revenuewatch/domain/periods.dart';
+import 'package:revenuewatch/domain/rc_filters.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
 import 'package:revenuewatch/repositories/real_repositories.dart';
 import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 
 import '../fixtures/rc_charts.dart';
+import '../fixtures/rc_options.dart';
 import '../helpers/fake_http.dart';
 
 void main() {
@@ -122,6 +125,60 @@ void main() {
     expect(o.activeCustomers28d, 987);
     expect(o.fetchedAt, clock.now());
     expect(await r.cachedSeries(RcMetric.mrr, range, Resolution.day), isNull);
+  });
+
+  group('Letzter Stand (latestSeries)', () {
+    final yesterday = DateTime.utc(2026, 8, 14, 12);
+    Map<String, Object?> revenue(DateRange r) => chartFixture(
+      ['Revenue'],
+      [
+        for (final d in daysIn(r)) {'cohort': ts(d.year, d.month, d.day), 'measure': 0, 'value': 10.0},
+      ],
+    );
+
+    test('Tageswechsel: jüngster Abruf mit gleich vielen Perioden, sein Zeitraum steht im Ergebnis', () async {
+      final r = repo();
+      final wanted = kpiDayWindow(clock.now());
+      http.path('/charts/revenue', FakeReply(200, revenue(wanted)));
+      final older = kpiDayWindow(yesterday.subtract(const Duration(days: 1)));
+      await r.fetchSeries(RcMetric.gross, older, Resolution.day);
+      await r.fetchSeries(RcMetric.gross, kpiDayWindow(yesterday), Resolution.day);
+      // Andere Länge, Währung oder Auflösung zählen nicht.
+      await r.fetchSeries(RcMetric.gross, last28Days(clock.now()), Resolution.day);
+      expect(await r.cachedSeries(RcMetric.gross, wanted, Resolution.day), isNull);
+      final s = (await r.latestSeries(RcMetric.gross, wanted, Resolution.day))!;
+      expect(s.range, kpiDayWindow(yesterday));
+      expect(s.points.last.date, s.range.end);
+      expect(await repo(currency: 'USD').latestSeries(RcMetric.gross, wanted, Resolution.day), isNull);
+      expect(await r.latestSeries(RcMetric.gross, wanted, Resolution.month), isNull);
+      // Nach dem Abruf gilt der neue Zeitraum.
+      await r.fetchSeries(RcMetric.gross, wanted, Resolution.day);
+      expect((await r.latestSeries(RcMetric.gross, wanted, Resolution.day))!.range, wanted);
+      // Ein späterer Zeitraum ist kein „letzter Stand“ für einen früheren.
+      expect((await r.latestSeries(RcMetric.gross, older, Resolution.day))!.range, older);
+    });
+
+    test('Gefilterte Abrufe zählen nicht', () async {
+      http.path('/charts/revenue/options', FakeReply(200, revenueOptionsFixture));
+      http.on((u) => u.path.endsWith('/charts/revenue'), FakeReply(200, revenue(kpiDayWindow(yesterday))));
+      final r = repo();
+      await r.filterOptions(RcMetric.gross);
+      const de = RcFilterSelection({RcFilterDimension.country: 'DE'});
+      await r.fetchSeries(RcMetric.gross, kpiDayWindow(yesterday), Resolution.day, filter: de);
+      expect(http.requests.last.uri.queryParameters['filters'], isNotNull);
+      expect(await r.latestSeries(RcMetric.gross, kpiDayWindow(clock.now()), Resolution.day), isNull);
+    });
+
+    test('12-Monats-Fenster über ein Schaltjahr: 366 und 365 Tage gelten als gleich lang', () async {
+      // Februar 2028 liegt im ersten Fenster, im zweiten nicht mehr.
+      final before = kpiMonthWindow(DateTime.utc(2029, 1, 15));
+      final after = kpiMonthWindow(DateTime.utc(2029, 3, 15));
+      expect((before.days, after.days), (366, 365));
+      http.path('/charts/churn', FakeReply(200, churnFixture));
+      final r = repo();
+      await r.fetchSeries(RcMetric.churn, before, Resolution.month);
+      expect((await r.latestSeries(RcMetric.churn, after, Resolution.month))!.range, before);
+    });
   });
 
   test('Fehlgeschlagener Kurvenabruf behält den letzten Stand', () async {

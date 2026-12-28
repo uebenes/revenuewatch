@@ -237,10 +237,11 @@ void main() {
       await sync().run();
       clock.advance(const Duration(minutes: 10));
       project.payers.add(5);
-      project.audience[5] = FakeAudienceMember(firstPurchase: clock.now());
+      final boughtAt = clock.now();
 
       await sync().run();
-      expect(await rowCount(), 1); // Durchlauf noch nicht fällig
+      expect(await rowCount(), 1); // Audience-Daten hinken nach, Durchlauf noch nicht fällig
+      project.audience[5] = FakeAudienceMember(firstPurchase: boughtAt);
 
       final r = await sync().run(payers: false, forceScan: true);
       expect(r.outcome, TxSyncOutcome.completed);
@@ -288,6 +289,129 @@ void main() {
       expect(await sync().savedCheckpoint(), isNull);
       expect((await sync().coverage()).complete, isTrue);
       expect((await sync().audienceState())!.result, 'available');
+    });
+  });
+
+  group('Heute zuerst (revenuecat-fast-load-net-arr)', () {
+    /// 1.000 bekannte Zahler, zuletzt vor zwei Stunden aktualisiert.
+    Future<void> thousandPayers() async {
+      useProject(FakeProject(1200, payers: {for (var i = 0; i < 1000; i++) i})..audienceFromPayers(perDay: 5));
+      await sync().run();
+      clock.advance(const Duration(hours: 2));
+      project.checked.clear();
+      project.previews.clear();
+    }
+
+    test('Verlängerung eines Jahresabos: vor den übrigen Zahlern, mit einer Audience-Anfrage', () async {
+      await thousandPayers();
+      project
+        ..renewedAt[0] = clock.now() // c0 hat den ältesten Kauf
+        ..audience[0]!.lastPurchase = clock.now()
+        ..audience[0]!.totalSpent = 19.98;
+      var early = -1;
+      final r = await sync(concurrency: 1).run(
+        scan: false,
+        onProgress: (p) {
+          if (p.phase == TxSyncPhase.payers && early < 0) early = project.checked.length;
+        },
+      );
+      expect(r.newTransactions, 1);
+      expect(early, 1);
+      expect(project.checked.first, 'c0');
+      expect(project.checked, hasLength(1000));
+      expect(project.checked.toSet(), hasLength(1000));
+      expect(project.previews.single.single['field'], 'mostRecentPurchaseAt');
+      // Audience-Werte werden wie in der Vervollständigung gespeichert.
+      final row = (await db.select(db.rcPayers).get()).firstWhere((p) => p.customerId == 'c0');
+      expect(row.totalSpent, 19.98);
+    });
+
+    test('Neuer Käufer: vor den Zahlern und der Vervollständigung, dort nicht noch einmal', () async {
+      useProject(FakeProject(20, payers: {1, 2, 3})..audienceFromPayers());
+      await sync().run();
+      clock.advance(const Duration(hours: 2));
+      project
+        ..checked.clear()
+        ..payers.add(9)
+        ..audience[9] = FakeAudienceMember(firstPurchase: clock.now());
+      final r = await sync(concurrency: 1).run(forceScan: true);
+      expect(r.newTransactions, 1);
+      expect(project.checked.first, 'c9');
+      expect(project.checked, hasLength(4));
+      expect(project.checked.toSet(), hasLength(4));
+      expect((await sync().knownPayers()).keys, contains('c9'));
+    });
+
+    test('Erst die Audience-Treffer, dann die lokal fälligen, jeder Kunde einmal', () async {
+      useProject(FakeProject(20, payers: {1, 2, 3, 4})..audienceFromPayers());
+      project
+        ..periodEnd[1] = clock.now().add(const Duration(hours: 10))
+        ..periodEnd[2] = clock.now().add(const Duration(hours: 3));
+      await sync().run();
+      clock.advance(const Duration(hours: 1));
+      project
+        ..checked.clear()
+        ..audience[1]!.lastPurchase = clock.now();
+      await sync(concurrency: 1).run(scan: false);
+      expect(project.checked, ['c1', 'c2', 'c4', 'c3']);
+    });
+
+    test('Mehr als 50 heutige Käufer: Tagesfenster nach Store geteilt', () async {
+      useProject(FakeProject(70, payers: {for (var i = 0; i < 70; i++) i}));
+      for (var i = 0; i < 70; i++) {
+        project.audience[i] = FakeAudienceMember(
+          firstPurchase: DateTime.utc(2026, 3, 1),
+          lastPurchase: clock.now(),
+          store: i < 40 ? 'app_store' : 'play_store',
+        );
+      }
+      final r = await sync().run(scan: false);
+      expect(r.newTransactions, 70);
+      expect(project.checked, hasLength(70));
+      expect(project.previews.every((c) => c.first['field'] == 'mostRecentPurchaseAt'), isTrue);
+    });
+
+    test('Key ohne Audiences-Berechtigung: fälliges Abo zuerst, kein „Erneut verbinden“', () async {
+      useProject(FakeProject(8, payers: {1, 3, 6})..audienceStatus = 403);
+      project.periodEnd[1] = clock.now().add(const Duration(hours: 1));
+      await sync().run();
+      clock.advance(const Duration(hours: 25)); // Der 403 darf erneut geprüft werden.
+      project
+        ..renewedAt[1] = clock.now()
+        ..checked.clear();
+      final previews = project.previewCalls;
+      final r = await sync(concurrency: 1).run(scan: false);
+      expect((r.outcome, r.error, r.newTransactions), (TxSyncOutcome.completed, null, 1));
+      expect(project.checked, ['c1', 'c6', 'c3']);
+      expect(project.previewCalls, previews + 1);
+      expect((await sync().audienceState())!.result, 'forbidden');
+      // Gespeichert: Der nächste Lauf fragt gar nicht erst.
+      clock.advance(const Duration(minutes: 20));
+      await sync().run(scan: false);
+      expect(project.previewCalls, previews + 1);
+    });
+
+    test('Abgelehnte Bedingung oder Serverfehler: Zahler laufen weiter, Vervollständigung bleibt verfügbar', () async {
+      for (final status in [400, 500]) {
+        await db.clearRevenueCat();
+        useProject(FakeProject(6, payers: {1, 4})..audienceFromPayers());
+        await sync().run();
+        clock.advance(const Duration(minutes: 20));
+        project
+          ..checked.clear()
+          ..audienceStatus = status;
+        final r = await sync().run(scan: false);
+        expect(r.outcome, TxSyncOutcome.completed, reason: '$status');
+        expect(project.checked.toSet(), {'c1', 'c4'}, reason: '$status');
+        expect((await sync().audienceState())!.result, 'available', reason: '$status');
+      }
+    });
+
+    test('401 beendet den Lauf wie bisher', () async {
+      useProject(FakeProject(4, payers: {1})..audienceStatus = 401);
+      final r = await sync().run(scan: false);
+      expect((r.outcome, r.error?.kind), (TxSyncOutcome.failed, ErrorKind.auth));
+      expect(project.checked, isEmpty);
     });
   });
 

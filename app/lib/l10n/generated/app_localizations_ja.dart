@@ -146,7 +146,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get metricActiveCustomers => 'アクティブ顧客';
 
   @override
-  String get metricMrr => 'MRR';
+  String get metricMrr => '月間経常収益（MRR）';
+
+  @override
+  String get metricArr => '年間経常収益（ARR）';
 
   @override
   String get metricSubscriptions => '有効な有料サブスクリプション';
@@ -170,7 +173,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get descActiveCustomers => '購入の有無に関係なく、1 日あたり RevenueCat SDK のアクティビティがあるユニーク顧客。確実に取得できるのは直近 28 日間（完了日）のみです。';
 
   @override
-  String get descMrr => '各期間末時点の月間経常収益。ストック値のため、期間をまたいで合計しません。';
+  String get descMrr =>
+      '各期間末時点のサブスクリプションの経常収益を 1 か月あたりに換算した値。年間プランは 12 分の 1 として計算します。1 回限りの購入は含みません。付加価値税とストア手数料を差し引く前の総額です。ストック値のため、期間をまたいで合計しません。';
+
+  @override
+  String get descArr =>
+      'MRR × 12：現在の月間経常収益を 1 年分に換算した値。単純な換算であり、予測ではありません。付加価値税とストア手数料を差し引く前の総額です。ストック値のため、期間をまたいで合計しません。';
 
   @override
   String get descSubscriptions => '各期間末時点の有効な有料サブスクリプション。ストック値です。解約済みでもアクセス終了までは有効として数えます。';
@@ -346,6 +354,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String txPayersProgress(Object done, Object total) {
     return '有料顧客を更新中 · $total 人中 $done 人';
   }
+
+  @override
+  String get txTodayProgress => '今日の購入を読み込み中';
 
   @override
   String get syncRunning => '同期中 …';
@@ -983,6 +994,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get kpiCurrent => '現在';
+
+  @override
+  String get kpiCurrentGross => '現在 · 総額';
+
+  @override
+  String kpiDataUntil(String date) {
+    return '$date までのデータ';
+  }
 
   @override
   String get windowLast28 => '過去28日間';

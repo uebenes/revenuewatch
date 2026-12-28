@@ -4805,6 +4805,321 @@ class RcPayersCompanion extends UpdateCompanion<RcPayer> {
   }
 }
 
+class $RcPayerDetailsTable extends RcPayerDetails with TableInfo<$RcPayerDetailsTable, RcPayerDetail> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcPayerDetailsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
+  @override
+  late final GeneratedColumn<String> project = GeneratedColumn<String>(
+    'project',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customerIdMeta = const VerificationMeta('customerId');
+  @override
+  late final GeneratedColumn<String> customerId = GeneratedColumn<String>(
+    'customer_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateKeyMeta = const VerificationMeta('stateKey');
+  @override
+  late final GeneratedColumn<String> stateKey = GeneratedColumn<String>(
+    'state_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sinceMeta = const VerificationMeta('since');
+  @override
+  late final GeneratedColumn<int> since = GeneratedColumn<int>(
+    'since',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _loadedAtMeta = const VerificationMeta('loadedAt');
+  @override
+  late final GeneratedColumn<int> loadedAt = GeneratedColumn<int>(
+    'loaded_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [project, customerId, stateKey, since, loadedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_payer_details';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcPayerDetail> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project')) {
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
+    } else if (isInserting) {
+      context.missing(_projectMeta);
+    }
+    if (data.containsKey('customer_id')) {
+      context.handle(_customerIdMeta, customerId.isAcceptableOrUnknown(data['customer_id']!, _customerIdMeta));
+    } else if (isInserting) {
+      context.missing(_customerIdMeta);
+    }
+    if (data.containsKey('state_key')) {
+      context.handle(_stateKeyMeta, stateKey.isAcceptableOrUnknown(data['state_key']!, _stateKeyMeta));
+    } else if (isInserting) {
+      context.missing(_stateKeyMeta);
+    }
+    if (data.containsKey('since')) {
+      context.handle(_sinceMeta, since.isAcceptableOrUnknown(data['since']!, _sinceMeta));
+    } else if (isInserting) {
+      context.missing(_sinceMeta);
+    }
+    if (data.containsKey('loaded_at')) {
+      context.handle(_loadedAtMeta, loadedAt.isAcceptableOrUnknown(data['loaded_at']!, _loadedAtMeta));
+    } else if (isInserting) {
+      context.missing(_loadedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {project, customerId};
+  @override
+  RcPayerDetail map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcPayerDetail(
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      customerId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}customer_id'])!,
+      stateKey: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}state_key'])!,
+      since: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}since'])!,
+      loadedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}loaded_at'])!,
+    );
+  }
+
+  @override
+  $RcPayerDetailsTable createAlias(String alias) {
+    return $RcPayerDetailsTable(attachedDatabase, alias);
+  }
+}
+
+class RcPayerDetail extends DataClass implements Insertable<RcPayerDetail> {
+  final String project;
+  final String customerId;
+
+  /// Fingerabdruck der Abos und Käufe beim Laden (siehe `TxSync`).
+  final String stateKey;
+
+  /// Seit wann (ms) dieser Fingerabdruck gilt.
+  final int since;
+
+  /// Letztes Laden (ms).
+  final int loadedAt;
+  const RcPayerDetail({
+    required this.project,
+    required this.customerId,
+    required this.stateKey,
+    required this.since,
+    required this.loadedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project'] = Variable<String>(project);
+    map['customer_id'] = Variable<String>(customerId);
+    map['state_key'] = Variable<String>(stateKey);
+    map['since'] = Variable<int>(since);
+    map['loaded_at'] = Variable<int>(loadedAt);
+    return map;
+  }
+
+  RcPayerDetailsCompanion toCompanion(bool nullToAbsent) {
+    return RcPayerDetailsCompanion(
+      project: Value(project),
+      customerId: Value(customerId),
+      stateKey: Value(stateKey),
+      since: Value(since),
+      loadedAt: Value(loadedAt),
+    );
+  }
+
+  factory RcPayerDetail.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcPayerDetail(
+      project: serializer.fromJson<String>(json['project']),
+      customerId: serializer.fromJson<String>(json['customerId']),
+      stateKey: serializer.fromJson<String>(json['stateKey']),
+      since: serializer.fromJson<int>(json['since']),
+      loadedAt: serializer.fromJson<int>(json['loadedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'project': serializer.toJson<String>(project),
+      'customerId': serializer.toJson<String>(customerId),
+      'stateKey': serializer.toJson<String>(stateKey),
+      'since': serializer.toJson<int>(since),
+      'loadedAt': serializer.toJson<int>(loadedAt),
+    };
+  }
+
+  RcPayerDetail copyWith({String? project, String? customerId, String? stateKey, int? since, int? loadedAt}) =>
+      RcPayerDetail(
+        project: project ?? this.project,
+        customerId: customerId ?? this.customerId,
+        stateKey: stateKey ?? this.stateKey,
+        since: since ?? this.since,
+        loadedAt: loadedAt ?? this.loadedAt,
+      );
+  RcPayerDetail copyWithCompanion(RcPayerDetailsCompanion data) {
+    return RcPayerDetail(
+      project: data.project.present ? data.project.value : this.project,
+      customerId: data.customerId.present ? data.customerId.value : this.customerId,
+      stateKey: data.stateKey.present ? data.stateKey.value : this.stateKey,
+      since: data.since.present ? data.since.value : this.since,
+      loadedAt: data.loadedAt.present ? data.loadedAt.value : this.loadedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcPayerDetail(')
+          ..write('project: $project, ')
+          ..write('customerId: $customerId, ')
+          ..write('stateKey: $stateKey, ')
+          ..write('since: $since, ')
+          ..write('loadedAt: $loadedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(project, customerId, stateKey, since, loadedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcPayerDetail &&
+          other.project == this.project &&
+          other.customerId == this.customerId &&
+          other.stateKey == this.stateKey &&
+          other.since == this.since &&
+          other.loadedAt == this.loadedAt);
+}
+
+class RcPayerDetailsCompanion extends UpdateCompanion<RcPayerDetail> {
+  final Value<String> project;
+  final Value<String> customerId;
+  final Value<String> stateKey;
+  final Value<int> since;
+  final Value<int> loadedAt;
+  final Value<int> rowid;
+  const RcPayerDetailsCompanion({
+    this.project = const Value.absent(),
+    this.customerId = const Value.absent(),
+    this.stateKey = const Value.absent(),
+    this.since = const Value.absent(),
+    this.loadedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RcPayerDetailsCompanion.insert({
+    required String project,
+    required String customerId,
+    required String stateKey,
+    required int since,
+    required int loadedAt,
+    this.rowid = const Value.absent(),
+  }) : project = Value(project),
+       customerId = Value(customerId),
+       stateKey = Value(stateKey),
+       since = Value(since),
+       loadedAt = Value(loadedAt);
+  static Insertable<RcPayerDetail> custom({
+    Expression<String>? project,
+    Expression<String>? customerId,
+    Expression<String>? stateKey,
+    Expression<int>? since,
+    Expression<int>? loadedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (project != null) 'project': project,
+      if (customerId != null) 'customer_id': customerId,
+      if (stateKey != null) 'state_key': stateKey,
+      if (since != null) 'since': since,
+      if (loadedAt != null) 'loaded_at': loadedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RcPayerDetailsCompanion copyWith({
+    Value<String>? project,
+    Value<String>? customerId,
+    Value<String>? stateKey,
+    Value<int>? since,
+    Value<int>? loadedAt,
+    Value<int>? rowid,
+  }) {
+    return RcPayerDetailsCompanion(
+      project: project ?? this.project,
+      customerId: customerId ?? this.customerId,
+      stateKey: stateKey ?? this.stateKey,
+      since: since ?? this.since,
+      loadedAt: loadedAt ?? this.loadedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (project.present) {
+      map['project'] = Variable<String>(project.value);
+    }
+    if (customerId.present) {
+      map['customer_id'] = Variable<String>(customerId.value);
+    }
+    if (stateKey.present) {
+      map['state_key'] = Variable<String>(stateKey.value);
+    }
+    if (since.present) {
+      map['since'] = Variable<int>(since.value);
+    }
+    if (loadedAt.present) {
+      map['loaded_at'] = Variable<int>(loadedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcPayerDetailsCompanion(')
+          ..write('project: $project, ')
+          ..write('customerId: $customerId, ')
+          ..write('stateKey: $stateKey, ')
+          ..write('since: $since, ')
+          ..write('loadedAt: $loadedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RcAudienceStateTable extends RcAudienceState with TableInfo<$RcAudienceStateTable, RcAudienceStateData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -9182,6 +9497,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RcTxDetailsTable rcTxDetails = $RcTxDetailsTable(this);
   late final $RcSyncStateTable rcSyncState = $RcSyncStateTable(this);
   late final $RcPayersTable rcPayers = $RcPayersTable(this);
+  late final $RcPayerDetailsTable rcPayerDetails = $RcPayerDetailsTable(this);
   late final $RcAudienceStateTable rcAudienceState = $RcAudienceStateTable(this);
   late final $RcCustomersTable rcCustomers = $RcCustomersTable(this);
   late final $RcSubscriptionsTable rcSubscriptions = $RcSubscriptionsTable(this);
@@ -9241,6 +9557,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     rcTxDetails,
     rcSyncState,
     rcPayers,
+    rcPayerDetails,
     rcAudienceState,
     rcCustomers,
     rcSubscriptions,
@@ -11482,6 +11799,171 @@ typedef $$RcPayersTableProcessedTableManager =
       RcPayer,
       PrefetchHooks Function()
     >;
+typedef $$RcPayerDetailsTableCreateCompanionBuilder = RcPayerDetailsCompanion Function({
+  required String project,
+  required String customerId,
+  required String stateKey,
+  required int since,
+  required int loadedAt,
+  Value<int> rowid,
+});
+typedef $$RcPayerDetailsTableUpdateCompanionBuilder = RcPayerDetailsCompanion Function({
+  Value<String> project,
+  Value<String> customerId,
+  Value<String> stateKey,
+  Value<int> since,
+  Value<int> loadedAt,
+  Value<int> rowid,
+});
+
+class $$RcPayerDetailsTableFilterComposer extends Composer<_$AppDatabase, $RcPayerDetailsTable> {
+  $$RcPayerDetailsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get customerId =>
+      $composableBuilder(column: $table.customerId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get stateKey =>
+      $composableBuilder(column: $table.stateKey, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get since => $composableBuilder(column: $table.since, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get loadedAt =>
+      $composableBuilder(column: $table.loadedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcPayerDetailsTableOrderingComposer extends Composer<_$AppDatabase, $RcPayerDetailsTable> {
+  $$RcPayerDetailsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get customerId =>
+      $composableBuilder(column: $table.customerId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get stateKey =>
+      $composableBuilder(column: $table.stateKey, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get since =>
+      $composableBuilder(column: $table.since, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get loadedAt =>
+      $composableBuilder(column: $table.loadedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcPayerDetailsTableAnnotationComposer extends Composer<_$AppDatabase, $RcPayerDetailsTable> {
+  $$RcPayerDetailsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
+
+  GeneratedColumn<String> get customerId => $composableBuilder(column: $table.customerId, builder: (column) => column);
+
+  GeneratedColumn<String> get stateKey => $composableBuilder(column: $table.stateKey, builder: (column) => column);
+
+  GeneratedColumn<int> get since => $composableBuilder(column: $table.since, builder: (column) => column);
+
+  GeneratedColumn<int> get loadedAt => $composableBuilder(column: $table.loadedAt, builder: (column) => column);
+}
+
+class $$RcPayerDetailsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcPayerDetailsTable,
+          RcPayerDetail,
+          $$RcPayerDetailsTableFilterComposer,
+          $$RcPayerDetailsTableOrderingComposer,
+          $$RcPayerDetailsTableAnnotationComposer,
+          $$RcPayerDetailsTableCreateCompanionBuilder,
+          $$RcPayerDetailsTableUpdateCompanionBuilder,
+          (RcPayerDetail, BaseReferences<_$AppDatabase, $RcPayerDetailsTable, RcPayerDetail>),
+          RcPayerDetail,
+          PrefetchHooks Function()
+        > {
+  $$RcPayerDetailsTableTableManager(_$AppDatabase db, $RcPayerDetailsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcPayerDetailsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcPayerDetailsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcPayerDetailsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> project = const Value.absent(),
+                Value<String> customerId = const Value.absent(),
+                Value<String> stateKey = const Value.absent(),
+                Value<int> since = const Value.absent(),
+                Value<int> loadedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RcPayerDetailsCompanion(
+                project: project,
+                customerId: customerId,
+                stateKey: stateKey,
+                since: since,
+                loadedAt: loadedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String project,
+                required String customerId,
+                required String stateKey,
+                required int since,
+                required int loadedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RcPayerDetailsCompanion.insert(
+                project: project,
+                customerId: customerId,
+                stateKey: stateKey,
+                since: since,
+                loadedAt: loadedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcPayerDetailsTable, RcPayerDetail>(table),
+                  BaseReferences<_$AppDatabase, $RcPayerDetailsTable, RcPayerDetail>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcPayerDetailsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcPayerDetailsTable,
+      RcPayerDetail,
+      $$RcPayerDetailsTableFilterComposer,
+      $$RcPayerDetailsTableOrderingComposer,
+      $$RcPayerDetailsTableAnnotationComposer,
+      $$RcPayerDetailsTableCreateCompanionBuilder,
+      $$RcPayerDetailsTableUpdateCompanionBuilder,
+      (RcPayerDetail, BaseReferences<_$AppDatabase, $RcPayerDetailsTable, RcPayerDetail>),
+      RcPayerDetail,
+      PrefetchHooks Function()
+    >;
 typedef $$RcAudienceStateTableCreateCompanionBuilder = RcAudienceStateCompanion Function({
   required String project,
   required int checkedAt,
@@ -13490,6 +13972,7 @@ class $AppDatabaseManager {
   $$RcTxDetailsTableTableManager get rcTxDetails => $$RcTxDetailsTableTableManager(_db, _db.rcTxDetails);
   $$RcSyncStateTableTableManager get rcSyncState => $$RcSyncStateTableTableManager(_db, _db.rcSyncState);
   $$RcPayersTableTableManager get rcPayers => $$RcPayersTableTableManager(_db, _db.rcPayers);
+  $$RcPayerDetailsTableTableManager get rcPayerDetails => $$RcPayerDetailsTableTableManager(_db, _db.rcPayerDetails);
   $$RcAudienceStateTableTableManager get rcAudienceState =>
       $$RcAudienceStateTableTableManager(_db, _db.rcAudienceState);
   $$RcCustomersTableTableManager get rcCustomers => $$RcCustomersTableTableManager(_db, _db.rcCustomers);
