@@ -7,11 +7,17 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/errors.dart';
 import '../../core/log.dart';
 import 'admob_client.dart';
+
+/// `invalid_grant` aus AppAuth (`OIDOAuthTokenErrorDomain`, -10): Refresh-Token
+/// abgelaufen oder widerrufen. google_sign_in_ios reicht Fehler außerhalb der
+/// eigenen Domäne als [PlatformException] mit dem Code „Domäne: Nummer“ durch.
+const _iosInvalidGrant = 'org.openid.appauth.oauth_token: -10';
 
 enum AuthOutcome { authorized, cancelled, scopeDenied, failed, notConfigured }
 
@@ -90,6 +96,11 @@ class GoogleAdMobAuth implements AdMobAuth {
           e.code == GoogleSignInExceptionCode.userMismatch) {
         return null;
       }
+      throw const SourceException(ErrorKind.network, source: DataSource.adMob);
+    } on PlatformException catch (e) {
+      final expired = e.code == _iosInvalidGrant;
+      AppLog.error('Stille Google-Autorisierung${expired ? ' (invalid_grant)' : ''}', e);
+      if (expired) return null;
       throw const SourceException(ErrorKind.network, source: DataSource.adMob);
     }
   }

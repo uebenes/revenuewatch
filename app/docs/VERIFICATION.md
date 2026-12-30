@@ -83,6 +83,27 @@ Nachtrag 2026-12-20: Android-Clients für alle Schlüssel von Play App Signing a
 Schlüssel klassisch und Post-Quanten, früherer Schlüssel); Anmeldung in der Play-Version und unter
 iOS aus TestFlight funktioniert (siehe `codemagic-release-pipeline` 5.1/5.2).
 
+Nachtrag 2026-12-30: Am 2026-12-29 ließ sich AdMob auf dem iPhone nicht mehr aktualisieren, auch nach
+mehreren Neustarts nicht; ein neuer Google-Login half.
+
+- Wahrscheinliche Ursache: Der Consent-Screen stand noch auf „Testing“, dort laufen Autorisierungen
+  nach 7 Tagen ab. Seit 2026-12-30 steht er auf **„In Produktion“** (Google Auth Platform →
+  Zielgruppe, Nutzertyp Extern, 2 von 100 Nutzern).
+- Fehler in der App: Das iOS-Plugin meldet `invalid_grant` als `PlatformException`, die
+  `silentToken()` nicht abfing. Der Status blieb „verbunden“, ohne Hinweis im AdMob-Bereich; im
+  Hintergrundlauf entfielen dadurch auch die RevenueCat-Transaktionen. Behoben; Tests mit
+  nachgebildeten Plugin-Fehlern in `test/sources/admob_auth_test.dart`, `admob_screen_test.dart` und
+  `background_sync_test.dart`.
+
+Offen:
+
+- Stand der Google-Überprüfung im Überprüfungscenter (Teil von Task 2.2, hier bisher nicht belegt).
+- AdMob nach dem Statuswechsel neu verbinden; mehr als 7 Tage später muss die Aktualisierung ohne
+  Login gelingen.
+- Abgelaufenes Token auf dem iPhone mit einem Build ab diesem Stand: App schließen, Zugriff unter
+  <https://myaccount.google.com/connections> entfernen, über eine Stunde warten, App öffnen. Erwartet:
+  „AdMob-Zugriff abgelaufen – erneut verbinden“. Ohne die Wartezeit prüft man nur den 401-Fall.
+
 ### 2.1 Rechtstexte
 
 Stand 2026-12-17: Datenschutzerklärung und Nutzungsbedingungen sind auf der Projekt-Website

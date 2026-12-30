@@ -102,6 +102,11 @@ Die App MUST eine optionale, standardmäßig aktivierte Hintergrund-Aktualisieru
 - **WHEN** der nächste Hintergrundlauf startet
 - **THEN** aktualisiert er zuerst Projekt C
 
+#### Scenario: Autorisierung einer Quelle abgelaufen
+- **GIVEN** RevenueCat und AdMob sind verbunden, und die AdMob-Autorisierung ist abgelaufen (`invalid_grant`)
+- **WHEN** ein Hintergrundlauf startet
+- **THEN** lässt er nur AdMob aus und aktualisiert RevenueCat-Zusammenfassungen und Transaktionen im selben Lauf; „Erneut verbinden“ verlangt die App beim nächsten AdMob-Abruf im Vordergrund
+
 ### Requirement: Vervollständigung nur in Etappen
 Die Vervollständigung der Transaktionshistorie MUST in Etappen laufen: im Hintergrund-Task nur innerhalb des Zeitbudgets (iOS etwa 25 Sekunden, Android höchstens 4 Minuten) und höchstens die Hälfte davon für die Aktualisierung der Zahler, im Vordergrund nur, solange die App sichtbar ist. Jede Etappe MUST an einem Checkpoint enden (nach einem abgefragten Fenster oder einem geprüften Block von Kunden); die App MUST NOT die Bedienung blockieren, bis die Historie vollständig ist.
 

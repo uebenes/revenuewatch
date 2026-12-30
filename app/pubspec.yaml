@@ -74,6 +74,8 @@ dev_dependencies:
   build_runner: ^2.17.1
   riverpod_generator: ^4.0.10
   http_mock_adapter: ^0.6.1
+  # Nur für Tests: gefälschte Plattform mit den echten Fehlern des Plugins.
+  google_sign_in_platform_interface: ^3.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

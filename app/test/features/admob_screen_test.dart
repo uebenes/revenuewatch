@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
@@ -20,8 +21,10 @@ import 'package:revenuewatch/features/admob/admob_analysis.dart';
 import 'package:revenuewatch/features/admob/admob_screen.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
+import 'package:revenuewatch/sources/admob/admob_auth.dart';
 
 import '../fixtures/admob_reports.dart';
+import '../helpers/fake_google_sign_in.dart';
 import '../helpers/fake_http.dart';
 import '../helpers/fakes.dart';
 
@@ -101,6 +104,7 @@ void main() {
     Resolution resolution = Resolution.day,
     AdView view = AdView.analysis,
     DateTime? at,
+    AdMobAuth? auth,
   }) async {
     await t.binding.setSurfaceSize(const Size(420, 1600));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -110,7 +114,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FakeClock(at ?? now)),
           networkClientFactoryProvider.overrideWithValue(FakeFactory(http)),
-          adMobAuthProvider.overrideWithValue(FakeAuth()),
+          adMobAuthProvider.overrideWithValue(auth ?? FakeAuth()),
           initialSettingsProvider.overrideWithValue(
             AppSettings(
               adMob: const AdMobConnection(publisherId: 'pub-1', currency: 'EUR', timeZone: 'Europe/Berlin'),
@@ -288,6 +292,38 @@ void main() {
     expect(s.map((x) => x.share!).fold<double>(0, (a, b) => a + b), closeTo(1, 1e-9));
     expect(s[1].earnings, 2.0);
     expect(appShares(['a'], const [], DateRange(d, d)).single.share, isNull);
+  });
+
+  for (final view in AdView.values) {
+    testWidgets('Refresh-Token abgelaufen (invalid_grant): „Erneut verbinden“ statt stillem Stillstand, $view', (
+      t,
+    ) async {
+      GoogleSignInPlatform.instance = FakeGoogleSignInPlatform()..error = iosInvalidGrant();
+      await seed(t);
+      final c = await pump(
+        t,
+        view: view,
+        at: now.add(const Duration(hours: 2)),
+        auth: GoogleAdMobAuth(clientId: 'ios-client'),
+      );
+      expect(c.read(settingsProvider).adMobStatus, SourceStatus.reauthRequired);
+      expect(find.text('AdMob access expired – reconnect'), findsOneWidget);
+      expect(http.requests, isEmpty);
+    });
+  }
+
+  testWidgets('Netzwerkfehler bei der Token-Erneuerung: bleibt verbunden, Fehler sichtbar', (t) async {
+    GoogleSignInPlatform.instance = FakeGoogleSignInPlatform()..error = iosNetworkError();
+    await seed(t);
+    final c = await pump(
+      t,
+      view: AdView.overview,
+      at: now.add(const Duration(hours: 2)),
+      auth: GoogleAdMobAuth(clientId: 'ios-client'),
+    );
+    expect(c.read(settingsProvider).adMobStatus, SourceStatus.connected);
+    expect(find.text('AdMob access expired – reconnect'), findsNothing);
+    expect(find.textContaining('Update failed – showing last saved data'), findsOneWidget);
   });
 
   testWidgets('Backfill-Fortschritt und nicht verfügbare Historie', (t) async {

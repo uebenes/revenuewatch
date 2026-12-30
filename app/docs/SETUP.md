@@ -296,11 +296,13 @@ Kampagnendaten).
 1. **Projekt anlegen** unter <https://console.cloud.google.com/> (z. B. „RevenueWatch“).
 2. **AdMob API aktivieren:** APIs & Dienste → Bibliothek → „AdMob API“ → Aktivieren.
 3. **OAuth-Zustimmungsbildschirm** (Google Auth Platform → Branding/Zielgruppe):
-   - Nutzertyp **Extern**, Status **Testing**.
+   - Nutzertyp **Extern**, Status **In Produktion** (Zielgruppe → „App veröffentlichen“). Im Status
+     **Testing** laufen Verbindungen nach 7 Tagen ab, siehe unten.
    - App-Name „RevenueWatch“, Support-E-Mail, Entwicklerkontakt.
    - Unter **Data Access** den Scope `…/auth/admob.readonly` hinzufügen. Die Konsole zeigt dort, ob
      der Scope als „sensitive“ gilt; das ist für die spätere Veröffentlichung relevant.
-   - Unter **Zielgruppe → Testnutzer** das Google-Konto eintragen, dem dein AdMob-Konto gehört.
+   - Nur im Status Testing: unter **Zielgruppe → Testnutzer** das Google-Konto eintragen, dem dein
+     AdMob-Konto gehört.
 4. **OAuth-Clients** (Google Auth Platform → Clients → Client erstellen):
    - **Android:** Paketname `org.smartdeer.revenuewatch`, SHA-1 der Signatur.
      Debug-Keystore dieses Rechners:
@@ -337,10 +339,16 @@ Kampagnendaten).
 5. SHA-1 eines Keystores selbst ermitteln:
    `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
 
-**Wichtig im Status „Testing“:** Google lässt Autorisierungen von Testnutzern nach **7 Tagen**
-ablaufen. Die App meldet dann „AdMob-Zugriff abgelaufen – erneut verbinden“; das ist im Testbetrieb
-normal. Höchstens 100 Testnutzer. Für den öffentlichen Store-Betrieb muss der
-Zustimmungsbildschirm veröffentlicht und ggf. von Google geprüft werden (`app-store-release` 2.2).
+**Veröffentlichungsstatus:** RevenueWatch steht seit 2026-12-30 auf **In Produktion**.
+
+- Im Status **Testing** lässt Google Autorisierungen von Testnutzern nach **7 Tagen** ablaufen
+  (`invalid_grant`), höchstens 100 Testnutzer. Die App meldet dann „AdMob-Zugriff abgelaufen –
+  erneut verbinden“.
+- Nach dem Wechsel auf „In Produktion“ AdMob auf jedem Gerät **einmal neu verbinden**: Eine im
+  Status Testing erteilte Autorisierung kann weiterhin nach 7 Tagen ablaufen.
+- „In Produktion“ heißt nicht „von Google überprüft“. Gilt der Scope unter **Datenzugriff** als
+  vertraulich, sehen Nutzer ohne abgeschlossene Überprüfung (**Überprüfungscenter**) eine Warnung,
+  und es können sich über die gesamte Lebensdauer des Projekts höchstens 100 Nutzer verbinden.
 
 ## RevenueCat
 

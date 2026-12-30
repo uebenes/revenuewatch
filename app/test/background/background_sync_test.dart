@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/background/background_sync.dart';
@@ -9,12 +10,15 @@ import 'package:revenuewatch/core/rate_limiter.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/repositories/real_repositories.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
+import 'package:revenuewatch/sources/admob/admob_auth.dart';
 import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 import 'package:revenuewatch/sources/revenuecat/tx_sync.dart';
 
+import '../helpers/fake_google_sign_in.dart';
 import '../helpers/fake_http.dart';
 import '../helpers/fake_rc_project.dart';
 import '../helpers/fake_repos.dart';
+import '../helpers/fakes.dart';
 import '../helpers/settings_store.dart';
 
 /// Merkt sich die angeforderten Phasen und Fristen; alles andere wird nicht gebraucht.
@@ -180,6 +184,24 @@ void main() {
     expect(r.skipped, ['rc-overview:auth']);
     expect(r.done, ['admob-recent', 'tx']);
     expect((await SettingsStore(db).load()).rcStatus, SourceStatus.connected);
+  });
+
+  test('AdMob-Token abgelaufen (invalid_grant): nur AdMob ausgelassen, Transaktionen laufen weiter', () async {
+    GoogleSignInPlatform.instance = FakeGoogleSignInPlatform()..error = iosInvalidGrant();
+    await saveWithProjects(db, connected);
+    final r = await runBackgroundSync(
+      db: db,
+      overrides: [
+        clockProvider.overrideWithValue(FakeClock(now)),
+        networkClientFactoryProvider.overrideWithValue(FakeFactory(FakeAdapter())),
+        adMobAuthProvider.overrideWithValue(GoogleAdMobAuth(clientId: 'ios-client')),
+        revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
+        transactionsRepositoryProvider.overrideWithValue(FakeTxRepo()),
+      ],
+    );
+    expect(r.skipped, ['admob-recent:auth']);
+    expect(r.done, ['rc-overview', 'tx']);
+    expect((await SettingsStore(db).load()).adMobStatus, SourceStatus.connected);
   });
 
   test('Zeitbudget: hängender Abruf wird abgebrochen', () async {
