@@ -65,7 +65,7 @@ Die Übersicht MUST die letzten 30 abgeschlossenen Tage als gestapelte Tagesbalk
 - **THEN** zeigt die App Datum, Gesamtsumme und die Beträge von RevenueCat und AdMob
 
 ### Requirement: Umsatzbasis der Übersicht
-Die Einstellungen MUST für die Übersicht die Umsatzbasis Brutto oder Netto (Modell) anbieten; Standard ist Brutto. Der RevenueCat-Anteil ist bei Brutto der Umsatz nach Erstattungen, bei Netto dieser Wert nach dem Netto-Modell. Der Werbe-Anteil sind in beiden Fällen unverändert die geschätzten AdMob-Einnahmen der ausgewählten Apps. Die Wahl MUST für die gesamte Übersicht samt Vergleichen, Detail-Sheets und Export gelten, sofort ohne Abruf wirken und gespeichert bleiben.
+Die Einstellungen MUST für die Übersicht die Umsatzbasis Brutto oder Netto (Modell) anbieten; Standard ist Brutto. Der RevenueCat-Anteil ist bei Brutto der Umsatz nach Erstattungen, bei Netto dieser Wert nach dem Netto-Modell. Der Werbe-Anteil sind in beiden Fällen unverändert die geschätzten AdMob-Einnahmen der ausgewählten Apps. Die Wahl MUST für die gesamte Übersicht samt Vergleichen und Detail-Sheets gelten, sofort ohne Abruf wirken und gespeichert bleiben.
 
 #### Scenario: Standard
 - **WHEN** der Nutzer die Einstellung nie geändert hat

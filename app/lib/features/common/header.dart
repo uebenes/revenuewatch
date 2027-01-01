@@ -2,6 +2,8 @@
 /// Aktionen und DEMO-Badge ganz rechts, Detail-Kopf mit Zurück und Titel.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,42 +41,63 @@ class DemoBadge extends StatelessWidget {
   }
 }
 
-/// Großer Titel eines Hauptbereichs: Aktionszeile, Titel, Meta-Zeile.
+/// Großer Titel eines Hauptbereichs: eine Zeile mit Titel links, Aktionen und
+/// DEMO-Badge rechts; darunter die Meta-Zeile.
 class LargeTitleHeader extends ConsumerWidget {
   const LargeTitleHeader({super.key, required this.title, this.actions = const [], this.meta});
 
   final String title;
 
-  /// Runde Aktionen rechts oben (z. B. Teilen, „tune“).
+  /// Runde Aktionen rechts neben dem Titel (z. B. „tune“).
   final List<Widget> actions;
 
   /// Meta-Zeile unter dem Titel (Status, „Aktualisiert …“).
   final Widget? meta;
 
+  static const _fontSize = 32.0;
+  static const _lineHeight = 1.2;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final demo = ref.watch(demoModeProvider);
+    // Gleiche Höhe ohne Aktionen und bei verkleinertem Titel, damit die Titel
+    // beim Wechsel des Bereichs nicht springen.
+    final rowHeight = math.max(44.0, MediaQuery.textScalerOf(context).scale(_fontSize) * _lineHeight);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: 52,
-          child: Row(
-            children: [
-              const Spacer(),
-              for (final a in actions) Padding(padding: const EdgeInsets.only(left: 4), child: a),
-              if (demo) const Padding(padding: EdgeInsets.only(left: 8), child: DemoBadge()),
-            ],
-          ),
-        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              key: const ValueKey('large-title'),
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.8, color: context.rw.text),
+          padding: const EdgeInsets.fromLTRB(4, 0, 0, 2),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: rowHeight),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    // Bei Platzmangel kleiner statt umgebrochen oder gekürzt.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        title,
+                        key: const ValueKey('large-title'),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: _fontSize,
+                          height: _lineHeight,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.8,
+                          color: context.rw.text,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                for (final a in actions) Padding(padding: const EdgeInsets.only(left: 4), child: a),
+                if (demo) const Padding(padding: EdgeInsets.only(left: 8), child: DemoBadge()),
+              ],
             ),
           ),
         ),
@@ -209,8 +232,7 @@ class TuneButton extends StatelessWidget {
   Widget build(BuildContext context) => RoundGlassButton(icon: RwIcons.tune, tooltip: tooltip, onPressed: onPressed);
 }
 
-/// Teilen (CSV): in der Übersicht oben rechts, auf Detail- und
-/// Analyseseiten rechts in der Navigationsleiste. null → deaktiviert.
+/// Teilen (CSV) auf Detail- und Analyseseiten. null → deaktiviert.
 class ShareButton extends StatelessWidget {
   const ShareButton({super.key, required this.onPressed});
   final VoidCallback? onPressed;

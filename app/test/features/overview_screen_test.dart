@@ -12,7 +12,6 @@ import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/domain/metrics.dart';
 import 'package:revenuewatch/domain/periods.dart';
-import 'package:revenuewatch/features/charts/csv_export.dart';
 import 'package:revenuewatch/features/charts/stacked_bars.dart';
 
 import '../helpers/fake_http.dart';
@@ -233,37 +232,6 @@ void main() {
     expect(t.state<StackedBarChartState>(find.byType(StackedBarChart)).selectedIndex, isNull);
   });
 
-  test('CSV der Übersicht: Zeilen RevenueCat/AdMob/Gesamt, leere Werte, DEMO', () {
-    final rows = [
-      OverviewCsvRow(DateTime.utc(2026, 8, 13), rc: 10, ad: 1.5, total: 11.5),
-      OverviewCsvRow(DateTime.utc(2026, 8, 14), rc: 10, total: 10, incomplete: true),
-    ];
-    final csv = buildOverviewCsv(rows: rows, currency: 'EUR', includeRc: true, includeAd: true, demo: false);
-    final lines = csv.replaceFirst('﻿', '').trim().split('\n');
-    expect(lines, [
-      'date,metric,value,unit,resolution,basis,provisional',
-      '2026-08-13,revenuecat,10,EUR,day,gross,',
-      '2026-08-13,admob,1.5,EUR,day,admob_estimated,',
-      '2026-08-13,total,11.5,EUR,day,gross+admob_estimated,',
-      '2026-08-14,revenuecat,10,EUR,day,gross,',
-      '2026-08-14,admob,,EUR,day,admob_estimated,',
-      '2026-08-14,total,10,EUR,day,gross+admob_estimated,true',
-    ]);
-    final demo = buildOverviewCsv(rows: rows, currency: 'EUR', includeRc: true, includeAd: false, demo: true);
-    expect(demo, contains('# DEMO'));
-    expect(demo, contains('DEMO; gross'));
-    expect(demo, isNot(contains('admob,')));
-    expect(
-      csvFileName(
-        area: 'overview',
-        metricId: 'total',
-        range: DateRange(DateTime.utc(2026, 7, 16), DateTime.utc(2026, 8, 14)),
-        demo: true,
-      ),
-      'DEMO_revenuewatch_overview_total_2026-07-16_2026-08-14.csv',
-    );
-  });
-
   test('Achse: runde Obergrenze', () {
     expect(niceAxisMax(163.36), 200);
     expect(niceAxisMax(41), 50);
@@ -271,13 +239,14 @@ void main() {
     expect(niceAxisMax(0), 1);
   });
 
-  testWidgets('Teilen-Button vorhanden, wenn Daten da sind', (t) async {
+  testWidgets('Kein Teilen-Button, auch wenn Daten da sind', (t) async {
     await pump(
       t,
       rc: FakeRcRepo(now),
       ad: FakeAdRepo(days: adDays(), lastOk: now),
     );
-    expect(find.byKey(const ValueKey('share-button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stacked-bars'), skipOffstage: false), findsOneWidget);
+    expect(find.byKey(const ValueKey('share-button'), skipOffstage: false), findsNothing);
   });
 
   group('Mehrere Projekte', () {

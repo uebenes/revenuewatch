@@ -77,8 +77,8 @@ class AreaTab extends ConsumerWidget {
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AdMobSettingsPage())),
         ),
     ];
-    // Die Übersicht trägt ihren Kopf selbst (Teilen, Meta-Zeile je Quelle) und
-    // scrollt ihn mit.
+    // Die Übersicht trägt ihren Kopf selbst (Meta-Zeile je Quelle) und scrollt
+    // ihn mit.
     if (body is OverviewScreen) {
       return Scaffold(
         backgroundColor: Colors.transparent,

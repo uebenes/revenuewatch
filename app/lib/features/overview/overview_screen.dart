@@ -23,7 +23,6 @@ import '../../domain/load_plan.dart';
 import '../../domain/overview.dart';
 import '../../domain/net_model.dart' show compactPercent;
 import '../../domain/periods.dart' show dateOnly;
-import '../../domain/rc_filters.dart';
 import '../../domain/rc_metrics.dart';
 import '../../domain/rc_projects.dart' show projectsSignature;
 import '../../domain/rc_today.dart';
@@ -32,7 +31,6 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../repositories/rc_loader.dart';
 import '../../repositories/repositories.dart';
 import '../admob/admob_overview.dart' show cardPeriodCompare, cardPeriodTitle;
-import '../charts/csv_export.dart';
 import '../charts/stacked_bars.dart';
 import '../common/cards.dart';
 import '../common/delta_text.dart';
@@ -45,7 +43,6 @@ import '../common/rw_icons.dart';
 import '../common/status_meta.dart';
 import '../connections/connectors.dart';
 import '../rating/rating_service.dart';
-import '../revenuecat/rc_detail_page.dart' show rcCsvBasis;
 import '../settings/connection_pages.dart';
 import '../transactions/tx_sync_controller.dart';
 import '../common/dock_padding.dart';
@@ -348,8 +345,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final adToday = todayInZone(tz, now);
     final adDays = {for (final e in (_ads?.days ?? const {}).entries) e.key: e.value.earnings};
     final today = _currentToday;
-    // Einzige Stelle der Umrechnung: Karten, Balken, Sheets und CSV rechnen mit
-    // dem Ergebnis weiter.
+    // Einzige Stelle der Umrechnung: Karten, Balken und Sheets rechnen mit dem
+    // Ergebnis weiter.
     double? basis(double? gross) => s.overviewBasis == RcBasis.net ? s.netModel.apply(gross) : gross;
     return OverviewInput(
       rcConnected: s.rcHasData,
@@ -393,28 +390,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       errorKind: _errors[src],
       onRetry: () => _load(force: true),
       note: note,
-    );
-  }
-
-  void _exportCsv(OverviewInput i, List<OverviewBar> bars) {
-    final demo = ref.read(demoModeProvider);
-    final s = ref.read(settingsProvider);
-    final range = overviewHistoryRange(i.rcConnected ? i.rcToday : i.adToday);
-    shareCsv(
-      context,
-      fileName: csvFileName(area: 'overview', metricId: 'total', range: range, demo: demo),
-      csv: buildOverviewCsv(
-        rows: [
-          for (final b in bars) OverviewCsvRow(b.date, rc: b.rc, ad: b.ad, total: b.total, incomplete: b.incomplete),
-        ],
-        currency: i.rcConnected ? i.rcCurrency : i.adCurrency,
-        includeRc: i.rcConnected,
-        includeAd: i.adConnected,
-        demo: demo,
-        rcBasis: s.overviewBasis == RcBasis.net
-            ? rcCsvBasis(metric: RcMetric.net, model: s.netModel, filter: RcFilterSelection.none)
-            : 'gross',
-      ),
     );
   }
 
@@ -483,7 +458,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
 
     final header = LargeTitleHeader(
       title: l.tabOverview,
-      actions: [if (bars.any((b) => b.rc != null || b.ad != null)) ShareButton(onPressed: () => _exportCsv(i, bars))],
       meta: MetaStatusLine(
         sources: [
           if (i.rcConnected)

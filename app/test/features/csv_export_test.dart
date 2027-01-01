@@ -29,32 +29,17 @@ void main() {
     expect(csv, isNot(contains('DEMO')));
   });
 
-  test('Berechnungsbasis nennt Projekt und Filter', () {
+  test('Berechnungsbasis nennt Netto-Prozentsätze, Projekt und Filter', () {
     const model = NetModel(vatPercent: 19, storeFeePercent: 15);
-    String basis({String? project, RcFilterSelection filter = RcFilterSelection.none}) =>
-        rcCsvBasis(metric: RcMetric.gross, model: model, filter: filter, project: project);
+    String basis({RcMetric metric = RcMetric.gross, String? project, RcFilterSelection filter = RcFilterSelection.none}) =>
+        rcCsvBasis(metric: metric, model: model, filter: filter, project: project);
     expect(basis(), 'revenuecat');
+    expect(basis(metric: RcMetric.net), 'net_model vat=19% store_fee=15%');
     expect(basis(project: 'all'), 'revenuecat; filter project=all');
     expect(
       basis(project: 'proj1', filter: RcFilterSelection.none.withValue(RcFilterDimension.country, 'DE')),
       'revenuecat; filter project=proj1 country=DE',
     );
-  });
-
-  test('Export der Übersicht mit Netto: Basis nennt beide Prozentsätze, AdMob bleibt', () {
-    final csv = buildOverviewCsv(
-      rows: [OverviewCsvRow(DateTime.utc(2026, 8, 13), rc: 85, ad: 5, total: 90)],
-      currency: 'EUR',
-      includeRc: true,
-      includeAd: true,
-      demo: false,
-      rcBasis: rcCsvBasis(metric: RcMetric.net, model: NetModel.defaults, filter: RcFilterSelection.none),
-    );
-    expect(csv.replaceFirst('\uFEFF', '').trim().split('\n').skip(1), [
-      '2026-08-13,revenuecat,85,EUR,day,net_model vat=19% store_fee=15%,',
-      '2026-08-13,admob,5,EUR,day,admob_estimated,',
-      '2026-08-13,total,90,EUR,day,net_model vat=19% store_fee=15%+admob_estimated,',
-    ]);
   });
 
   test('Demo-Export: Dateiname und Inhalt mit DEMO', () {
