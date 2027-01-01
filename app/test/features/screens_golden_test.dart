@@ -65,10 +65,10 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    Future<void> customers(WidgetTester t, Widget page, String name) async {
+    Future<void> customers(WidgetTester t, Widget page, String name, {double height = 1400}) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
-      await t.binding.setSurfaceSize(const Size(400, 1400));
+      await t.binding.setSurfaceSize(Size(400, height));
       addTearDown(() => t.binding.setSurfaceSize(null));
       await t.pumpWidget(
         themed(
@@ -90,7 +90,12 @@ void main() {
 
     testWidgets(
       'Golden Kundendetail ${b.name}',
-      (t) => customers(t, CustomerDetailPage(project: 'demo-tracker', appUserId: demoCustomerId(6)), 'customer_detail'),
+      (t) => customers(
+        t,
+        CustomerDetailPage(project: 'demo-tracker', appUserId: demoCustomerId(6)),
+        'customer_detail',
+        height: 1900,
+      ),
     );
   }
 }

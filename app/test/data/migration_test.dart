@@ -120,7 +120,7 @@ void main() {
       final schema = await verifier.schemaAt(3);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 6);
+      await verifier.migrateAndValidate(db, 7);
     });
 
     test('Index bleibt erhalten, Zahler sind zur Prüfung fällig, Bestand leer', () async {
@@ -161,7 +161,7 @@ void main() {
       final schema = await verifier.schemaAt(1);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 6);
+      await verifier.migrateAndValidate(db, 7);
     });
   });
 
@@ -173,7 +173,7 @@ void main() {
       final schema = await verifier.schemaAt(4);
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 6);
+      await verifier.migrateAndValidate(db, 7);
     });
 
     test('Bestehende RevenueCat-Tabellen bleiben unverändert, Projektliste ist leer', () async {
@@ -181,7 +181,7 @@ void main() {
       List<String> rcTables() => [
         for (final r in schema.rawDatabase.select(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'rc_%' "
-          "AND name NOT IN ('rc_projects', 'rc_payer_details') ORDER BY name",
+          "AND name NOT IN ('rc_projects', 'rc_payer_details', 'rc_customer_usage') ORDER BY name",
         ))
           r['name'] as String,
       ];
@@ -198,7 +198,7 @@ void main() {
       List<Object> content() => [
         for (final t in tables) [for (final r in schema.rawDatabase.select('SELECT * FROM $t')) r.toString()],
         for (final r in schema.rawDatabase.select(
-          "SELECT sql FROM sqlite_master WHERE name LIKE 'rc_%' AND name NOT LIKE 'rc_projects%' AND name <> 'rc_payer_details' ORDER BY name",
+          "SELECT sql FROM sqlite_master WHERE name LIKE 'rc_%' AND name NOT LIKE 'rc_projects%' AND name NOT IN ('rc_payer_details', 'rc_customer_usage') ORDER BY name",
         ))
           '${r['sql']}',
       ];
@@ -228,6 +228,31 @@ void main() {
     final empty = await verifier.schemaAt(5);
     final db2 = AppDatabase(empty.newConnection());
     addTearDown(db2.close);
-    await verifier.migrateAndValidate(db2, 6);
+    await verifier.migrateAndValidate(db2, 7);
+  });
+
+  test('v6 → v7: Kundenbestand bleibt, Nutzungsdaten sind leer', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(6);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO rc_customers (project, app_user_id, customer_ref, state, active_days, revenue_report, checked_at) '
+        "VALUES ('p', 'a', 'ref', 'active', 42, 9.99, 1765000000000)",
+      )
+      ..execute(
+        'INSERT INTO rc_subscriptions (project, id, app_user_id, product_id, store, status, starts_at, snapshot_at) '
+        "VALUES ('p', 's', 'a', 'premium', 'app_store', 'active', 1700000000000, 1765000000000)",
+      );
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    final c = (await db.select(db.rcCustomers).get()).single;
+    expect((c.appUserId, c.state, c.activeDays, c.revenueReport), ('a', 'active', 42, 9.99));
+    expect((await db.select(db.rcSubscriptions).get()).single.id, 's');
+    expect(await db.select(db.rcCustomerUsage).get(), isEmpty);
+
+    final empty = await verifier.schemaAt(6);
+    final db2 = AppDatabase(empty.newConnection());
+    addTearDown(db2.close);
+    await verifier.migrateAndValidate(db2, 7);
   });
 }

@@ -1381,7 +1381,41 @@ class AppLocalizationsPl extends AppLocalizations {
   String get customerTimeline => 'Oś czasu';
 
   @override
-  String get customerTransactions => 'Transakcje';
+  String get customerSectionSubscription => 'Subskrypcja';
+
+  @override
+  String get customerSectionUsage => 'Użytkowanie';
+
+  @override
+  String get customerLastOpened => 'Ostatnie otwarcie';
+
+  @override
+  String get customerLastSeenCountry => 'Ostatnio widziany w';
+
+  @override
+  String get customerStoreCountry => 'Kraj (sklep)';
+
+  @override
+  String get customerAppVersion => 'Wersja aplikacji';
+
+  @override
+  String get customerUsageAsOf => 'Stan na';
+
+  @override
+  String get customerUsageLoading => 'Wczytywanie';
+
+  @override
+  String get customerUsageFailed => 'Nie udało się wczytać danych o użytkowaniu';
+
+  @override
+  String timelineApp(String version) {
+    return 'Aplikacja $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date: $event, $product, $amount';
+  }
 
   @override
   String timelineStarted(String product) {

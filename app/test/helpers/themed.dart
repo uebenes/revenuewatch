@@ -15,9 +15,10 @@ Widget themed(
   bool demo = false,
   List<Override> overrides = const [],
   bool scroll = true,
+  AppSettings? settings,
 }) => ProviderScope(
   overrides: [
-    initialSettingsProvider.overrideWithValue(AppSettings(demoMode: demo)),
+    initialSettingsProvider.overrideWithValue(settings ?? AppSettings(demoMode: demo)),
     ...overrides,
   ],
   child: MaterialApp(

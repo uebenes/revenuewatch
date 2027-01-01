@@ -1,6 +1,7 @@
 /// Kundensicht (customer-lifecycle-view): Echtdaten aus dem lokalen
 /// Kundenbestand, Demodaten aus einem flüchtigen In-Memory-Bestand mit
-/// denselben Abfragen (D8). Die UI liest nur lokal.
+/// denselben Abfragen (D8). Die UI liest nur lokal; einzig die Nutzungsdaten
+/// eines Kunden lädt [CustomersRepository.refreshUsage] beim Öffnen nach.
 library;
 
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
@@ -12,25 +13,24 @@ import '../data/tx_dao.dart';
 import '../domain/customers.dart';
 import '../domain/rc_projects.dart';
 import '../sources/demo/demo_generator.dart';
+import '../sources/revenuecat/rc_client.dart';
 
 class CustomersRepository {
-  CustomersRepository._(
-    this._dao, {
-    required this.demo,
-    required this.now,
-    this.ownedDb,
-  });
+  CustomersRepository._(this._dao, {required this.demo, required this.now, this.ownedDb, this._client});
 
-  /// Kundenbestand der einbezogenen Projekte.
+  /// Kundenbestand der einbezogenen Projekte. [client] liefert den Client
+  /// eines Projekts und wirft ohne gespeicherten Key.
   factory CustomersRepository.real({
     required AppDatabase db,
     required List<IncludedProject> projects,
     required String reportCurrency,
     required DateTime Function() now,
+    Future<RevenueCatClient> Function(String project)? client,
   }) => CustomersRepository._(
     Future.value(CustomersDao.forProjects(db, [for (final p in projects) p.id], reportCurrency: reportCurrency)),
     demo: false,
     now: now,
+    client: client,
   );
 
   /// Demo: Kunden und Transaktionen des Demo-Generators in einer eigenen
@@ -62,6 +62,7 @@ class CustomersRepository {
               ),
               now: data.today,
             );
+            if (c.usage case final usage?) await writer.saveUsage(c.appUserId, usage, fetchedAt: data.today);
           }
         });
       }
@@ -73,6 +74,7 @@ class CustomersRepository {
 
   final Future<CustomersDao> _dao;
   final bool demo;
+  final Future<RevenueCatClient> Function(String project)? _client;
   final DateTime Function() now;
 
   /// Eigene Datenbank (Demo), wird mit [dispose] geschlossen.
@@ -108,6 +110,16 @@ class CustomersRepository {
   /// Ein Kunde ist durch Projekt und Kennung bestimmt.
   Future<CustomerDetail?> detail(String project, String appUserId) async =>
       (await _dao).forProject(project).detail(appUserId);
+
+  /// Lädt die Nutzungsdaten eines Kunden mit einer Anfrage und speichert sie.
+  /// Ein Fehler wird geworfen, der bisherige Stand bleibt. Im Demo-Modus ohne Wirkung.
+  Future<void> refreshUsage(String project, String appUserId) async {
+    final client = _client;
+    if (client == null) return;
+    final c = await client(project);
+    final customer = await c.get(c.projectPath('/customers/${Uri.encodeComponent(appUserId)}'));
+    await (await _dao).forProject(project).saveUsage(appUserId, parseCustomerUsage(customer), fetchedAt: _now);
+  }
 
   Future<String?> appUserIdForRef(String project, String ref) async =>
       (await _dao).forProject(project).appUserIdForRef(ref);

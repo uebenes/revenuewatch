@@ -259,6 +259,7 @@ final customersRepositoryProvider = Provider<CustomersRepository?>((ref) {
     projects: projects,
     reportCurrency: currency,
     now: clock.now,
+    client: (project) => _rcClient(ref, project),
   );
 });
 

@@ -507,6 +507,17 @@ void main() {
       expect((await db.select(db.rcSubscriptions).get()).map((s) => s.id), unorderedEquals(['sub-c0', 'sub-c2']));
     });
 
+    test('Nutzungsdaten ruft der Sync nicht ab, gespeicherte bleiben', () async {
+      project = FakeProject(3, payers: {0, 2});
+      http.handler = project.handle;
+      await sync().run();
+      await customers().saveUsage('c0', const CustomerUsage(appVersion: '1.0'), fetchedAt: clock.now());
+      clock.advance(const Duration(hours: 2));
+      await sync().run();
+      expect(http.requests.where((r) => RegExp(r'/customers/[^/]+$').hasMatch(r.uri.path)), isEmpty);
+      expect((await customers().detail('c0'))!.usage!.appVersion, '1.0');
+    });
+
     test('Abo nach Prüfung entfernt', () async {
       project = FakeProject(2, payers: {1});
       project.subscriptionsFor[1] = [rcSub('sub-c1', status: 'expired'), rcSub('sub-c1-b', startDay: 20)];

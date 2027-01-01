@@ -70,6 +70,7 @@ abstract final class RwIcons {
   static const eventChange = Symbols.swap_horiz_rounded;
   static const eventRefund = Symbols.undo_rounded;
   static const eventUnknown = Symbols.help_rounded;
+  static const lastOpened = Symbols.smartphone_rounded;
 }
 
 /// Ereignisfarbe je Typ (revenuecat-transactions „Ereignis-Kennzeichnung“):

@@ -1346,7 +1346,41 @@ class AppLocalizationsPt extends AppLocalizations {
   String get customerTimeline => 'Linha do tempo';
 
   @override
-  String get customerTransactions => 'Transações';
+  String get customerSectionSubscription => 'Assinatura';
+
+  @override
+  String get customerSectionUsage => 'Uso';
+
+  @override
+  String get customerLastOpened => 'Última abertura';
+
+  @override
+  String get customerLastSeenCountry => 'Visto pela última vez em';
+
+  @override
+  String get customerStoreCountry => 'País (loja)';
+
+  @override
+  String get customerAppVersion => 'Versão do app';
+
+  @override
+  String get customerUsageAsOf => 'Atualizado em';
+
+  @override
+  String get customerUsageLoading => 'Carregando';
+
+  @override
+  String get customerUsageFailed => 'Não foi possível carregar os dados de uso';
+
+  @override
+  String timelineApp(String version) {
+    return 'App $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date: $event, $product, $amount';
+  }
 
   @override
   String timelineStarted(String product) {
@@ -2888,7 +2922,41 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get customerTimeline => 'Linha do tempo';
 
   @override
-  String get customerTransactions => 'Transações';
+  String get customerSectionSubscription => 'Assinatura';
+
+  @override
+  String get customerSectionUsage => 'Uso';
+
+  @override
+  String get customerLastOpened => 'Última abertura';
+
+  @override
+  String get customerLastSeenCountry => 'Visto pela última vez em';
+
+  @override
+  String get customerStoreCountry => 'País (loja)';
+
+  @override
+  String get customerAppVersion => 'Versão do app';
+
+  @override
+  String get customerUsageAsOf => 'Atualizado em';
+
+  @override
+  String get customerUsageLoading => 'Carregando';
+
+  @override
+  String get customerUsageFailed => 'Não foi possível carregar os dados de uso';
+
+  @override
+  String timelineApp(String version) {
+    return 'App $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date: $event, $product, $amount';
+  }
 
   @override
   String timelineStarted(String product) {

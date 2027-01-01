@@ -1,4 +1,6 @@
 // Kundendetail und Sprung vom Kauf zum Kunden (customer-lifecycle-view Tasks 5.4, 5.5).
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +10,8 @@ import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
 import 'package:revenuewatch/app/tabs.dart';
+import 'package:revenuewatch/core/format.dart';
+import 'package:revenuewatch/core/secret_store.dart';
 import 'package:revenuewatch/data/customers_dao.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/data/tx_dao.dart';
@@ -16,20 +20,36 @@ import 'package:revenuewatch/domain/transactions.dart';
 import 'package:revenuewatch/features/customers/customer_detail_page.dart';
 import 'package:revenuewatch/features/customers/customers_page.dart';
 import 'package:revenuewatch/features/transactions/transaction_detail_page.dart';
+import 'package:revenuewatch/sources/revenuecat/rc_client.dart';
 
+import '../fixtures/rc_customer.dart';
 import '../helpers/customer_fakes.dart';
 import '../helpers/fake_http.dart';
 import '../helpers/fake_repos.dart';
+import '../helpers/themed.dart';
 
 final now = DateTime.utc(2026, 12, 22, 12);
 DateTime ago(int d) => now.subtract(Duration(days: d));
 DateTime ahead(int d) => now.add(Duration(days: d));
+String time(DateTime d) => Formatters('en').dateTime(d);
+
+/// Clients, die nur [http] abfragen.
+class _Clients extends NetworkClientFactory {
+  const _Clients(this.http);
+  final FakeAdapter http;
+
+  @override
+  RevenueCatClient revenueCat({required String apiKey, String? projectId}) =>
+      RevenueCatClient(apiKey: apiKey, projectId: projectId, dio: fakeDio(http), clock: FakeClock(now));
+}
 
 void main() {
   late AppDatabase db;
   late CustomersDao dao;
   late TxDao tx;
   late List<Uri> launched;
+  late FakeAdapter http;
+  late InMemorySecretStore secrets;
   var launchResult = true;
 
   setUp(() {
@@ -37,6 +57,8 @@ void main() {
     dao = CustomersDao(db, 'proj1234ab', reportCurrency: 'EUR');
     tx = TxDao(db, 'proj1234ab');
     launched = [];
+    http = FakeAdapter();
+    secrets = InMemorySecretStore()..values[const SecretKey.revenueCat('proj1234ab')] = 'sk_x1234567890';
     launchResult = true;
   });
   tearDown(() => db.close());
@@ -102,6 +124,8 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FakeClock(now)),
+          secretStoreProvider.overrideWithValue(secrets),
+          networkClientFactoryProvider.overrideWithValue(_Clients(http)),
           revenueCatRepositoryProvider.overrideWithValue(FakeRcRepo(now)),
           urlLauncherProvider.overrideWithValue((uri) async {
             launched.add(uri);
@@ -141,7 +165,7 @@ void main() {
     return texts.map((e) => e.data).join(' | ');
   }
 
-  testWidgets('Kunde mit Produktwechsel: Zeitleiste zeigt beide Abos und den Wechsel mit Datum', (t) async {
+  testWidgets('Kunde mit Produktwechsel: Zeitleiste zeigt beide Abos und den bezahlten Wechsel einmal', (t) async {
     final handle = t.ensureSemantics();
     await pumpApp(
       t,
@@ -153,11 +177,17 @@ void main() {
     expect(textOf(t, 'cust-detail-active'), contains('6 months'));
     expect(textOf(t, 'cust-detail-renewals'), contains('3'));
     expect(textOf(t, 'cust-detail-revenue'), contains('€99.95'));
-    expect(find.text('premium_monthly started'), findsOneWidget);
-    expect(find.text('premium_yearly started'), findsOneWidget);
+    // Beginn und Wechsel stehen in den Zahlungen, nicht doppelt.
+    expect(find.text('premium_monthly started'), findsNothing);
+    expect(find.text('premium_yearly started'), findsNothing);
     expect(find.text('Switched from premium_monthly to premium_yearly'), findsOneWidget);
-    final changeDate = formatDateEn(ago(61));
-    expect(find.bySemanticsLabel(RegExp('$changeDate: Switched')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        '${time(ago(61))}: Switched from premium_monthly to premium_yearly, premium_yearly, €59.99',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Transactions'), findsNothing);
     // Alle Transaktionen des Kunden, Tipp öffnet die Transaktionsdetails.
     expect(find.byKey(ValueKey('cust-tx-${publicTxId('app_store', 'y0-wechsler')}')), findsOneWidget);
     expect(
@@ -312,10 +342,181 @@ void main() {
     expect(find.byType(CustomerDetailPage), findsOneWidget);
     expect(find.text('kaeufer'), findsWidgets);
   });
-}
 
-/// Datum wie `Formatters.date` im Englischen.
-String formatDateEn(DateTime d) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${months[d.month - 1]} ${d.day}, ${d.year}';
+  group('Nutzungsdaten', () {
+    const nav = NavState(area: AppArea.revenueCat);
+    final lastSeen = ago(2);
+    Future<void> store(String id, {DateTime? at}) => dao.saveUsage(
+      id,
+      CustomerUsage(lastSeenAt: ago(9), country: 'AT', appVersion: '2.1.0', platform: 'android', platformVersion: '37'),
+      fetchedAt: at ?? ago(1),
+    );
+
+    testWidgets('Erstes Öffnen: Abo und Zeitleiste sofort, Nutzungsdaten nach dem Abruf', (t) async {
+      final answer = Completer<void>();
+      http
+        ..hold = ((_) => answer.future)
+        ..on((_) => true, FakeReply(200, rcCustomer(lastSeen: lastSeen, country: 'ES')));
+      await pumpApp(t, nav: nav, seed: () => switcher('u'));
+      await openDetail(t, 'u');
+      expect(textOf(t, 'cust-detail-revenue'), contains('€99.95'));
+      expect(find.byKey(const ValueKey('cust-timeline-0')), findsOneWidget);
+      // Platzhalter: Beschriftungen stehen schon da, Werte noch nicht.
+      expect(find.text('App version'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('App version\nLoading')), findsOneWidget);
+      expect(find.byKey(const ValueKey('cust-usage-app')), findsNothing);
+      int rows() => t
+          .widgetList(
+            find.descendant(of: find.byKey(const ValueKey('cust-detail-usage')), matching: find.byType(Divider)),
+          )
+          .length;
+      final before = rows();
+
+      answer.complete();
+      await settle(t);
+      expect(http.requests, hasLength(1));
+      expect(textOf(t, 'cust-usage-opened'), contains(time(lastSeen)));
+      expect(textOf(t, 'cust-usage-app'), contains('2.2.8'));
+      expect(textOf(t, 'cust-usage-platform'), contains('iOS 27.2.1'));
+      expect(textOf(t, 'cust-usage-asof'), contains(time(now)));
+      // Abweichende Länder mit eigener Beschriftung.
+      expect(textOf(t, 'cust-usage-country'), allOf(startsWith('Last seen in'), endsWith('ES')));
+      expect(textOf(t, 'cust-usage-store-country'), allOf(startsWith('Country (store)'), endsWith('DE')));
+      expect(rows(), before); // gleich viele Zeilen: die Seite springt nicht
+      // Genau ein Eintrag in der Zeitleiste.
+      expect(textOf(t, 'cust-timeline-0'), 'Last opened | iOS 27.2.1 · App 2.2.8 · ES | ${time(lastSeen)}');
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('cust-timeline-1')), matching: find.text('Last opened')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('Getrennte Blöcke „Abo“ und „Nutzung“', (t) async {
+      http.on((_) => true, FakeReply(200, rcCustomer(lastSeen: lastSeen)));
+      await pumpApp(t, nav: nav, seed: () => switcher('u'));
+      await openDetail(t, 'u');
+      double y(Finder f) => t.getTopLeft(f).dy;
+      final usage = y(find.text('Usage'));
+      expect(y(find.text('Subscription')), lessThan(y(find.byKey(const ValueKey('cust-detail-renewals')))));
+      expect(y(find.byKey(const ValueKey('cust-detail-renewals'))), lessThan(usage));
+      expect(y(find.byKey(const ValueKey('cust-usage-app'))), greaterThan(usage));
+    });
+
+    testWidgets('Offline mit früherem Stand: Werte und Stand bleiben, kein Dialog', (t) async {
+      http.hold = (_) => Future.error(Exception('offline'));
+      await pumpApp(
+        t,
+        nav: nav,
+        seed: () async {
+          await switcher('u');
+          await store('u');
+        },
+      );
+      await openDetail(t, 'u');
+      expect(textOf(t, 'cust-usage-platform'), contains('Android (API 37)'));
+      expect(textOf(t, 'cust-usage-asof'), contains(time(ago(1))));
+      expect(find.byKey(const ValueKey('cust-usage-failed')), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('Offline ohne früheren Stand: Hinweis, übrige Daten sichtbar', (t) async {
+      http.hold = (_) => Future.error(Exception('offline'));
+      await pumpApp(t, nav: nav, seed: () => switcher('u'));
+      await openDetail(t, 'u');
+      expect(textOf(t, 'cust-usage-failed'), 'Usage data could not be loaded');
+      expect(find.text('App version'), findsNothing);
+      expect(textOf(t, 'cust-usage-store-country'), endsWith('DE'));
+      expect(textOf(t, 'cust-detail-revenue'), contains('€99.95'));
+      expect(find.text('Last opened'), findsNothing);
+    });
+
+    testWidgets('Einzelne fehlende Werte: nur deren Zeile entfällt', (t) async {
+      http.on((_) => true, FakeReply(200, rcCustomer(appVersion: null)));
+      await pumpApp(t, nav: nav, seed: () => switcher('u'));
+      await openDetail(t, 'u');
+      expect(find.byKey(const ValueKey('cust-usage-app')), findsNothing);
+      // Ohne Zeitpunkt auch kein Eintrag in der Zeitleiste.
+      expect(find.text('Last opened'), findsNothing);
+      expect(textOf(t, 'cust-usage-platform'), contains('iOS 27.2.1'));
+      expect(textOf(t, 'cust-usage-country'), endsWith('DE'));
+    });
+
+    testWidgets('Seite vor der Antwort verlassen: kein Fehler, Antwort ist gespeichert', (t) async {
+      final answer = Completer<void>();
+      http
+        ..hold = ((_) => answer.future)
+        ..on((_) => true, FakeReply(200, rcCustomer(lastSeen: lastSeen)));
+      await pumpApp(t, nav: nav, seed: () => switcher('u'));
+      await openDetail(t, 'u');
+      await t.tap(find.byTooltip('Back'));
+      await settle(t);
+      expect(find.byType(CustomerDetailPage), findsNothing);
+      answer.complete();
+      await settle(t);
+      expect(t.takeException(), isNull);
+      final usage = await t.runAsync(() async => (await dao.detail('u'))!.usage);
+      expect(usage!.appVersion, '2.2.8');
+    });
+  });
+
+  testWidgets('Erstattete Zahlung: durchgestrichen und als Text, auch für Screenreader; Trefferfläche', (t) async {
+    final handle = t.ensureSemantics();
+    await pumpApp(
+      t,
+      nav: const NavState(area: AppArea.revenueCat),
+      seed: () => putCustomer(
+        dao,
+        tx,
+        'r',
+        subs: [customerSub('s', start: ago(40), periodEnd: ahead(20))],
+        rows: [
+          customerTx('r', 't0', at: ago(40), subscriptionId: 's', type: TxType.initialPurchase),
+          customerTx('r', 't1', at: ago(10), subscriptionId: 's', status: TxStatus.refunded),
+        ],
+        now: now,
+      ),
+    );
+    await openDetail(t, 'r');
+    final tile = find.byKey(ValueKey('cust-tx-${publicTxId('app_store', 't1')}'));
+    final amount = t.widget<Text>(find.descendant(of: tile, matching: find.text('€9.99')));
+    expect(amount.style!.decoration, TextDecoration.lineThrough);
+    expect(find.descendant(of: tile, matching: find.text('premium_monthly · Refunded')), findsOneWidget);
+    expect(t.getSize(tile).height, greaterThanOrEqualTo(44));
+    final node = find.bySemanticsLabel('${time(ago(10))}: Renewal, Refunded, premium_monthly, €9.99');
+    expect(node, findsOneWidget);
+    expect(t.getSemantics(node), isSemantics(isButton: true, hasTapAction: true));
+    handle.dispose();
+  });
+
+  testWidgets('Große Schrift auf schmalem Gerät: kein Überlauf', (t) async {
+    http.on((_) => true, FakeReply(200, rcCustomer(lastSeen: ago(2))));
+    t.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.runAsync(() => switcher('u'));
+    await t.binding.setSurfaceSize(const Size(360, 5000));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(
+      themed(
+        const CustomerDetailPage(project: 'proj1234ab', appUserId: 'u'),
+        scroll: false,
+        settings: const AppSettings(
+          rcProjects: [IncludedProject(id: 'proj1234ab', name: 'P', maskedKey: 'sk_…1')],
+        ),
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(FakeClock(now)),
+          secretStoreProvider.overrideWithValue(secrets),
+          networkClientFactoryProvider.overrideWithValue(_Clients(http)),
+        ],
+      ),
+    );
+    await settle(t);
+    expect(find.byKey(const ValueKey('cust-usage-app')), findsOneWidget);
+    expect(t.takeException(), isNull);
+    // Betrag unter dem Text statt daneben.
+    final tile = find.byKey(ValueKey('cust-tx-${publicTxId('app_store', 'y0-u')}'));
+    final amount = find.descendant(of: tile, matching: find.textContaining('59'));
+    expect(t.getTopLeft(amount).dx, lessThan(120));
+  });
 }

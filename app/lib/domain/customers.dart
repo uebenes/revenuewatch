@@ -430,6 +430,50 @@ LifecycleEvent? parseLifecycleEvent(Json e, List<CustomerSubscription> subs) {
   );
 }
 
+/// Letzte Nutzung der App durch einen Kunden (`/customers/{id}`). Übernommen
+/// werden nur diese fünf Felder, als Rohwerte; jedes kann fehlen.
+class CustomerUsage {
+  const CustomerUsage({this.lastSeenAt, this.country, this.appVersion, this.platform, this.platformVersion});
+  final DateTime? lastSeenAt;
+
+  /// Zweistelliger Ländercode, nie genauer als das Land.
+  final String? country;
+  final String? appVersion;
+  final String? platform;
+  final String? platformVersion;
+
+  /// Plattform mit Systemversion für die Anzeige, ohne Build-Nummer. Unter
+  /// Android meldet das SDK das API-Level (`Build.VERSION.SDK_INT`).
+  String? get platformLabel {
+    final raw = platform;
+    if (raw == null) return null;
+    final android = raw.toLowerCase() == 'android';
+    final name = android ? 'Android' : (raw.toLowerCase() == 'ios' ? 'iOS' : raw);
+    final version = (platformVersion ?? '')
+        .replaceFirst(RegExp(r'^\s*Version\s+', caseSensitive: false), '')
+        .replaceFirst(RegExp(r'\s*\(Build[^)]*\)\s*$', caseSensitive: false), '')
+        .trim();
+    if (version.isEmpty) return name;
+    return android && RegExp(r'^\d+$').hasMatch(version) ? '$name (API $version)' : '$name $version';
+  }
+}
+
+/// Parst das Kundenobjekt (`/customers/{id}`); alle übrigen Felder werden verworfen.
+CustomerUsage parseCustomerUsage(Json c) {
+  String? str(Object? v) {
+    final s = v == null ? '' : '$v'.trim();
+    return s.isEmpty ? null : s;
+  }
+
+  return CustomerUsage(
+    lastSeenAt: parseRcTime(c['last_seen_at']),
+    country: str(c['last_seen_country'])?.toUpperCase(),
+    appVersion: str(c['last_seen_app_version']),
+    platform: str(c['last_seen_platform']),
+    platformVersion: str(c['last_seen_platform_version']),
+  );
+}
+
 extension<T> on List<T> {
   T? lastWhereOrNull(bool Function(T) test) {
     for (var i = length - 1; i >= 0; i--) {

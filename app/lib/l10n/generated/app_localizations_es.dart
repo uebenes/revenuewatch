@@ -1347,7 +1347,41 @@ class AppLocalizationsEs extends AppLocalizations {
   String get customerTimeline => 'Cronología';
 
   @override
-  String get customerTransactions => 'Transacciones';
+  String get customerSectionSubscription => 'Suscripción';
+
+  @override
+  String get customerSectionUsage => 'Uso';
+
+  @override
+  String get customerLastOpened => 'Última apertura';
+
+  @override
+  String get customerLastSeenCountry => 'Visto por última vez en';
+
+  @override
+  String get customerStoreCountry => 'País (tienda)';
+
+  @override
+  String get customerAppVersion => 'Versión de la app';
+
+  @override
+  String get customerUsageAsOf => 'Actualizado';
+
+  @override
+  String get customerUsageLoading => 'Cargando';
+
+  @override
+  String get customerUsageFailed => 'No se pudieron cargar los datos de uso';
+
+  @override
+  String timelineApp(String version) {
+    return 'App $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date: $event, $product, $amount';
+  }
 
   @override
   String timelineStarted(String product) {

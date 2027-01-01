@@ -149,6 +149,8 @@ class CustomerDetail {
     required this.transactions,
     required this.revenue,
     required this.renewals,
+    this.usage,
+    this.usageFetchedAt,
   });
   final RcCustomer row;
   final List<CustomerSubscription> subscriptions;
@@ -158,6 +160,13 @@ class CustomerDetail {
   final List<TxRow> transactions;
   final CustomerRevenue revenue;
   final int renewals;
+
+  /// Letzte Nutzung der App und Zeitpunkt des Abrufs; null = nie geladen.
+  final CustomerUsage? usage;
+  final DateTime? usageFetchedAt;
+
+  /// Land der neuesten Transaktion mit bekanntem Land.
+  String? get storeCountry => transactions.map((t) => t.country).nonNulls.firstOrNull;
 
   CustomerState get state => customerStateFromCode(row.state);
 }
@@ -229,7 +238,7 @@ class CustomersDao {
   // ---- Schreiben ----
 
   /// Ersetzt den Kunden vollständig (Abos und Events löschen und neu
-  /// schreiben). [derived] null entfernt ihn. Läuft in einer Transaktion; vom
+  /// schreiben); die Nutzungsdaten bleiben. [derived] null entfernt ihn. Läuft in einer Transaktion; vom
   /// Sync innerhalb derselben Transaktion wie die Indexzeilen aufgerufen.
   Future<void> replaceCustomer(
     String appUserId, {
@@ -238,8 +247,8 @@ class CustomersDao {
     required DerivedCustomer? derived,
     required DateTime now,
   }) => db.transaction(() async {
-    await removeCustomer(appUserId);
-    if (derived == null) return;
+    if (derived == null) return removeCustomer(appUserId);
+    await _deleteRows(appUserId);
     final ref = customerRef(appUserId);
     final stamp = now.millisecondsSinceEpoch;
     await db.batch((b) {
@@ -325,7 +334,37 @@ class CustomersDao {
         checkedAt: checkedAt,
       );
 
+  /// Entfernt den Kunden samt Nutzungsdaten.
   Future<void> removeCustomer(String appUserId) => db.transaction(() async {
+    await _deleteRows(appUserId);
+    await (db.delete(db.rcCustomerUsage)..where((t) => t.project.equals(project) & t.appUserId.equals(appUserId))).go();
+  });
+
+  /// Speichert die Nutzungsdaten, sofern der Kunde noch im Bestand ist: Das
+  /// Projekt kann während des Abrufs entfernt worden sein.
+  Future<void> saveUsage(String appUserId, CustomerUsage usage, {required DateTime fetchedAt}) =>
+      db.transaction(() async {
+        final known = await (db.select(
+          _c,
+        )..where((t) => t.project.equals(project) & t.appUserId.equals(appUserId))).getSingleOrNull();
+        if (known == null) return;
+        await db
+            .into(db.rcCustomerUsage)
+            .insertOnConflictUpdate(
+              RcCustomerUsageCompanion.insert(
+                project: project,
+                appUserId: appUserId,
+                lastSeenAt: Value(usage.lastSeenAt?.millisecondsSinceEpoch),
+                country: Value(usage.country),
+                appVersion: Value(usage.appVersion),
+                platform: Value(usage.platform),
+                platformVersion: Value(usage.platformVersion),
+                fetchedAt: fetchedAt.millisecondsSinceEpoch,
+              ),
+            );
+      });
+
+  Future<void> _deleteRows(String appUserId) => db.transaction(() async {
     await (db.delete(db.rcSubscriptions)..where((t) => t.project.equals(project) & t.appUserId.equals(appUserId))).go();
     await (db.delete(
       db.rcLifecycleEvents,
@@ -641,7 +680,7 @@ class CustomersDao {
     ];
   }
 
-  /// Kunde mit Abos, Events und Transaktionen über `customer_ref`.
+  /// Kunde mit Abos, Events, Nutzungsdaten und Transaktionen über `customer_ref`.
   Future<CustomerDetail?> detail(String appUserId) async {
     final row = await (db.select(
       _c,
@@ -653,6 +692,9 @@ class CustomersDao {
               ..orderBy([(t) => OrderingTerm.desc(t.purchasedAt), (t) => OrderingTerm.desc(t.publicId)]))
             .get();
     final rows = [for (final t in txs) TxDao.fromDb(t, null)];
+    final usage = await (db.select(
+      db.rcCustomerUsage,
+    )..where((t) => t.project.equals(project) & t.appUserId.equals(appUserId))).getSingleOrNull();
     final other = await _otherCurrencies([(project, row.customerRef)]);
     final report = rows
         .where((r) => r.status == TxStatus.paid && r.amountReport != null && r.reportCurrency == reportCurrency)
@@ -664,6 +706,16 @@ class CustomersDao {
       transactions: rows,
       revenue: CustomerRevenue(report: report, other: other[(project, row.customerRef)] ?? const {}),
       renewals: countRenewals(rows),
+      usage: usage == null
+          ? null
+          : CustomerUsage(
+              lastSeenAt: _at(usage.lastSeenAt),
+              country: usage.country,
+              appVersion: usage.appVersion,
+              platform: usage.platform,
+              platformVersion: usage.platformVersion,
+            ),
+      usageFetchedAt: _at(usage?.fetchedAt),
     );
   }
 

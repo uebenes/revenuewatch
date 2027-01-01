@@ -900,7 +900,69 @@
   "customerEndsAt": "Ends",
   "customerCancelledAt": "Cancelled on",
   "customerTimeline": "Timeline",
-  "customerTransactions": "Transactions",
+  "customerSectionSubscription": "Subscription",
+  "@customerSectionSubscription": {
+    "description": "Section title in the customer detail: subscription facts (revenue, renewals, product)"
+  },
+  "customerSectionUsage": "Usage",
+  "@customerSectionUsage": {
+    "description": "Section title in the customer detail: when, where and with what the customer last used the app"
+  },
+  "customerLastOpened": "Last opened",
+  "@customerLastOpened": {
+    "description": "When the customer last opened the app; row label and timeline entry"
+  },
+  "customerLastSeenCountry": "Last seen in",
+  "@customerLastSeenCountry": {
+    "description": "Row label: country where the customer last opened the app; followed by a country code"
+  },
+  "customerStoreCountry": "Country (store)",
+  "@customerStoreCountry": {
+    "description": "Row label: store country of the latest transaction, as opposed to customerLastSeenCountry"
+  },
+  "customerAppVersion": "App version",
+  "@customerAppVersion": {
+    "description": "Row label: app version the customer last used"
+  },
+  "customerUsageAsOf": "Updated",
+  "@customerUsageAsOf": {
+    "description": "Row label: when the usage data was fetched; followed by date and time"
+  },
+  "customerUsageLoading": "Loading",
+  "@customerUsageLoading": {
+    "description": "Screen reader text of a placeholder while usage data is loading"
+  },
+  "customerUsageFailed": "Usage data could not be loaded",
+  "@customerUsageFailed": {
+    "description": "Shown instead of the usage data when it could not be fetched and nothing is stored"
+  },
+  "timelineApp": "App {version}",
+  "@timelineApp": {
+    "description": "App version in the timeline entry \"Last opened\", e.g. App 2.2.8",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "customerTimelinePaymentSemantics": "{date}: {event}, {product}, {amount}",
+  "@customerTimelinePaymentSemantics": {
+    "description": "Screen reader text of a payment in the customer timeline",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "event": {
+        "type": "String"
+      },
+      "product": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "timelineStarted": "{product} started",
   "@timelineStarted": {
     "placeholders": {

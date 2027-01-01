@@ -1343,7 +1343,41 @@ class AppLocalizationsTr extends AppLocalizations {
   String get customerTimeline => 'Zaman çizelgesi';
 
   @override
-  String get customerTransactions => 'İşlemler';
+  String get customerSectionSubscription => 'Abonelik';
+
+  @override
+  String get customerSectionUsage => 'Kullanım';
+
+  @override
+  String get customerLastOpened => 'Son açılış';
+
+  @override
+  String get customerLastSeenCountry => 'Son görüldüğü ülke';
+
+  @override
+  String get customerStoreCountry => 'Ülke (mağaza)';
+
+  @override
+  String get customerAppVersion => 'Uygulama sürümü';
+
+  @override
+  String get customerUsageAsOf => 'Güncellendi';
+
+  @override
+  String get customerUsageLoading => 'Yükleniyor';
+
+  @override
+  String get customerUsageFailed => 'Kullanım verileri yüklenemedi';
+
+  @override
+  String timelineApp(String version) {
+    return 'Uygulama $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date: $event, $product, $amount';
+  }
 
   @override
   String timelineStarted(String product) {

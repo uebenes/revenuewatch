@@ -306,3 +306,47 @@ auf dem Rechner, nicht in der App.
   `total_revenue_in_usd` ihres Abos. Zwei Abrufe von Abos und Käufen im Abstand von rund einer Minute
   waren für alle 243 Zahler identisch. Einmalkäufe gab es im Projekt keine; sie sind nur mit
   simulierten Antworten geprüft.
+
+## customer-detail-unified-timeline
+
+### 1.1 Nutzungsdaten des Kundenobjekts
+
+Live-Prüfung am 2027-01-01, nur lesend mit dem vorhandenen Read-only-Key: 39 Zahler eines Projekts,
+Erstkäufe von diesem Monat bis vor mehr als 540 Tagen, je Kunde `GET /projects/{id}/customers/{id}`.
+
+| Feld | Ergebnis |
+|---|---|
+| `last_seen_at` | Millisekunden, bei allen 39 gefüllt; entspricht „Last Opened“ der RevenueCat-App (vom Nutzer bestätigt) |
+| `last_seen_country` | zweistelliger Code; bei einem Kunden anders als das Land der letzten Transaktion |
+| `last_seen_app_version` | Versionsnummer der App |
+| `last_seen_platform` | `iOS` (26) und `android` (13) |
+| `last_seen_platform_version` | iOS `Version 27.2.1 (Build 24B156)`, Android eine ganze Zahl wie `37` |
+
+Laut Dokumentation (https://www.revenuecat.com/docs/api-v2/customer) dürfen die Felder null sein. Stadt,
+Region oder IP-Adresse gibt es nicht.
+
+**Android-Systemversion ist das API-Level.** Die API-Dokumentation nennt nur den Beispielwert `35` und
+erklärt ihn nicht. Der Quelltext des SDK ist eindeutig: `HTTPClient.kt` sendet
+`"X-Platform-Version" to Build.VERSION.SDK_INT.toString()`, in Version 11.5.0
+(https://github.com/RevenueCat/purchases-android/blob/11.5.0/purchases/src/main/kotlin/com/revenuecat/purchases/common/HTTPClient.kt,
+Zeile 725) und ebenso in 10.30.0. Die Anzeige „Android (API 37)“ stimmt damit; design.md D6 bleibt
+unverändert. `X-Platform` ist der Name des Stores, bei Amazon-Builds also nicht `android`; die App
+zeigt dann den Rohwert.
+
+### 6.2 Abgleich mit echtem Konto
+
+Automatischer Teil am 2027-01-01 (Wegwerfskript, nur lesend, In-Memory-DB, nur Häufigkeiten): Sync eines
+Projekts mit 237 Kunden, danach Kundendetail und Zeitleiste mit dem Code der App.
+
+- Nutzungsdaten von 12 App-Store- und 12 Play-Store-Kunden: bei allen 24 alle fünf Felder gefüllt, 12-mal
+  „iOS …“ ohne Build-Nummer, 12-mal „Android (API …)“, genau ein Eintrag „Zuletzt geöffnet“. Land der
+  letzten Nutzung und der letzten Transaktion stimmten bei allen 24 überein.
+- Jede Transaktion der 237 Kunden steht genau einmal in der Zeitleiste.
+- Alle 263 Abos (187 App Store, 76 Play Store) beginnen exakt mit ihrer ersten Zahlung; „begonnen“
+  entfällt dort also immer.
+- 8 Produktwechsel, alle im App Store: 2 mit Zahlung des neuen Produkts zum selben Zeitpunkt
+  (zusammengefasst), 3 mit naher Zahlung des alten Produkts und 3 ohne nahe Zahlung (getrennt). Einer der
+  beiden zusammengefassten nennt dasselbe Produkt als altes und neues; so liefert RevenueCat das Ereignis.
+
+Vergleich mit der RevenueCat-App am 2027-01-01 durch den Nutzer, je ein iOS- und ein Android-Kunde:
+Nutzungsdaten, beide Länder und Zeitleiste stimmen überein.

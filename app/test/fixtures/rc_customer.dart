@@ -89,3 +89,31 @@ Map<String, Object?> rcEvent(
     'metadata': {'intern': 'x'},
   },
 };
+
+/// Kundenobjekt von `/customers/{id}` nach der Live-Prüfung vom 01.01.2027,
+/// angereichert um Felder, die die App verwerfen muss.
+Map<String, Object?> rcCustomer({
+  DateTime? lastSeen,
+  String? country = 'DE',
+  String? appVersion = '2.2.8',
+  String? platform = 'iOS',
+  String? platformVersion = 'Version 27.2.1 (Build 24B156)',
+}) => {
+  'object': 'customer',
+  'id': 'kunde-fixture',
+  'project_id': 'proj1234ab',
+  'first_seen_at': ms(DateTime.utc(2026, 10, 12)),
+  'last_seen_at': lastSeen == null ? null : ms(lastSeen),
+  'last_seen_country': country,
+  'last_seen_app_version': appVersion,
+  'last_seen_platform': platform,
+  'last_seen_platform_version': platformVersion,
+  'active_entitlements': {'object': 'list', 'items': <Object?>[]},
+  'experiment': {'object': 'experiment_enrollment', 'id': 'exp-fixture', 'variant': 'b'},
+  'attributes': {
+    'object': 'list',
+    'items': [
+      {'object': 'customer.attribute', 'name': r'$email', 'value': fixtureCustomerEmail},
+    ],
+  },
+};

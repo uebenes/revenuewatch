@@ -286,6 +286,100 @@ void main() {
     expect(await dao.appUserIdForRef(customerRef('fremd')), isNull);
   });
 
+  group('Nutzungsdaten', () {
+    final usage = CustomerUsage(
+      lastSeenAt: ago(2),
+      country: 'ES',
+      appVersion: '2.2.8',
+      platform: 'android',
+      platformVersion: '37',
+    );
+
+    test('schreiben, lesen, ersetzen', () async {
+      await active('k');
+      expect((await dao.detail('k'))!.usage, isNull);
+      await dao.saveUsage('k', usage, fetchedAt: ago(1));
+      final d = (await dao.detail('k'))!;
+      expect(
+        (d.usage!.lastSeenAt, d.usage!.country, d.usage!.appVersion, d.usage!.platform, d.usage!.platformVersion),
+        (ago(2), 'ES', '2.2.8', 'android', '37'),
+      );
+      expect(d.usageFetchedAt, ago(1));
+      await dao.saveUsage('k', const CustomerUsage(country: 'FR'), fetchedAt: now);
+      final e = (await dao.detail('k'))!;
+      expect((e.usage!.lastSeenAt, e.usage!.country, e.usage!.appVersion), (null, 'FR', null));
+      expect(e.usageFetchedAt, now);
+    });
+
+    test('Erneute Detailprüfung: Werte bleiben', () async {
+      await active('k');
+      await dao.saveUsage('k', usage, fetchedAt: ago(1));
+      await active('k', amount: 5);
+      await dao.refreshCustomer('k', now: now);
+      expect((await dao.detail('k'))!.usage!.appVersion, '2.2.8');
+    });
+
+    test('Kunde entfällt: Nutzungsdaten sind gelöscht und entstehen nicht neu', () async {
+      await active('k');
+      await dao.saveUsage('k', usage, fetchedAt: ago(1));
+      await dao.replaceCustomer('k', subscriptions: const [], events: const [], derived: null, now: now);
+      expect(await db.select(db.rcCustomerUsage).get(), isEmpty);
+      // Antwort, die erst nach dem Entfernen eintrifft.
+      await dao.saveUsage('k', usage, fetchedAt: now);
+      expect(await db.select(db.rcCustomerUsage).get(), isEmpty);
+    });
+
+    test('Projekt entfernen und alle Daten löschen; gleiche Kennung in zwei Projekten', () async {
+      final q = CustomersDao(db, 'q', reportCurrency: 'EUR');
+      await active('k');
+      await putCustomer(
+        q,
+        TxDao(db, 'q'),
+        'k',
+        subs: [customerSub('s-q', start: ago(3), periodEnd: ahead(20))],
+        rows: [customerTx('k', 't-q', at: ago(3), subscriptionId: 's-q')],
+        now: now,
+      );
+      await dao.saveUsage('k', usage, fetchedAt: now);
+      await q.saveUsage('k', const CustomerUsage(country: 'AT'), fetchedAt: now);
+      expect((await dao.detail('k'))!.usage!.country, 'ES');
+      expect((await q.detail('k'))!.usage!.country, 'AT');
+      await db.clearRevenueCat(project: 'p');
+      expect((await db.select(db.rcCustomerUsage).get()).map((r) => r.project), ['q']);
+      await db.wipeAll();
+      expect(await db.select(db.rcCustomerUsage).get(), isEmpty);
+    });
+
+    test('meldet keine Änderung am Kundenbestand', () async {
+      await active('k');
+      var changes = 0;
+      final sub = dao.changes().listen((_) => changes++);
+      addTearDown(sub.cancel);
+      await dao.saveUsage('k', usage, fetchedAt: now);
+      await pumpEventQueue();
+      expect(changes, 0);
+    });
+  });
+
+  test('Land der neuesten Transaktion mit bekanntem Land', () async {
+    Future<void> put(List<TxRow> rows) => putCustomer(
+      dao,
+      tx,
+      'k',
+      subs: [customerSub('s', start: ago(60), periodEnd: ahead(5))],
+      rows: rows,
+      now: now,
+    );
+    await put([customerTx('k', 't1', at: ago(60), country: null)]);
+    expect((await dao.detail('k'))!.storeCountry, isNull);
+    await put([
+      customerTx('k', 't2', at: ago(50), country: 'DE'),
+      customerTx('k', 't3', at: ago(30), country: 'AT'),
+      customerTx('k', 't4', at: ago(1), country: null),
+    ]);
+    expect((await dao.detail('k'))!.storeCountry, 'AT');
+  });
+
   test('Nachladen: Fortschritt geprüfte von bekannten Zahlern', () async {
     await db.batch((b) {
       b.insertAll(db.rcPayers, [

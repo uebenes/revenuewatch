@@ -7616,6 +7616,449 @@ class RcLifecycleEventsCompanion extends UpdateCompanion<RcLifecycleEvent> {
   }
 }
 
+class $RcCustomerUsageTable extends RcCustomerUsage with TableInfo<$RcCustomerUsageTable, RcCustomerUsageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RcCustomerUsageTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectMeta = const VerificationMeta('project');
+  @override
+  late final GeneratedColumn<String> project = GeneratedColumn<String>(
+    'project',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appUserIdMeta = const VerificationMeta('appUserId');
+  @override
+  late final GeneratedColumn<String> appUserId = GeneratedColumn<String>(
+    'app_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastSeenAtMeta = const VerificationMeta('lastSeenAt');
+  @override
+  late final GeneratedColumn<int> lastSeenAt = GeneratedColumn<int>(
+    'last_seen_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _countryMeta = const VerificationMeta('country');
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _appVersionMeta = const VerificationMeta('appVersion');
+  @override
+  late final GeneratedColumn<String> appVersion = GeneratedColumn<String>(
+    'app_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _platformMeta = const VerificationMeta('platform');
+  @override
+  late final GeneratedColumn<String> platform = GeneratedColumn<String>(
+    'platform',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _platformVersionMeta = const VerificationMeta('platformVersion');
+  @override
+  late final GeneratedColumn<String> platformVersion = GeneratedColumn<String>(
+    'platform_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta('fetchedAt');
+  @override
+  late final GeneratedColumn<int> fetchedAt = GeneratedColumn<int>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    project,
+    appUserId,
+    lastSeenAt,
+    country,
+    appVersion,
+    platform,
+    platformVersion,
+    fetchedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rc_customer_usage';
+  @override
+  VerificationContext validateIntegrity(Insertable<RcCustomerUsageRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project')) {
+      context.handle(_projectMeta, project.isAcceptableOrUnknown(data['project']!, _projectMeta));
+    } else if (isInserting) {
+      context.missing(_projectMeta);
+    }
+    if (data.containsKey('app_user_id')) {
+      context.handle(_appUserIdMeta, appUserId.isAcceptableOrUnknown(data['app_user_id']!, _appUserIdMeta));
+    } else if (isInserting) {
+      context.missing(_appUserIdMeta);
+    }
+    if (data.containsKey('last_seen_at')) {
+      context.handle(_lastSeenAtMeta, lastSeenAt.isAcceptableOrUnknown(data['last_seen_at']!, _lastSeenAtMeta));
+    }
+    if (data.containsKey('country')) {
+      context.handle(_countryMeta, country.isAcceptableOrUnknown(data['country']!, _countryMeta));
+    }
+    if (data.containsKey('app_version')) {
+      context.handle(_appVersionMeta, appVersion.isAcceptableOrUnknown(data['app_version']!, _appVersionMeta));
+    }
+    if (data.containsKey('platform')) {
+      context.handle(_platformMeta, platform.isAcceptableOrUnknown(data['platform']!, _platformMeta));
+    }
+    if (data.containsKey('platform_version')) {
+      context.handle(
+        _platformVersionMeta,
+        platformVersion.isAcceptableOrUnknown(data['platform_version']!, _platformVersionMeta),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(_fetchedAtMeta, fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta));
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {project, appUserId};
+  @override
+  RcCustomerUsageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RcCustomerUsageRow(
+      project: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project'])!,
+      appUserId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}app_user_id'])!,
+      lastSeenAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_seen_at']),
+      country: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}country']),
+      appVersion: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}app_version']),
+      platform: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}platform']),
+      platformVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}platform_version'],
+      ),
+      fetchedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+    );
+  }
+
+  @override
+  $RcCustomerUsageTable createAlias(String alias) {
+    return $RcCustomerUsageTable(attachedDatabase, alias);
+  }
+}
+
+class RcCustomerUsageRow extends DataClass implements Insertable<RcCustomerUsageRow> {
+  final String project;
+  final String appUserId;
+
+  /// Zeitpunkt des letzten Öffnens (ms).
+  final int? lastSeenAt;
+  final String? country;
+  final String? appVersion;
+
+  /// Plattform und Systemversion wie geliefert.
+  final String? platform;
+  final String? platformVersion;
+  final int fetchedAt;
+  const RcCustomerUsageRow({
+    required this.project,
+    required this.appUserId,
+    this.lastSeenAt,
+    this.country,
+    this.appVersion,
+    this.platform,
+    this.platformVersion,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project'] = Variable<String>(project);
+    map['app_user_id'] = Variable<String>(appUserId);
+    if (!nullToAbsent || lastSeenAt != null) {
+      map['last_seen_at'] = Variable<int>(lastSeenAt);
+    }
+    if (!nullToAbsent || country != null) {
+      map['country'] = Variable<String>(country);
+    }
+    if (!nullToAbsent || appVersion != null) {
+      map['app_version'] = Variable<String>(appVersion);
+    }
+    if (!nullToAbsent || platform != null) {
+      map['platform'] = Variable<String>(platform);
+    }
+    if (!nullToAbsent || platformVersion != null) {
+      map['platform_version'] = Variable<String>(platformVersion);
+    }
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  RcCustomerUsageCompanion toCompanion(bool nullToAbsent) {
+    return RcCustomerUsageCompanion(
+      project: Value(project),
+      appUserId: Value(appUserId),
+      lastSeenAt: lastSeenAt == null && nullToAbsent ? const Value.absent() : Value(lastSeenAt),
+      country: country == null && nullToAbsent ? const Value.absent() : Value(country),
+      appVersion: appVersion == null && nullToAbsent ? const Value.absent() : Value(appVersion),
+      platform: platform == null && nullToAbsent ? const Value.absent() : Value(platform),
+      platformVersion: platformVersion == null && nullToAbsent ? const Value.absent() : Value(platformVersion),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory RcCustomerUsageRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RcCustomerUsageRow(
+      project: serializer.fromJson<String>(json['project']),
+      appUserId: serializer.fromJson<String>(json['appUserId']),
+      lastSeenAt: serializer.fromJson<int?>(json['lastSeenAt']),
+      country: serializer.fromJson<String?>(json['country']),
+      appVersion: serializer.fromJson<String?>(json['appVersion']),
+      platform: serializer.fromJson<String?>(json['platform']),
+      platformVersion: serializer.fromJson<String?>(json['platformVersion']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'project': serializer.toJson<String>(project),
+      'appUserId': serializer.toJson<String>(appUserId),
+      'lastSeenAt': serializer.toJson<int?>(lastSeenAt),
+      'country': serializer.toJson<String?>(country),
+      'appVersion': serializer.toJson<String?>(appVersion),
+      'platform': serializer.toJson<String?>(platform),
+      'platformVersion': serializer.toJson<String?>(platformVersion),
+      'fetchedAt': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  RcCustomerUsageRow copyWith({
+    String? project,
+    String? appUserId,
+    Value<int?> lastSeenAt = const Value.absent(),
+    Value<String?> country = const Value.absent(),
+    Value<String?> appVersion = const Value.absent(),
+    Value<String?> platform = const Value.absent(),
+    Value<String?> platformVersion = const Value.absent(),
+    int? fetchedAt,
+  }) => RcCustomerUsageRow(
+    project: project ?? this.project,
+    appUserId: appUserId ?? this.appUserId,
+    lastSeenAt: lastSeenAt.present ? lastSeenAt.value : this.lastSeenAt,
+    country: country.present ? country.value : this.country,
+    appVersion: appVersion.present ? appVersion.value : this.appVersion,
+    platform: platform.present ? platform.value : this.platform,
+    platformVersion: platformVersion.present ? platformVersion.value : this.platformVersion,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  RcCustomerUsageRow copyWithCompanion(RcCustomerUsageCompanion data) {
+    return RcCustomerUsageRow(
+      project: data.project.present ? data.project.value : this.project,
+      appUserId: data.appUserId.present ? data.appUserId.value : this.appUserId,
+      lastSeenAt: data.lastSeenAt.present ? data.lastSeenAt.value : this.lastSeenAt,
+      country: data.country.present ? data.country.value : this.country,
+      appVersion: data.appVersion.present ? data.appVersion.value : this.appVersion,
+      platform: data.platform.present ? data.platform.value : this.platform,
+      platformVersion: data.platformVersion.present ? data.platformVersion.value : this.platformVersion,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcCustomerUsageRow(')
+          ..write('project: $project, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('lastSeenAt: $lastSeenAt, ')
+          ..write('country: $country, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('platform: $platform, ')
+          ..write('platformVersion: $platformVersion, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(project, appUserId, lastSeenAt, country, appVersion, platform, platformVersion, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RcCustomerUsageRow &&
+          other.project == this.project &&
+          other.appUserId == this.appUserId &&
+          other.lastSeenAt == this.lastSeenAt &&
+          other.country == this.country &&
+          other.appVersion == this.appVersion &&
+          other.platform == this.platform &&
+          other.platformVersion == this.platformVersion &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class RcCustomerUsageCompanion extends UpdateCompanion<RcCustomerUsageRow> {
+  final Value<String> project;
+  final Value<String> appUserId;
+  final Value<int?> lastSeenAt;
+  final Value<String?> country;
+  final Value<String?> appVersion;
+  final Value<String?> platform;
+  final Value<String?> platformVersion;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const RcCustomerUsageCompanion({
+    this.project = const Value.absent(),
+    this.appUserId = const Value.absent(),
+    this.lastSeenAt = const Value.absent(),
+    this.country = const Value.absent(),
+    this.appVersion = const Value.absent(),
+    this.platform = const Value.absent(),
+    this.platformVersion = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RcCustomerUsageCompanion.insert({
+    required String project,
+    required String appUserId,
+    this.lastSeenAt = const Value.absent(),
+    this.country = const Value.absent(),
+    this.appVersion = const Value.absent(),
+    this.platform = const Value.absent(),
+    this.platformVersion = const Value.absent(),
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : project = Value(project),
+       appUserId = Value(appUserId),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<RcCustomerUsageRow> custom({
+    Expression<String>? project,
+    Expression<String>? appUserId,
+    Expression<int>? lastSeenAt,
+    Expression<String>? country,
+    Expression<String>? appVersion,
+    Expression<String>? platform,
+    Expression<String>? platformVersion,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (project != null) 'project': project,
+      if (appUserId != null) 'app_user_id': appUserId,
+      if (lastSeenAt != null) 'last_seen_at': lastSeenAt,
+      if (country != null) 'country': country,
+      if (appVersion != null) 'app_version': appVersion,
+      if (platform != null) 'platform': platform,
+      if (platformVersion != null) 'platform_version': platformVersion,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RcCustomerUsageCompanion copyWith({
+    Value<String>? project,
+    Value<String>? appUserId,
+    Value<int?>? lastSeenAt,
+    Value<String?>? country,
+    Value<String?>? appVersion,
+    Value<String?>? platform,
+    Value<String?>? platformVersion,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return RcCustomerUsageCompanion(
+      project: project ?? this.project,
+      appUserId: appUserId ?? this.appUserId,
+      lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+      country: country ?? this.country,
+      appVersion: appVersion ?? this.appVersion,
+      platform: platform ?? this.platform,
+      platformVersion: platformVersion ?? this.platformVersion,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (project.present) {
+      map['project'] = Variable<String>(project.value);
+    }
+    if (appUserId.present) {
+      map['app_user_id'] = Variable<String>(appUserId.value);
+    }
+    if (lastSeenAt.present) {
+      map['last_seen_at'] = Variable<int>(lastSeenAt.value);
+    }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (appVersion.present) {
+      map['app_version'] = Variable<String>(appVersion.value);
+    }
+    if (platform.present) {
+      map['platform'] = Variable<String>(platform.value);
+    }
+    if (platformVersion.present) {
+      map['platform_version'] = Variable<String>(platformVersion.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RcCustomerUsageCompanion(')
+          ..write('project: $project, ')
+          ..write('appUserId: $appUserId, ')
+          ..write('lastSeenAt: $lastSeenAt, ')
+          ..write('country: $country, ')
+          ..write('appVersion: $appVersion, ')
+          ..write('platform: $platform, ')
+          ..write('platformVersion: $platformVersion, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AdmobDailyTable extends AdmobDaily with TableInfo<$AdmobDailyTable, AdmobDailyData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -9502,6 +9945,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RcCustomersTable rcCustomers = $RcCustomersTable(this);
   late final $RcSubscriptionsTable rcSubscriptions = $RcSubscriptionsTable(this);
   late final $RcLifecycleEventsTable rcLifecycleEvents = $RcLifecycleEventsTable(this);
+  late final $RcCustomerUsageTable rcCustomerUsage = $RcCustomerUsageTable(this);
   late final $AdmobDailyTable admobDaily = $AdmobDailyTable(this);
   late final $AdmobCoverageTable admobCoverage = $AdmobCoverageTable(this);
   late final $AdmobAppsTable admobApps = $AdmobAppsTable(this);
@@ -9562,6 +10006,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     rcCustomers,
     rcSubscriptions,
     rcLifecycleEvents,
+    rcCustomerUsage,
     admobDaily,
     admobCoverage,
     admobApps,
@@ -13037,6 +13482,215 @@ typedef $$RcLifecycleEventsTableProcessedTableManager =
       RcLifecycleEvent,
       PrefetchHooks Function()
     >;
+typedef $$RcCustomerUsageTableCreateCompanionBuilder = RcCustomerUsageCompanion Function({
+  required String project,
+  required String appUserId,
+  Value<int?> lastSeenAt,
+  Value<String?> country,
+  Value<String?> appVersion,
+  Value<String?> platform,
+  Value<String?> platformVersion,
+  required int fetchedAt,
+  Value<int> rowid,
+});
+typedef $$RcCustomerUsageTableUpdateCompanionBuilder = RcCustomerUsageCompanion Function({
+  Value<String> project,
+  Value<String> appUserId,
+  Value<int?> lastSeenAt,
+  Value<String?> country,
+  Value<String?> appVersion,
+  Value<String?> platform,
+  Value<String?> platformVersion,
+  Value<int> fetchedAt,
+  Value<int> rowid,
+});
+
+class $$RcCustomerUsageTableFilterComposer extends Composer<_$AppDatabase, $RcCustomerUsageTable> {
+  $$RcCustomerUsageTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get lastSeenAt =>
+      $composableBuilder(column: $table.lastSeenAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get appVersion =>
+      $composableBuilder(column: $table.appVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get platform =>
+      $composableBuilder(column: $table.platform, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get platformVersion =>
+      $composableBuilder(column: $table.platformVersion, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$RcCustomerUsageTableOrderingComposer extends Composer<_$AppDatabase, $RcCustomerUsageTable> {
+  $$RcCustomerUsageTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get project =>
+      $composableBuilder(column: $table.project, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get appUserId =>
+      $composableBuilder(column: $table.appUserId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get lastSeenAt =>
+      $composableBuilder(column: $table.lastSeenAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get appVersion =>
+      $composableBuilder(column: $table.appVersion, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get platform =>
+      $composableBuilder(column: $table.platform, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get platformVersion =>
+      $composableBuilder(column: $table.platformVersion, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RcCustomerUsageTableAnnotationComposer extends Composer<_$AppDatabase, $RcCustomerUsageTable> {
+  $$RcCustomerUsageTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get project => $composableBuilder(column: $table.project, builder: (column) => column);
+
+  GeneratedColumn<String> get appUserId => $composableBuilder(column: $table.appUserId, builder: (column) => column);
+
+  GeneratedColumn<int> get lastSeenAt => $composableBuilder(column: $table.lastSeenAt, builder: (column) => column);
+
+  GeneratedColumn<String> get country => $composableBuilder(column: $table.country, builder: (column) => column);
+
+  GeneratedColumn<String> get appVersion => $composableBuilder(column: $table.appVersion, builder: (column) => column);
+
+  GeneratedColumn<String> get platform => $composableBuilder(column: $table.platform, builder: (column) => column);
+
+  GeneratedColumn<String> get platformVersion =>
+      $composableBuilder(column: $table.platformVersion, builder: (column) => column);
+
+  GeneratedColumn<int> get fetchedAt => $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$RcCustomerUsageTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RcCustomerUsageTable,
+          RcCustomerUsageRow,
+          $$RcCustomerUsageTableFilterComposer,
+          $$RcCustomerUsageTableOrderingComposer,
+          $$RcCustomerUsageTableAnnotationComposer,
+          $$RcCustomerUsageTableCreateCompanionBuilder,
+          $$RcCustomerUsageTableUpdateCompanionBuilder,
+          (RcCustomerUsageRow, BaseReferences<_$AppDatabase, $RcCustomerUsageTable, RcCustomerUsageRow>),
+          RcCustomerUsageRow,
+          PrefetchHooks Function()
+        > {
+  $$RcCustomerUsageTableTableManager(_$AppDatabase db, $RcCustomerUsageTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RcCustomerUsageTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RcCustomerUsageTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RcCustomerUsageTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> project = const Value.absent(),
+                Value<String> appUserId = const Value.absent(),
+                Value<int?> lastSeenAt = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<String?> appVersion = const Value.absent(),
+                Value<String?> platform = const Value.absent(),
+                Value<String?> platformVersion = const Value.absent(),
+                Value<int> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RcCustomerUsageCompanion(
+                project: project,
+                appUserId: appUserId,
+                lastSeenAt: lastSeenAt,
+                country: country,
+                appVersion: appVersion,
+                platform: platform,
+                platformVersion: platformVersion,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String project,
+                required String appUserId,
+                Value<int?> lastSeenAt = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<String?> appVersion = const Value.absent(),
+                Value<String?> platform = const Value.absent(),
+                Value<String?> platformVersion = const Value.absent(),
+                required int fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RcCustomerUsageCompanion.insert(
+                project: project,
+                appUserId: appUserId,
+                lastSeenAt: lastSeenAt,
+                country: country,
+                appVersion: appVersion,
+                platform: platform,
+                platformVersion: platformVersion,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RcCustomerUsageTable, RcCustomerUsageRow>(table),
+                  BaseReferences<_$AppDatabase, $RcCustomerUsageTable, RcCustomerUsageRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RcCustomerUsageTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RcCustomerUsageTable,
+      RcCustomerUsageRow,
+      $$RcCustomerUsageTableFilterComposer,
+      $$RcCustomerUsageTableOrderingComposer,
+      $$RcCustomerUsageTableAnnotationComposer,
+      $$RcCustomerUsageTableCreateCompanionBuilder,
+      $$RcCustomerUsageTableUpdateCompanionBuilder,
+      (RcCustomerUsageRow, BaseReferences<_$AppDatabase, $RcCustomerUsageTable, RcCustomerUsageRow>),
+      RcCustomerUsageRow,
+      PrefetchHooks Function()
+    >;
 typedef $$AdmobDailyTableCreateCompanionBuilder = AdmobDailyCompanion Function({
   required String publisher,
   required String appId,
@@ -13980,6 +14634,8 @@ class $AppDatabaseManager {
       $$RcSubscriptionsTableTableManager(_db, _db.rcSubscriptions);
   $$RcLifecycleEventsTableTableManager get rcLifecycleEvents =>
       $$RcLifecycleEventsTableTableManager(_db, _db.rcLifecycleEvents);
+  $$RcCustomerUsageTableTableManager get rcCustomerUsage =>
+      $$RcCustomerUsageTableTableManager(_db, _db.rcCustomerUsage);
   $$AdmobDailyTableTableManager get admobDaily => $$AdmobDailyTableTableManager(_db, _db.admobDaily);
   $$AdmobCoverageTableTableManager get admobCoverage => $$AdmobCoverageTableTableManager(_db, _db.admobCoverage);
   $$AdmobAppsTableTableManager get admobApps => $$AdmobAppsTableTableManager(_db, _db.admobApps);

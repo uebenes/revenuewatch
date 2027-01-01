@@ -1315,7 +1315,41 @@ class AppLocalizationsJa extends AppLocalizations {
   String get customerTimeline => 'タイムライン';
 
   @override
-  String get customerTransactions => '取引';
+  String get customerSectionSubscription => 'サブスクリプション';
+
+  @override
+  String get customerSectionUsage => '利用状況';
+
+  @override
+  String get customerLastOpened => '最終起動';
+
+  @override
+  String get customerLastSeenCountry => '最後に確認された国';
+
+  @override
+  String get customerStoreCountry => '国（ストア）';
+
+  @override
+  String get customerAppVersion => 'アプリのバージョン';
+
+  @override
+  String get customerUsageAsOf => '更新日時';
+
+  @override
+  String get customerUsageLoading => '読み込み中';
+
+  @override
+  String get customerUsageFailed => '利用状況を読み込めませんでした';
+
+  @override
+  String timelineApp(String version) {
+    return 'アプリ $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date：$event、$product、$amount';
+  }
 
   @override
   String timelineStarted(String product) {

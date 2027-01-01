@@ -347,6 +347,42 @@ void main() {
     });
   });
 
+  group('Letzte Nutzung (Kundenobjekt)', () {
+    test('übernimmt die fünf Felder, Attribute und andere Felder nicht', () {
+      final u = parseCustomerUsage(rcCustomer(lastSeen: ago(2)));
+      expect(
+        (u.lastSeenAt, u.country, u.appVersion, u.platform, u.platformVersion),
+        (ago(2), 'DE', '2.2.8', 'iOS', 'Version 27.2.1 (Build 24B156)'),
+      );
+    });
+
+    test('null, leere und fehlende Werte sind unbekannt', () {
+      for (final json in [
+        <String, Object?>{},
+        rcCustomer(country: null, appVersion: null, platform: null, platformVersion: null),
+        rcCustomer(country: '', appVersion: ' ', platform: '', platformVersion: ''),
+      ]) {
+        final u = parseCustomerUsage(json);
+        expect([u.lastSeenAt, u.country, u.appVersion, u.platform, u.platformVersion], everyElement(isNull));
+        expect(u.platformLabel, isNull);
+      }
+    });
+
+    for (final (platform, version, label) in [
+      ('iOS', 'Version 27.2.1 (Build 24B156)', 'iOS 27.2.1'),
+      ('android', '37', 'Android (API 37)'),
+      ('android', '7.1', 'Android 7.1'),
+      ('visionOS', 'Version 3.0 (Build 1A1)', 'visionOS 3.0'),
+      ('amazon', '30', 'amazon 30'),
+      ('iOS', null, 'iOS'),
+      ('android', null, 'Android'),
+    ]) {
+      test('Anzeige: $platform, $version → $label', () {
+        expect(CustomerUsage(platform: platform, platformVersion: version).platformLabel, label);
+      });
+    }
+  });
+
   test('Dashboard-Link kodiert die Kennung', () {
     expect(
       customerDashboardUrl('proj1234abcd', r'$RCAnonymousID:a b').toString(),

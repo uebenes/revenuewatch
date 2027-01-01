@@ -330,6 +330,28 @@ class RcLifecycleEvents extends Table {
   TextColumn get expirationReason => text().nullable()();
 }
 
+/// Letzte Nutzung der App je Kunde, beim Öffnen des Kundendetails geladen.
+/// Eigene Tabelle, weil jede Detailprüfung den Eintrag in [RcCustomers]
+/// ersetzt, und damit die Migration wiederholbar bleibt (siehe [RcPayerDetails]).
+@DataClassName('RcCustomerUsageRow')
+class RcCustomerUsage extends Table {
+  TextColumn get project => text()();
+  TextColumn get appUserId => text()();
+
+  /// Zeitpunkt des letzten Öffnens (ms).
+  IntColumn get lastSeenAt => integer().nullable()();
+  TextColumn get country => text().nullable()();
+  TextColumn get appVersion => text().nullable()();
+
+  /// Plattform und Systemversion wie geliefert.
+  TextColumn get platform => text().nullable()();
+  TextColumn get platformVersion => text().nullable()();
+  IntColumn get fetchedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {project, appUserId};
+}
+
 class AdmobDaily extends Table {
   TextColumn get publisher => text()();
   TextColumn get appId => text()();
@@ -411,6 +433,7 @@ class Settings extends Table {
     RcCustomers,
     RcSubscriptions,
     RcLifecycleEvents,
+    RcCustomerUsage,
     AdmobDaily,
     AdmobCoverage,
     AdmobApps,
@@ -430,7 +453,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -479,6 +502,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         // v6 (revenuecat-fast-load-net-arr): Stand der zuletzt geladenen Details.
         await m.createTable(rcPayerDetails);
+      }
+      if (from < 7) {
+        // v7 (customer-detail-unified-timeline): letzte Nutzung je Kunde.
+        await m.createTable(rcCustomerUsage);
       }
     },
     beforeOpen: (details) async {
@@ -550,6 +577,7 @@ class AppDatabase extends _$AppDatabase {
       rcCustomers,
       rcSubscriptions,
       rcLifecycleEvents,
+      rcCustomerUsage,
     ]) {
       if (project == null) {
         await delete(t).go();

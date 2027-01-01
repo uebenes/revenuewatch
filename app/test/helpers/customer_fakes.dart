@@ -18,6 +18,7 @@ TxRow customerTx(
   String product = 'premium_monthly',
   String store = 'app_store',
   String reportCurrency = 'EUR',
+  String? country = 'DE',
 }) => TxRow(
   publicId: publicTxId(store, id),
   transactionId: id,
@@ -26,7 +27,7 @@ TxRow customerTx(
   purchasedAt: at,
   store: store,
   type: type,
-  country: 'DE',
+  country: country,
   amount: amount,
   currency: currency,
   amountReport: currency == reportCurrency ? amount : null,

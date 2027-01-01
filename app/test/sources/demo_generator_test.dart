@@ -149,6 +149,29 @@ void main() {
       expect(dump(e), dump(d));
     });
 
+    test('Nutzungsdaten: wiederholbar, passend zum Store, zwischen erstem Kauf und jetzt', () {
+      String dump(DemoData x) => [
+        for (final c in x.customers)
+          '${c.usage?.lastSeenAt}/${c.usage?.country}/${c.usage?.appVersion}/${c.usage?.platformLabel}',
+      ].join('\n');
+      expect(dump(generateDemoData(appVersion: '1.0.0', now: now.add(const Duration(hours: 10)))), dump(d));
+
+      var travelling = 0;
+      for (final c in d.customers) {
+        final u = c.usage;
+        if (u == null) continue;
+        final rows = d.transactions.where((t) => t.customerRef == customerRef(c.appUserId)).toList();
+        final store = derived[c.appUserId]!.store ?? rows.first.store;
+        expect(u.platform, store == 'app_store' ? 'iOS' : 'android', reason: c.appUserId);
+        expect(u.lastSeenAt!.isBefore(rows.last.purchasedAt), isFalse, reason: c.appUserId);
+        expect(u.lastSeenAt!.isAfter(d.today), isFalse, reason: c.appUserId);
+        if (u.country != rows.firstWhere((t) => t.country != null).country) travelling++;
+      }
+      expect(travelling, greaterThan(10));
+      final without = d.customers.where((c) => c.usage == null).length;
+      expect(without, inInclusiveRange(5, d.customers.length ~/ 4));
+    });
+
     test('jede Demo-Transaktion gehört zu einem Demo-Kunden', () {
       final refs = {for (final c in d.customers) customerRef(c.appUserId)};
       for (final t in d.transactions) {

@@ -568,6 +568,7 @@ List<DemoProject> _projects(
                     expirationReason: e.expirationReason,
                   ),
               ],
+              c.usage,
             ),
       ],
       productPrefix: prefix,
@@ -670,12 +671,40 @@ String demoCustomerId(int k) => k % 4 == 3
     ? '\$RCAnonymousID:demo${(k * 7919 % 100000).toString().padLeft(5, '0')}'
     : 'demo_user_${k.toString().padLeft(3, '0')}';
 
-/// Ein Demo-Kunde mit Abos und Lebenszyklus-Events.
+/// Ein Demo-Kunde mit Abos, Lebenszyklus-Events und letzter Nutzung.
 class DemoCustomer {
-  const DemoCustomer(this.appUserId, this.subscriptions, this.events);
+  const DemoCustomer(this.appUserId, this.subscriptions, this.events, this.usage);
   final String appUserId;
   final List<CustomerSubscription> subscriptions;
   final List<LifecycleEvent> events;
+
+  /// null: keine Nutzungsdaten bekannt.
+  final CustomerUsage? usage;
+}
+
+/// Letzte Nutzung des Demo-Kunden [k], nur abhängig von Kunde und Tag. [rows]
+/// sind seine Käufe, älteste zuerst. Wer erst heute gekauft hat, bekommt keine:
+/// Der Kauf kann später am Tag liegen als die aktuelle Uhrzeit.
+CustomerUsage? _usage(int k, List<TxRow> rows, String store, DateTime today) {
+  final first = rows.first.purchasedAt;
+  if (k % 11 == 10 || !first.isBefore(today)) return null;
+  final rand = DemoRandom(k ^ 0x15ea);
+  final from = rows.lastWhere((r) => r.purchasedAt.isBefore(today)).purchasedAt;
+  // Meist kurz vor heute, selten schon kurz nach dem letzten Kauf.
+  final back = today.difference(from).inMinutes * math.pow(rand.next(), 3);
+  final home = rows.lastWhere((r) => r.country != null, orElse: () => rows.last).country;
+  const travel = ['ES', 'IT', 'FR', 'PT'];
+  final ios = store == 'app_store';
+  return CustomerUsage(
+    lastSeenAt: today.subtract(Duration(minutes: back.floor())),
+    country: k % 7 == 6 ? travel.firstWhere((c) => c != home) : home,
+    appVersion: const ['2.4.0', '2.4.0', '2.3.1', '2.2.8'][rand.nextInt(4)],
+    platform: ios ? 'iOS' : 'android',
+    platformVersion: ios
+        ? const ['Version 27.2.1 (Build 24B156)', 'Version 27.1 (Build 24A335)', 'Version 26.5 (Build 23F79)'][rand
+              .nextInt(3)]
+        : const ['37', '36', '35'][rand.nextInt(3)],
+  );
 }
 
 /// Leitet aus den Demo-Transaktionen je Kunde Abos ab und weist ihnen
@@ -837,7 +866,9 @@ List<DemoCustomer> _customers(List<TxRow> transactions, DateTime today) {
       );
     }
     events.sort((a, b) => a.at.compareTo(b.at));
-    result.add(DemoCustomer(id, subs, events));
+    // Store des Kunden wie im Kundenbestand; ohne Abo der des letzten Kaufs.
+    final store = deriveCustomer(subscriptions: subs, events: events, hasPurchases: true, now: today)?.store;
+    result.add(DemoCustomer(id, subs, events, _usage(k, rows, store ?? rows.last.store, today)));
   }
   return result;
 }

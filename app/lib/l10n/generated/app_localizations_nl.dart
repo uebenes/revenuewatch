@@ -1346,7 +1346,41 @@ class AppLocalizationsNl extends AppLocalizations {
   String get customerTimeline => 'Tijdlijn';
 
   @override
-  String get customerTransactions => 'Transacties';
+  String get customerSectionSubscription => 'Abonnement';
+
+  @override
+  String get customerSectionUsage => 'Gebruik';
+
+  @override
+  String get customerLastOpened => 'Laatst geopend';
+
+  @override
+  String get customerLastSeenCountry => 'Laatst gezien in';
+
+  @override
+  String get customerStoreCountry => 'Land (store)';
+
+  @override
+  String get customerAppVersion => 'App-versie';
+
+  @override
+  String get customerUsageAsOf => 'Stand';
+
+  @override
+  String get customerUsageLoading => 'Laden';
+
+  @override
+  String get customerUsageFailed => 'Gebruiksgegevens konden niet worden geladen';
+
+  @override
+  String timelineApp(String version) {
+    return 'App $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date: $event, $product, $amount';
+  }
 
   @override
   String timelineStarted(String product) {

@@ -1315,7 +1315,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String get customerTimeline => '타임라인';
 
   @override
-  String get customerTransactions => '거래';
+  String get customerSectionSubscription => '구독';
+
+  @override
+  String get customerSectionUsage => '사용 현황';
+
+  @override
+  String get customerLastOpened => '마지막 실행';
+
+  @override
+  String get customerLastSeenCountry => '마지막 확인 국가';
+
+  @override
+  String get customerStoreCountry => '국가(스토어)';
+
+  @override
+  String get customerAppVersion => '앱 버전';
+
+  @override
+  String get customerUsageAsOf => '업데이트 시각';
+
+  @override
+  String get customerUsageLoading => '불러오는 중';
+
+  @override
+  String get customerUsageFailed => '사용 현황을 불러올 수 없습니다';
+
+  @override
+  String timelineApp(String version) {
+    return '앱 $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date: $event, $product, $amount';
+  }
 
   @override
   String timelineStarted(String product) {

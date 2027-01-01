@@ -2477,11 +2477,71 @@ abstract class AppLocalizations {
   /// **'Timeline'**
   String get customerTimeline;
 
-  /// No description provided for @customerTransactions.
+  /// Section title in the customer detail: subscription facts (revenue, renewals, product)
   ///
   /// In en, this message translates to:
-  /// **'Transactions'**
-  String get customerTransactions;
+  /// **'Subscription'**
+  String get customerSectionSubscription;
+
+  /// Section title in the customer detail: when, where and with what the customer last used the app
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get customerSectionUsage;
+
+  /// When the customer last opened the app; row label and timeline entry
+  ///
+  /// In en, this message translates to:
+  /// **'Last opened'**
+  String get customerLastOpened;
+
+  /// Row label: country where the customer last opened the app; followed by a country code
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen in'**
+  String get customerLastSeenCountry;
+
+  /// Row label: store country of the latest transaction, as opposed to customerLastSeenCountry
+  ///
+  /// In en, this message translates to:
+  /// **'Country (store)'**
+  String get customerStoreCountry;
+
+  /// Row label: app version the customer last used
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get customerAppVersion;
+
+  /// Row label: when the usage data was fetched; followed by date and time
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get customerUsageAsOf;
+
+  /// Screen reader text of a placeholder while usage data is loading
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get customerUsageLoading;
+
+  /// Shown instead of the usage data when it could not be fetched and nothing is stored
+  ///
+  /// In en, this message translates to:
+  /// **'Usage data could not be loaded'**
+  String get customerUsageFailed;
+
+  /// App version in the timeline entry "Last opened", e.g. App 2.2.8
+  ///
+  /// In en, this message translates to:
+  /// **'App {version}'**
+  String timelineApp(String version);
+
+  /// Screen reader text of a payment in the customer timeline
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: {event}, {product}, {amount}'**
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount);
 
   /// No description provided for @timelineStarted.
   ///

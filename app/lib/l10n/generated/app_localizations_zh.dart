@@ -1312,7 +1312,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customerTimeline => '时间线';
 
   @override
-  String get customerTransactions => '交易';
+  String get customerSectionSubscription => '订阅';
+
+  @override
+  String get customerSectionUsage => '使用情况';
+
+  @override
+  String get customerLastOpened => '上次打开';
+
+  @override
+  String get customerLastSeenCountry => '上次出现的国家/地区';
+
+  @override
+  String get customerStoreCountry => '国家/地区（商店）';
+
+  @override
+  String get customerAppVersion => '应用版本';
+
+  @override
+  String get customerUsageAsOf => '更新时间';
+
+  @override
+  String get customerUsageLoading => '正在加载';
+
+  @override
+  String get customerUsageFailed => '无法加载使用情况';
+
+  @override
+  String timelineApp(String version) {
+    return '应用 $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date：$event，$product，$amount';
+  }
 
   @override
   String timelineStarted(String product) {
@@ -2816,7 +2850,41 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get customerTimeline => '时间线';
 
   @override
-  String get customerTransactions => '交易';
+  String get customerSectionSubscription => '订阅';
+
+  @override
+  String get customerSectionUsage => '使用情况';
+
+  @override
+  String get customerLastOpened => '上次打开';
+
+  @override
+  String get customerLastSeenCountry => '上次出现的国家/地区';
+
+  @override
+  String get customerStoreCountry => '国家/地区（商店）';
+
+  @override
+  String get customerAppVersion => '应用版本';
+
+  @override
+  String get customerUsageAsOf => '更新时间';
+
+  @override
+  String get customerUsageLoading => '正在加载';
+
+  @override
+  String get customerUsageFailed => '无法加载使用情况';
+
+  @override
+  String timelineApp(String version) {
+    return '应用 $version';
+  }
+
+  @override
+  String customerTimelinePaymentSemantics(String date, String event, String product, String amount) {
+    return '$date：$event，$product，$amount';
+  }
 
   @override
   String timelineStarted(String product) {

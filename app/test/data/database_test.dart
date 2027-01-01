@@ -86,7 +86,7 @@ void main() {
     final entities = (schema['entities']! as List).cast<Map<String, Object?>>();
     final names = entities.map((e) => (e['data']! as Map)['name']).toSet();
     expect(names, containsAll(db.allTables.map((t) => t.actualTableName)));
-    expect(db.schemaVersion, 6);
+    expect(db.schemaVersion, 7);
   });
 
   group('Einbezogene Projekte', () {
