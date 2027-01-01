@@ -26,6 +26,8 @@ void main() {
     expect(c[CardPeriod.lastMonth]!.compare, r(2026, 10, 1, 2026, 10, 31));
     expect(c[CardPeriod.thisYear]!.range, r(2026, 1, 1, 2026, 12, 8));
     expect(c[CardPeriod.thisYear]!.compare, r(2025, 1, 1, 2025, 12, 8));
+    expect(c[CardPeriod.lastYear]!.range, r(2025, 1, 1, 2025, 12, 31));
+    expect(c[CardPeriod.lastYear]!.compare, r(2024, 1, 1, 2024, 12, 31));
   });
 
   test('Monatsende: 31. März vergleicht mit dem ganzen Februar', () {
@@ -48,12 +50,20 @@ void main() {
     expect(c[CardPeriod.lastMonth]!.compare, r(2026, 7, 1, 2026, 7, 31));
   });
 
-  test('1. Januar: weder „Dieser Monat“ noch „Dieses Jahr“; Vorjahresmonate', () {
+  test('1. Januar: weder „Dieser Monat“ noch „Dieses Jahr“; Vorjahresmonate und „Letztes Jahr“', () {
     final c = cards(2027, 1, 1);
-    expect(c.keys, [CardPeriod.today, CardPeriod.yesterday, CardPeriod.days7, CardPeriod.lastMonth]);
+    expect(c.keys, [
+      CardPeriod.today,
+      CardPeriod.yesterday,
+      CardPeriod.days7,
+      CardPeriod.lastMonth,
+      CardPeriod.lastYear,
+    ]);
     expect(c[CardPeriod.yesterday]!.range, r(2026, 12, 31, 2026, 12, 31));
     expect(c[CardPeriod.lastMonth]!.range, r(2026, 12, 1, 2026, 12, 31));
     expect(c[CardPeriod.lastMonth]!.compare, r(2026, 11, 1, 2026, 11, 30));
+    expect(c[CardPeriod.lastYear]!.range, r(2026, 1, 1, 2026, 12, 31));
+    expect(c[CardPeriod.lastYear]!.compare, r(2025, 1, 1, 2025, 12, 31));
   });
 
   test('2. Januar: Jahr = nur 1. Januar', () {
@@ -61,6 +71,17 @@ void main() {
     expect(c[CardPeriod.thisYear]!.range, r(2027, 1, 1, 2027, 1, 1));
     expect(c[CardPeriod.thisYear]!.compare, r(2026, 1, 1, 2026, 1, 1));
     expect(c[CardPeriod.thisMonth]!.compare, r(2026, 12, 1, 2026, 12, 1));
+    expect(c.keys.last, CardPeriod.lastYear);
+    expect(c[CardPeriod.lastYear]!.range, r(2026, 1, 1, 2026, 12, 31));
+  });
+
+  test('Letztes Jahr war ein Schaltjahr: 366 gegen 365 Tage', () {
+    for (final c in [cards(2029, 1, 1), cards(2029, 7, 14), cards(2029, 12, 31)]) {
+      expect(c[CardPeriod.lastYear]!.range, r(2028, 1, 1, 2028, 12, 31));
+      expect(c[CardPeriod.lastYear]!.range.days, 366);
+      expect(c[CardPeriod.lastYear]!.compare, r(2027, 1, 1, 2027, 12, 31));
+      expect(c[CardPeriod.lastYear]!.compare.days, 365);
+    }
   });
 
   test('7 Tage gleich lang wie Vergleich', () {

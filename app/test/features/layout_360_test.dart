@@ -133,6 +133,7 @@ void main() {
           ('today-info', null),
           ('period-yesterday', 'overview-sheet'),
           ('period-thisYear', 'overview-sheet'),
+          ('period-lastYear', 'overview-sheet'),
         ]) {
           final list = find
               .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)

@@ -122,7 +122,7 @@ void main() {
     for (final basis in RcBasis.values) {
       testWidgets('Beträge im Sheet entsprechen jeder Karte: ${basis.name}', (t) async {
         await pumpOverview(t, db: db, clock: clock, rc: rc(), ad: ads(), tx: index(), basis: basis);
-        for (final p in ['yesterday', 'days7', 'thisMonth', 'lastMonth', 'thisYear']) {
+        for (final p in ['yesterday', 'days7', 'thisMonth', 'lastMonth', 'thisYear', 'lastYear']) {
           final card = 'period-$p';
           if (find.byKey(ValueKey(card)).evaluate().isEmpty) fail('Karte $card fehlt');
           final total = textOf(t, 'period-value', within: card);
@@ -136,6 +136,31 @@ void main() {
         }
       });
     }
+
+    testWidgets('1. Januar: „Letztes Jahr“ statt „Dieses Jahr“, Sheet mit demselben Betrag', (t) async {
+      final newYear = DateTime.utc(2027, 1, 1, 12);
+      await pumpOverview(
+        t,
+        db: db,
+        clock: FakeClock(newYear),
+        rc: FakeRcRepo(newYear),
+        ad: FakeAdRepo(
+          days: adDaysOf(to: DateTime.utc(2027, 1, 1)),
+          lastOk: newYear,
+        ),
+        tx: index(),
+      );
+      expect(find.byKey(const ValueKey('period-thisYear')), findsNothing);
+      // 365 × 10 € + 365 × 1 €, ebenso 2025 → Delta.
+      expect(textOf(t, 'period-value', within: 'period-lastYear'), '€4,015.00');
+      expect(inKey('period-lastYear', find.byKey(const ValueKey('delta'))), findsOneWidget);
+      await open(t, 'period-lastYear');
+      expect(sheet(find.text('Last year')), findsOneWidget);
+      expect(textOf(t, 'sheet-total'), '€4,015.00');
+      expect(row('sheet-previous', '€4,015.00'), findsOneWidget);
+      expect(textOf(t, 'source-value', within: 'sheet-rc'), '€3,650.00');
+      expect(textOf(t, 'source-value', within: 'sheet-ad'), '€365.00');
+    });
 
     testWidgets('Nur eine Quelle: nur der Abschnitt AdMob', (t) async {
       await pumpOverview(t, db: db, clock: clock, ad: ads());

@@ -4,7 +4,7 @@ library;
 
 import 'periods.dart';
 
-enum CardPeriod { today, yesterday, days7, thisMonth, lastMonth, thisYear }
+enum CardPeriod { today, yesterday, days7, thisMonth, lastMonth, thisYear, lastYear }
 
 class PeriodCardRange {
   const PeriodCardRange(this.period, this.range, this.compare);
@@ -36,6 +36,7 @@ DateTime _min(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
 /// - Letzter Monat ggü. vorletztem Monat
 /// - Dieses Jahr (1. Januar bis gestern) ggü. gleichem Zeitraum des Vorjahres
 ///   (29. Februar → 28. Februar); entfällt am 1. Januar
+/// - Letztes Jahr (1. Januar bis 31. Dezember) ggü. vorletztem Jahr; immer da
 List<PeriodCardRange> comparisonCards(DateTime today) {
   final t = DateTime.utc(today.year, today.month, today.day);
   final y = t.subtract(const Duration(days: 1));
@@ -69,5 +70,7 @@ List<PeriodCardRange> comparisonCards(DateTime today) {
       ),
     );
   }
+  DateRange year(int y) => DateRange(DateTime.utc(y, 1, 1), DateTime.utc(y, 12, 31));
+  cards.add(PeriodCardRange(CardPeriod.lastYear, year(t.year - 1), year(t.year - 2)));
   return cards;
 }

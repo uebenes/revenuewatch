@@ -158,11 +158,150 @@ void main() {
     final coverage = await db.select(db.admobCoverage).get();
     expect(coverage.any((c) => c.date == '2025-12-09'), isFalse);
     expect(coverage.any((c) => c.date == '2025-12-10'), isTrue);
-    // Kein Abruf älter als 24 Monate.
+    // Kein Abruf vor dem 1. Januar des vorletzten Jahres.
     for (final r in http.requests.where((r) => r.uri.path.contains('networkReport'))) {
       final start = ((((r.data as Map)['reportSpec'] as Map)['dateRange'] as Map)['startDate'] as Map);
-      expect(DateTime.utc(start['year']! as int, start['month']! as int).isBefore(DateTime.utc(2024, 8)), isFalse);
+      expect(DateTime.utc(start['year']! as int, start['month']! as int).isBefore(DateTime.utc(2024)), isFalse);
     }
+  });
+
+  List<RequestOptions> reports() => http.requests.where((r) => r.uri.path.contains('networkReport')).toList();
+  DateRange rangeOf(RequestOptions o) {
+    final r = ((o.data as Map)['reportSpec'] as Map)['dateRange'] as Map;
+    DateTime d(Object? m) => DateTime.utc((m! as Map)['year'] as int, (m as Map)['month'] as int, m['day'] as int);
+    return DateRange(d(r['startDate']), d(r['endDate']));
+  }
+
+  RealAdMobRepository repository() =>
+      RealAdMobRepository(db: db, publisherId: 'pub-1', sync: () async => sync, clock: clock);
+  Future<Set<String>> covered() async => {for (final c in await db.select(db.admobCoverage).get()) c.date};
+  Future<int?> earnings(String date) async => (await rows()).where((r) => r.date == date).firstOrNull?.earningsMicros;
+
+  group('Historie bis zum 1. Januar des vorletzten Jahres', () {
+    /// Zustand einer früheren App-Version: Historie an [cursor] beendet, Tage
+    /// ab dem ersten Datentag des Kontos gespeichert.
+    Future<void> finishedAt(DateTime cursor, {DateTime? firstDay}) async {
+      account = FakeAccount(firstDay ?? DateTime.utc(2023));
+      http.handler = account.handle;
+      await sync.refreshRecent();
+      final oldest = firstDay == null || firstDay.isBefore(cursor) ? cursor : firstDay;
+      for (final d in daysIn(DateRange(oldest, DateTime.utc(2026, 8, 7)))) {
+        await db
+            .into(db.admobDaily)
+            .insert(
+              AdmobDailyCompanion.insert(
+                publisher: 'pub-1',
+                appId: androidApp,
+                platform: 'ANDROID',
+                date: isoDate(d),
+                earningsMicros: const Value(7000000),
+                currency: 'EUR',
+                fetchedAt: 0,
+              ),
+            );
+        await db.into(db.admobCoverage).insert(AdmobCoverageCompanion.insert(publisher: 'pub-1', date: isoDate(d)));
+      }
+      await db
+          .update(db.admobSyncState)
+          .write(
+            AdmobSyncStateCompanion(
+              backfillCursor: Value(isoDate(cursor)),
+              backfillDone: const Value(true),
+              oldestData: Value(isoDate(oldest)),
+            ),
+          );
+    }
+
+    test('Ältester Tag: 24 Monate im Januar, 35 im Dezember', () {
+      expect(oldestReportDay(DateTime.utc(2027, 1, 1)), DateTime.utc(2025));
+      expect(oldestReportDay(DateTime.utc(2027, 12, 31)), DateTime.utc(2025));
+      expect(oldestReportDay(DateTime.utc(2026, 8, 15)), DateTime.utc(2024));
+    });
+
+    test('Konto mit langer Historie: ältester Abruf beginnt am 1. Januar 2024', () async {
+      account = FakeAccount(DateTime.utc(2022));
+      http.handler = account.handle;
+      await sync.refreshRecent();
+      while (await sync.backfillStep()) {}
+      expect(reports().map((r) => rangeOf(r).start).reduce((a, b) => a.isBefore(b) ? a : b), DateTime.utc(2024));
+      final s = (await sync.state())!;
+      expect((s.backfillDone, s.oldestData), (true, '2024-01-01'));
+      final snap = await repository().snapshot();
+      expect((snap.backfillDone, snap.hasGaps), (true, false));
+      // Unvollständig hieße: „Letztes Jahr“ ohne Delta.
+      expect(snap.days.keys.where((d) => d.year == 2024), hasLength(366));
+    });
+
+    test('Nach alter Grenze beendet: bis zur neuen Grenze fortgesetzt, danach fertig', () async {
+      await finishedAt(DateTime.utc(2024, 8));
+      expect((await repository().snapshot()).backfillDone, isFalse);
+      final before = reports().length;
+      expect(await sync.backfillStep(), isTrue);
+      // Unterbrochen: Der Zustand trägt die laufende Historie weiter.
+      expect((await repository().snapshot()).backfillDone, isFalse);
+      while (await sync.backfillStep()) {}
+      final ranges = [for (final r in reports().skip(before)) rangeOf(r)];
+      expect(ranges, hasLength(7)); // Juli bis Januar 2024
+      expect(ranges.first, DateRange(DateTime.utc(2024, 7, 1), DateTime.utc(2024, 7, 31)));
+      expect(ranges.last, DateRange(DateTime.utc(2024, 1, 1), DateTime.utc(2024, 1, 31)));
+      final snap = await repository().snapshot();
+      expect((snap.backfillDone, snap.hasGaps, snap.oldestData), (true, false, DateTime.utc(2024)));
+      // Vorhandene Tage bleiben unverändert erhalten.
+      expect(await earnings('2024-08-01'), 7000000);
+      expect(await earnings('2026-08-07'), 7000000);
+      expect(await sync.backfillStep(), isFalse);
+      expect(reports(), hasLength(before + 7));
+    });
+
+    test('Erster Datentag deutlich nach der alten Grenze: ältere Daten werden trotzdem vollständig geladen', () async {
+      // Zehn leere Monate vor dem ersten gespeicherten Tag, davor wieder Daten.
+      await finishedAt(DateTime.utc(2024, 8), firstDay: DateTime.utc(2025, 6));
+      account = FakeAccount(DateTime.utc(2023));
+      http.handler = account.handle;
+      while (await sync.backfillStep()) {}
+      final snap = await repository().snapshot();
+      expect((snap.backfillDone, snap.hasGaps, snap.oldestData), (true, false, DateTime.utc(2024)));
+      expect(await earnings('2025-06-01'), 7000000);
+    });
+
+    test('Wegen zwölf leerer Monate beendet: keine Anfrage', () async {
+      await finishedAt(DateTime.utc(2024, 8), firstDay: DateTime.utc(2025, 8, 20));
+      final before = reports().length;
+      expect((await repository().snapshot()).backfillDone, isTrue);
+      expect(await sync.backfillStep(), isFalse);
+      expect(reports(), hasLength(before));
+    });
+
+    test('Ohne jede Daten beendet: keine Anfrage', () async {
+      account.empty = true;
+      await sync.refreshRecent();
+      while (await sync.backfillStep()) {}
+      final s = (await sync.state())!;
+      expect((s.backfillDone, s.oldestData), (true, null));
+      expect(parseIsoDate(s.backfillCursor!).isAfter(oldestReportDay(DateTime.utc(2026, 8, 15))), isTrue);
+      final before = reports().length;
+      expect((await repository().snapshot()).backfillDone, isTrue);
+      expect(await sync.backfillStep(), isFalse);
+      expect(reports(), hasLength(before));
+    });
+
+    test('Grenze erreicht, auch nach dem Jahreswechsel: keine Anfrage', () {
+      bool complete(DateTime cursor, DateTime today, {bool done = true}) =>
+          historyComplete(done: done, cursor: cursor, oldestData: cursor, today: today);
+      expect(complete(DateTime.utc(2024), DateTime.utc(2026, 12, 31)), isTrue);
+      expect(complete(DateTime.utc(2024), DateTime.utc(2027)), isTrue);
+      expect(complete(DateTime.utc(2024, 2), DateTime.utc(2026, 12, 31)), isFalse);
+      expect(complete(DateTime.utc(2024), DateTime.utc(2026, 12, 31), done: false), isFalse);
+    });
+
+    test('Lückenschluss reicht bis zur neuen Grenze, nicht weiter', () {
+      final today = DateTime.utc(2026, 8, 15);
+      final covered = daysIn(DateRange(DateTime.utc(2023, 10), today)).toSet()
+        ..remove(DateTime.utc(2023, 12, 20))
+        ..remove(DateTime.utc(2024, 1, 20));
+      expect(coverageGaps(covered, today), [DateTime.utc(2024, 1, 20)]);
+      expect(nextGapRange(covered, today), DateRange(DateTime.utc(2024, 1, 13), DateTime.utc(2024, 1, 20)));
+    });
   });
 
   test('Apps aus dem Bericht; neue App nach Erstauswahl nicht automatisch ausgewählt', () async {
@@ -184,18 +323,6 @@ void main() {
     expect(todayInZone('Europe/Berlin', DateTime.utc(2026, 8, 14, 23)), DateTime.utc(2026, 8, 15));
     expect(todayInZone('Invalid/Zone', DateTime.utc(2026, 8, 14, 23)), DateTime.utc(2026, 8, 14));
   });
-
-  List<RequestOptions> reports() => http.requests.where((r) => r.uri.path.contains('networkReport')).toList();
-  DateRange rangeOf(RequestOptions o) {
-    final r = ((o.data as Map)['reportSpec'] as Map)['dateRange'] as Map;
-    DateTime d(Object? m) => DateTime.utc((m! as Map)['year'] as int, (m as Map)['month'] as int, m['day'] as int);
-    return DateRange(d(r['startDate']), d(r['endDate']));
-  }
-
-  RealAdMobRepository repository() =>
-      RealAdMobRepository(db: db, publisherId: 'pub-1', sync: () async => sync, clock: clock);
-  Future<Set<String>> covered() async => {for (final c in await db.select(db.admobCoverage).get()) c.date};
-  Future<int?> earnings(String date) async => (await rows()).where((r) => r.date == date).firstOrNull?.earningsMicros;
 
   group('Heute und Vergleichstag', () {
     test('AdMob gerade verbunden: Vergleichstag liegt nach dem ersten Abruf vor, ist aber nicht vorläufig', () async {

@@ -1851,6 +1851,12 @@ abstract class AppLocalizations {
   /// **'This year'**
   String get cardThisYear;
 
+  /// Period card: the whole previous calendar year
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get cardLastYear;
+
   /// Comparison: same weekday previous week
   ///
   /// In en, this message translates to:
@@ -1880,6 +1886,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'vs. same period last year'**
   String get cmpPrevYearSame;
+
+  /// Comparison: the year before last year
+  ///
+  /// In en, this message translates to:
+  /// **'vs. year before'**
+  String get cmpPrevYear;
 
   /// Section label above period cards
   ///

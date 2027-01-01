@@ -20,6 +20,7 @@ import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/features/admob/admob_analysis.dart';
 import 'package:revenuewatch/features/admob/admob_screen.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
+import 'package:revenuewatch/features/common/cards.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
 import 'package:revenuewatch/sources/admob/admob_auth.dart';
 
@@ -150,6 +151,29 @@ void main() {
     expect(find.text('Report days in Europe/Berlin'), findsOneWidget);
     expect(http.requests, isEmpty); // frisch: kein Abruf
   });
+
+  for (final (label, at, value) in [
+    ('1. Januar 2027', DateTime.utc(2027, 1, 1, 12), '€62.00'),
+    ('15. August 2027', DateTime.utc(2027, 8, 15, 12), '€62.00'),
+  ]) {
+    testWidgets('Letztes Jahr ist am $label die letzte Karte; das Sheet zeigt denselben Betrag', (t) async {
+      await seed(t);
+      await pump(t, view: AdView.overview, at: at);
+      final card = find.byKey(const ValueKey('ad-period-lastYear'));
+      await t.ensureVisible(card);
+      await t.pumpAndSettle();
+      expect(find.descendant(of: card, matching: find.text('Last year')), findsOneWidget);
+      expect(find.descendant(of: card, matching: find.text('vs. year before')), findsOneWidget);
+      expect(textOf(t, 'period-value', within: card), value); // Juli 2026: 31 × 2 €
+      final year = find.byKey(const ValueKey('ad-period-thisYear'));
+      expect(year, at.month == 1 ? findsNothing : findsOneWidget);
+      final cards = t.widgetList<PeriodCard>(find.byType(PeriodCard)).toList();
+      expect(cards.last.key, const ValueKey('ad-period-lastYear'));
+      await t.tap(card);
+      await t.pumpAndSettle();
+      expect(textOf(t, 'ad-stat-revenue'), value);
+    });
+  }
 
   /// Tageswert der ausgewählten App mit Abrufzeit [at].
   Future<void> addDay(WidgetTester t, DateTime day, int micros, DateTime at) => t.runAsync(() async {
@@ -327,11 +351,11 @@ void main() {
   });
 
   testWidgets('Backfill-Fortschritt und nicht verfügbare Historie', (t) async {
-    // Fortschritt: Cursor 6 Monate zurück → 25 %. Backfill-Abruf scheitert (404) und stoppt.
+    // Fortschritt: Cursor 6 von 31 Monaten zurück → 19 %. Backfill-Abruf scheitert (404) und stoppt.
     await seed(t, backfillDone: false, cursor: '2026-02-15', oldest: '2026-07-01');
     await pump(t);
     expect(find.byKey(const ValueKey('backfill-progress')), findsOneWidget);
-    expect(find.textContaining('25 %'), findsOneWidget);
+    expect(find.textContaining('19 %'), findsOneWidget);
   });
 
   testWidgets('Junges Konto: „keine Daten verfügbar“ vor dem ersten Tag', (t) async {
@@ -441,7 +465,10 @@ void main() {
     );
     final today = DateTime.utc(2026, 8, 15);
     expect(backfillPercent(snap(), today), 0);
-    expect(backfillPercent(snap(cursor: DateTime.utc(2025, 8, 1)), today), 50);
+    // Bis zum 1. Januar 2024 sind es 31 Monate.
+    expect(backfillPercent(snap(cursor: DateTime.utc(2026, 2, 15)), today), 19);
+    expect(backfillPercent(snap(cursor: DateTime.utc(2024, 1, 1)), today), 100);
+    expect(backfillPercent(snap(cursor: DateTime.utc(2023, 8, 1)), today), 100);
     expect(backfillPercent(snap(done: true), today), 100);
   });
 }

@@ -980,6 +980,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cardThisYear => 'Este ano';
 
   @override
+  String get cardLastYear => 'Ano passado';
+
+  @override
   String get cmpSameWeekday => 'vs. mesmo dia sem. passada';
 
   @override
@@ -993,6 +996,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cmpPrevYearSame => 'vs. mesmo período ano anterior';
+
+  @override
+  String get cmpPrevYear => 'vs. ano anterior';
 
   @override
   String get sectionPeriods => 'Períodos';
@@ -2556,6 +2562,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get cardThisYear => 'Este ano';
 
   @override
+  String get cardLastYear => 'Ano passado';
+
+  @override
   String get cmpSameWeekday => 'vs. mesmo dia sem. passada';
 
   @override
@@ -2569,6 +2578,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get cmpPrevYearSame => 'vs. mesmo período ano anterior';
+
+  @override
+  String get cmpPrevYear => 'vs. ano anterior';
 
   @override
   String get sectionPeriods => 'Períodos';

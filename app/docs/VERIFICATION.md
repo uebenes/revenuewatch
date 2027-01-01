@@ -350,3 +350,40 @@ Projekts mit 237 Kunden, danach Kundendetail und Zeitleiste mit dem Code der App
 
 Vergleich mit der RevenueCat-App am 2027-01-01 durch den Nutzer, je ein iOS- und ein Android-Kunde:
 Nutzungsdaten, beide Länder und Zeitleiste stimmen überein.
+
+## add-last-year-card
+
+### RevenueCat: Tagesreihe über mehrere Kalenderjahre
+
+Live gemessen am 2027-01-01 (zwei Projekte, nur lesend): `GET /projects/{id}/charts/revenue` mit
+`resolution=0`, `realtime=true`, `expand_periods=false`, Ende 31.12.2026.
+
+| Beginn | Tage in der Antwort | Größe | Dauer |
+|---|---|---|---|
+| 01.01.2025 | 730 von 730 | 95 KB | 1,0 s |
+| 01.01.2024 | 1.096 von 1.096 | 141 KB | 1,1 s |
+| 01.01.2023 | 1.461 von 1.461 | 187 KB | 1,2 s |
+
+- Keine Kürzung. Tage ohne Umsatz kommen als 0, nie als null, auch bei einem Projekt ohne Umsatz.
+- Dauerhaft geprüft in `test/live/rc_live_test.dart` (drei volle Kalenderjahre, jeder Tag vorhanden);
+  am 2027-01-01 erfolgreich.
+
+### 5.3 Abgleich mit echten Konten
+
+Geprüft am 2027-01-01 auf dem Android-Emulator (Release-Build als Update über die vorhandene
+Installation, zwei RevenueCat-Projekte, AdMob-Konto mit Zeitzone Europe/Berlin), abgelesen aus dem
+Bedienungshilfen-Baum:
+
+- „Letztes Jahr“ ist in der Übersicht und in der AdMob-Übersicht die letzte Karte, jeweils mit Delta
+  „ggü. vorletztem Jahr“. „Dieses Jahr“ und „Dieser Monat“ entfallen am 1. Januar.
+- Das Sheet nennt 1. Jan. 2026 – 31. Dez. 2026 und den Vergleich 1. Jan. 2025 – 31. Dez. 2025, die Anteile
+  von RevenueCat und AdMob und den Umsatz je Projekt.
+- Ältester AdMob-Tag: spätestens der 1. Januar 2025, also die an diesem Tag geltende Grenze. Das folgt aus
+  dem Delta der AdMob-Karte, das nur bei lückenlosem Jahr 2025 erscheint; Tage vor dem ersten Datentag
+  gelten nicht als abgedeckt. Der genaue Tag ist im Release-Build nicht ablesbar.
+
+Offen:
+
+- Ob AdMob mehr als 24 Monate zurück liefert, ist live noch nicht belegt. Am 1. Januar sind genau 24
+  Monate nötig; mehr verlangt die App erst ab Februar 2027 bei einer neuen Verbindung.
+- Das Fortsetzen einer nach alter Grenze beendeten Historie ist nur mit simulierten Antworten geprüft.

@@ -26,13 +26,14 @@ import 'admob_analysis.dart';
 import 'admob_overview.dart';
 import '../common/dock_padding.dart';
 
-/// Fortschritt des Backfills in Prozent (24 Monate rückwärts ab heute).
+/// Fortschritt des Backfills in Prozent (rückwärts ab heute bis [oldestReportDay]).
 int backfillPercent(AdMobSnapshot s, DateTime today) {
   if (s.backfillDone) return 100;
   final cursor = s.backfillCursor;
   if (cursor == null) return 0;
-  final months = monthsBetween(cursor, today).clamp(0, backfillMonths);
-  return (months * 100 / backfillMonths).round();
+  final total = monthsBetween(oldestReportDay(today), today);
+  final months = monthsBetween(cursor, today).clamp(0, total);
+  return (months * 100 / total).round();
 }
 
 class AdMobScreen extends ConsumerStatefulWidget {

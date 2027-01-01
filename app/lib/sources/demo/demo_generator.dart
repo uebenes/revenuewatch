@@ -371,10 +371,23 @@ class DemoAdState {
 
 DemoData generateDemoData({required String appVersion, required DateTime now}) {
   final today = dateOnly(now);
-  final rand = DemoRandom(demoSeed(appVersion, today));
-  final start = addMonths(DateTime.utc(today.year, today.month, 1), -25);
+  final seed = demoSeed(appVersion, today);
+  final rand = DemoRandom(seed);
+  // Eigene Zufallsfolge für die Tage vor den letzten 25 (AdMob: 24) Monaten:
+  // Deren Zahl hängt vom Kalendermonat ab und soll die übrigen Werte nicht ändern.
+  final earlyRand = DemoRandom(seed ^ 0x1a57);
+  // Ab 1. Januar des vorletzten Jahres, damit „Letztes Jahr“ samt Vergleich
+  // abgedeckt ist, mindestens aber 25 Monate.
+  final yearStart = DateTime.utc(today.year - 2, 1, 1);
+  final months25 = addMonths(DateTime.utc(today.year, today.month, 1), -25);
+  final start = months25.isBefore(yearStart) ? months25 : yearStart;
+  // Lücken im Dezember des vorletzten Jahres: immer in den letzten 24 Monaten
+  // (Analyse), aber weder in „Letztes Jahr“ noch im Vergleich von „Dieses Jahr“.
+  DateTime gapDay(int day) => DateTime.utc(today.year - 2, 12, day);
   final allDays = daysIn(DateRange(start, today.subtract(const Duration(days: 1)))).toList();
-  final n = allDays.length;
+  // Tag 0 des Wachstums liegt 25 Monate zurück, frühere Tage zählen negativ.
+  final early = months25.difference(start).inDays;
+  final n = allDays.length - early;
 
   double season(DateTime d) => 1 + 0.12 * math.sin((d.month - 3) / 12 * 2 * math.pi) + (d.month == 12 ? 0.18 : 0);
   double weekday(DateTime d) => d.weekday >= DateTime.saturday ? 1.22 : (d.weekday == DateTime.monday ? 0.92 : 1.0);
@@ -386,19 +399,20 @@ DemoData generateDemoData({required String appVersion, required DateTime now}) {
   final arpu = <DateTime, double>{};
   final activeCustomers = <DateTime, double>{};
   // Zwei einzelne Lücken in der RevenueCat-Umsatzreihe.
-  final rcGaps = {allDays[n ~/ 3], allDays[n ~/ 3 + 1]};
+  final rcGaps = {gapDay(9), gapDay(10)};
 
-  for (var i = 0; i < n; i++) {
-    final d = allDays[i];
+  for (var i = -early; i < n; i++) {
+    final d = allDays[i + early];
+    final r = i < 0 ? earlyRand : rand;
     final growth = 1 + i / n * 1.4;
-    final noise = 1 + rand.gaussian() * 0.12;
+    final noise = 1 + r.gaussian() * 0.12;
     final dayRevenue = math.max(0.0, 38 * growth * season(d) * weekday(d) * noise);
     if (!rcGaps.contains(d)) gross[d] = double.parse(dayRevenue.toStringAsFixed(2));
-    mrr[d] = double.parse((620 * growth * (1 + rand.gaussian() * 0.01)).toStringAsFixed(2));
+    mrr[d] = double.parse((620 * growth * (1 + r.gaussian() * 0.01)).toStringAsFixed(2));
     subs[d] = (140 * growth).roundToDouble();
-    newCustomers[d] = math.max(0, (22 * growth * weekday(d) * (1 + rand.gaussian() * 0.2)).roundToDouble());
-    arpu[d] = double.parse((1.15 + 0.25 * (i / n) + rand.gaussian() * 0.05).toStringAsFixed(2));
-    if (i >= n - 28) activeCustomers[d] = (1350 * growth * weekday(d) * (1 + rand.gaussian() * 0.04)).roundToDouble();
+    newCustomers[d] = math.max(0, (22 * growth * weekday(d) * (1 + r.gaussian() * 0.2)).roundToDouble());
+    arpu[d] = double.parse((1.15 + 0.25 * (i / n) + r.gaussian() * 0.05).toStringAsFixed(2));
+    if (i >= n - 28) activeCustomers[d] = (1350 * growth * weekday(d) * (1 + r.gaussian() * 0.04)).roundToDouble();
   }
 
   // AdMob: drei Apps (Android, iOS, eine Lite-App), Lücke von drei Tagen, vorläufige letzte 7 Tage.
@@ -410,20 +424,23 @@ DemoData generateDemoData({required String appVersion, required DateTime now}) {
   final adRows = <DemoAdRow>[];
   final covered = <DateTime>{};
   final provisional = <DateTime>{};
-  final adDaysAll = daysIn(DateRange(addMonths(DateTime.utc(today.year, today.month, 1), -24), today)).toList();
-  final adGap = {for (var k = 0; k < 3; k++) adDaysAll[adDaysAll.length ~/ 2 + k]};
-  for (var i = 0; i < adDaysAll.length; i++) {
-    final d = adDaysAll[i];
+  final adDaysAll = daysIn(DateRange(yearStart, today)).toList();
+  final adGap = {gapDay(15), gapDay(16), gapDay(17)};
+  final adEarly = addMonths(DateTime.utc(today.year, today.month, 1), -24).difference(yearStart).inDays;
+  final adN = adDaysAll.length - adEarly;
+  for (var i = -adEarly; i < adN; i++) {
+    final d = adDaysAll[i + adEarly];
+    final r = i < 0 ? earlyRand : rand;
     if (adGap.contains(d)) continue;
     covered.add(d);
     if (!d.isBefore(today.subtract(const Duration(days: 6)))) provisional.add(d);
     for (final (idx, app) in apps.indexed) {
-      final scale = [1.0, 0.7, 0.25][idx] * (1 + i / adDaysAll.length * 0.9) * season(d);
-      final requests = math.max(0, (5200 * scale * (1 + rand.gaussian() * 0.08)).round());
-      final matched = (requests * (0.86 + rand.next() * 0.08)).round();
-      final impressions = (matched * (0.62 + rand.next() * 0.12)).round();
-      final clicks = (impressions * (0.008 + rand.next() * 0.006)).round();
-      final ecpm = (app.platform == 'IOS' ? 2.1 : 1.45) * (1 + rand.gaussian() * 0.1);
+      final scale = [1.0, 0.7, 0.25][idx] * (1 + i / adN * 0.9) * season(d);
+      final requests = math.max(0, (5200 * scale * (1 + r.gaussian() * 0.08)).round());
+      final matched = (requests * (0.86 + r.next() * 0.08)).round();
+      final impressions = (matched * (0.62 + r.next() * 0.12)).round();
+      final clicks = (impressions * (0.008 + r.next() * 0.006)).round();
+      final ecpm = (app.platform == 'IOS' ? 2.1 : 1.45) * (1 + r.gaussian() * 0.1);
       final micros = math.max(0, (impressions / 1000 * ecpm * 1e6).round());
       adRows.add(
         DemoAdRow(

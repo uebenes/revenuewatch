@@ -27,14 +27,13 @@ void main() {
     expect(f.metric, RcMetric.gross);
     expect(f.resolution, Resolution.day);
     expect(f.filter, RcFilterSelection.none);
-    // „Dieses Jahr“ ggü. Vorjahr ab 1. Januar 2025, bis gestern (nie heute).
-    expect(f.range, DateRange(DateTime.utc(2025, 1, 1), DateTime.utc(2026, 12, 8)));
+    // „Letztes Jahr“ ggü. vorletztem Jahr ab 1. Januar 2024, bis gestern (nie heute).
+    expect(f.range, DateRange(DateTime.utc(2024, 1, 1), DateTime.utc(2026, 12, 8)));
   });
 
-  test('Übersicht am 1. Januar: ohne Jahreskarte, Vormonate und 30 Tage abgedeckt', () {
+  test('Übersicht am 1. Januar: die beiden abgeschlossenen Vorjahre', () {
     final f = overviewPlan(DateTime.utc(2027, 1, 1, 9)).single;
-    expect(f.range.end, DateTime.utc(2026, 12, 31));
-    expect(f.range.start, DateTime.utc(2026, 11, 1));
+    expect(f.range, DateRange(DateTime.utc(2025, 1, 1), DateTime.utc(2026, 12, 31)));
   });
 
   test('Kennzahlkarten: sieben Reihen, gemeinsames 90-Tage-Fenster, 28 Tage, 12 Monate', () {

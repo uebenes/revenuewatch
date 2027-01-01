@@ -507,6 +507,10 @@
   "@cardThisYear": {
     "description": "Period card: this year up to yesterday"
   },
+  "cardLastYear": "Last year",
+  "@cardLastYear": {
+    "description": "Period card: the whole previous calendar year"
+  },
   "cmpSameWeekday": "vs. same day last week",
   "@cmpSameWeekday": {
     "description": "Comparison: same weekday previous week"
@@ -526,6 +530,10 @@
   "cmpPrevYearSame": "vs. same period last year",
   "@cmpPrevYearSame": {
     "description": "Comparison: same period previous year"
+  },
+  "cmpPrevYear": "vs. year before",
+  "@cmpPrevYear": {
+    "description": "Comparison: the year before last year"
   },
   "sectionPeriods": "Periods",
   "@sectionPeriods": {

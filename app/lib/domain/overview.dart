@@ -4,6 +4,9 @@
 /// Regeln:
 /// - RevenueCat-Tage in UTC, AdMob-Tage in der Reporting-Zeitzone; „heute“
 ///   gilt je Quelle (period-comparison „Tagesgrenzen je Quelle“).
+/// - „Letzter Monat“ und „Letztes Jahr“ sind für beide Quellen derselbe
+///   Kalenderzeitraum; maßgeblich ist der UTC-Tag, solange RevenueCat verbunden
+///   ist. Ein darin noch laufender AdMob-Tag zählt mit seinem vorläufigen Wert.
 /// - Summe nur aus Anteilen derselben Währung; fehlt ein Anteil für einen Tag,
 ///   ist der Wert unvollständig und zeigt nur den vorhandenen Anteil
 ///   („Nur vergleichbare Perioden summieren“).
@@ -174,6 +177,10 @@ class OverviewCard {
   DateRange get range => (rcRange ?? adRange)!.range;
 }
 
+/// Abgeschlossene Kalenderzeiträume: für alle Quellen derselbe Monat bzw.
+/// dasselbe Jahr, auch wenn „heute“ je Quelle abweicht.
+const _sharedPeriods = {CardPeriod.lastMonth, CardPeriod.lastYear};
+
 /// Zeitraumkarten ohne Heute, in Anzeigereihenfolge.
 List<OverviewCard> overviewCards(OverviewInput i) {
   final rcCards = {for (final c in comparisonCards(i.rcToday)) c.period: c};
@@ -183,7 +190,11 @@ List<OverviewCard> overviewCards(OverviewInput i) {
     for (final p in order)
       () {
         final rc = i.rcConnected ? rcCards[p] : null;
-        final ad = i.adConnected ? adCards[p] : null;
+        final ad = !i.adConnected
+            ? null
+            : i.rcConnected && _sharedPeriods.contains(p)
+            ? rc
+            : adCards[p];
         final cur = _split(i, sumDays(i.rcDays, rc?.range), sumDays(i.adDays, ad?.range), rc?.range);
         final prev = _split(i, sumDays(i.rcDays, rc?.compare), sumDays(i.adDays, ad?.compare), rc?.compare);
         final delta = cur.complete && prev.complete && cur.total != null && prev.total != null

@@ -99,6 +99,18 @@ void main() {
     }
   }
 
+  // „Letztes Jahr“ ggü. vorletztem Jahr braucht bis zu drei Kalenderjahre in einer Anfrage.
+  test('Brutto-Tagesreihe über drei volle Kalenderjahre liefert jeden Tag', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = RealRevenueCatRepository(db: db, project: project, currency: 'EUR', client: () async => client);
+    final range = DateRange(DateTime.utc(now.year - 3, 1, 1), DateTime.utc(now.year - 1, 12, 31));
+    await repo.fetchSeries(RcMetric.gross, range, Resolution.day);
+    final s = (await repo.cachedSeries(RcMetric.gross, range, Resolution.day))!;
+    expect(s.points.map((p) => p.date), daysIn(range));
+    expect(s.points.where((p) => p.value == null), isEmpty, reason: 'Tage ohne Umsatz kommen als 0');
+  }, skip: skip);
+
   test('Fremde Projekte sind gesperrt', () async {
     expect(() => client.get('/projects/other_project/metrics/overview'), throwsA(isA<Object>()));
   }, skip: skip);
@@ -108,37 +120,43 @@ void main() {
     expect(page['items'], isA<List<Object?>>());
   }, skip: skip);
 
-  test('Zwei Projekte mit je einem Key: Summe entspricht den einzelnen Werten', () async {
-    final second = cfg['RC_API_KEY_2']!;
-    final other = (await RevenueCatClient(apiKey: second).listProjects()).first;
-    expect(other.id, isNot(project));
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    RealRevenueCatRepository part(String id, String apiKey) => RealRevenueCatRepository(
-      db: db,
-      project: id,
-      currency: 'EUR',
-      client: () async => RevenueCatClient(apiKey: apiKey, projectId: id),
-    );
-    final repo = MultiProjectRevenueCatRepository.of([part(project, key), part(other.id, second)]);
-    final range = periodRange(PeriodId.days30, now);
-    final fetch = RcFetch(RcMetric.gross, range, Resolution.day);
-    final out = (await runRcPlan(repo, [fetch], now: now)).single;
-    expect(out.errors, isEmpty);
-    var sum = 0.0;
-    for (final id in [project, other.id]) {
-      final s = (await repo.cachedSeries(RcMetric.gross, range, Resolution.day, project: id))!;
-      sum += s.points.fold<double>(0, (a, p) => a + (p.value ?? 0));
-    }
-    expect(out.snapshot!.points.fold<double>(0, (a, p) => a + (p.value ?? 0)), closeTo(sum, 1e-6));
+  test(
+    'Zwei Projekte mit je einem Key: Summe entspricht den einzelnen Werten',
+    () async {
+      final second = cfg['RC_API_KEY_2']!;
+      final other = (await RevenueCatClient(apiKey: second).listProjects()).first;
+      expect(other.id, isNot(project));
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      RealRevenueCatRepository part(String id, String apiKey) => RealRevenueCatRepository(
+        db: db,
+        project: id,
+        currency: 'EUR',
+        client: () async => RevenueCatClient(apiKey: apiKey, projectId: id),
+      );
+      final repo = MultiProjectRevenueCatRepository.of([part(project, key), part(other.id, second)]);
+      final range = periodRange(PeriodId.days30, now);
+      final fetch = RcFetch(RcMetric.gross, range, Resolution.day);
+      final out = (await runRcPlan(repo, [fetch], now: now)).single;
+      expect(out.errors, isEmpty);
+      var sum = 0.0;
+      for (final id in [project, other.id]) {
+        final s = (await repo.cachedSeries(RcMetric.gross, range, Resolution.day, project: id))!;
+        sum += s.points.fold<double>(0, (a, p) => a + (p.value ?? 0));
+      }
+      expect(out.snapshot!.points.fold<double>(0, (a, p) => a + (p.value ?? 0)), closeTo(sum, 1e-6));
 
-    await repo.fetchOverview();
-    final all = (await repo.cachedOverview())!;
-    final a = (await repo.cachedOverview(project: project))!;
-    final b = (await repo.cachedOverview(project: other.id))!;
-    expect(all.mrr, closeTo((a.mrr ?? 0) + (b.mrr ?? 0), 1e-6));
-    expect(all.activeSubscriptions, (a.activeSubscriptions ?? 0) + (b.activeSubscriptions ?? 0));
-    final counts = await repo.fetchToday();
-    expect(counts.map((c) => c.project).toSet(), {project, other.id});
-  }, skip: skip ?? ((cfg['RC_API_KEY_2'] ?? '').isEmpty ? 'RC_API_KEY_2 fehlt in .secrets/live_test.json' : null));
+      await repo.fetchOverview();
+      final all = (await repo.cachedOverview())!;
+      final a = (await repo.cachedOverview(project: project))!;
+      final b = (await repo.cachedOverview(project: other.id))!;
+      expect(all.mrr, closeTo((a.mrr ?? 0) + (b.mrr ?? 0), 1e-6));
+      expect(all.activeSubscriptions, (a.activeSubscriptions ?? 0) + (b.activeSubscriptions ?? 0));
+      final counts = await repo.fetchToday();
+      expect(counts.map((c) => c.project).toSet(), {project, other.id});
+    },
+    // Im ganzen Lauf ist das Kontingent (25 Charts-Anfragen je Minute) hier verbraucht: Der Client wartet.
+    timeout: const Timeout(Duration(minutes: 2)),
+    skip: skip ?? ((cfg['RC_API_KEY_2'] ?? '').isEmpty ? 'RC_API_KEY_2 fehlt in .secrets/live_test.json' : null),
+  );
 }

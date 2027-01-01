@@ -506,7 +506,7 @@ class RealAdMobRepository implements AdMobRepository {
       lastCompleteDay: d(state?.lastCompleteDay),
       lastError: state?.lastError,
       lastErrorAt: ms(state?.lastErrorAt),
-      backfillDone: state?.backfillDone ?? false,
+      backfillDone: state != null && storedHistoryComplete(state, today),
       backfillCursor: d(state?.backfillCursor),
       oldestData: d(state?.oldestData),
     );

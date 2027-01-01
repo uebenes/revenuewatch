@@ -979,6 +979,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cardThisYear => 'Bu yıl';
 
   @override
+  String get cardLastYear => 'Geçen yıl';
+
+  @override
   String get cmpSameWeekday => 'geçen haftanın aynı gününe göre';
 
   @override
@@ -992,6 +995,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get cmpPrevYearSame => 'geçen yılın aynı dönemine göre';
+
+  @override
+  String get cmpPrevYear => 'önceki yıla göre';
 
   @override
   String get sectionPeriods => 'Dönemler';

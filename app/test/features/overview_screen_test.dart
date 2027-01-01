@@ -13,6 +13,7 @@ import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/domain/metrics.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/features/charts/stacked_bars.dart';
+import 'package:revenuewatch/features/common/cards.dart';
 
 import '../helpers/fake_http.dart';
 import '../helpers/fake_repos.dart';
@@ -97,6 +98,10 @@ void main() {
     expect(inKey('period-lastMonth', find.text('€31.00')), findsOneWidget);
     expect(inKey('period-yesterday', find.byKey(const ValueKey('delta'))), findsOneWidget);
     expect(find.byKey(const ValueKey('period-thisYear')), findsOneWidget);
+    // Letztes Jahr als letzte Karte: 365 × 11 €; AdMob reicht nicht bis 2024 zurück.
+    expect(t.widgetList<PeriodCard>(find.byType(PeriodCard)).last.key, const ValueKey('period-lastYear'));
+    expect(value(t, 'lastYear'), '€4,015.00');
+    expect(t.widget<Text>(note('lastYear')).data, 'Comparison not available');
     expect(find.byKey(const ValueKey('not-connected-adMob')), findsNothing);
 
     // Info-Sheet: gemischte Basis.

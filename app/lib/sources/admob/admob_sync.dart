@@ -4,7 +4,8 @@
 /// - bei jedem Abruf die letzten 7 Tage neu (Korrekturen), dazu der gleiche
 ///   Wochentag der Vorwoche als Vergleichstag für heute
 /// - Lücken nach längerer Pause vor dem Fortsetzen der Historie schließen
-/// - Backfill rückwärts in Monatsblöcken bis 24 Monate, Cursor in der DB
+/// - Backfill rückwärts in Monatsblöcken bis zum 1. Januar des vorletzten
+///   Jahres, Cursor in der DB
 /// - leere Berichte löschen nie gespeicherte Werte
 /// - Fehler: letzter Stand bleibt, Fehlerklasse und Zeitpunkt werden gespeichert
 library;
@@ -21,13 +22,43 @@ import 'admob_client.dart';
 export '../../domain/zone_day.dart' show todayInZone;
 
 const correctionDays = 7;
-const backfillMonths = 24;
 
-/// Ältester Tag, den Historie und Lückenschluss abrufen.
-DateTime oldestReportDay(DateTime today) => addMonths(DateTime.utc(today.year, today.month, 1), -backfillMonths);
+/// Ältester Tag, den Historie und Lückenschluss abrufen: 1. Januar des
+/// vorletzten Jahres, Beginn des Vergleichs von „Letztes Jahr“ (24 bis 35 volle
+/// Monate).
+DateTime oldestReportDay(DateTime today) => DateTime.utc(today.year - 2, 1, 1);
+
+/// So viele leere Monate in Folge beenden die Historie: Das Konto hat davor
+/// keine Daten.
+const _emptyMonthsToStop = 12;
+
+/// Ob die Historie wirklich vollständig ist. Frühere App-Versionen beendeten
+/// sie nach 24 Monaten; reicht sie nicht bis [oldestReportDay] und endete sie
+/// nicht wegen leerer Monate, wird sie trotz [done] fortgesetzt.
+bool historyComplete({
+  required bool done,
+  required DateTime? cursor,
+  required DateTime? oldestData,
+  required DateTime today,
+}) {
+  if (!done) return false;
+  if (cursor == null || oldestData == null) return true;
+  return !cursor.isAfter(oldestReportDay(today)) || monthsBetween(cursor, oldestData) >= _emptyMonthsToStop;
+}
+
+/// [historyComplete] für den gespeicherten Zustand [s].
+bool storedHistoryComplete(AdmobSyncStateData s, DateTime today) {
+  DateTime? day(String? v) => v == null ? null : parseIsoDate(v);
+  return historyComplete(
+    done: s.backfillDone,
+    cursor: day(s.backfillCursor),
+    oldestData: day(s.oldestData),
+    today: today,
+  );
+}
 
 /// Nicht abgedeckte Tage zwischen dem ältesten abgedeckten Tag und [today],
-/// höchstens [backfillMonths] Monate zurück, aufsteigend.
+/// höchstens bis [oldestReportDay] zurück, aufsteigend.
 List<DateTime> coverageGaps(Set<DateTime> covered, DateTime today) {
   if (covered.isEmpty) return const [];
   final oldest = covered.reduce((a, b) => a.isBefore(b) ? a : b);
@@ -131,6 +162,7 @@ class AdMobSync {
     final s = await state();
     if (s == null) return false;
     final today = await _today();
+    final complete = storedHistoryComplete(s, today);
     final gap = nextGapRange(await _covered(), today);
     if (gap != null) {
       return _guard(() async {
@@ -143,10 +175,10 @@ class AdMobSync {
             lastErrorAt: const Value(null),
           ),
         );
-        return !s.backfillDone || nextGapRange(await _covered(), today) != null;
+        return !complete || nextGapRange(await _covered(), today) != null;
       });
     }
-    if (s.backfillDone) return false;
+    if (complete) return false;
     final limit = oldestReportDay(today);
     final cursor = s.backfillCursor == null ? today : parseIsoDate(s.backfillCursor!);
     if (!cursor.isAfter(limit)) {
@@ -163,13 +195,14 @@ class AdMobSync {
       await _updateState(
         AdmobSyncStateCompanion(
           backfillCursor: Value(isoDate(start)),
+          // Nach alter Grenze beendet: ab hier wieder eine laufende Historie.
+          backfillDone: const Value(false),
           lastOk: Value(clock.now().millisecondsSinceEpoch),
           lastError: const Value(null),
           lastErrorAt: const Value(null),
         ),
       );
-      // Zwölf leere Monate in Folge: das Konto hat davor keine Daten.
-      if (reachedLimit || (r.newRows == 0 && await _emptyMonthsBefore(start) >= 12)) {
+      if (reachedLimit || (r.newRows == 0 && await _emptyMonthsBefore(start) >= _emptyMonthsToStop)) {
         await _finishBackfill();
         return false;
       }

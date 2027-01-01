@@ -27,8 +27,13 @@ Bei jedem Abruf MUST die App die letzten 7 Berichtstage erneut abrufen und die g
 - **WHEN** AdMob die Einnahmen eines Tages von vor drei Tagen nachträglich ändert
 - **THEN** zeigt die App nach dem nächsten Abruf den korrigierten Wert
 
-### Requirement: Historie bis 24 Monate
-Nach dem Verbinden MUST die App die Historie bis zu 24 Monaten in Abschnitten nachladen, mit dem neuesten Zeitraum zuerst, und den Fortschritt anzeigen. Ein unterbrochener Backfill MUST fortgesetzt werden. Nicht verfügbare Zeiträume MUST als fehlend ausgewiesen werden.
+### Requirement: Historie bis zum Beginn des vorletzten Jahres
+Nach dem Verbinden MUST die App die Historie bis zum 1. Januar des vorletzten Kalenderjahres in Abschnitten nachladen, mit dem neuesten Zeitraum zuerst, und den Fortschritt anzeigen. Ein unterbrochener Backfill MUST fortgesetzt werden. Nicht verfügbare Zeiträume MUST als fehlend ausgewiesen werden.
+
+#### Scenario: Verbinden mitten im Jahr
+- **GIVEN** heute ist der 15. Juni 2027, und das AdMob-Konto hat seit 2023 Daten
+- **WHEN** der Nutzer AdMob verbindet und das Nachladen abgeschlossen ist
+- **THEN** liegen die Tageswerte ab dem 1. Januar 2025 vor, und die Karte „Letztes Jahr“ zeigt ein Delta
 
 #### Scenario: Backfill unterbrochen
 - **WHEN** die App während des Backfills geschlossen wird
@@ -37,6 +42,16 @@ Nach dem Verbinden MUST die App die Historie bis zu 24 Monaten in Abschnitten na
 #### Scenario: Konto jünger als 24 Monate
 - **WHEN** das AdMob-Konto erst seit 8 Monaten Daten hat
 - **THEN** zeigt die App für ältere Zeiträume „keine Daten verfügbar“ statt Nullwerten
+
+#### Scenario: Historie nach alter Grenze beendet
+- **GIVEN** eine frühere App-Version hat die Historie nach 24 Monaten beendet, obwohl sie den 1. Januar des vorletzten Jahres nicht erreicht hat und dort noch Daten vorlagen
+- **WHEN** der Nutzer nach dem Update den Bereich AdMob öffnet
+- **THEN** lädt die App die fehlenden älteren Monate nach, ohne vorhandene Tage zu verlieren
+
+#### Scenario: Keine älteren Daten
+- **GIVEN** die Historie wurde beendet, weil das Konto davor keine Daten hat
+- **WHEN** der Nutzer den Bereich AdMob erneut öffnet
+- **THEN** fordert die App die Historie nicht noch einmal an
 
 ### Requirement: Berichtswährung und Zeitzone
 Die App MUST Berichte in der Berichtswährung der App anfordern und die tatsächliche Antwortwährung prüfen; Beträge einer anderen Währung MUST NOT als Berichtswährung beschriftet werden. Berichtstage MUST in der Reporting-Zeitzone des AdMob-Kontos gelten, und diese Zeitzone MUST angezeigt werden.
@@ -147,7 +162,7 @@ Die Analyse MUST unterhalb der Einstellungen die Einnahmen des gewählten Zeitra
 - **THEN** zeigt die Liste drei Einträge, deren Anteile zusammen 100 % ergeben
 
 ### Requirement: Lücken nach längerer Pause schließen
-Fehlen zwischen dem ältesten abgedeckten Berichtstag und heute Tage, MUST die App sie nach der nächsten Aktualisierung selbsttätig nachladen, höchstens 24 Monate zurück. Dabei MUST sie auch die sieben Tage vor der Lücke erneut abrufen, weil deren Werte noch vorläufig waren. Das Nachladen MUST NOT die Anzeige der heutigen Werte verzögern und MUST nach einer Unterbrechung fortgesetzt werden.
+Fehlen zwischen dem ältesten abgedeckten Berichtstag und heute Tage, MUST die App sie nach der nächsten Aktualisierung selbsttätig nachladen, höchstens bis zum 1. Januar des vorletzten Kalenderjahres zurück. Dabei MUST sie auch die sieben Tage vor der Lücke erneut abrufen, weil deren Werte noch vorläufig waren. Das Nachladen MUST NOT die Anzeige der heutigen Werte verzögern und MUST nach einer Unterbrechung fortgesetzt werden.
 
 #### Scenario: App zwei Wochen nicht geöffnet
 - **GIVEN** der letzte AdMob-Abruf war vor 14 Tagen um 10:00

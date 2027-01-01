@@ -953,6 +953,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cardThisYear => '今年';
 
   @override
+  String get cardLastYear => '去年';
+
+  @override
   String get cmpSameWeekday => '较上周同日';
 
   @override
@@ -966,6 +969,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cmpPrevYearSame => '较去年同期';
+
+  @override
+  String get cmpPrevYear => '较前一年';
 
   @override
   String get sectionPeriods => '时间段';
@@ -2491,6 +2497,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get cardThisYear => '今年';
 
   @override
+  String get cardLastYear => '去年';
+
+  @override
   String get cmpSameWeekday => '较上周同日';
 
   @override
@@ -2504,6 +2513,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get cmpPrevYearSame => '较去年同期';
+
+  @override
+  String get cmpPrevYear => '较前一年';
 
   @override
   String get sectionPeriods => '时间段';

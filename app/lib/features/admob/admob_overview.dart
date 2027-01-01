@@ -28,6 +28,7 @@ String cardPeriodTitle(AppLocalizations l, CardPeriod p) => switch (p) {
   CardPeriod.thisMonth => l.cardThisMonth,
   CardPeriod.lastMonth => l.periodLastMonth,
   CardPeriod.thisYear => l.cardThisYear,
+  CardPeriod.lastYear => l.cardLastYear,
 };
 
 String cardPeriodCompare(AppLocalizations l, CardPeriod p) => switch (p) {
@@ -36,6 +37,7 @@ String cardPeriodCompare(AppLocalizations l, CardPeriod p) => switch (p) {
   CardPeriod.thisMonth => l.cmpPrevMonthSame,
   CardPeriod.lastMonth => l.cmpPrevMonth,
   CardPeriod.thisYear => l.cmpPrevYearSame,
+  CardPeriod.lastYear => l.cmpPrevYear,
 };
 
 /// Inhalt der AdMob-Übersicht (ohne Rahmen; [leading] steht oben).

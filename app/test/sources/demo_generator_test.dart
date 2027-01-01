@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/domain/customers.dart';
 import 'package:revenuewatch/domain/overview.dart';
+import 'package:revenuewatch/domain/period_cards.dart';
 import 'package:revenuewatch/domain/zone_day.dart';
 import 'package:revenuewatch/repositories/demo_repositories.dart';
 import 'package:revenuewatch/domain/metrics.dart';
@@ -96,6 +97,50 @@ void main() {
     expect(d.adProvisionalDays, contains(DateTime.utc(2026, 8, 15)));
     expect(d.adProvisionalDays, hasLength(7));
   });
+
+  for (final day in [
+    DateTime.utc(2027, 1, 1, 9),
+    DateTime.utc(2027, 1, 20, 9),
+    DateTime.utc(2027, 6, 15, 9),
+    DateTime.utc(2027, 12, 31, 9),
+  ]) {
+    test('Jahreskarten und Lücken am ${isoDate(day)}', () {
+      final d = generateDemoData(appVersion: '1.0.0', now: day);
+      final ads = d.adDays({for (final a in d.adApps) a.appId});
+      final cards = {
+        for (final c in overviewCards(
+          OverviewInput(
+            rcConnected: true,
+            adConnected: true,
+            rcToday: d.today,
+            adToday: d.today,
+            rcDays: d.rcDaily[RcMetric.gross]!,
+            adDays: {for (final e in ads.entries) e.key: e.value.earnings},
+          ),
+        ))
+          c.period: c,
+      };
+      final last = cards[CardPeriod.lastYear]!;
+      expect(last.incomplete, isFalse);
+      expect(last.compareUnavailable, isTrue); // Lücken im vorletzten Jahr
+      expect(last.previous.rc, isNotNull);
+      expect(last.previous.ad, isNotNull);
+      if (day.month == 1 && day.day == 1) {
+        expect(cards, isNot(contains(CardPeriod.thisYear)));
+      } else {
+        expect(cards[CardPeriod.thisYear]!.delta, isNotNull);
+      }
+
+      // Die Lücken bleiben in der Analyse über 24 Monate sichtbar.
+      final days = daysIn(periodRange(PeriodId.months24, day)).toList();
+      expect(days.where((x) => !d.rcDaily[RcMetric.gross]!.containsKey(x)), hasLength(2));
+      expect(days.where((x) => !ads.containsKey(x)), hasLength(3));
+
+      final again = generateDemoData(appVersion: '1.0.0', now: day.add(const Duration(hours: 5)));
+      expect(again.rcDaily[RcMetric.gross], d.rcDaily[RcMetric.gross]);
+      expect(again.adDays({for (final a in d.adApps) a.appId}), ads);
+    });
+  }
 
   test('Transaktionen: Erstattungen, EUR/USD/JPY, alle Ereignistypen, heute enthalten', () {
     final d = generateDemoData(appVersion: '1.0.0', now: now);

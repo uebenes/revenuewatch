@@ -36,7 +36,7 @@ Umfang (`test/live/rc_live_test.dart`):
 | Prüfung | Inhalt |
 |---|---|
 | Übersicht | `/metrics/overview` liefert MRR, aktive Abos, aktive Kunden (28 Tage) |
-| Charts | alle Kennzahlen × Tag/Woche/Monat über 24 Monate (Aktive Kunden: 28 Tage, nur Tag); Punktanzahl ≤ Perioden, Punkte im Zeitraum, Prozentwerte nicht × 100 |
+| Charts | alle Kennzahlen × Tag/Woche/Monat über 24 Monate (Aktive Kunden: 28 Tage, nur Tag); Punktanzahl ≤ Perioden, Punkte im Zeitraum, Prozentwerte nicht × 100; Brutto-Tagesreihe über drei volle Kalenderjahre (Karte „Letztes Jahr“ samt Vergleich) liefert jeden Tag |
 | Projektsperre | Pfade auf fremde Projekte werden nicht angefragt |
 | Transaktionsquellen | eine Seite der Kundenliste |
 | Zwei Projekte (`RC_API_KEY_2`) | Umsatz, Übersicht und Heute-Wert mit je einem Key; Summe entspricht den einzelnen Projekten |
