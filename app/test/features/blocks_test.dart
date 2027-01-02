@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:revenuewatch/domain/transactions.dart';
 import 'package:revenuewatch/features/common/cards.dart';
 import 'package:revenuewatch/features/common/chips.dart';
 import 'package:revenuewatch/features/common/delta_text.dart';
 import 'package:revenuewatch/features/common/glass.dart';
+import 'package:revenuewatch/features/common/glass_switch.dart';
 import 'package:revenuewatch/features/common/header.dart';
 import 'package:revenuewatch/features/common/info_sheet.dart';
 import 'package:revenuewatch/core/theme.dart';
@@ -25,6 +27,12 @@ Widget _sample() => Builder(
         labels: const ['Übersicht', 'Transaktionen'],
         selected: 0,
         onChanged: (_) {},
+      ),
+      Row(
+        children: [
+          GlassSwitch(value: false, onChanged: (_) {}),
+          GlassSwitch(value: true, onChanged: (_) {}),
+        ],
       ),
       const SectionLabel('Zeiträume'),
       const PeriodCard(
@@ -123,11 +131,45 @@ void main() {
     expect(glass.a, lessThan(1));
     t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAllTestValues);
-    await t.pumpWidget(themed(const GlassCard(blur: true, child: Text('x'))));
+    await t.pumpWidget(themed(const GlassCard(child: Text('x'))));
     await t.pump();
     final opaque = t.widget<Material>(find.byKey(const ValueKey('glass-card'))).color!;
     expect(opaque.a, 1);
-    expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  group('GlassLens', () {
+    const lens = GlassLens(radius: 20, tint: Color(0x80FFFFFF), child: SizedBox(width: 40, height: 40));
+    LiquidGlassStyle style(WidgetTester t) => t.widget<LiquidGlassLens>(find.byType(LiquidGlassLens)).style;
+
+    testWidgets('„Bewegung reduzieren“: deckend, ohne Weichzeichnung und ohne Linse', (t) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.pumpWidget(themed(lens, scroll: false));
+      expect(find.byType(LiquidGlassLens), findsNothing);
+      expect(find.byType(LiquidGlassLite), findsNothing);
+      expect(find.byType(BackdropFilter), findsNothing);
+      final box = t.widget<DecoratedBox>(
+        find.descendant(of: find.byType(GlassLens), matching: find.byType(DecoratedBox)),
+      );
+      expect((box.decoration as BoxDecoration).color!.a, 1);
+    });
+
+    testWidgets('in einer Liste: Lite Glass', (t) async {
+      await t.pumpWidget(themed(lens));
+      expect(find.ancestor(of: find.byType(GlassLens), matching: find.byType(ListView)), findsOneWidget);
+      expect(style(t).liteGlass, isTrue);
+      expect(find.byType(LiquidGlassLite), findsOneWidget);
+    });
+
+    testWidgets('außerhalb einer Liste: Linse mit Brechung, außer Lite Glass ist erzwungen', (t) async {
+      await t.pumpWidget(themed(lens, scroll: false));
+      expect(style(t).liteGlass, isFalse);
+      expect(style(t).refractionIndex, greaterThan(1));
+      await t.pumpWidget(
+        themed(const GlassLens(radius: 20, tint: Color(0x80FFFFFF), lite: true, child: SizedBox()), scroll: false),
+      );
+      expect(style(t).liteGlass, isTrue);
+    });
   });
 
   testWidgets('DEMO-Badge steht im Demo-Modus ganz rechts', (t) async {

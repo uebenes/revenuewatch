@@ -20,6 +20,7 @@ import '../common/chips.dart';
 import '../common/common_widgets.dart';
 import '../common/delta_text.dart';
 import '../common/glass.dart';
+import '../common/glass_switch.dart';
 import '../common/header.dart';
 import '../common/labels.dart';
 import '../common/rw_icons.dart';
@@ -307,8 +308,9 @@ class AdAnalysisView extends ConsumerWidget {
                     Expanded(
                       child: Text(l.previousPeriod, style: TextStyle(fontSize: 13.5, color: rw.text)),
                     ),
-                    Switch(
+                    GlassSwitch(
                       key: const ValueKey('ad-compare-switch'),
+                      semanticLabel: '${l.compareLabel}: ${l.previousPeriod}',
                       value: sel.compare,
                       onChanged: (v) => update(sel.copyWith(compare: v)),
                     ),

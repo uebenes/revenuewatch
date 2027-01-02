@@ -57,6 +57,8 @@ dependencies:
   crypto: ^3.0.8
   timezone: ^0.11.2
   material_symbols_icons: ^4.2960.0
+  # Exakte Version: Das Paket ändert Standardwerte in kurzer Folge.
+  liquid_glass_easy: 5.2.0
 
 dev_dependencies:
   flutter_test:

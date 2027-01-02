@@ -94,6 +94,9 @@ class RwColors extends ThemeExtension<RwColors> {
   final Color upText;
   final Color down;
   final Color downText;
+
+  /// Tönung der Navigation unter Symbolen und Beschriftungen: so kräftig, dass
+  /// sie auch über einem voll gefüllten Chip oder Balken WCAG AA erreichen.
   final Color nav;
   final Color banner;
   final Color bannerText;
@@ -108,6 +111,11 @@ class RwColors extends ThemeExtension<RwColors> {
   final EventColor evGray;
 
   bool get isDark => brightness == Brightness.dark;
+
+  /// [nav] in zwei Lagen: [navEdge] auf der ganzen Fläche, damit am Rand die
+  /// Lichtbrechung zu sehen ist, [navCore] zusätzlich im Inneren.
+  Color get navEdge => nav.withValues(alpha: 0.28);
+  Color get navCore => nav.withValues(alpha: 1 - (1 - nav.a) / (1 - navEdge.a));
 
   /// Glas als deckende Fläche (Rückfall bei reduzierter Bewegung).
   Color get surfaceOpaque => Color.alphaBlend(surface, bg);
@@ -142,7 +150,7 @@ class RwColors extends ThemeExtension<RwColors> {
     upText: Color(0xFF4ADE80),
     down: Color(0xFFF87171),
     downText: Color(0xFFF87171),
-    nav: Color(0x6626262B), // rgba(38,38,43,.40)
+    nav: Color(0xD6121215), // .84
     banner: Color(0xFFE9E9EC),
     bannerText: Color(0xFF3F3F46),
     scrim: Color(0x8C000000), // .55
@@ -180,7 +188,7 @@ class RwColors extends ThemeExtension<RwColors> {
     upText: Color(0xFF107937),
     down: Color(0xFFDC2626),
     downText: Color(0xFFC22121),
-    nav: Color(0x73FFFFFF), // .45
+    nav: Color(0xD6FFFFFF), // .84
     banner: Color(0xFFFFFFFF),
     bannerText: Color(0xFF3F3F46),
     scrim: Color(0x4714141E), // rgba(20,20,30,.28)

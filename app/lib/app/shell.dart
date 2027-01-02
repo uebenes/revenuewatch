@@ -10,7 +10,6 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -171,6 +170,10 @@ class _RenderSizeReporter extends RenderProxyBox {
   }
 }
 
+/// Glas der Navigation ohne Brechung zeichnen (Ausweg, falls die Linse auf
+/// Geräten ruckelt oder falsch aussieht).
+const navLiteGlass = false;
+
 /// Schwebende Tab-Leiste als Glaspille (Mockup v2 `.nav`).
 class FloatingNav extends StatelessWidget {
   const FloatingNav({super.key, required this.selected, required this.onSelected});
@@ -205,53 +208,55 @@ class FloatingNav extends StatelessWidget {
         .reduce(math.max);
     // + 2 × 15 px Luft links und rechts.
     final navWidth = math.max(72.0, widest + 20) * labels.length + 2 + 30;
-    final opaque = glassOpaque(context);
-    Widget bar = DecoratedBox(
-      decoration: BoxDecoration(
-        // Glas: halbtransparent mit Weichzeichnung; deckend bei reduzierter Bewegung.
-        color: opaque ? rw.surfaceOpaque : rw.nav,
-        border: Border.all(color: rw.border),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: MediaQuery.removePadding(
-        context: context,
-        // Oberen und unteren Systemabstand entfernen: Die NavigationBar legt
-        // sonst über ihr SafeArea den Statusleistenabstand oben drauf.
-        removeTop: true,
-        removeBottom: true,
-        child: NavigationBarTheme(
-          data: NavigationBarThemeData(
-            height: 58,
-            backgroundColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            indicatorColor: rw.chip,
-            indicatorShape: const StadiumBorder(),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            labelTextStyle: WidgetStateProperty.resolveWith(
-              (s) => TextStyle(
-                fontSize: 11,
-                fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
-                color: s.contains(WidgetState.selected) ? rw.text : rw.text2,
-              ),
+    final bar = MediaQuery.removePadding(
+      context: context,
+      // Oberen und unteren Systemabstand entfernen: Die NavigationBar legt
+      // sonst über ihr SafeArea den Statusleistenabstand oben drauf.
+      removeTop: true,
+      removeBottom: true,
+      child: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          height: 58,
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: rw.chip,
+          indicatorShape: const StadiumBorder(),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (s) => TextStyle(
+              fontSize: 11,
+              fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+              color: s.contains(WidgetState.selected) ? rw.text : rw.text2,
             ),
           ),
-          child: NavigationBar(
-            selectedIndex: AppShell.areas.indexOf(selected),
-            animationDuration: reduceMotion ? Duration.zero : null,
-            onDestinationSelected: (i) => onSelected(AppShell.areas[i]),
-            destinations: [
-              dest(RwIcons.overview, l.tabOverview, null),
-              dest(RwIcons.revenueCat, l.tabRevenueCat, rw.rcText),
-              dest(RwIcons.adMob, l.tabAdMob, rw.adText),
-              dest(RwIcons.settings, l.tabSettings, null),
-            ],
-          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: AppShell.areas.indexOf(selected),
+          animationDuration: reduceMotion ? Duration.zero : null,
+          onDestinationSelected: (i) => onSelected(AppShell.areas[i]),
+          destinations: [
+            dest(RwIcons.overview, l.tabOverview, null),
+            dest(RwIcons.revenueCat, l.tabRevenueCat, rw.rcText),
+            dest(RwIcons.adMob, l.tabAdMob, rw.adText),
+            dest(RwIcons.settings, l.tabSettings, null),
+          ],
         ),
       ),
     );
-    if (!opaque) {
-      bar = BackdropFilter(filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30), child: bar);
+    Widget glass(BuildContext context, BoxConstraints box) {
+      // Klarer Glasrand nur, soweit neben den Beschriftungen Platz ist;
+      // vergrößerte Schrift reicht unten bis an die Kante.
+      final side = (((box.maxWidth - 2) / labels.length - widest) / 2).clamp(0.0, 9.0);
+      return GlassLens(
+        radius: 22,
+        tint: rw.navEdge,
+        coreTint: rw.navCore,
+        coreInsets: EdgeInsets.symmetric(horizontal: side, vertical: scaler.scale(11) > 11 ? 0 : 3),
+        lite: navLiteGlass,
+        child: bar,
+      );
     }
+
     return Padding(
       key: const ValueKey('nav-wrap'),
       padding: EdgeInsets.fromLTRB(16, 8, 16, bottom > 0 ? bottom : 12),
@@ -270,7 +275,7 @@ class FloatingNav extends StatelessWidget {
                 ),
               ],
             ),
-            child: ClipRRect(borderRadius: BorderRadius.circular(22), child: bar),
+            child: LayoutBuilder(builder: glass),
           ),
         ),
       ),

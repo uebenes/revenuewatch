@@ -11,6 +11,7 @@ import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
 import 'package:revenuewatch/features/common/common_widgets.dart';
+import 'package:revenuewatch/features/common/glass.dart';
 
 Future<ProviderContainer> _pump(
   WidgetTester t,
@@ -148,6 +149,26 @@ void main() {
       expect(t.getRect(text).width, lessThanOrEqualTo(pill.width / 4), reason: label);
     }
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Navigation: Beschriftungen und Symbole liegen auf der kräftigen Kern-Tönung', (t) async {
+    for (final scale in [1.0, 2.0]) {
+      // Breit genug, dass die Beschriftungen in der breiten Testschrift einzeilig bleiben.
+      await _pump(t, db, size: const Size(620, 800), textScale: scale);
+      final glass = find.ancestor(of: find.byType(NavigationBar), matching: find.byType(GlassLens));
+      final core = t.widget<GlassLens>(glass).coreInsets.deflateRect(t.getRect(glass));
+      final content = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byWidgetPredicate((w) => w is Text || w is Icon),
+      );
+      for (final e in content.evaluate()) {
+        final r = t.getRect(find.byElementPredicate((x) => x == e));
+        expect(core.top, lessThanOrEqualTo(r.top), reason: '${e.widget} × $scale');
+        expect(core.bottom, greaterThanOrEqualTo(r.bottom), reason: '${e.widget} × $scale');
+        expect(core.left, lessThanOrEqualTo(r.left), reason: '${e.widget} × $scale');
+        expect(core.right, greaterThanOrEqualTo(r.right), reason: '${e.widget} × $scale');
+      }
+    }
   });
 
   testWidgets('Demo-Modus: DEMO in jedem Bereich', (t) async {

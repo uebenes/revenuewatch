@@ -29,6 +29,7 @@ import '../common/chips.dart';
 import '../common/delta_text.dart';
 import '../common/formatting.dart';
 import '../common/glass.dart';
+import '../common/glass_switch.dart';
 import '../common/header.dart';
 import '../common/info_sheet.dart';
 import '../common/labels.dart';
@@ -485,8 +486,9 @@ class _RcDetailPageState extends ConsumerState<RcDetailPage> {
                 Expanded(
                   child: Text(l.previousPeriod, style: TextStyle(fontSize: 13.5, color: rw.text)),
                 ),
-                Switch(
+                GlassSwitch(
                   key: const ValueKey('compare-switch'),
+                  semanticLabel: '${l.compareLabel}: ${l.previousPeriod}',
                   value: sel.compare,
                   onChanged: (v) => update(sel.copyWith(compare: v)),
                 ),

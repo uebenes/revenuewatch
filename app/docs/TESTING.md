@@ -112,6 +112,51 @@ Ein Hintergrundlauf aktualisiert die Zahler (höchstens die halbe Restzeit) und 
 
 Fortschritt der Vervollständigung prüfen: Im Bereich Transaktionen zeigt die Abdeckungskarte „Completing history in the background · N customers checked“. Nach einem Hintergrundlauf ist N beim nächsten Öffnen gestiegen.
 
+## Liquid Glass auf echten Geräten
+
+Die Testumgebung zeichnet Glas immer ohne Brechung (Lite Glass), auch in den Goldens. Linse, Bildrate und
+das Zusammenspiel mit dem Werbebanner sind nur auf Geräten zu sehen. Vor einem Release und nach jedem
+Update von `liquid_glass_easy` durchgehen.
+
+Geräte:
+
+- **Schwaches Android-Gerät** (echtes Gerät): Bildrate. Im Profile-Modus messen
+  (`flutter run --profile -d <Gerät> --dart-define-from-file=.secrets/app.json`, danach `P` für die
+  Rasterzeiten) und mit dem letzten Stand vergleichen.
+- **Android-Emulator** (OpenGL ES): Brechung nicht gespiegelt oder versetzt.
+- **iPhone** (echtes Gerät): Glas neben dem Werbebanner.
+
+Auf jedem Gerät, jeweils in Hell **und** Dunkel sowie mit **und** ohne Werbebanner:
+
+- [ ] **Erster Start:** Nach dem Kaltstart springt das Glas der Navigation nicht sichtbar um.
+- [ ] **Scrollen:** Eine Liste mit Diagramm und großen Beträgen unter der Navigation durchscrollen. Der
+      Inhalt erscheint am Rand gebrochen und in der Fläche weichgezeichnet, ohne zusätzliches Ruckeln.
+- [ ] **Lesbarkeit:** Alle vier Beschriftungen und Symbole bleiben dabei lesbar (Kontrast mindestens 4,5 : 1).
+- [ ] **Flächen:** Kein Glas ist schwarz, leer, gespiegelt oder doppelt getönt, auch nicht direkt am Banner.
+- [ ] **Tabwechsel:** Die Markierung wechselt wie bisher, keine Glaspille gleitet über die Navigation.
+- [ ] **Seitenwechsel:** Kennzahl öffnen und zurück, auf Android auch mit langsam gezogener Zurück-Geste
+      (Vorschau), auf iOS mit Wischen vom Rand. Glas flackert und versetzt sich nicht.
+- [ ] **Kopf-Schaltflächen:** Konfiguration, Zurück, Info und Teilen zeigen Glas mit Lichtkante an der
+      gewohnten Stelle und reagieren auf Tipp.
+- [ ] **Liste überziehen:** Detailseite am Anfang weiter nach unten ziehen. Zurück, Info und Teilen bleiben
+      sichtbar und werden nicht schwarz.
+- [ ] **Schalter:** Alle fünf (Demo-Modus, Hintergrund-Aktualisierung, App-Sperre, Vergleich in der
+      RevenueCat-Detailseite und in der AdMob-Analyse) antippen und ziehen. Der Griff wird beim Berühren zu
+      Glas und folgt dem Finger, die Farbe wechselt, das Gerät vibriert leicht.
+- [ ] **Scrollen ab einem Schalter:** Finger auf einen Schalter setzen und senkrecht wischen. Die Liste
+      scrollt, der Schalter behält seinen Zustand.
+- [ ] **App-Sperre abbrechen:** Einschalten und die Authentifizierung abbrechen. Der Schalter steht auf Aus.
+
+Einmal je Plattform:
+
+- [ ] **TalkBack bzw. VoiceOver:** Schalter werden mit Beschriftung und Zustand genau einmal angesagt, ein
+      Doppeltipp schaltet um.
+- [ ] **„Bewegung reduzieren“** (Android: „Animationen entfernen“): Navigation und Kopf-Schaltflächen sind
+      deckend, Schalter schlicht und ohne Glas.
+
+Ruckelt die Navigation oder sieht sie falsch aus, `navLiteGlass` in `app/lib/app/shell.dart` auf `true`
+setzen: Sie zeigt dann Glas ohne Brechung.
+
 ## Integrationstest (Demo-Modus)
 
 `flutter test integration_test -d <Gerät>` führt `integration_test/demo_flow_test.dart` aus: Onboarding → Demo, alle Bereiche, Kennzahlwechsel, Long-Press-Ablesewert, CSV-Export (Teilen-Dialog abgefangen) und Sprachwechsel. Er benötigt keine Zugangsdaten.

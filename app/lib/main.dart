@@ -10,9 +10,11 @@ import 'background/background_sync.dart';
 import 'core/secret_store.dart';
 import 'data/database.dart';
 import 'features/ads/ads.dart';
+import 'features/common/glass.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureGlass();
   final db = AppDatabase.open();
   final secrets = PlatformSecretStore();
   await purgeSecretsOfPreviousInstall(db, secrets);

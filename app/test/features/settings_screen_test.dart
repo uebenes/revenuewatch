@@ -10,6 +10,7 @@ import 'package:revenuewatch/app/tabs.dart';
 import 'package:revenuewatch/core/secret_store.dart';
 import 'package:revenuewatch/data/database.dart';
 import 'package:revenuewatch/domain/net_model.dart';
+import 'package:revenuewatch/features/common/glass_switch.dart';
 import 'package:revenuewatch/features/lock/app_lock.dart';
 
 import '../helpers/fake_http.dart';
@@ -126,15 +127,32 @@ void main() {
   });
 
   testWidgets('App-Sperre nur nach Authentifizierung; Sperre nach > 5 min Hintergrund', (t) async {
+    final h = t.ensureSemantics();
     final c = await pump(t);
+    final tile = find.byKey(const ValueKey('settings-app-lock'));
+    final lockSwitch = find.descendant(of: tile, matching: find.byType(GlassSwitch));
+    // Griff links (Aus) oder rechts (An) der Mitte.
+    bool shownOn() =>
+        t.getCenter(find.descendant(of: tile, matching: find.byKey(const ValueKey('switch-thumb')))).dx >
+        t.getCenter(lockSwitch).dx;
+    Matcher state(bool on) => isSemantics(label: 'App lock', hasToggledState: true, isToggled: on, hasTapAction: true);
+    // Ein einziger Knoten mit Beschriftung und Zustand: genau eine Ansage.
+    expect(find.semantics.byLabel(RegExp('App lock')), findsOne);
+    expect(t.getSemantics(tile), state(false));
     deviceAuth.result = false;
-    await t.tap(find.byKey(const ValueKey('settings-app-lock')));
+    await t.tap(lockSwitch);
     await settle(t);
+    expect(deviceAuth.calls, 1);
     expect(c.read(settingsProvider).appLock, isFalse);
+    expect(shownOn(), isFalse);
+    expect(t.getSemantics(tile), state(false));
     deviceAuth.result = true;
-    await t.tap(find.byKey(const ValueKey('settings-app-lock')));
+    await t.tap(tile);
     await settle(t);
     expect(c.read(settingsProvider).appLock, isTrue);
+    expect(shownOn(), isTrue);
+    expect(t.getSemantics(tile), state(true));
+    h.dispose();
 
     // Kurz im Hintergrund: Vorschau verdeckt, danach keine Sperre.
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

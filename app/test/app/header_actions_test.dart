@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
 import 'package:revenuewatch/app/settings.dart';
@@ -77,6 +78,17 @@ void main() {
     await t.pumpAndSettle();
     expect(inTab(AppArea.revenueCat, find.byType(RcSettingsPage)), findsOneWidget);
   });
+
+  for (final area in [AppArea.revenueCat, AppArea.adMob]) {
+    testWidgets('${area.name}: „tune“ liegt fest im Kopf und fordert die Linse mit Brechung an', (t) async {
+      await pump(t, area: area);
+      final lens = find.descendant(
+        of: inTab(area, find.byKey(ValueKey('tune-${area.name}'))),
+        matching: find.byType(LiquidGlassLens),
+      );
+      expect(t.widget<LiquidGlassLens>(lens).style.liteGlass, isFalse);
+    });
+  }
 
   testWidgets('Übersicht und Einstellungen ohne „tune“', (t) async {
     await pump(t, area: AppArea.overview);

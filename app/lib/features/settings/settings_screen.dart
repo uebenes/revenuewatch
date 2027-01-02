@@ -25,6 +25,7 @@ import '../premium/premium_page.dart';
 import '../rating/rating_service.dart';
 import 'connection_pages.dart';
 import '../common/glass.dart';
+import '../common/glass_switch.dart';
 import '../common/dock_padding.dart';
 
 /// Rechtstexte (statische Seiten, Task 1.5) per `--dart-define`.
@@ -104,9 +105,9 @@ class SettingsScreen extends ConsumerWidget {
               adMob: true,
               detail: s.adMob?.publisherId,
             ),
-            SwitchListTile(
+            GlassSwitchTile(
               key: const ValueKey('settings-demo'),
-              secondary: const Icon(Icons.science_outlined),
+              leading: const Icon(Icons.science_outlined),
               title: Text(s.demoMode ? l.demoActive : l.demoStart),
               value: s.demoMode,
               onChanged: (v) => ref.read(settingsProvider.notifier).update((x) => x.copyWith(demoMode: v)),
@@ -206,9 +207,9 @@ class SettingsScreen extends ConsumerWidget {
         SettingsSection(
           title: l.settingsSecurity,
           children: [
-            SwitchListTile(
+            GlassSwitchTile(
               key: const ValueKey('settings-background'),
-              secondary: const Icon(Icons.sync),
+              leading: const Icon(Icons.sync),
               title: Text(l.backgroundRefresh),
               value: s.backgroundSync,
               onChanged: (v) async {
@@ -224,9 +225,9 @@ class SettingsScreen extends ConsumerWidget {
                 title: const Text('Debug: run background refresh now'),
                 onTap: () => ref.read(backgroundSchedulerProvider)!.runOnceNow(),
               ),
-            SwitchListTile(
+            GlassSwitchTile(
               key: const ValueKey('settings-app-lock'),
-              secondary: const Icon(Icons.lock_outline),
+              leading: const Icon(Icons.lock_outline),
               title: Text(l.appLock),
               value: s.appLock,
               onChanged: (v) async {

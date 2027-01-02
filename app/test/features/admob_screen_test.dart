@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 import 'package:revenuewatch/app/app.dart';
 import 'package:revenuewatch/app/providers.dart';
@@ -21,6 +22,7 @@ import 'package:revenuewatch/features/admob/admob_analysis.dart';
 import 'package:revenuewatch/features/admob/admob_screen.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
 import 'package:revenuewatch/features/common/cards.dart';
+import 'package:revenuewatch/features/common/glass_switch.dart';
 import 'package:revenuewatch/features/connections/connectors.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
 import 'package:revenuewatch/sources/admob/admob_auth.dart';
@@ -280,6 +282,28 @@ void main() {
     // Nach App: beide Apps, Anteile zusammen 100 %.
     expect(t.widgetList<Text>(find.byKey(const ValueKey('ad-share-pct'))).map((w) => w.data), ['50%', '50%']);
     expect(http.requests, isEmpty);
+  });
+
+  testWidgets('Analyse: Teilen als Lite Glass; Vergleich mit Beschriftung schaltet um', (t) async {
+    final h = t.ensureSemantics();
+    await seed(t, bothSelected: true);
+    await pump(t);
+    final share = find.descendant(
+      of: find.byKey(const ValueKey('share-button')),
+      matching: find.byType(LiquidGlassLens),
+    );
+    expect(t.widget<LiquidGlassLens>(share).style.liteGlass, isTrue);
+    final compare = find.byKey(const ValueKey('ad-compare-switch'));
+    await t.ensureVisible(compare);
+    await t.pumpAndSettle();
+    final on = t.widget<GlassSwitch>(compare).value;
+    Matcher state(bool on) =>
+        isSemantics(label: 'Compare: Previous period', hasToggledState: true, isToggled: on, hasTapAction: true);
+    expect(t.getSemantics(compare), state(on));
+    await t.tap(compare);
+    await settle(t);
+    expect(t.getSemantics(compare), state(!on));
+    h.dispose();
   });
 
   testWidgets('Analyse: nicht ausgewählte App fehlt im App-Filter; Auswahlwechsel ohne Abruf', (t) async {

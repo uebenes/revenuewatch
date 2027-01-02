@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
 import 'package:revenuewatch/repositories/multi_project_repository.dart';
 import 'package:revenuewatch/app/app.dart';
@@ -22,6 +23,9 @@ import 'package:revenuewatch/domain/periods.dart';
 import 'package:revenuewatch/domain/rc_filters.dart';
 import 'package:revenuewatch/domain/rc_metrics.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
+import 'package:revenuewatch/features/common/glass.dart';
+import 'package:revenuewatch/features/common/glass_switch.dart';
+import 'package:revenuewatch/features/common/header.dart';
 import 'package:revenuewatch/features/customers/customers_page.dart';
 import 'package:revenuewatch/features/revenuecat/rc_detail_page.dart';
 
@@ -736,6 +740,36 @@ void main() {
     await pump(t, FakeRcRepo(now));
     await open(t, 'gross');
     expect(find.byKey(const ValueKey('share-button')), findsOneWidget);
+  });
+
+  testWidgets('Detailseite: Zurück, Info und Teilen als Lite Glass, weil sie in der Liste scrollen', (t) async {
+    await pump(t, FakeRcRepo(now));
+    await open(t, 'gross');
+    final lenses = find.descendant(
+      of: find.descendant(of: find.byType(DetailHeader), matching: find.byType(RoundGlassButton)),
+      matching: find.byType(LiquidGlassLens),
+    );
+    expect(lenses, findsNWidgets(3));
+    for (final lens in t.widgetList<LiquidGlassLens>(lenses)) {
+      expect(lens.style.liteGlass, isTrue);
+    }
+  });
+
+  testWidgets('Vergleich: Glas-Schalter mit Beschriftung und Zustand für Screenreader', (t) async {
+    final h = t.ensureSemantics();
+    await pump(t, FakeRcRepo(now));
+    await open(t, 'gross');
+    final compare = find.byKey(const ValueKey('compare-switch'));
+    await t.ensureVisible(compare);
+    await t.pumpAndSettle();
+    final on = t.widget<GlassSwitch>(compare).value;
+    Matcher state(bool on) =>
+        isSemantics(label: 'Compare: Previous period', hasToggledState: true, isToggled: on, hasTapAction: true);
+    expect(t.getSemantics(compare), state(on));
+    await t.tap(compare);
+    await t.pumpAndSettle();
+    expect(t.getSemantics(compare), state(!on));
+    h.dispose();
   });
 
   group('Mehrere Projekte', () {

@@ -49,6 +49,21 @@ void main() {
         expect(contrastRatio(c.onAd, c.ad), greaterThanOrEqualTo(4.5));
       });
 
+      // Ungünstigster Fall: eine gefüllte Fläche liegt deckend unter dem Glas;
+      // Weichzeichnung und Brechung mischen sie nur mit der Umgebung.
+      test('Navigation über jedem Inhalt: Beschriftungen 4,5 : 1, Symbole 3 : 1', () {
+        for (final content in [c.bg, c.text, c.rc, c.ad, c.up, c.down, c.evBlue.fill, c.evPink.fill]) {
+          final glass = Color.alphaBlend(c.navCore, Color.alphaBlend(c.navEdge, content));
+          for (final label in [c.text, c.text2]) {
+            expect(contrastRatio(label, glass), greaterThanOrEqualTo(4.5), reason: '$label über $content');
+          }
+          final marked = Color.alphaBlend(c.chip, glass);
+          for (final icon in [c.text, c.rcText, c.adText]) {
+            expect(contrastRatio(icon, marked), greaterThanOrEqualTo(3), reason: '$icon über $content');
+          }
+        }
+      });
+
       test('Banner-Text', () {
         expect(contrastRatio(c.bannerText, c.banner), greaterThanOrEqualTo(4.5));
       });
