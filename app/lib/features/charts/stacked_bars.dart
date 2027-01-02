@@ -1,6 +1,6 @@
-/// Gestapelte Tagesbalken RevenueCat (unten) + AdMob (oben) für den
-/// 30-Tage-Verlauf der Übersicht (combined-overview „30-Tage-Verlauf“).
-/// Ablesen per Long-Press über [ChartScrubber]; Semantik je Tag.
+/// Gestapelte Balken RevenueCat (unten) + AdMob (oben) für den 30-Tage- und
+/// den 12-Monats-Verlauf der Übersicht (combined-overview). Ablesen per
+/// Long-Press über [ChartScrubber]; Semantik je Balken.
 library;
 
 import 'dart:math' as math;
@@ -12,10 +12,22 @@ import '../../core/theme.dart';
 import 'chart_scrubber.dart';
 
 class StackedBar {
-  const StackedBar(this.date, {this.rc, this.ad, this.total, this.incomplete = false, this.note});
+  const StackedBar(
+    this.date, {
+    this.rc,
+    this.ad,
+    this.total,
+    this.adStacked = true,
+    this.incomplete = false,
+    this.note,
+  });
   final DateTime date;
   final double? rc;
   final double? ad;
+
+  /// AdMob in derselben Währung wie RevenueCat; sonst wird der Anteil nur
+  /// abgelesen und nicht gezeichnet.
+  final bool adStacked;
 
   /// Summe (nur vergleichbare Anteile); null = keine Summe bildbar.
   final double? total;
@@ -25,12 +37,13 @@ class StackedBar {
   final String? note;
 
   bool get hasValue => rc != null || ad != null;
-  double get stackTop => (rc ?? 0) + (ad ?? 0);
+  double get stackTop => (rc ?? 0) + (adStacked ? ad ?? 0 : 0);
 }
 
 class StackedBarLabels {
   const StackedBarLabels({
     required this.formatValue,
+    required this.formatAd,
     required this.formatAxis,
     required this.formatDate,
     required this.rcName,
@@ -41,6 +54,9 @@ class StackedBarLabels {
   });
 
   final String Function(double) formatValue;
+
+  /// AdMob-Anteil in seiner eigenen Währung.
+  final String Function(double) formatAd;
   final String Function(double) formatAxis;
   final String Function(DateTime) formatDate;
   final String rcName;
@@ -98,12 +114,12 @@ class StackedBarChartState extends State<StackedBarChart> {
 
   String _readout(StackedBar b) {
     final l = widget.labels;
-    String v(double? x) => x == null ? l.unknown : l.formatValue(x);
+    String v(double? x, String Function(double) format) => x == null ? l.unknown : format(x);
     return [
       l.formatDate(b.date),
-      b.total == null ? l.unknown : l.formatValue(b.total!),
-      if (widget.showRc) '${l.rcName} ${v(b.rc)}',
-      if (widget.showAd) '${l.adName} ${v(b.ad)}',
+      v(b.total, l.formatValue),
+      if (widget.showRc) '${l.rcName} ${v(b.rc, l.formatValue)}',
+      if (widget.showAd) '${l.adName} ${v(b.ad, l.formatAd)}',
       if (b.incomplete) l.incomplete,
       ?b.note,
     ].join(' · ');
@@ -223,7 +239,7 @@ class StackedBarPainter extends CustomPainter {
           Paint()..color = colors.rc.withValues(alpha: alpha),
         );
       }
-      if (b.ad != null && b.ad! > 0) {
+      if (b.adStacked && b.ad != null && b.ad! > 0) {
         final bottom = y(b.rc ?? 0) - (b.rc != null && b.rc! > 0 ? 1 : 0);
         canvas.drawRRect(
           RRect.fromRectAndRadius(Rect.fromLTRB(left, y(b.stackTop), left + w, math.max(y(b.stackTop), bottom)), r),

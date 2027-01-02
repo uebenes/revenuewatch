@@ -21,6 +21,7 @@ import 'package:revenuewatch/features/admob/admob_analysis.dart';
 import 'package:revenuewatch/features/admob/admob_screen.dart';
 import 'package:revenuewatch/features/charts/revenue_chart.dart';
 import 'package:revenuewatch/features/common/cards.dart';
+import 'package:revenuewatch/features/connections/connectors.dart';
 import 'package:revenuewatch/repositories/repositories.dart';
 import 'package:revenuewatch/sources/admob/admob_auth.dart';
 
@@ -426,6 +427,43 @@ void main() {
       expect(textOf(t, 'period-value', within: month), '€42.00'); // 14 Tage × 3 €
       expect(find.descendant(of: month, matching: find.byKey(const ValueKey('period-note'))), findsNothing);
       expect(reports(), hasLength(2)); // kein zweiter Lauf, keine weitere Anfrage
+    });
+
+    testWidgets('Berichtswährung gewechselt: sofort neu, Historie ebenfalls in der neuen Währung', (t) async {
+      await seed(t);
+      String requested(RequestOptions o) =>
+          (((o.data as Map)['reportSpec'] as Map)['localizationSettings'] as Map)['currencyCode'] as String;
+      http.handler = (o) {
+        if (o.uri.path.endsWith('/apps')) return const FakeReply(200, {'apps': <Object>[]});
+        if (!o.uri.path.contains('networkReport')) return null;
+        final r = ((o.data as Map)['reportSpec'] as Map)['dateRange'] as Map;
+        DateTime d(Object? m) => DateTime.utc((m! as Map)['year'] as int, (m as Map)['month'] as int, m['day'] as int);
+        return FakeReply(
+          200,
+          reportJson([
+            for (final day in daysIn(DateRange(d(r['startDate']), d(r['endDate']))))
+              if (!day.isBefore(DateTime.utc(2026, 7, 1)))
+                reportRow(isoDate(day).replaceAll('-', ''), androidApp, 'ANDROID', micros: 3000000),
+          ], currency: requested(o)),
+        );
+      };
+      // Stand fünf Minuten alt: ohne Wechsel kein Abruf.
+      final c = await pump(t, view: AdView.overview);
+      expect(http.requests, isEmpty);
+      await t.runAsync(() => c.read(rcConnectorProvider).setReportCurrency('USD'));
+      // Der Fortschrittsbalken läuft: einzelne Frames statt pumpAndSettle.
+      for (var i = 0; i < 200 && (i < 5 || c.read(backfillProgressProvider) != null); i++) {
+        await t.pump(const Duration(milliseconds: 50));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      }
+      await settle(t);
+      final sent = http.requests.where((r) => r.uri.path.contains('networkReport')).toList();
+      expect(rangeText(sent.first), '8/8-8/15');
+      expect(sent.map(requested).toSet(), {'USD'});
+      final stored = await t.runAsync(() => db.select(db.admobDaily).get());
+      expect({for (final r in stored!) r.currency}, {'USD'});
+      final july = find.byKey(const ValueKey('ad-period-lastMonth'));
+      expect(textOf(t, 'period-value', within: july), r'$93.00'); // 31 Tage × 3 $
     });
 
     testWidgets('Zwei Aktualisierungen nacheinander: kein paralleler zweiter Lauf', (t) async {

@@ -36,7 +36,7 @@ void main() {
     FakeAdRepo? ad,
     String adCurrency = 'EUR',
   }) async {
-    await t.binding.setSurfaceSize(const Size(420, 2600));
+    await t.binding.setSurfaceSize(const Size(420, 3200));
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(
       ProviderScope(
@@ -68,6 +68,25 @@ void main() {
 
   Finder inKey(String key, Finder f) => find.descendant(of: find.byKey(ValueKey(key)), matching: f);
   Finder note(String period) => inKey('period-$period', find.byKey(const ValueKey('period-note')));
+  Finder bars(String chart) => inKey(chart, find.byKey(const ValueKey('stacked-bars')));
+
+  /// Liest den Balken [fromEnd] (0 = letzter) des Verlaufs [chart] ab.
+  Future<String> readBar(WidgetTester t, String chart, {int fromEnd = 0}) async {
+    await t.ensureVisible(bars(chart));
+    // Gebündeltes Neulesen abwarten: Es entfernt eine laufende Markierung.
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    final box = t.getRect(bars(chart));
+    final n = t.widget<StackedBarChart>(find.byKey(ValueKey(chart))).bars.length;
+    final x = box.left + BarGeometry(n, box.size).x(n - 1 - fromEnd);
+    final g = await t.startGesture(Offset(x, box.center.dy));
+    await t.pump(const Duration(milliseconds: 500));
+    final text = t.widget<Text>(inKey(chart, find.byKey(const ValueKey('chart-readout')))).data!;
+    await g.up();
+    await t.pump();
+    return text;
+  }
+
   String value(WidgetTester t, String period) =>
       t.widget<Text>(inKey('period-$period', find.byKey(const ValueKey('period-value')))).data!;
 
@@ -196,10 +215,10 @@ void main() {
         lastOk: now,
       ),
     );
-    final chart = find.byType(StackedBarChart);
+    final chart = find.byKey(const ValueKey('overview-bars'));
     final state = t.state<StackedBarChartState>(chart);
     expect(t.widget<StackedBarChart>(chart).bars, hasLength(30));
-    final box = t.getRect(find.byKey(const ValueKey('stacked-bars')));
+    final box = t.getRect(bars('overview-bars'));
     // Letzter Balken (14.8., AdMob fehlt).
     final g = await t.startGesture(Offset(box.right - 56 - 2, box.center.dy));
     await t.pump(const Duration(milliseconds: 500));
@@ -229,12 +248,86 @@ void main() {
     );
     await t.binding.setSurfaceSize(const Size(420, 800));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const ValueKey('stacked-bars')), 300);
-    final before = t.getTopLeft(find.byKey(const ValueKey('stacked-bars')));
-    await t.drag(find.byKey(const ValueKey('stacked-bars')), const Offset(0, -150));
+    await t.scrollUntilVisible(bars('overview-bars'), 300);
+    final before = t.getTopLeft(bars('overview-bars'));
+    await t.drag(bars('overview-bars'), const Offset(0, -150));
     await t.pumpAndSettle();
-    expect(t.getTopLeft(find.byKey(const ValueKey('stacked-bars'))).dy, lessThan(before.dy));
-    expect(t.state<StackedBarChartState>(find.byType(StackedBarChart)).selectedIndex, isNull);
+    expect(t.getTopLeft(bars('overview-bars')).dy, lessThan(before.dy));
+    expect(t.state<StackedBarChartState>(find.byKey(const ValueKey('overview-bars'))).selectedIndex, isNull);
+  });
+
+  group('12 Monate', () {
+    testWidgets('unter den 30 Tagen; Monat mit Jahr, Summe und Anteilen; gleich der Karte „Letzter Monat“', (t) async {
+      await pump(
+        t,
+        rc: FakeRcRepo(now),
+        ad: FakeAdRepo(days: adDays(), lastOk: now),
+      );
+      expect(find.text('LAST 12 MONTHS'), findsOneWidget);
+      expect(t.getTopLeft(bars('overview-month-bars')).dy, greaterThan(t.getBottomLeft(bars('overview-bars')).dy));
+      final months = t.widget<StackedBarChart>(find.byKey(const ValueKey('overview-month-bars'))).bars;
+      expect(months.map((b) => b.date), [for (var m = 8; m < 20; m++) DateTime.utc(2025, m, 1)]);
+      expect(await readBar(t, 'overview-month-bars'), 'Jul 2026 · €341.00 · RevenueCat €310.00 · AdMob €31.00');
+      expect(value(t, 'lastMonth'), '€341.00');
+      expect(find.byKey(const ValueKey('chart-readout')), findsNothing); // Loslassen entfernt die Markierung
+      expect(find.byKey(const ValueKey('overview-month-bars-currency')), findsNothing);
+    });
+
+    testWidgets('AdMob beginnt mitten im Juni: Juni Teilsumme, Mai unbekannt', (t) async {
+      await pump(
+        t,
+        rc: FakeRcRepo(now),
+        ad: FakeAdRepo(
+          days: adDays(from: DateTime.utc(2026, 6, 10)),
+          lastOk: now,
+        ),
+      );
+      expect(
+        await readBar(t, 'overview-month-bars', fromEnd: 1),
+        'Jun 2026 · €321.00 · RevenueCat €300.00 · AdMob €21.00 · incomplete',
+      );
+      expect(
+        await readBar(t, 'overview-month-bars', fromEnd: 2),
+        'May 2026 · €310.00 · RevenueCat €310.00 · AdMob unknown · incomplete',
+      );
+    });
+
+    testWidgets('Nur RevenueCat: kein AdMob in Werten und Legende, vollständig', (t) async {
+      await pump(t, rc: FakeRcRepo(now));
+      expect(await readBar(t, 'overview-month-bars'), 'Jul 2026 · €310.00 · RevenueCat €310.00');
+      expect(inKey('overview-list', find.text('RevenueCat')), findsWidgets);
+      expect(inKey('overview-list', find.text('AdMob')), findsNothing);
+    });
+
+    testWidgets('Umstellen auf Netto wirkt sofort und ohne Abruf', (t) async {
+      final rc = FakeRcRepo(now);
+      final ad = FakeAdRepo(days: adDays(), lastOk: now);
+      final c = await pump(t, rc: rc, ad: ad);
+      final before = (rc.fetches.length, ad.refreshes);
+      await c.read(settingsProvider.notifier).update((s) => s.copyWith(overviewBasis: RcBasis.net));
+      await t.pumpAndSettle();
+      final net = c.read(settingsProvider).netModel.apply(310)!;
+      final july = t.widget<StackedBarChart>(find.byKey(const ValueKey('overview-month-bars'))).bars.last;
+      expect(net, lessThan(310));
+      expect(july.rc, closeTo(net, 1e-6));
+      expect(july.ad, 31);
+      expect((rc.fetches.length, ad.refreshes), before);
+    });
+  });
+
+  testWidgets('Andere Währung: kein gemeinsamer Stapel, AdMob in eigener Währung, Hinweis unter beiden', (t) async {
+    await pump(
+      t,
+      rc: FakeRcRepo(now),
+      ad: FakeAdRepo(days: adDays(), lastOk: now, currency: 'USD'),
+      adCurrency: 'USD',
+    );
+    for (final chart in ['overview-bars', 'overview-month-bars']) {
+      final all = t.widget<StackedBarChart>(find.byKey(ValueKey(chart))).bars;
+      expect(all.every((b) => b.stackTop == b.rc), isTrue, reason: chart);
+      expect(t.widget<Text>(find.byKey(ValueKey('$chart-currency'))).data, contains('USD'));
+    }
+    expect(await readBar(t, 'overview-month-bars'), r'Jul 2026 · unknown · RevenueCat €310.00 · AdMob $31.00');
   });
 
   test('Achse: runde Obergrenze', () {
@@ -250,7 +343,7 @@ void main() {
       rc: FakeRcRepo(now),
       ad: FakeAdRepo(days: adDays(), lastOk: now),
     );
-    expect(find.byKey(const ValueKey('stacked-bars'), skipOffstage: false), findsOneWidget);
+    expect(find.byType(StackedBarChart, skipOffstage: false), findsNWidgets(2));
     expect(find.byKey(const ValueKey('share-button'), skipOffstage: false), findsNothing);
   });
 
@@ -290,11 +383,21 @@ void main() {
       expect(t.widget<Text>(find.byKey(const ValueKey('today-partial'))).data, contains('without project Beta'));
     });
 
+    testWidgets('Monat im Verlauf ablesen: Teilsumme nennt das fehlende Projekt einmal', (t) async {
+      final gaps = {DateTime.utc(2026, 7, 10), DateTime.utc(2026, 7, 11)};
+      b.valueOf = (_, d, _) => gaps.contains(d) ? null : 10;
+      await both(t);
+      expect(
+        await readBar(t, 'overview-month-bars'),
+        'Jul 2026 · €631.00 · RevenueCat €600.00 · AdMob €31.00 · incomplete · without project Beta',
+      );
+    });
+
     testWidgets('Tag im Verlauf ablesen: Teilsumme mit fehlendem Projekt', (t) async {
       final gap = DateTime.utc(2026, 8, 14);
       b.valueOf = (_, d, _) => d == gap ? null : 10;
       await both(t);
-      final box = t.getRect(find.byKey(const ValueKey('stacked-bars')));
+      final box = t.getRect(bars('overview-bars'));
       final g = await t.startGesture(Offset(box.right - 56 - 2, box.center.dy));
       await t.pump(const Duration(milliseconds: 500));
       final readout = t.widget<Text>(find.byKey(const ValueKey('chart-readout'))).data!;

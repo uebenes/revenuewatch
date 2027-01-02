@@ -19,6 +19,13 @@ class Formatters {
     return NumberFormat.simpleCurrency(locale: locale, name: currencyCode).format(value);
   }
 
+  /// Achsenbeschriftung: wie [currency] kompakt, ganze Beträge aber ohne
+  /// Nachkommastellen, damit sie in den Achsenrand passen.
+  String axisCurrency(double value, String currencyCode) {
+    if (value.abs() >= 10000 || value != value.roundToDouble()) return currency(value, currencyCode, compact: true);
+    return NumberFormat.simpleCurrency(locale: locale, name: currencyCode, decimalDigits: 0).format(value);
+  }
+
   String number(num value, {int maxFractionDigits = 0}) {
     final f = NumberFormat.decimalPattern(locale)..maximumFractionDigits = maxFractionDigits;
     return f.format(value);

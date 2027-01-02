@@ -157,6 +157,7 @@ class AdMobSnapshot {
     required this.apps,
     required this.currency,
     required this.currencyMismatch,
+    this.currencyOutdated = false,
     this.timeZone,
     this.lastOk,
     this.lastCompleteDay,
@@ -182,6 +183,10 @@ class AdMobSnapshot {
 
   /// Gespeicherte Beträge liegen (teilweise) nicht in der Berichtswährung vor.
   final bool currencyMismatch;
+
+  /// Die Berichtswährung wurde seit dem letzten Abruf geändert: unabhängig vom
+  /// Alter neu abrufen.
+  final bool currencyOutdated;
   final String? timeZone;
   final DateTime? lastOk;
 

@@ -36,6 +36,21 @@ void main() {
     expect(f.range, DateRange(DateTime.utc(2025, 1, 1), DateTime.utc(2026, 12, 31)));
   });
 
+  test('12-Monats-Verlauf: abgeschlossene Monate, immer in der geladenen Reihe', () {
+    expect(overviewMonthsRange(today), DateRange(DateTime.utc(2025, 12, 1), DateTime.utc(2026, 11, 30)));
+    expect(
+      overviewMonthsRange(DateTime.utc(2027, 1, 1, 9)),
+      DateRange(DateTime.utc(2026, 1, 1), DateTime.utc(2026, 12, 31)),
+    );
+    for (var m = 1; m <= 12; m++) {
+      for (final day in [DateTime.utc(2027, m, 1), DateTime.utc(2027, m + 1, 0)]) {
+        final months = overviewMonthsRange(day);
+        final loaded = overviewPlan(day).single.range;
+        expect(loaded.contains(months.start) && loaded.contains(months.end), isTrue, reason: '$day');
+      }
+    }
+  });
+
   test('Kennzahlkarten: sieben Reihen, gemeinsames 90-Tage-Fenster, 28 Tage, 12 Monate', () {
     final plan = kpiPlan(today);
     expect(plan.map((f) => f.metric).toSet(), {

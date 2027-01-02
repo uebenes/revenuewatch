@@ -1,12 +1,14 @@
 /// Übersicht (combined-overview, period-comparison): Zeitraumkarten mit
-/// Aufteilung nach Quelle, Heute-Karte und 30-Tage-Verlauf. Reine Funktionen.
+/// Aufteilung nach Quelle, Heute-Karte, 30-Tage- und 12-Monats-Verlauf. Reine
+/// Funktionen.
 ///
 /// Regeln:
 /// - RevenueCat-Tage in UTC, AdMob-Tage in der Reporting-Zeitzone; „heute“
 ///   gilt je Quelle (period-comparison „Tagesgrenzen je Quelle“).
-/// - „Letzter Monat“ und „Letztes Jahr“ sind für beide Quellen derselbe
-///   Kalenderzeitraum; maßgeblich ist der UTC-Tag, solange RevenueCat verbunden
-///   ist. Ein darin noch laufender AdMob-Tag zählt mit seinem vorläufigen Wert.
+/// - „Letzter Monat“, „Letztes Jahr“ und die Monate des 12-Monats-Verlaufs sind
+///   für beide Quellen derselbe Kalenderzeitraum; maßgeblich ist der UTC-Tag,
+///   solange RevenueCat verbunden ist. Ein darin noch laufender AdMob-Tag zählt
+///   mit seinem vorläufigen Wert.
 /// - Summe nur aus Anteilen derselben Währung; fehlt ein Anteil für einen Tag,
 ///   ist der Wert unvollständig und zeigt nur den vorhandenen Anteil
 ///   („Nur vergleichbare Perioden summieren“).
@@ -245,17 +247,21 @@ double? todayPreviousTotal(OverviewInput i) => _sumConnected(i, i.rcTodayValue, 
 /// Summe des ganzen Vorwochentags.
 double? todayPreviousDayTotal(OverviewInput i) => _sumConnected(i, i.rcTodayPreviousDay, adPreviousDay(i));
 
+/// Balken eines Verlaufs: ein Tag oder ein Monat.
 class OverviewBar {
   const OverviewBar(this.date, {this.rc, this.ad, this.total, required this.incomplete, this.missing = const []});
+
+  /// Tag bzw. Monatserster.
   final DateTime date;
   final double? rc;
   final double? ad;
   final double? total;
 
-  /// Ein verbundener Anteil fehlt (Summe zeigt nur den vorhandenen Anteil).
+  /// Ein verbundener Anteil fehlt ganz oder teilweise (Summe zeigt nur den
+  /// vorhandenen Anteil).
   final bool incomplete;
 
-  /// Projekte ohne Wert an diesem Tag.
+  /// Projekte ohne Wert an (mindestens) einem Tag.
   final List<String> missing;
 }
 
@@ -275,6 +281,24 @@ List<OverviewBar> overviewBars(OverviewInput i) => [
         total: !i.sameCurrency || known.isEmpty ? null : known.fold<double>(0, (a, b) => a + b),
         incomplete: incomplete,
         missing: missing,
+      );
+    }(),
+];
+
+/// Die letzten 12 abgeschlossenen Monate, ältester zuerst; dieselbe Summe wie
+/// die Karte „Letzter Monat“.
+List<OverviewBar> overviewMonthBars(OverviewInput i) => [
+  for (final m in bucketsIn(overviewMonthsRange(i.rcConnected ? i.rcToday : i.adToday), Resolution.month))
+    () {
+      final range = DateRange(m, lastDayOfMonth(m));
+      final v = _split(i, sumDays(i.rcDays, range), sumDays(i.adDays, range), range);
+      return OverviewBar(
+        m,
+        rc: v.rc,
+        ad: v.ad,
+        total: v.total,
+        incomplete: !v.complete || v.missing.isNotEmpty,
+        missing: v.missing,
       );
     }(),
 ];

@@ -41,18 +41,24 @@ DateRange overviewHistoryRange(DateTime todayUtc) {
   return DateRange(y.subtract(const Duration(days: 29)), y);
 }
 
+/// Monate des 12-Monats-Verlaufs der Übersicht (abgeschlossene Kalendermonate).
+DateRange overviewMonthsRange(DateTime todayUtc) => periodRange(PeriodId.months12, todayUtc);
+
 /// Übersicht: genau eine Tagesreihe Bruttoumsatz über alle Zeitraumkarten
-/// (inkl. Vergleichszeiträume) und den 30-Tage-Verlauf, bis gestern. Der
-/// laufende Tag kommt getrennt aus `fetchToday`, AdMob aus dem eigenen Sync.
+/// (inkl. Vergleichszeiträume), den 30-Tage- und den 12-Monats-Verlauf, bis
+/// gestern. Der laufende Tag kommt getrennt aus `fetchToday`, AdMob aus dem
+/// eigenen Sync.
 List<RcFetch> overviewPlan(DateTime todayUtc) {
   final today = dateOnly(todayUtc);
   final y = today.subtract(const Duration(days: 1));
+  final ranges = [
+    overviewMonthsRange(today),
+    for (final c in comparisonCards(today))
+      if (c.period != CardPeriod.today) ...[c.range, c.compare],
+  ];
   var start = overviewHistoryRange(today).start;
-  for (final c in comparisonCards(today)) {
-    if (c.period == CardPeriod.today) continue;
-    for (final r in [c.range, c.compare]) {
-      if (r.start.isBefore(start)) start = r.start;
-    }
+  for (final r in ranges) {
+    if (r.start.isBefore(start)) start = r.start;
   }
   return [RcFetch(RcMetric.gross, DateRange(start, y), Resolution.day)];
 }

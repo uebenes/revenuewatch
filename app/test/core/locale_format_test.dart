@@ -73,6 +73,19 @@ void main() {
       expect(_plain(Formatters('ja').currency(1200, 'JPY')), anyOf('￥1,200', '¥1,200'));
     });
 
+    test('Achse: ganze Beträge ohne Nachkommastellen, kleine gebrochene ungerundet, große kompakt', () {
+      final de = Formatters('de');
+      expect(_plain(de.axisCurrency(5000, 'EUR')), '5.000 €');
+      expect(_plain(de.axisCurrency(0, 'EUR')), '0 €');
+      expect(_plain(de.axisCurrency(2.5, 'EUR')), '2,50 €');
+      expect(de.axisCurrency(20000, 'EUR'), de.currency(20000, 'EUR', compact: true));
+      final en = Formatters('en');
+      expect(_plain(en.axisCurrency(5000, 'EUR')), '€5,000');
+      expect(_plain(en.axisCurrency(2.5, 'EUR')), '€2.50');
+      expect(_plain(en.axisCurrency(20000, 'EUR')), '€20K');
+      expect(Formatters('ja').axisCurrency(5000, 'JPY'), Formatters('ja').currency(5000, 'JPY'));
+    });
+
     test('Zahlen und Prozent', () {
       expect(Formatters('de').number(12345), '12.345');
       expect(Formatters('en').number(12345), '12,345');

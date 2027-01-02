@@ -152,7 +152,7 @@ In der AdMob-Übersicht MUST das Antippen einer Zeitraumkarte ein Detail-Sheet �
 - **THEN** öffnet sich ein Sheet mit den Kennzahlen und der App-Aufteilung für gestern
 
 ### Requirement: Teilsummen über Projekte in der Übersicht
-Fehlt für einen Tag oder Zeitraum der RevenueCat-Wert einzelner einbezogener Projekte, MUST die Übersicht (Heute-Karte, Zeitraumkarten, 30-Tage-Verlauf) den RevenueCat-Anteil als Teilsumme der vorhandenen Projekte zeigen, als unvollständig gekennzeichnet und mit Nennung der fehlenden Projekte. Ein Delta MUST dabei trotzdem erscheinen; fehlende Projektwerte allein lösen nicht „Vergleich nicht verfügbar“ aus. Fehlen alle Projektwerte, gilt „Nur vollständige Zeiträume vergleichen“.
+Fehlt für einen Tag oder Zeitraum der RevenueCat-Wert einzelner einbezogener Projekte, MUST die Übersicht (Heute-Karte, Zeitraumkarten, 30-Tage- und 12-Monats-Verlauf) den RevenueCat-Anteil als Teilsumme der vorhandenen Projekte zeigen, als unvollständig gekennzeichnet und mit Nennung der fehlenden Projekte. Ein Delta MUST dabei trotzdem erscheinen; fehlende Projektwerte allein lösen nicht „Vergleich nicht verfügbar“ aus. Fehlen alle Projektwerte, gilt „Nur vollständige Zeiträume vergleichen“.
 
 #### Scenario: Zeitraumkarte mit fehlendem Projekt
 - **GIVEN** zwei Projekte sind einbezogen, und für Projekt B fehlen in den letzten 7 Tagen zwei Tage
@@ -163,6 +163,11 @@ Fehlt für einen Tag oder Zeitraum der RevenueCat-Wert einzelner einbezogener Pr
 - **GIVEN** für einen Tag liegt nur der Wert von Projekt A vor
 - **WHEN** der Nutzer diesen Balken im 30-Tage-Verlauf abliest
 - **THEN** zeigt die App den Abo-Anteil von Projekt A als unvollständig mit „ohne Projekt B“
+
+#### Scenario: Monat im Verlauf ablesen
+- **GIVEN** für zwei Tage im Juli liegt nur der Wert von Projekt A vor
+- **WHEN** der Nutzer den Juli im 12-Monats-Verlauf abliest
+- **THEN** zeigt die App den Abo-Anteil als unvollständige Teilsumme mit „ohne Projekt B“
 
 ### Requirement: Heute-Wert ohne gültigen Key
 Kann die App ein Projekt nicht abrufen, weil sein Key ungültig ist oder fehlt, und liegt für heute kein gespeicherter Wert vor, MUST sein Heute-Anteil als fehlend gelten. Der Transaktions-Index MUST NOT als Ersatz dienen, weil er nicht mehr aktuell ist.

@@ -98,7 +98,7 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
     final last = _snap?.lastOk;
     final now = ref.read(clockProvider).now();
     var refreshed = false;
-    if (isStale(last, now, adMobFreshness, force: force)) {
+    if (isStale(last, now, adMobFreshness, force: force || (_snap?.currencyOutdated ?? false))) {
       final rating = ref.read(ratingServiceProvider);
       try {
         await ref.read(syncStatusProvider.notifier).track(DataSource.adMob, repo.refresh);
@@ -121,9 +121,8 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
   /// setzt bei erneutem Öffnen am gespeicherten Cursor fort. Lücken einer
   /// fertigen Historie nur nach einer Aktualisierung ([refreshed]).
   Future<void> _backfill({bool refreshed = false}) async {
-    final repo = ref.read(adMobRepositoryProvider);
     final snap = _snap;
-    if (_backfilling || repo == null || snap == null) return;
+    if (_backfilling || snap == null) return;
     if (snap.backfillDone && !(refreshed && snap.hasGaps)) return;
     _backfilling = true;
     try {
@@ -131,6 +130,9 @@ class _AdMobScreenState extends ConsumerState<AdMobScreen> {
           ref.read(settingsProvider).adMobUsable &&
           !ref.read(settingsProvider).demoMode &&
           ref.isOnline) {
+        // Je Schritt neu: Nach einem Wechsel der Berichtswährung ist es ein anderes.
+        final repo = ref.read(adMobRepositoryProvider);
+        if (repo == null) break;
         _publishProgress();
         final gap = _snap?.hasGaps ?? false;
         final more = await ref.read(syncStatusProvider.notifier).track(DataSource.adMob, repo.backfillStep);

@@ -23,6 +23,9 @@ class FakeAccount {
   int status = 200;
   bool empty = false;
 
+  /// Antwortwährung; null = wie angefordert.
+  String? currency;
+
   FakeReply? handle(RequestOptions o) {
     if (!o.uri.path.contains('networkReport')) return null;
     if (status != 200) return FakeReply(status, const {});
@@ -40,7 +43,8 @@ class FakeAccount {
         rows.add(reportRow(isoDate(d).replaceAll('-', ''), androidApp, 'Android', micros: override[d] ?? 1000000));
       }
     }
-    return FakeReply(200, reportJson(rows));
+    final requested = (spec['localizationSettings'] as Map)['currencyCode'] as String;
+    return FakeReply(200, reportJson(rows, currency: currency ?? requested));
   }
 }
 
@@ -381,6 +385,101 @@ void main() {
       final s = await repository().snapshot();
       expect(s.recentAt, isNotNull);
       expect(s.recentAt, s.lastOk);
+    });
+  });
+
+  group('Wechsel der Berichtswährung', () {
+    AdMobSync syncIn(String currency) => AdMobSync(
+      db: db,
+      client: AdMobClient(token: () async => 't', dio: fakeDio(http), clock: clock),
+      publisherId: 'pub-1',
+      currency: currency,
+      clock: clock,
+    );
+    RealAdMobRepository repo(String currency) => RealAdMobRepository(
+      db: db,
+      publisherId: 'pub-1',
+      sync: () async => syncIn(currency),
+      currency: currency,
+      clock: clock,
+    );
+    Future<void> loadAll(AdMobSync s) async {
+      await s.refreshRecent();
+      while (await s.backfillStep()) {}
+    }
+
+    Future<Set<String>> currencies() async => {for (final r in await rows()) r.currency};
+
+    test('EUR → USD: Tage und Historie werden neu geladen, kein EUR-Betrag bleibt', () async {
+      await loadAll(sync);
+      final before = await rows();
+      expect((await repo('EUR').snapshot()).currencyOutdated, isFalse);
+      // Gewechselt, noch nicht abgerufen: alter Stand in alter Währung.
+      var s = await repo('USD').snapshot();
+      expect((s.currencyOutdated, s.currency, s.days.length), (true, 'EUR', before.length));
+
+      for (final d in daysIn(DateRange(DateTime.utc(2025, 12, 10), DateTime.utc(2026, 8, 15)))) {
+        account.override[d] = 2000000;
+      }
+      await repo('USD').refresh();
+      s = await repo('USD').snapshot();
+      expect((s.currencyOutdated, s.currency, s.backfillDone), (false, 'USD', false));
+      expect(s.days, hasLength(8)); // ältere Tage fehlen, statt EUR als USD zu zeigen
+      while (await repo('USD').backfillStep()) {}
+      s = await repo('USD').snapshot();
+      expect(await currencies(), {'USD'});
+      expect(s.days, hasLength(before.length));
+      expect(s.days.values.every((d) => d.earningsMicros == 2000000), isTrue);
+      expect((s.backfillDone, s.hasGaps, s.oldestData), (true, false, DateTime.utc(2025, 12, 10)));
+    });
+
+    test('Erster Abruf scheitert: alter Stand bleibt und gilt weiter als veraltet', () async {
+      await loadAll(sync);
+      final n = (await rows()).length;
+      account.status = 500;
+      await expectLater(repo('USD').refresh(), throwsA(isA<SourceException>()));
+      final s = await repo('USD').snapshot();
+      expect((s.currency, s.days.length, s.currencyOutdated, s.backfillDone), ('EUR', n, true, true));
+    });
+
+    test('Vermischter Altbestand: nicht addiert, nächster Abruf repariert', () async {
+      await loadAll(sync);
+      // Frühere Version: letzte Tage und Zustand in USD, Historie noch in EUR.
+      await (db.update(db.admobDaily)..where((t) => t.date.isBiggerOrEqualValue('2026-08-08'))).write(
+        const AdmobDailyCompanion(currency: Value('USD')),
+      );
+      await db.update(db.admobSyncState).write(const AdmobSyncStateCompanion(currency: Value('USD')));
+      await db.deleteSetting(admobRequestedCurrencyKey('pub-1'));
+      var s = await repo('USD').snapshot();
+      expect(s.days.keys.toSet(), daysIn(DateRange(DateTime.utc(2026, 8, 8), DateTime.utc(2026, 8, 15))).toSet());
+      await loadAll(syncIn('USD'));
+      s = await repo('USD').snapshot();
+      expect(await currencies(), {'USD'});
+      expect((s.backfillDone, s.hasGaps), (true, false));
+      expect(s.days.containsKey(DateTime.utc(2025, 12, 10)), isTrue);
+    });
+
+    test('Wechsel während des Nachladens: auch ein später EUR-Schritt endet vollständig in USD', () async {
+      await sync.refreshRecent();
+      await sync.backfillStep();
+      await syncIn('USD').refreshRecent();
+      await sync.backfillStep(); // lief beim Wechsel noch in EUR
+      expect(await currencies(), {'EUR'});
+      expect((await repo('USD').snapshot()).currencyOutdated, isTrue);
+      await loadAll(syncIn('USD'));
+      final s = await repo('USD').snapshot();
+      expect(await currencies(), {'USD'});
+      expect((s.backfillDone, s.hasGaps, s.currencyOutdated), (true, false, false));
+      expect(s.oldestData, DateTime.utc(2025, 12, 10));
+    });
+
+    test('AdMob antwortet dauerhaft anders als angefordert: nicht ständig veraltet, nichts verworfen', () async {
+      account.currency = 'USD';
+      await loadAll(sync);
+      final n = (await rows()).length;
+      await sync.refreshRecent();
+      final s = await repo('EUR').snapshot();
+      expect((s.currency, s.currencyOutdated, s.days.length, s.backfillDone), ('USD', false, n, true));
     });
   });
 

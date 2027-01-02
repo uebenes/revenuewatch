@@ -21,7 +21,7 @@ Website: [revenuewatch.smartdeer.de](https://revenuewatch.smartdeer.de/) (Deutsc
 ## Funktionen
 
 - **Übersicht:** Umsatz von heute, feste Zeiträume mit Vergleich und der Verlauf der letzten
-  30 Tage, jeweils aufgeteilt nach RevenueCat und AdMob
+  30 Tage und der letzten 12 Monate, jeweils aufgeteilt nach RevenueCat und AdMob
 - **RevenueCat:** Bruttoumsatz, Netto (Modell), aktive Abos, MRR, ARR, neue und aktive Kunden,
   Churn-Rate und Umsatz pro Nutzer; dazu Transaktionen und Kundenlebenszyklus. Mehrere Projekte
   sind möglich, je Projekt mit eigenem Key.

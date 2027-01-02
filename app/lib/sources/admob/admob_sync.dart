@@ -7,6 +7,8 @@
 /// - Backfill rückwärts in Monatsblöcken bis zum 1. Januar des vorletzten
 ///   Jahres, Cursor in der DB
 /// - leere Berichte löschen nie gespeicherte Werte
+/// - andere Berichtswährung: Zeilen in der alten Währung entfallen, die Historie
+///   wird in der neuen nachgeladen
 /// - Fehler: letzter Stand bleibt, Fehlerklasse und Zeitpunkt werden gespeichert
 library;
 
@@ -101,6 +103,9 @@ DateRange? nextGapRange(Set<DateTime> covered, DateTime today) {
   }
 }
 
+/// Einstellung mit der zuletzt angeforderten Berichtswährung.
+String admobRequestedCurrencyKey(String publisherId) => 'admob_requested_currency:$publisherId';
+
 class AdMobSyncResult {
   const AdMobSyncResult({required this.newRows, required this.currencyMismatch});
   final int newRows;
@@ -175,7 +180,8 @@ class AdMobSync {
             lastErrorAt: const Value(null),
           ),
         );
-        return !complete || nextGapRange(await _covered(), today) != null;
+        // Neu lesen: Ein Wechsel der Währung setzt die Historie zurück.
+        return !storedHistoryComplete((await state())!, today) || nextGapRange(await _covered(), today) != null;
       });
     }
     if (complete) return false;
@@ -204,7 +210,8 @@ class AdMobSync {
       );
       if (reachedLimit || (r.newRows == 0 && await _emptyMonthsBefore(start) >= _emptyMonthsToStop)) {
         await _finishBackfill();
-        return false;
+        // Nur nach einem Wechsel der Währung sind hier noch Lücken offen.
+        return nextGapRange(await _covered(), today) != null;
       }
       return true;
     });
@@ -377,6 +384,7 @@ class AdMobSync {
               .write(AdmobAppsCompanion(name: Value(r.appName)));
         }
       }
+      await _dropOtherCurrency(range, report.currency);
       // Ältere Tage werden endgültig, sobald sie aus der Korrekturfrist fallen.
       await (db.update(db.admobDaily)
             ..where((t) => t.publisher.equals(publisherId) & t.date.isSmallerThanValue(isoDate(provisionalFrom))))
@@ -398,8 +406,31 @@ class AdMobSync {
       if (report.rows.isNotEmpty) {
         await db.setSetting('admob_apps_initialized:$publisherId', '1');
       }
+      await db.setSetting(admobRequestedCurrencyKey(publisherId), report.requestedCurrency);
       await _updateState(AdmobSyncStateCompanion(currency: Value(report.currency)));
     });
     return AdMobSyncResult(newRows: newRows, currencyMismatch: report.currencyMismatch);
+  }
+
+  /// Entfernt Zeilen in einer anderen Währung als [currency]. Gab es welche,
+  /// gilt nur noch [range] als abgedeckt, und die Historie beginnt dort neu.
+  Future<void> _dropOtherCurrency(DateRange range, String currency) async {
+    final dropped = await (db.delete(
+      db.admobDaily,
+    )..where((t) => t.publisher.equals(publisherId) & t.currency.equals(currency).not())).go();
+    if (dropped == 0) return;
+    await (db.delete(db.admobCoverage)..where(
+          (t) =>
+              t.publisher.equals(publisherId) &
+              (t.date.isSmallerThanValue(isoDate(range.start)) | t.date.isBiggerThanValue(isoDate(range.end))),
+        ))
+        .go();
+    await _updateState(
+      AdmobSyncStateCompanion(
+        backfillCursor: Value(isoDate(range.start)),
+        backfillDone: const Value(false),
+        oldestData: const Value(null),
+      ),
+    );
   }
 }

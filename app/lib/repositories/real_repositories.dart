@@ -422,11 +422,15 @@ class RealAdMobRepository implements AdMobRepository {
     required this.db,
     required this.publisherId,
     required this.sync,
+    this.currency,
     this.clock = const SystemClock(),
   });
   final AppDatabase db;
   final Clock clock;
   final String publisherId;
+
+  /// Berichtswährung der App; null = nicht prüfen.
+  final String? currency;
 
   /// Erzeugt die Synchronisierung erst beim ersten Abruf.
   final Future<AdMobSync> Function() sync;
@@ -457,6 +461,7 @@ class RealAdMobRepository implements AdMobRepository {
             .map((r) => r.read(fetchedAt))
             .getSingle();
     final currencies = <String>{};
+    final foreign = <DateTime>{};
     final adRows = <AdRow>[];
     if (selected.isNotEmpty) {
       final rows = await (db.select(
@@ -466,6 +471,11 @@ class RealAdMobRepository implements AdMobRepository {
         final d = parseIsoDate(r.date);
         if (!days.containsKey(d)) continue; // nur abgedeckte Tage
         currencies.add(r.currency);
+        // Rest in einer früheren Berichtswährung: nie mitsummieren.
+        if (state?.currency != null && r.currency != state!.currency) {
+          foreign.add(d);
+          continue;
+        }
         final micros = r.earningsMicros ?? 0;
         final counts = AdCounts(
           earningsMicros: micros,
@@ -480,7 +490,10 @@ class RealAdMobRepository implements AdMobRepository {
         adRows.add(AdRow(d, r.appId, r.platform, counts));
       }
     }
-    final currency = state?.currency ?? (currencies.length == 1 ? currencies.single : 'EUR');
+    days.removeWhere((d, _) => foreign.contains(d));
+    adRows.removeWhere((r) => foreign.contains(r.date));
+    final stored = state?.currency ?? (currencies.length == 1 ? currencies.single : 'EUR');
+    final requested = await db.getSetting(admobRequestedCurrencyKey(publisherId)) ?? state?.currency;
     DateTime? ms(int? v) => v == null ? null : DateTime.fromMillisecondsSinceEpoch(v, isUtc: true);
     DateTime? d(String? v) => v == null ? null : parseIsoDate(v);
     return AdMobSnapshot(
@@ -497,8 +510,9 @@ class RealAdMobRepository implements AdMobRepository {
             acknowledged: a.acknowledged,
           ),
       ],
-      currency: currency,
+      currency: stored,
       currencyMismatch: currencies.length > 1,
+      currencyOutdated: currency != null && requested != null && requested != currency,
       timeZone: state?.timezone,
       lastOk: ms(state?.lastOk),
       recentAt: ms(recent),

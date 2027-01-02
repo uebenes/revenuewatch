@@ -284,6 +284,7 @@ final adMobRepositoryProvider = Provider<AdMobRepository?>((ref) {
   return RealAdMobRepository(
     db: db,
     publisherId: publisher,
+    currency: currency,
     clock: clock,
     sync: () async => AdMobSync(
       db: db,

@@ -60,8 +60,7 @@ void main() {
         ],
         // Nur der geprüfte Bereich; die übrigen prüfen die Tests unten.
         child: RevenueWatchApp(
-          tabBuilder: (context, area) =>
-              area == AppArea.revenueCat ? buildTab(context, area) : const SizedBox.shrink(),
+          tabBuilder: (context, area) => area == AppArea.revenueCat ? buildTab(context, area) : const SizedBox.shrink(),
         ),
       ),
     );
@@ -75,9 +74,11 @@ void main() {
       expect(p.size.width, lessThanOrEqualTo(360), reason: reason);
     }
 
-    for (final locale in AppLocalizations.supportedLocales.where((l) => l.languageCode != 'pt' && l.languageCode != 'zh')
-        .map((l) => l.toLanguageTag())
-        .followedBy(['pt-BR', 'zh-Hans'])) {
+    for (final locale
+        in AppLocalizations.supportedLocales
+            .where((l) => l.languageCode != 'pt' && l.languageCode != 'zh')
+            .map((l) => l.toLanguageTag())
+            .followedBy(['pt-BR', 'zh-Hans'])) {
       await c.read(settingsProvider.notifier).update((s) => s.copyWith(localeTag: () => locale));
       await _settle(t);
       final l = AppLocalizations.of(t.element(find.byKey(const ValueKey('kpi-mrr'))));
@@ -128,6 +129,12 @@ void main() {
       for (final basis in RcBasis.values) {
         await c.read(settingsProvider.notifier).update((s) => s.copyWith(overviewBasis: basis));
         await go(const NavState());
+        final list = find
+            .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
+            .hitTestable()
+            .first;
+        await t.scrollUntilVisible(find.byKey(const ValueKey('overview-month-bars')), 300, scrollable: list);
+        expect(t.takeException(), isNull, reason: '12 Monate ${basis.name}');
         for (final (key, sheet) in [
           ('today-card', 'overview-sheet'),
           ('today-info', null),
@@ -135,10 +142,6 @@ void main() {
           ('period-thisYear', 'overview-sheet'),
           ('period-lastYear', 'overview-sheet'),
         ]) {
-          final list = find
-              .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
-              .hitTestable()
-              .first;
           await t.scrollUntilVisible(find.byKey(ValueKey(key)), key.startsWith('today') ? -300 : 200, scrollable: list);
           await Scrollable.ensureVisible(t.element(find.byKey(ValueKey(key))), alignment: 0);
           await t.pumpAndSettle();

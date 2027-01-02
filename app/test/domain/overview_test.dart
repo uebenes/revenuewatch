@@ -1,4 +1,5 @@
-// Übersicht: Karten, Heute, 30-Tage-Balken (redesign-v2 Gruppe 6).
+// Übersicht: Karten, Heute, 30-Tage-Balken (redesign-v2 Gruppe 6), Monatsbalken
+// (overview-last-12-months).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revenuewatch/domain/delta.dart';
 import 'package:revenuewatch/domain/overview.dart';
@@ -191,6 +192,82 @@ void main() {
     expect(gap.ad, isNull); // Werbe-Anteil nie als 0
     expect(bars.last.total, 10);
     expect(bars.last.incomplete, isFalse);
+  });
+
+  group('12 Monate', () {
+    OverviewBar month(List<OverviewBar> bars, int y, int m) => bars.firstWhere((b) => b.date == DateTime.utc(y, m, 1));
+
+    test('zwölf abgeschlossene Monate, ältester zuerst; letzter gleich der Karte „Letzter Monat“', () {
+      final i = input();
+      final bars = overviewMonthBars(i);
+      expect(bars.map((b) => b.date), [for (var k = 0; k < 12; k++) DateTime.utc(2025, 12 + k, 1)]);
+      expect(bars.every((b) => !b.incomplete), isTrue);
+      expect(month(bars, 2026, 2).total, 28 * 10);
+      final c = card(overviewCards(i), CardPeriod.lastMonth).current;
+      expect((bars.last.rc, bars.last.ad, bars.last.total), (c.rc, c.ad, c.total));
+      expect((bars.last.rc, bars.last.ad, bars.last.total), (240, 60, 300));
+    });
+
+    test('AdMob erst seit 10. Juni: Mai unbekannt und nicht 0, Juni Teilsumme, Juli vollständig', () {
+      final bars = overviewMonthBars(input(ad: fill(DateTime.utc(2026, 6, 10), DateTime.utc(2026, 12, 9), 2)));
+      final may = month(bars, 2026, 5);
+      expect((may.rc, may.ad, may.total, may.incomplete), (248, null, 248, true));
+      final june = month(bars, 2026, 6);
+      expect((june.rc, june.ad, june.total, june.incomplete), (240, 42, 282, true));
+      expect(month(bars, 2026, 7).incomplete, isFalse);
+    });
+
+    test('Nur eine Quelle: nicht wegen der anderen unvollständig', () {
+      final rc = overviewMonthBars(input(adOn: false, ad: {}));
+      expect(rc.every((b) => !b.incomplete && b.ad == null && b.total == b.rc), isTrue);
+      final ad = overviewMonthBars(input(rcOn: false, rc: {}));
+      expect(ad.every((b) => !b.incomplete && b.rc == null && b.total == b.ad), isTrue);
+    });
+
+    test('Abweichende Währung: keine Summe, Anteile bleiben', () {
+      final b = overviewMonthBars(input(adCurrency: 'USD')).last;
+      expect((b.rc, b.ad, b.total), (240, 60, null));
+    });
+
+    test('Fehlendes Projekt an zwei Tagen: Teilsumme nennt es einmal', () {
+      final base = input();
+      final bars = overviewMonthBars(
+        OverviewInput(
+          rcConnected: true,
+          adConnected: true,
+          rcToday: today,
+          adToday: today,
+          rcDays: base.rcDays,
+          adDays: base.adDays,
+          rcMissing: {
+            DateTime.utc(2026, 7, 3): const ['b'],
+            DateTime.utc(2026, 7, 9): const ['b'],
+          },
+        ),
+      );
+      final july = month(bars, 2026, 7);
+      expect((july.missing.single, july.incomplete, july.rc), ('b', true, 248));
+      expect(month(bars, 2026, 8).incomplete, isFalse);
+    });
+
+    test('Monatswechsel, AdMob in Los Angeles: Februar für beide, laufender Tag vorläufig', () {
+      final utc = DateTime.utc(2026, 3, 1, 3);
+      final adToday = todayInZone('America/Los_Angeles', utc);
+      expect(adToday, DateTime.utc(2026, 2, 28));
+      final bars = overviewMonthBars(
+        OverviewInput(
+          rcConnected: true,
+          adConnected: true,
+          rcToday: dateOnly(utc),
+          adToday: adToday,
+          rcDays: fill(DateTime.utc(2024, 1, 1), DateTime.utc(2026, 2, 28), 8),
+          adDays: {...fill(DateTime.utc(2024, 1, 1), DateTime.utc(2026, 2, 27), 2), adToday: 0.5},
+        ),
+      );
+      expect(bars.first.date, DateTime.utc(2025, 3, 1));
+      expect(bars.last.date, DateTime.utc(2026, 2, 1));
+      expect((bars.last.rc, bars.last.ad, bars.last.incomplete), (28 * 8, 27 * 2 + 0.5, false));
+    });
   });
 
   group('Mehrere Projekte', () {

@@ -203,7 +203,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         adRepo != null &&
         s.adMobUsable &&
         !s.demoMode &&
-        isStale(_ads?.recentAt, now, adMobTodayFreshness, force: force);
+        isStale(_ads?.recentAt, now, adMobTodayFreshness, force: force || (_ads?.currencyOutdated ?? false));
     if (!mounted || !_latest.isCurrent(gen)) return;
     setState(() {
       _loading
@@ -452,7 +452,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       errors: _projectErrors,
     );
     final cards = overviewCards(i);
-    final bars = overviewBars(i);
     final backfill = ref.watch(backfillProgressProvider);
     final firstLoad = _loading.isNotEmpty && _rc == null && (_ads?.days.isEmpty ?? true);
 
@@ -501,6 +500,69 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       );
     }
 
+    /// Verlauf als gestapelte Balken; AdMob nur, wenn die Währung dieselbe ist.
+    List<Widget> history(
+      String key, {
+      required String title,
+      required List<OverviewBar> bars,
+      required String Function(DateTime) formatDate,
+      required String Function(double) formatAxis,
+    }) => [
+      SectionLabel(title),
+      GlassCard(
+        padding: const EdgeInsets.fromLTRB(12, 0, 8, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StackedBarChart(
+              key: ValueKey(key),
+              showRc: i.rcConnected,
+              showAd: i.adConnected,
+              bars: [
+                for (final b in bars)
+                  StackedBar(
+                    b.date,
+                    rc: b.rc,
+                    ad: b.ad,
+                    total: b.total,
+                    adStacked: i.sameCurrency,
+                    incomplete: b.incomplete,
+                    note: withoutProjectsText(l, projects, b.missing),
+                  ),
+              ],
+              labels: StackedBarLabels(
+                formatValue: (v) => f.currency(v, cur),
+                formatAd: (v) => f.currency(v, i.adCurrency),
+                formatAxis: formatAxis,
+                formatDate: formatDate,
+                rcName: 'RevenueCat',
+                adName: 'AdMob',
+                incomplete: l.incomplete,
+                unknown: l.unknownValue,
+                summary: title,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 16,
+              children: [
+                if (i.rcConnected) _LegendItem(color: rw.rc, label: 'RevenueCat'),
+                if (i.adConnected && i.sameCurrency) _LegendItem(color: rw.ad, label: 'AdMob'),
+              ],
+            ),
+            if (!i.sameCurrency) ...[
+              const SizedBox(height: 6),
+              Text(
+                l.currencyDiffers(i.adCurrency, i.rcCurrency),
+                key: ValueKey('$key-currency'),
+                style: TextStyle(fontSize: 12, color: rw.text2),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
+
     final children = <Widget>[
       header,
       if (firstLoad || backfill != null) ...[
@@ -529,48 +591,19 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       ],
       SectionLabel(l.sectionPeriods),
       for (final c in cards) periodCard(c),
-      SectionLabel(l.periodDays30),
-      GlassCard(
-        padding: const EdgeInsets.fromLTRB(12, 0, 8, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            StackedBarChart(
-              key: const ValueKey('overview-bars'),
-              showRc: i.rcConnected,
-              showAd: i.adConnected,
-              bars: [
-                for (final b in bars)
-                  StackedBar(
-                    b.date,
-                    rc: b.rc,
-                    ad: b.ad,
-                    total: b.total,
-                    incomplete: b.incomplete,
-                    note: withoutProjectsText(l, projects, b.missing),
-                  ),
-              ],
-              labels: StackedBarLabels(
-                formatValue: (v) => f.currency(v, cur),
-                formatAxis: (v) => f.currency(v, cur, compact: true),
-                formatDate: f.shortDate,
-                rcName: 'RevenueCat',
-                adName: 'AdMob',
-                incomplete: l.incomplete,
-                unknown: l.unknownValue,
-                summary: l.periodDays30,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 16,
-              children: [
-                if (i.rcConnected) _LegendItem(color: rw.rc, label: 'RevenueCat'),
-                if (i.adConnected) _LegendItem(color: rw.ad, label: 'AdMob'),
-              ],
-            ),
-          ],
-        ),
+      ...history(
+        'overview-bars',
+        title: l.periodDays30,
+        bars: overviewBars(i),
+        formatDate: f.shortDate,
+        formatAxis: (v) => f.currency(v, cur, compact: true),
+      ),
+      ...history(
+        'overview-month-bars',
+        title: l.periodMonths(12),
+        bars: overviewMonthBars(i),
+        formatDate: f.monthYear,
+        formatAxis: (v) => f.axisCurrency(v, cur),
       ),
     ];
 
