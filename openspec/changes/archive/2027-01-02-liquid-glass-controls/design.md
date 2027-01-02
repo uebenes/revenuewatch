@@ -70,8 +70,10 @@ Zuerst wird nur die Navigation umgebaut und auf Geräten geprüft, denn dort lie
 
 - *Android-Emulator* (Pixel 9 Pro Fold, API 37, Impeller über OpenGL ES), Telefonformat 1080 × 2424, Hell und Dunkel, mit Werbebanner: bestanden. Die Brechung ist weder gespiegelt noch versetzt, am Banner gibt es keine falschen Flächen. Gemessener Kontrast nicht gewählter Beschriftungen gegen den ungünstigsten Glaspixel daneben, über Kennzahlkarten mit Kurven, Beträgen und Schaltern: mindestens 5,98 : 1 (hell) und 6,19 : 1 (dunkel). Rechnerisch über voll gefüllten Flächen mindestens 4,5 : 1 (`theme_test.dart`).
 - *Prüfliste im Emulator* (Release-Build, außer TalkBack mit Sprachausgabe): bestanden. Kaltstart ohne Umspringen des Glases, Seitenwechsel und gezogene Zurück-Geste ohne Flackern oder Versatz, Überziehen ohne schwarze Kopf-Schaltflächen, alle fünf Schalter, Scrollen ab einem Schalter, abgelehnte App-Sperre (Gerät ohne Bildschirmsperre), „Animationen entfernen“. Android meldet jeden Schalter als einen Knoten mit Beschriftung und Zustand.
-- *Schwaches Android-Gerät* (Rasterzeiten): offen.
-- *iPhone mit Werbebanner*: offen.
+- *Xiaomi 12* (echtes Gerät, Sichtprüfung durch den Nutzer): sieht gut aus, keine Auffälligkeiten gemeldet. Das Gerät zählt nicht zu den schwachen.
+- *iOS* (Sichtprüfung durch den Nutzer, Werbebanner sichtbar): sieht gut aus, keine Auffälligkeiten gemeldet.
+- *Bewusst verzichtet* (Entscheidung des Nutzers): Messung der Rasterzeiten und Test auf einem schwachen Android-Gerät, Screenshots vom iPhone, Durchgang mit Sprachausgabe (TalkBack, VoiceOver). Ruckelt die Navigation später auf einem schwachen Gerät, ist Lite Glass über `navLiteGlass` der Ausweg.
+- Die Navigation behält damit die Shader-Linse (`navLiteGlass = false`).
 
 ## Risks / Trade-offs
 

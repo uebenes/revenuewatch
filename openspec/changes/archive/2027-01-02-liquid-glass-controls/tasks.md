@@ -12,9 +12,9 @@
 2.2 und 2.3 brauchen echte Geräte und damit den Nutzer. Fehlt ein Gerät, bleiben sie offen; die Gruppen 3 und 4 können trotzdem weitergehen (design.md Entscheidung 5).
 
 - [x] 2.1 Im Android-Emulator prüfen: App startet, Brechung ist weder gespiegelt noch versetzt, Beschriftungen sind über Diagramm und Liste in Hell und Dunkel lesbar; Tönung und Weichzeichnung dabei festlegen; geprüft mit Screenshots und gemessenem Kontrast von mindestens 4,5:1 für die Beschriftungen
-- [ ] 2.2 Auf einem schwachen Android-Gerät im Profile-Modus eine lange Liste unter der Navigation scrollen und mit dem Stand vor dem Umbau vergleichen; geprüft, wenn kein sichtbares Ruckeln hinzukommt und die Rasterzeiten beider Stände in design.md notiert sind
-- [ ] 2.3 Auf einem iPhone mit sichtbarem Werbebanner prüfen: Glas ohne doppelte Tönung, schwarze oder fehlende Flächen; geprüft durch Screenshots mit und ohne Banner
-- [ ] 2.4 Ergebnis in design.md Entscheidung 5 festhalten; fällt 2.1, 2.2 oder 2.3 durch, die Konstante auf Lite Glass stellen und die Spec anpassen; geprüft mit `openspec validate liquid-glass-controls --strict`
+- [x] 2.2 Auf einem echten Android-Gerät die Navigation über Listen prüfen; geprüft durch Sichtprüfung des Nutzers auf einem Xiaomi 12 (Rasterzeiten und schwaches Gerät: bewusst verzichtet, siehe design.md Entscheidung 5)
+- [x] 2.3 Auf einem iPhone mit sichtbarem Werbebanner prüfen: Glas ohne doppelte Tönung, schwarze oder fehlende Flächen; geprüft durch Sichtprüfung des Nutzers mit sichtbarem Banner (ohne Screenshots)
+- [x] 2.4 Ergebnis in design.md Entscheidung 5 festhalten; fällt 2.1, 2.2 oder 2.3 durch, die Konstante auf Lite Glass stellen und die Spec anpassen; geprüft mit `openspec validate liquid-glass-controls --strict`
 
 ## 3. Kopf-Schaltflächen
 
@@ -33,4 +33,4 @@
 ## 5. Gesamtprüfung
 
 - [x] 5.1 `flutter analyze` in `app/` ohne Befunde und `./do test` vollständig grün (nur ein Testlauf gleichzeitig)
-- [ ] 5.2 Prüfliste aus `app/docs/TESTING.md` im Emulator und auf den Geräten aus Gruppe 2 durchgehen, dazu alle fünf Schalter, Scrollen ab einem Schalter, abgebrochene App-Sperre, TalkBack bzw. VoiceOver und „Bewegung reduzieren“; geprüft, wenn jeder Punkt mit Ergebnis abgehakt ist
+- [x] 5.2 Prüfliste aus `app/docs/TESTING.md` im Emulator durchgehen, dazu alle fünf Schalter, Scrollen ab einem Schalter, abgelehnte App-Sperre, gemeldete Semantik der Schalter und „Bewegung reduzieren“; auf den Geräten aus Gruppe 2 Sichtprüfung durch den Nutzer (Sprachausgabe mit TalkBack und VoiceOver: bewusst verzichtet); geprüft, wenn die Ergebnisse in design.md stehen
